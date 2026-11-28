@@ -25,7 +25,9 @@
   }
   // Pha ghi cuối tên phép đo hoặc tên file (vd "CHT_A", "CHT pha B", "AT1_C.csv"); không có thì rỗng
   function phaseIn(text) {
-    const m = String(text || '').replace(/\.[a-z0-9]+$/i, '').match(/(?:^|[\s_\-.])(?:pha|phase)?[\s_\-]*([ABC])$/i);
+    const t = String(text || '').replace(/\.[a-z0-9]+$/i, '');
+    // "PHA A", "CHT_B" (cuối tên) hoặc "PHA A_L4", "Pha B lần 2" (chữ "pha" đứng trước, có hậu tố)
+    const m = t.match(/(?:^|[\s_\-.])(?:pha|phase)?[\s_\-]*([ABC])$/i) || t.match(/(?:^|[^a-z])(?:pha|phase)[\s_\-]*([ABC])(?![a-z])/i);
     return m ? m[1].toUpperCase() : '';
   }
   // Pha mặc định khi tên không ghi pha: BBTN theo pha (template A/B/C) → pha đó; tổ 3 máy 1 pha → khớp số chế tạo; còn lại rỗng (3 pha)

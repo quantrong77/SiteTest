@@ -2,9 +2,21 @@
 // Hai dạng file: [FDSData] (cột Tan Delta, c') và bản 4.x [FrequencySweeps] (cột Tangent Delta, C(Real)); tgδ tính bằng %, C bằng F.
 (function () {
   'use strict';
-  function identify(name) {
+  // Pha ghi trong tên job / tên file: "Bushing_Pha B", "Bushing-Pha A.xlsx"
+  const phaseOfText = t => ((String(t || '').match(/(?:^|[^a-z])(?:pha|phase)[\s_\-]*([ABC])(?![a-z])/i) || [])[1] || '').toUpperCase();
+  // Tên phép đo kiểu Primary Test Manager: "SU 500", "SU TT", "SU 35.1", "Sứ 220 pha B", "Bushing N" — ctx: { job, file } để lấy pha
+  function identifyNamed(name, ctx) {
+    const t = String(name || ''), b = t.match(/(?:^|[^a-z])(?:su|sứ|bushing)[\s_\-]*(\d+(?:[._]\d+)?|TT|N|neutral)(?![\d.])/i);
+    if (!b) return null;
+    const raw = b[1], label = /^(N|TT|NEUTRAL)$/i.test(raw) ? 'TT' : raw.replace('_', '.');
+    const side = label === 'TT' ? 'N' : /[._]1$/.test(raw) ? 'LV1' : /[._]2$/.test(raw) ? 'LV2' : '';
+    const own = (t.slice(b.index + b[0].length).match(/^[\s_\-]*(?:pha|phase)?[\s_\-]*([ABC])(?![a-z])/i) || [])[1];
+    const c = ctx || {};
+    return { side, phase: own ? own.toUpperCase() : phaseOfText(c.job) || phaseOfText(c.file), label };
+  }
+  function identify(name, ctx) {
     const s = String(name || '').match(/bushing(\d+(?:_\d+)?|N|TT|neutral)(?:L2|_L2)?_([ABC])(?:_lan2)?$/i);
-    if (!s) return { side: '', phase: '', label: '' };
+    if (!s) return identifyNamed(name, ctx) || { side: '', phase: '', label: '' };
     const raw = s[1], upper = raw.toUpperCase();
     let label = upper === 'N' || upper === 'TT' || upper === 'NEUTRAL' ? 'TT' : raw.replace('_', '.');
     let side = /^(N|TT|NEUTRAL)$/i.test(raw) ? 'N' : /_1$/.test(raw) ? 'LV1' : /_2$/.test(raw) ? 'LV2' : '';
@@ -102,5 +114,5 @@
     return merged;
   }
 
-  window.Dirana = { parse, identify, assignSides, merge, normDate };
+  window.Dirana = { parse, identify, phaseOfText, assignSides, merge, normDate };
 })();

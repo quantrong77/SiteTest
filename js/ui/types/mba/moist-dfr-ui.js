@@ -68,15 +68,17 @@
   async function load(files, A) {
     const st = A.state, att = st.att || (st.att = {}), before = (att.dfrw && att.dfrw.items) || [];
     const parsed = [], errors = [];
+    let bushings = 0;
     for (const file of files.filter(f => /\.(csv|xlsx)$/i.test(f.name) && !/^~\$/.test(f.name))) {
       try {
         const ms = /\.xlsx$/i.test(file.name) ? DiranaXlsx.parse(await file.arrayBuffer(), file.name) : Dirana.parse(await file.text(), file.name);
-        ms.forEach(m => parsed.push(m));
+        // phép đo sứ xuyên (profile "Spare bushing" / "Bushing") thuộc phụ lục DFR sứ — bỏ qua ở đây
+        ms.forEach(m => { if (/bushing/i.test(m.profile || '')) bushings++; else parsed.push(m); });
       } catch (e) {
-        if (!/không phải CSV DIRANA/.test(e.message || '')) errors.push(e.message);
+        if (!/không phải (CSV|file Excel) DIRANA/.test(e.message || '')) errors.push(e.message);
       }
     }
-    if (!parsed.length) return A.toast(errors.length ? errors.join('\n') : 'Không tìm thấy phép đo DIRANA trong các file đã chọn.', true);
+    if (!parsed.length) return A.toast(errors.length ? errors.join('\n') : bushings ? `File chỉ có ${bushings} phép đo DFR sứ xuyên — nạp ở trang Phụ lục, mục DFR sứ đầu vào.` : 'Không tìm thấy phép đo DIRANA trong các file đã chọn.', true);
     const newId = () => `dfrw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     att.dfrw = { items: DfrW.merge(before, parsed, newId, st.cfg) };
     // độ ẩm do DIRANA phân tích (file Excel) → điền ô độ ẩm của mục khi ô còn trống; không ghi đè số đã nhập
