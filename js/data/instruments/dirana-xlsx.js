@@ -2,6 +2,7 @@
 // mỗi phép đo một sheet có dòng "DIRANA Test": thông số đo, kết quả phân tích (độ ẩm cellulose, phân loại, độ dẫn dầu,
 // C và tgδ tại 50 Hz) và bảng quét tần số (Frequency in Hz, Dissipation factor (%), Power factor, C', C'' (F)).
 // Trả về cùng dạng phép đo với Dirana.parse (CSV) cộng các kết quả phân tích; không tự tính độ ẩm.
+// Dùng cho cả sứ xuyên (profile "Spare bushing", sheet "SU 500", "SU TT", "SU 35.1"…) và cách điện cuộn dây (profile H-T / H-L / L-T).
 (function () {
   'use strict';
   const str = v => (v === null || v === undefined ? '' : String(v).replace(/_x000D_/g, '').trim());
@@ -61,10 +62,17 @@
       const ok = pts.filter(p => p.f > 0 && Number.isFinite(p.tan) && Number.isFinite(p.c)).sort((a, b) => a.f - b.f);
       if (!ok.length) return;
       const res = results.find(x => x.name === name) || results[0] || {};
-      const time = (ctx.times || {})[name] || (ctx.times || {})[sheetName] || '';
-      const m = { name: name || sheetName, date: time ? `${date} ${time}` : date, serial: '', temp: Number.isFinite(oilT) ? String(oilT) : '',
-        objType: ctx.objType || '', profile, file: ctx.file || '',
+      // sheet một phép đo: tên test (tên sheet, vd "SU 35.2") là chuẩn — tên phép đo bên trong có khi chưa đổi khi đo (vẫn "SU TT")
+      const single = blocks.length <= 1 && sheetName && name && name !== sheetName;
+      const measName = name;
+      if (single || !name) name = sheetName;
+      const time = (ctx.times || {})[sheetName] || (ctx.times || {})[name] || '';
+      // ngày PTM dạng "28-Nov-26" + giờ "12:09:41 PM" → "28/11/2026 12:09:41" (cùng dạng CSV, để chọn lần đo muộn nhất)
+      const dt = time ? `${date} ${time}` : date, normDate = window.Dirana && Dirana.normDate;
+      const m = { name, date: normDate ? normDate(dt) : dt, serial: '', temp: Number.isFinite(oilT) ? String(oilT) : '',
+        objType: ctx.objType || '', profile, file: ctx.file || '', job: ctx.job || '',
         f: ok.map(p => p.f), tan: ok.map(p => p.tan), c: ok.map(p => p.c) };
+      if (single) m.measName = measName;
       if (ok.every(p => Number.isFinite(p.ci))) m.ci = ok.map(p => p.ci);
       const ins = insOfProfile(profile);
       if (ins) m.ins = ins;
@@ -89,11 +97,13 @@
       for (let u = h + 1; u < job.length && str(job[u][iN]); u++) if (iT >= 0) times[str(job[u][iN])] = str(job[u][iT]);
     }
     const asset = wb.SheetNames.includes('Asset') ? rowsOf('Asset') : job;
+    // tên job (vd "Bushing_Pha B") — nhận pha khi tên phép đo không ghi pha
+    const jobName = str(label(job.slice(0, Math.max(0, h) || job.length), /^Name$/i));
     const objType = str(label(asset, /^Asset type$/i));
     const tests = wb.SheetNames.filter(n => !['Job', 'Asset', 'Location'].includes(n)).map(n => [n, rowsOf(n)])
       .filter(([, rows]) => rows.some(r => r.some(c => /^DIRANA Test$/i.test(str(c)))));
     if (!tests.length) throw new Error(`${fileName || 'Tệp'}: không phải file Excel DIRANA (không có sheet phép đo "DIRANA Test").`);
-    const out = tests.flatMap(([n, rows]) => parseSheet(n, rows, { file: fileName, objType, times }));
+    const out = tests.flatMap(([n, rows]) => parseSheet(n, rows, { file: fileName, objType, times, job: jobName }));
     if (!out.length) throw new Error(`${fileName || 'Tệp'}: có ${tests.length} phép đo (${tests.map(t => t[0]).join(', ')}) nhưng không có bảng quét tần số.`);
     return out;
   }
