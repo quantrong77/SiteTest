@@ -82,7 +82,7 @@
       ${oils.length ? `<div class="ftable-wrap"><table class="ftable"><thead><tr><th>Tên file</th><th>Loại</th><th>Số chế tạo</th><th>Ngày lấy mẫu</th><th>Kết luận</th><th>Nối vào BBTN</th><th>Phụ lục</th><th></th></tr></thead><tbody>${oils.map(x => `<tr><td><span data-oilfile="${esc(x.id)}" class="badge st-none">Đang kiểm tra file…</span><br>${esc(x.name)}</td><td>${x.kind === 'dga' ? 'DGA' : x.kind === 'oil' ? 'Lý hóa dầu' : 'Không nhận dạng'}</td><td>${esc(x.serial || '—')}</td><td>${esc(x.sampleDate || '—')}</td><td>${esc((x.conclusion || []).join(' ') || '—')}</td><td><input type="checkbox" aria-label="Nối ${esc(x.name)} vào BBTN" data-oil-use="${esc(x.id)}" ${x.use !== false ? 'checked' : ''}></td><td>${oilLabels[x.id] ? `<span class="badge st-pass">${oilLabels[x.id]}</span>` : '—'}</td><td><button class="btn small danger" data-act="appxOilDel" data-id="${esc(x.id)}">Bỏ</button></td></tr>`).join('')}</tbody></table></div>` : '<p>Chưa nạp BBTN dầu.</p>'}</section>`;
     const dfr = att.dfr && att.dfr.items || [];
     h += `<section class="appx-card"><div class="appx-head"><h3>Đáp ứng tần số điện môi sứ đầu vào (DFR)</h3>${labels.dfr ? `<span class="badge st-pass">${labels.dfr}</span>` : '<span class="badge st-none">Chưa có</span>'}</div>
-      <p>Nạp file CSV DIRANA; chỉ trình bày số liệu đo, không đánh giá đạt/không đạt.</p><div class="row-actions"><button class="btn" data-act="dfrFiles">Nạp file .csv…</button><button class="btn" data-act="dfrFolder">Nạp cả thư mục…</button>${dfr.length ? '<button class="btn small danger" data-act="dfrClear">Bỏ phụ lục DFR</button>' : ''}</div>
+      <p>Nạp file DIRANA: CSV hoặc Excel xuất từ Primary Test Manager (mỗi sứ một sheet “SU 500”, “SU 220”, “SU TT”, “SU 35.1”…, pha theo tên job / tên file, vd “Bushing_Pha B.xlsx”); chỉ trình bày số liệu đo, không đánh giá đạt/không đạt.</p><div class="row-actions"><button class="btn" data-act="dfrFiles">Nạp file .csv / .xlsx…</button><button class="btn" data-act="dfrFolder">Nạp cả thư mục…</button>${dfr.length ? '<button class="btn small danger" data-act="dfrClear">Bỏ phụ lục DFR</button>' : ''}</div>
       ${dfr.length ? `<div class="ftable-wrap"><table class="ftable"><thead><tr><th>Phép đo</th><th>Ngày đo</th><th>Phía</th><th>Pha</th><th>15 Hz: tan / C</th><th>400 Hz: tan / C</th><th>Dùng</th><th></th></tr></thead><tbody>${dfr.slice().sort((a,b)=>{const rank=x=>({HV:0,MV:1,N:2,LV1:3,LV2:4}[x]??5);return rank(a.side)-rank(b.side)||Dfr.PHASES.indexOf(a.phase)-Dfr.PHASES.indexOf(b.phase)||Dfr.dateKey(a.date).localeCompare(Dfr.dateKey(b.date));}).map(m=>{const a=Dfr.at(m,15),b=Dfr.at(m,400), id=esc(m.id); const dec=x=>Number(x).toFixed(2).replace('.', (A.state.cfg.decSep||',')==='.'?'.':',');return `<tr><td>${esc(m.name)}</td><td>${esc(m.date)}</td><td><select aria-label="Phía của ${esc(m.name)}" data-dfr="side" data-id="${id}"><option value="">—</option>${Dfr.SIDES.map(x=>`<option ${m.side===x?'selected':''}>${x}</option>`).join('')}</select></td><td><select aria-label="Pha của ${esc(m.name)}" data-dfr="phase" data-id="${id}"><option value="">—</option>${Dfr.PHASES.map(x=>`<option ${m.phase===x?'selected':''}>${x}</option>`).join('')}</select></td><td>${a?`${dec(a.tan)} / ${dec(a.c)}`:'—'}</td><td>${b?`${dec(b.tan)} / ${dec(b.c)}`:'—'}</td><td><input type="checkbox" aria-label="Dùng phép đo ${esc(m.name)}" data-dfr="use" data-id="${id}" ${m.use?'checked':''}></td><td><button class="btn small danger" data-act="dfrDelete" data-id="${id}" aria-label="Xóa phép đo">×</button></td></tr>`}).join('')}</tbody></table></div><div class="dfr-preview">${Dfr.SIDES.filter(s=>Dfr.table(dfr).some(row=>row.side===s)).map(s=>`<div><b>Đồ thị xếp chồng — ${s}</b><canvas data-dfr-preview="${s}" aria-label="Đồ thị DFR phía ${s}"></canvas></div>`).join('')}</div>` : '<p>Chưa nạp phép đo DFR.</p>'}</section>`;
     // DFR cách điện cuộn dây: nạp ở mục độ ẩm cách điện rắn; ở đây chỉ tóm tắt và mở mục đó
     const dfrw = DfrW.chosen(((att.dfrw || {}).items) || []);
@@ -196,23 +196,34 @@
     const list = Array.isArray(files) ? files : [files];
     const att = A.state.att || (A.state.att = {}), items = (att.dfr && att.dfr.items) || [];
     const before = items.slice(), parsedNew = [], errors = [];
-    for (const file of list.filter(f => /\.csv$/i.test(f.name))) {
+    let skipped = 0;
+    for (const file of list.filter(f => /\.(csv|xlsx)$/i.test(f.name) && !/^~\$/.test(f.name))) {
       try {
-        const parsed = Dirana.parse(await file.text(), file.name);
-        parsed.forEach(m => parsedNew.push(m));
+        if (/\.xlsx$/i.test(file.name)) {
+          // Excel Primary Test Manager: mỗi sứ một sheet ("SU 500", "SU TT", "SU 35.1"…), pha theo tên job / tên file ("Bushing_Pha B");
+          // phép đo cách điện cuộn dây (profile H-T / H-L / L-T) thuộc mục độ ẩm cách điện rắn — bỏ qua ở đây
+          DiranaXlsx.parse(await file.arrayBuffer(), file.name).forEach(m => {
+            if (m.ins) { skipped++; return; }
+            parsedNew.push(Object.assign(m, Dirana.identify(m.name, { job: m.job, file: file.name })));
+          });
+        } else Dirana.parse(await file.text(), file.name).forEach(m => parsedNew.push(m));
       } catch (e) {
-        if (!/không phải CSV DIRANA/.test(e.message || '')) errors.push(e.message);
+        if (!/không phải (CSV|file Excel) DIRANA/.test(e.message || '')) errors.push(e.message);
       }
     }
     if (!parsedNew.length) {
       if (errors.length) A.toast(errors.join('\n'), true);
-      else A.toast('Không tìm thấy phép đo DIRANA trong các file đã chọn.', true);
+      else A.toast(skipped ? `File chỉ có ${skipped} phép đo cách điện cuộn dây (H-T / H-L / L-T) — nạp ở mục độ ẩm cách điện rắn.` : 'Không tìm thấy phép đo DIRANA trong các file đã chọn.', true);
       return;
     }
     const newId = () => `dfr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     att.dfr = { items: Dirana.merge(before, parsedNew, newId) };
     A.persist(); A.render();
-    A.toast(`Đã nạp ${parsedNew.length} phép đo từ ${new Set(parsedNew.map(m => m.file)).size} file`);
+    const noId = parsedNew.filter(m => !m.side && !m.label || !m.phase).length;
+    A.toast(`Đã nạp ${parsedNew.length} phép đo từ ${new Set(parsedNew.map(m => m.file)).size} file${noId ? ` — ${noId} phép đo chưa nhận ra phía / pha, chọn ở bảng` : ''}`);
+    // sheet đặt tên khác tên phép đo bên trong (vd sheet "SU 35.2", phép đo vẫn tên "SU TT") → lấy theo tên sheet, báo để kiểm tra
+    const renamed = parsedNew.filter(m => m.measName);
+    if (renamed.length) A.toast(`Kiểm tra tên: ${renamed.map(m => `sheet “${m.name}” có phép đo tên “${m.measName}” (${m.file})`).join('; ')} — app lấy theo tên sheet.`, true);
     if (errors.length) A.toast(errors.join('\n'), true);
   }
 
