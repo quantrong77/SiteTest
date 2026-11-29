@@ -127,6 +127,70 @@
     return out;
   }
 
+  // Sứ xuyên theo test report xuất xưởng đang dùng đối chiếu → ô của bảng sứ mục 5, theo máy và vị trí đầu sứ
+  // (cùng quy tắc với phần so sánh mục 5: cột của máy đang lập → máy chính; cột pha → số chế tạo máy pha đó; N → máy chính;
+  // MBA 3 pha 110–220 kV chỉ có một máy).
+  // - Số chế tạo sứ: bảng C1, tanδ của test report.
+  // - Kiểu loại (mẫu 3 pha thêm Mã hiệu) và dòng điện định mức: bảng thông số theo chứng chỉ sứ, tra theo S/N sứ của ô
+  //   (đã nhập hoặc vừa điền). Ur không điền vào ô: app tự tính từ Um của chứng chỉ. Hãng sản xuất: test report không có.
+  // F: API xuất xưởng (Factory) hoặc null; schema: biểu mẫu đang lập; state: { v, cfg } → { khóa ô: { value, src: 'Test report' } }
+  function bushingCells(F, schema, state, fn) {
+    if (!F || !F.bushingByUnit || !schema || !state) return;
+    const v = state.v || {}, cfg = state.cfg || {};
+    const main = str(v['meta.serial']);
+    const one = schema.layout === '110';
+    const unitOf = c => {
+      const p = String(c.k || '').toUpperCase();
+      return c.own || p === 'N' || one ? main : str((cfg.ps || {})[p]);
+    };
+    const sec = ((schema.sections) || []).find(x => x.id === 'bushing');
+    ((sec && sec.groups) || []).filter(g => g.term).forEach(gr => (gr.grids || []).forEach(g => {
+      if (!/^b\.\w+\.meas$/.test(String(g.id))) return;
+      g.cols.filter(c => c.phase).forEach(c => {
+        const unit = unitOf(c);
+        if (unit) fn(g, c, unit, c.term || (c.k === 'N' ? '2' : gr.term), gr);
+      });
+    }));
+  }
+  function bushingFromFactory(F, schema, state) {
+    const out = {};
+    const v = (state && state.v) || {};
+    bushingCells(F, schema, state, (g, c, unit, term) => {
+      const put = (r, value) => {
+        const s = str(value);
+        if (!s || !g.rows.some(x => x.k === r) || (g.skip && g.skip(r, c.k))) return;
+        out[`${g.id}.${r}.${c.k}`] = { value: s, src: 'Test report' };
+      };
+      const b = F.bushingByUnit(unit, term);
+      put('serial', b && b.serial);
+      const sn = str(v[`${g.id}.serial.${c.k}`]) || str(b && b.serial);
+      const rt = F.bushingRating ? (F.bushingRating(sn) || (!sn ? F.bushingRatingByUnit(unit, term) : null)) : null;
+      // chứng chỉ ghi sứ này ở vị trí khác (vd S/N bảng C1 là sứ trung tính) → không điền kiểu loại / dòng định mức của vị trí khác
+      if (!rt || (rt.terminal && rt.terminal !== term)) return;
+      put('type', rt.type);
+      put('code', rt.type);
+      if (rt.ir !== null && rt.ir !== undefined) put('ir', rt.ir);
+    });
+    return out;
+  }
+  // Test report ghi S/N sứ khác nhau giữa bảng C1, tanδ và bảng thông số theo chứng chỉ ở cùng máy + vị trí đầu sứ
+  // → ['MÁY-X 2.1: SN-1 (C1, tanδ) ≠ SN-2 (chứng chỉ)'] — cần đối chiếu nameplate thực tế
+  function bushingFactoryConflicts(F, schema, state) {
+    const out = [];
+    if (!F || !F.bushingRatingByUnit) return out;
+    const seen = new Set();
+    bushingCells(F, schema, state, (g, c, unit, term) => {
+      const k = `${unit}|${term}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      const a = F.bushingByUnit(unit, term), b = F.bushingRatingByUnit(unit, term);
+      if (a && b && str(a.serial) && str(b.serial) && str(a.serial).toUpperCase() !== str(b.serial).toUpperCase()) {
+        out.push(`${unit} vị trí ${term}: ${str(a.serial)} (bảng C1, tanδ) ≠ ${str(b.serial)} (bảng thông số chứng chỉ)`);
+      }
+    });
+    return out;
+  }
+
   // Cấu hình gắn với máy lấy từ BBTN gần nhất: nhãn cột sứ / chỉ danh biến dòng (cfg.hdr), nhãn hàng BCT (bctLbl_*),
   // số hiệu lõi CT (ctNo), số cuộn thứ cấp (bctCores). Chỉ điền phần biên bản đang lập chưa có. → số mục đã chép
   function cfgFromHist(cfg, histCfg) {
@@ -142,5 +206,5 @@
     return n;
   }
 
-  window.EquipmentSpecs = { bayUnits, headFrom, bushingFrom, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
+  window.EquipmentSpecs = { bayUnits, headFrom, bushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
 })();

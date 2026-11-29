@@ -430,7 +430,12 @@
           c1: val(`${p}.c1.${c.k}`), tgd1: val(`${p}.tgd1.${c.k}`), c2: val(`${p}.c2.${c.k}`), tgd2: val(`${p}.tgd2.${c.k}`) };
         const bs = txt(`${p}.serial.${c.k}`);
         const tr = H.report(bs);
-        const urDef = tr && ok(tr.raw.ur) ? tr.raw.ur : UR_DEFAULT[c.k === 'N' ? 'N' : side];
+        // Ur: test report sứ của hãng → Um theo chứng chỉ sứ trong test report MBA (theo S/N, chưa có S/N thì theo máy + vị trí) → mặc định
+        // chứng chỉ ghi sứ ở vị trí khác vị trí của cột → không dùng Um đó
+        const bTerm = c.term || (c.k === 'N' ? '2' : gr.term);
+        const rt0 = F && F.bushingRating ? (F.bushingRating(bs) || (!bs ? F.bushingRatingByUnit(c.own ? main : serialOf(c.k), bTerm) : null)) : null;
+        const rt = rt0 && (!rt0.terminal || rt0.terminal === bTerm) ? rt0 : null;
+        const urDef = tr && ok(tr.raw.ur) ? tr.raw.ur : rt && ok(rt.um) ? rt.um : UR_DEFAULT[c.k === 'N' ? 'N' : side];
         // mẫu 3 pha ghi Ur vào BBTN: chỉ điền sẵn cho sứ đã có số liệu đo hoặc S/N
         if (!is3P || bs || [m.c1, m.tgd1, m.c2, m.tgd2].some(ok)) calc[`${p}.ur.${c.k}`] = fmt(urDef, 1);
         m.ur = ok(val(`${p}.ur.${c.k}`)) ? val(`${p}.ur.${c.k}`) : urDef;
@@ -448,6 +453,11 @@
           if (fb && (ok(fb.c1np) || ok(fb.tdnp))) { ref = { c1: fb.c1np, tgd1: fb.tdnp, c2: NaN, tgd2: NaN }; refName = 'giá trị nhãn sứ trong hồ sơ xuất xưởng MBA (không có test report hãng)'; }
         }
         const cmp = H.compare(f, ref, m.ur);
+        // tanδ: độ lệch ghi % tương đối so với xuất xưởng; Bảng 15 cho phép tanδ XX ± dung sai (cộng/trừ thẳng vào giá trị tanδ)
+        // → tiêu chí ghi thành khoảng tanδ cho phép
+        const tgdDev = (d, r) => (ok(d) && ok(r) && r !== 0 ? `${sgn(d / r * 100, 1)} %` : '');
+        const tgdLim = (r, tol) => (ok(r) ? `${fmt(Math.max(0, r - tol), 3)}–${fmt(r + tol, 3)} % (XX ${fmt(r, 3)} % ± ${fmt(tol, 2)} %; Bảng 15 HD Hitachi, ${grp})`
+          : `XX ± ${fmt(tol, 2)} % (Bảng 15 HD Hitachi, ${grp})`);
         const loc = bLoc(gr, c, bs);
         const grp = `${cmp.group}`;
         const base = { sec: 'bushing', loc, basis: 'HD sứ Hitachi Energy 19.6–19.8 (Bảng 13–15); QĐ 1901 Điều 38.3' };
@@ -464,7 +474,7 @@
           const lim52 = QD.BUSHING_TGD_NEW[btype];
           add(Object.assign({}, base, { item: 'tgδ C1 sứ', meas: `${fmt(m.tgd1, 3)} %`, keys: [`${p}.tgd1.${c.k}`],
             conv: ok(f.tgd1) ? `${fmt(f.tgd1, 3)} % @20 °C` : 'chưa quy đổi', ref: ref && ok(ref.tgd1) ? `${fmt(ref.tgd1, 3)} % @20 °C` : '',
-            dev: ok(cmp.tgd1.dev) ? `${sgn(cmp.tgd1.dev, 3)} điểm %` : '', limit: `±${fmt(cmp.tgd1.tol, 2)} điểm % (${grp})`,
+            dev: tgdDev(cmp.tgd1.dev, ref && ref.tgd1), limit: tgdLim(ref && ref.tgd1, cmp.tgd1.tol),
             status: worst(st(cmp.tgd1, true), stRise),
             note: (ref ? `So với ${refName}` : noRef) + `. Tham khảo Bảng 52 (${btype}) < ${fmt(lim52, 1)} %: ${m.tgd1 < lim52 ? 'thỏa' : 'KHÔNG thỏa'}. ` + tWarn }));
         }
@@ -474,7 +484,7 @@
           status: st(cmp.c2, true) === 'missing' ? 'info' : st(cmp.c2, true), note: ref && !ok(ref.c2) ? 'Test report không có C2 — lưu làm giá trị tham chiếu' : (ref ? `So với ${refName}` : noRef) }));
         if (ok(m.tgd2)) add(Object.assign({}, base, { item: 'tgδ C2 sứ', meas: `${fmt(m.tgd2, 3)} %`, keys: [`${p}.tgd2.${c.k}`],
           conv: ok(f.tgd2) ? `${fmt(f.tgd2, 3)} % @20 °C` : '', ref: ref && ok(ref.tgd2) ? `${fmt(ref.tgd2, 3)} % @20 °C` : '',
-          dev: ok(cmp.tgd2.dev) ? `${sgn(cmp.tgd2.dev, 3)} điểm %` : '', limit: `±${fmt(cmp.tgd2.tol, 2)} điểm % (${grp})`,
+          dev: tgdDev(cmp.tgd2.dev, ref && ref.tgd2), limit: tgdLim(ref && ref.tgd2, cmp.tgd2.tol),
           status: st(cmp.tgd2, true) === 'missing' ? 'info' : st(cmp.tgd2, true), note: ref && !ok(ref.tgd2) ? 'Test report không có tgδ2 — lưu làm giá trị tham chiếu' : (ref ? `So với ${refName}` : noRef) }));
         // Kết luận theo HD Hitachi: có mục không đạt → liên hệ hãng; đủ 4 mục đạt → Đạt; còn lại → Chưa đủ dữ liệu
         if (ref) add(Object.assign({}, base, { item: 'Kết luận sứ theo HD Hitachi', meas: cmp.verdict, keys: [],

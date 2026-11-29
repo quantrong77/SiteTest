@@ -73,6 +73,33 @@ test('file xuất xưởng bố cục theo pha: số chế tạo, thông số, t
   assert.ok(D.warnings.some(w => /điều kiện thí nghiệm/.test(w)));
 });
 
+test('sứ: bảng thông số theo chứng chỉ (Type, Serial No., Um, Ir) đọc riêng, không lẫn vào bảng C1, tanδ', () => {
+  const ctx = load(CORE);
+  const F = ctx.Factory.fromBase64(book(ctx, {
+    'Overview & Comparison': [['TỔNG HỢP 3 MÁY'], [],
+      ['Hạng mục / Thông số kỹ thuật', 'Đơn vị', 'Giá trị bảo đảm', 'Máy 1 (Pha A - X-001)', 'Máy 2 (Pha B - X-002)', 'Máy 3 (Pha C - X-003)', 'Đánh giá chung'],
+      ['Tổn hao không tải (No-load loss P0)', 'kW', '≤ 73.0', 60.3, 60.1, 59.8, 'Đạt']],
+    '1. Specs & Nameplate': [['THÔNG SỐ'], [], ['Thông số kỹ thuật', 'Đơn vị', ...P], ['Kiểu máy (Type)', '-', 'KIEU-1', 'KIEU-1', 'KIEU-1']],
+    '10. Bushings (Sứ xuyên)': [['THÔNG SỐ KỸ THUẬT & KẾT QUẢ THỬ NGHIỆM SỨ'],
+      ['Pha / Máy', 'Vị trí sứ', 'Mã hiệu sứ (Bushing SN)', 'C1 Nhãn (pF)', 'C1 Đo (pF)', 'Sai số C1 (%)', 'Tanδ Nhãn (%)', 'Tanδ Đo (%)', 'Nhiệt độ dầu (°C)', 'Đánh giá'],
+      ['Pha A (X-001)', '1.1 (HV)', 'SU-01', 736, 732.2, 0.35, 0.314, 32.1, 'Satisfactory'],
+      ['Pha C (X-003)', '2.1 (MV)', 'SU-31', 1233, 1237, 0.36, 0.295, 33.6, 'Satisfactory'],
+      [],
+      ['3. THÔNG SỐ CHỊU ĐỰNG ĐIỆN ÁP CỦA SỨ XUYÊN THEO CHỨNG CHỈ XUẤT XƯỞNG'],
+      ['Pha / Máy', 'Vị trí sứ', 'Mã hiệu sứ (Type)', 'Serial No.', 'Điện áp Um (kV)', 'Dòng Ir (A)', 'Xung sét LI (BIL) [kV]', 'Xung cắt Chopped [kV]', 'Thử AC cuộn chính (AC Withstand)', 'Thử AC đầu Tap C2', 'Tiêu chuẩn / Đánh giá'],
+      ['Máy 1 (Pha A - X-001)', 'Cao áp (HV - 1.1)', 'KIEU-SU-550', 'SU-01', 550, 1600, '1890 kV', '2070 kV', '870 kV / 72s', '2 kV / 72s', 'Đạt'],
+      ['Máy 3 (Pha C - X-003)', 'Trung áp (MV - 2.1)', 'KIEU-SU-252', 'SU-32', 252, 5000, '1105 kV', '---', '505 kV / 72s', '2 kV / 72s', 'Đạt'],
+      ['Máy 3 (Pha C - X-003)', 'Trung tính (N - 2)', 'KIEU-SU-126', 'SU-31', 126, 2000, '580 kV', '---', '260 kV / 72s', '2 kV / 72s', 'Đạt']],
+  }), 'may2.xlsx');
+  const D = F.data;
+  same(D.bushings.map(b => [b.mba, b.terminal, b.serial]), [['X-001', '1.1', 'SU-01'], ['X-003', '2.1', 'SU-31']]);
+  same(D.bushingRatings.map(b => [b.mba, b.terminal, b.serial, b.type, b.um, b.ir]), [
+    ['X-001', '1.1', 'SU-01', 'KIEU-SU-550', 550, 1600], ['X-003', '2.1', 'SU-32', 'KIEU-SU-252', 252, 5000], ['X-003', '2', 'SU-31', 'KIEU-SU-126', 126, 2000]]);
+  assert.equal(F.bushingRating('su-31').type, 'KIEU-SU-126', 'tra theo S/N sứ');
+  assert.equal(F.bushingRatingByUnit('X-003', '2.1').serial, 'SU-32', 'tra theo máy + vị trí');
+  assert.equal(F.bushingRating('KIEU-SU-550'), null);
+});
+
 test('test report sứ Hitachi: gộp nhiều file theo S/N, file sau thay bản ghi trùng', () => {
   const ctx = load(CORE);
   const H = ctx.HitachiBushing;

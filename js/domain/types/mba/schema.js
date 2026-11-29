@@ -221,7 +221,7 @@
   ];
   function bushing3Grid(B) {
     const rows = [
-      { k: 'serial', label: 'Số chế tạo (Serial)', doc: 0, text: true, serial: true }, { k: 'type', label: 'Kiểu loại (Type)', doc: 1, text: true },
+      { k: 'serial', label: 'Số chế tạo (Serial)', doc: 0, text: true, serial: true }, { k: 'type', label: 'Kiểu loại (Type)', doc: 1, text: true, merge: true },
       { k: 'code', label: 'Mã hiệu (Code)', doc: 2, text: true }, { k: 'ur', label: 'Điện áp định mức (kV)', doc: 3, auto: true },
       { k: 'ir', label: 'Dòng điện định mức (A)', doc: 4, text: true },
       // nhiệt độ đo riêng từng sứ: template không có hàng này → chèn khi xuất (ensureRow); trống thì dùng nhiệt độ chung của mục 5
@@ -230,9 +230,9 @@
     ];
     const cols = B.phases.map(([k, label], i) => col(k, label, 2 + i, { phase: true }))
       .concat([col('u', 'U đo (kV)', 5, { text: true }), col('d', 'Sơ đồ đo', 6, { text: true })]);
-    const first = B.phases[0][0];
-    // kiểu loại: một ô gộp cho cả 3 pha (ghi ở cột pha đầu); U đo, sơ đồ đo chỉ ở hàng tgδ
-    const skip = (r, c) => (r === 'type' && c !== first && c !== 'u' && c !== 'd') || ((c === 'u' || c === 'd') && !['tgd1', 'tgd2'].includes(r));
+    // kiểu loại: nhập riêng từng pha; template gộp một ô cho 3 pha (merge) → khi xuất, 3 pha giống nhau ghi một ô,
+    // khác nhau thì tách ô gộp. U đo, sơ đồ đo chỉ ở hàng tgδ
+    const skip = (r, c) => (c === 'u' || c === 'd') && (r === 'type' || !['tgd1', 'tgd2'].includes(r));
     return { id: `b.${B.id}.meas`, title: 'Số liệu đo', tables: [B.table], rows, cols, skip, transposed: true,
       ensureRow: { after: 4, label: 'Nhiệt độ đo (°C)\n(Temperature)', match: /Nhiệt độ|Temperature/i } };
   }

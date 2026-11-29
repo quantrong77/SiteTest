@@ -301,8 +301,23 @@
       // bảng đặc tính từ hóa có số liệu điểm khuỷu → chèn cột thứ 4 vào bảng của template
       const exWide = g.ex && g.rows.some(r => (v[`${g.id}.${r.k}.p4`] || '').toString().trim());
       if (exWide) tpl.ensureColumns(g.tables, 5);
+      // hàng nhập riêng từng pha nhưng template gộp một ô cho các pha (vd kiểu loại sứ mẫu 3 pha): giống nhau → ghi một ô,
+      // khác nhau → tách ô gộp, mỗi pha một ô
+      g.rows.filter(r => r.merge && !r.nodoc).forEach(r => {
+        const ph = g.cols.filter(c => c.phase && c.doc !== undefined);
+        const vals = ph.map(c => (v[`${g.id}.${r.k}.${c.k}`] ?? '').toString().trim());
+        const uniq = [...new Set(vals.filter(Boolean))];
+        if (!uniq.length) return;
+        const tc0 = tpl.cell(g.tables, r.doc, ph[0].doc);
+        const same = ph.every(c => tpl.cell(g.tables, r.doc, c.doc) === tc0);
+        if (!same) { ph.forEach((c, i) => { if (vals[i] && tpl.setCellText(tpl.cell(g.tables, r.doc, c.doc), out(vals[i]))) cells++; }); return; }
+        if (uniq.length === 1) { if (tpl.setCellText(tc0, out(uniq[0]))) cells++; else miss.push(`${g.id}.${r.k}`); return; }
+        const parts = tpl.splitSpan(tc0);
+        if (parts.length !== ph.length) { if (tpl.setCellText(tc0, out(vals.map((x, i) => `${ph[i].label}: ${x || '—'}`).join('\n')))) cells++; return; }
+        parts.forEach((tc, i) => { if (tpl.setCellText(tc, out(vals[i]))) cells++; });
+      });
       g.rows.forEach(r => g.cols.forEach(c => {
-        if (r.nodoc || c.nodoc || c.doc === undefined || (g.skip && g.skip(r.k, c.k))) return;
+        if (r.merge || r.nodoc || c.nodoc || c.doc === undefined || (g.skip && g.skip(r.k, c.k))) return;
         const key = `${g.id}.${r.k}.${c.k}`;
         let val = (g.readonly || c.calc) ? res.calc[key] : ((v[key] ?? '').toString().trim() || res.calc[key]);
         if (val === undefined || val === null || String(val).trim() === '') return;
