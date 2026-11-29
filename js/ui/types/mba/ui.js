@@ -36,10 +36,10 @@
     };
     // sns: { nhãn: số chế tạo } — mẫu 3 pha ghi theo pha, mẫu theo pha một máy
     const nlLevels = sns => { const t = Object.entries(sns).map(([k, sn]) => (sn && levels(sn) ? `${k ? `${k}: ` : ''}${levels(sn)}` : '')).filter(Boolean); return t.length ? ` Test report có P0 / I0 ở: <b>${esc(t.join('; '))}</b> — lần đo cùng mức điện áp (U lệch ≤ 5 %) tự tính ΔP0, ΔI0 và đánh giá; lệch hơn 5 % (đến 25 %) vẫn ghép mức gần nhất, độ lệch chỉ để tham khảo.` : ''; };
-    if (is3P && id === 'noload') return `<div class="callout">P0 xuất xưởng (kW) ${perUnit(sn => FX.unit(sn).noLoadLoss)}.${nlLevels({ A: state.cfg.ps.A, B: state.cfg.ps.B, C: state.cfg.ps.C })} Mỗi máy đưa điện áp vào phía hạ áp; P0 = Pm(1+d), d=(U′−U)/U′; I0% = Io/I<sub>LV</sub> × S<sub>LV</sub>/S<sub>r</sub> × 100 với I<sub>LV</sub>=${esc(state.cfg.iLV)} A, S<sub>LV</sub>=${esc(state.cfg.sLV)} MVA, S<sub>r</sub>=${esc(state.cfg.sR)} MVA (sửa ở mục 0).</div>`;
+    if (is3P && id === 'noload') return `<div class="callout">P0 xuất xưởng (kW) ${perUnit(sn => FX.unit(sn).noLoadLoss)}.${nlLevels({ A: state.cfg.ps.A, B: state.cfg.ps.B, C: state.cfg.ps.C })} Mỗi máy đưa điện áp vào phía hạ áp; P0 = Pm(1+d), d=(U′−U)/U′ (Điều 34), U′ mean để trống = U rms (d = 0); I0% = Io/I<sub>LV</sub> × S<sub>LV</sub>/S<sub>r</sub> × 100 với I<sub>LV</sub>=${esc(state.cfg.iLV)} A, S<sub>LV</sub>=${esc(state.cfg.sLV)} MVA, S<sub>r</sub>=${esc(state.cfg.sR)} MVA (sửa ở mục 0).</div>`;
     if (is3P && id === 'moisture') return `<div class="callout">Độ ẩm cách điện cứng theo DFR xuất xưởng (%) ${perUnit(sn => FX.moisture(sn))}. Phân loại theo Điều 28.</div>`;
     switch (id) {
-      case 'noload': return `<div class="callout">${mainLine}: P0 xuất xưởng = <b>${u ? fm(u.noLoadLoss, 1) : '—'} kW</b> (đo ${fm(cond.noload, 1)} °C).${nlLevels({ '': s })} P0 = Pm(1+d), d=(U′−U)/U′; I0% = Io/I<sub>LV</sub> × S<sub>LV</sub>/S<sub>r</sub> × 100 với I<sub>LV</sub>=${esc(state.cfg.iLV)} A, S<sub>LV</sub>=${esc(state.cfg.sLV)} MVA, S<sub>r</sub>=${esc(state.cfg.sR)} MVA (sửa ở mục 0).</div>`;
+      case 'noload': return `<div class="callout">${mainLine}: P0 xuất xưởng = <b>${u ? fm(u.noLoadLoss, 1) : '—'} kW</b> (đo ${fm(cond.noload, 1)} °C).${nlLevels({ '': s })} P0 = Pm(1+d), d=(U′−U)/U′ (Điều 34), U′ mean để trống = U rms (d = 0); I0% = Io/I<sub>LV</sub> × S<sub>LV</sub>/S<sub>r</sub> × 100 với I<sub>LV</sub>=${esc(state.cfg.iLV)} A, S<sub>LV</sub>=${esc(state.cfg.sLV)} MVA, S<sub>r</sub>=${esc(state.cfg.sR)} MVA (sửa ở mục 0).</div>`;
       case 'ir': return `<div class="callout">${mainLine}. Quy đổi về 20 °C theo <b>Bảng 4 QĐ 1901</b>: R20 = R(t) × K1 (đo dưới 20 °C thì chia K1); K1 tự tra theo độ chênh nhiệt độ, độ chênh không có trong bảng thì nhân các hệ số (vd 12 °C = K(10)×K(2)). Tiêu chuẩn: <b>R60@20 ≥ Bảng 5 tại 20 °C</b> (MBA ≥110 kV: 600 MΩ). Xuất xưởng (đo ${fm(cond.ins, 1)} °C) chỉ có Kht, PI và R lõi/gông.</div>`;
       case 'bushing': {
         const bl = D.bushings.filter(b => Object.values(state.cfg.ps).includes(b.mba));
@@ -128,7 +128,7 @@
     }
     // mục 5: test report sứ của hãng (tra theo S/N sứ) — nạp ngay tại mục dùng nó
     if (id === 'bushing') return `<div class="bct-tools"><div class="fields">${generalFiles(A)}${dobleField('sứ')}</div><div class="hint-text">File test report sứ Hitachi (.xlsx, sheet TestReport + TraCuu): app gộp theo S/N sứ, so C1, tanδ đo được với giá trị hãng. Nạp được nhiều file (sứ của nhiều máy). ${DOBLE_HINT}</div></div>`;
-    // mục 7: tgδ, điện dung cuộn dây từ file Doble M4000; mục 2: không tải (U rms, I0, Pmean) cùng file
+    // mục 7: tgδ, điện dung cuộn dây từ file Doble M4000; mục 2: không tải (U rms, I0, Pm) cùng file
     if (id === 'noload') return `<div class="bct-tools"><div class="fields">${dobleField('không tải (U, I0, P)', 'không tải')}</div><div class="hint-text">${DOBLE_HINT} Không tải: mỗi pha lần đo điện áp thấp (vd 380 V) vào lần 1, điện áp cao nhất (vd 2 kV, 10 kV) vào lần 2; U'mean Doble không đo.</div></div>`;
     if (id === 'wtgd') return `<div class="bct-tools"><div class="fields">${dobleField('cuộn dây')}</div><div class="hint-text">${DOBLE_HINT}</div></div>`;
     if (id !== 'bct') return '';

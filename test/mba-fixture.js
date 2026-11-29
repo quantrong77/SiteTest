@@ -42,7 +42,7 @@ function fullState(Schema, opts = {}) {
     // cột R@75 °C chỉ tự tính trong app: bỏ khỏi thứ tự cột để số liệu mẫu giữ nguyên
     // hàng theo nấc (t1…t19): số thứ tự theo khóa nấc để số liệu mẫu giữ nguyên khi bảng ẩn nấc 9b, 9c
     g.rows.forEach((r, ri0) => { const ri = /^t\d+$/.test(r.k) ? Number(r.k.slice(1)) - 1 : ri0; g.cols.filter(c => !c.r75).forEach((c, ci) => {
-      if (c.calc || c.auto || (g.skip && g.skip(r.k, c.k))) return;
+      if (c.calc || (c.auto && !c.read) || (g.skip && g.skip(r.k, c.k))) return;
       const k = `${g.id}.${r.k}.${c.k}`;
       if (r.text || c.text) { v[k] = r.k === 'serial' ? `S-${g.id.split('.')[1]}-${c.k}` : `${r.k}-${c.k}`; return; }
       if (g.id === 'b.ac' && r.k === 'eval') { v[k] = 'Đạt'; return; }

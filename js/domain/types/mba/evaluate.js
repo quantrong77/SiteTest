@@ -211,14 +211,18 @@
     // base: 'nl.rated' (mẫu theo pha) | 'nl.A.rated' (mẫu 3 pha); curCols: cột dòng không tải; unit: số chế tạo máy
     const noloadRated = (base, curCols, unit) => ['r0', 'r1'].forEach(r => {
       const p = `${base}.${r}`;
-      const um = val(`${p}.um`), ur = val(`${p}.ur`), pm = val(`${p}.pm`);
+      // Điều 34: P0 = Pm(1+d), d=(U′−U)/U′. U′ (số đọc vôn mét trung bình chỉnh thang rms) chưa nhập → U′ = Urms (nguồn sin, d = 0)
+      const ur = val(`${p}.ur`), pm = val(`${p}.pm`), umIn = val(`${p}.um`), um = ok(umIn) ? umIn : ur;
       const cur = curCols.map(c => val(`${p}.${c}`)).filter(ok);
-      if (ok(pm) && ok(um) && ok(ur) && um) calc[`${p}.p0`] = fmt(pm * (1 + (um - ur) / um), 2);
+      if (!ok(umIn) && ok(ur)) calc[`${p}.um`] = String(v[`${p}.ur`]).trim();
+      // P0 hiển thị cùng số chữ số thập phân với Pm nhập (tối thiểu 2); đánh giá dùng giá trị chưa làm tròn
+      const p0c = ok(pm) && ok(um) && ok(ur) && um ? pm * (1 + (um - ur) / um) : NaN;
+      if (ok(p0c)) calc[`${p}.p0`] = fmt(p0c, Math.max(2, (String(v[`${p}.pm`]).split(/[.,]/)[1] || '').length));
       if (cur.length && ok(iLV) && ok(sLV) && ok(sR) && iLV) {
         const io = cur.reduce((a, b) => a + b, 0) / cur.length;
         calc[`${p}.i0`] = fmt(io / iLV * sLV / sR * 100, 4);
       }
-      const p0 = ok(val(`${p}.p0`)) ? val(`${p}.p0`) : toNum(calc[`${p}.p0`]);
+      const p0 = ok(val(`${p}.p0`)) ? val(`${p}.p0`) : p0c;
       const pu = puOf(p), low = ok(pu) && Math.round(pu) < 100;
       const lan = r === 'r0' ? 'lần 1' : 'lần 2';
       // Đo dưới Uđm: so với số liệu xuất xưởng / khởi đầu ở cùng điện áp đo (cột "XX cùng mức"); không có thì chỉ ghi nhận.
@@ -237,9 +241,9 @@
       const lowNote = low ? `Đo ở ${fmt(pu, pu < 10 ? 2 : 1)} % Uđm — số liệu xuất xưởng tại Uđm không so được; so với số liệu xuất xưởng / khởi đầu ở cùng điện áp (Bảng 1 ghi chú c).` : '';
       const lim = isNew ? L.NOLOAD_1PH_NEW : L.NOLOAD_OPER;
       const cur2 = curCols.map(c => val(`${p}.${c}`)).filter(ok), io = cur2.length ? cur2.reduce((a, b) => a + b, 0) / cur2.length : NaN;
-      // Tổn hao đem so: P0 (đã hiệu chỉnh dạng sóng); chưa có P0 (thiếu U′mean) thì so Pm đo — vẫn tính độ lệch, ghi rõ là Pm
+      // Tổn hao đem so: P0 (đã hiệu chỉnh dạng sóng); chưa có P0 (thiếu U rms) thì so Pm đo — vẫn tính độ lệch, ghi rõ là Pm
       const pl = ok(p0) ? p0 : pm, pn = ok(p0) ? 'P0' : 'Pm';
-      const pmNote = ok(p0) ? '' : ' Chưa có P0 (thiếu U′mean để hiệu chỉnh P0 = Pm(1+d)) — so Pm đo với xuất xưởng.';
+      const pmNote = ok(p0) ? '' : ' Chưa có P0 (thiếu U rms để hiệu chỉnh P0 = Pm(1+d)) — so Pm đo với xuất xưởng.';
       if (ok(pl) && lowE) {
         const refP = ok(pref) ? pref : fl && ok(fl.p0) ? fl.p0 : NaN, fromFl = !ok(pref) && ok(refP);
         const d = ok(refP) ? devPct(pl, refP) : NaN;

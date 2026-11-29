@@ -49,7 +49,7 @@
       const off = first && /Đầu cuộn|Mốc 25/.test(first.textContent) ? 1 : 0;
       g.rows.forEach(r0 => g.cols.forEach(c => {
         const r = off ? Object.assign({}, r0, { doc: r0.doc + off }) : r0;
-        if (r.nodoc || c.nodoc || c.doc === undefined || c.calc || c.auto || (g.skip && g.skip(r.k, c.k))) return;
+        if (r.nodoc || c.nodoc || c.doc === undefined || c.calc || (c.auto && !c.read) || (g.skip && g.skip(r.k, c.k))) return;
         if (c.slot) { // ô có nhãn cố định quanh giá trị: chỉ đọc phần giá trị
           const s = tpl.readField({ t: g.tables[0], r: r.doc, c: c.doc, re: c.slot });
           if (s && s.trim()) v[`${g.id}.${r.k}.${c.k}`] = s.trim();

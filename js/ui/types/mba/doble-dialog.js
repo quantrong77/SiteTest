@@ -8,7 +8,9 @@
   const ok = Number.isFinite;
   const fmt = (x, d) => (ok(x) ? String(Number(x.toFixed(d))).replace('.', ',') : '—');
   const GROUP = { winding: 'Cuộn dây', bushing: 'Sứ', noload: 'Không tải', '': 'Khác' };
-  let files = [], T = [], p0FromPm = true;
+  // không tải: không ghi P0 — app tự tính P0 = Pm(1+d), U′ mean để trống → U′ = Urms (d = 0), sửa U′ thì P0 tính lại
+  let files = [], T = [];
+  const p0FromPm = false;
 
   async function open(fileList) {
     files = [];
@@ -35,12 +37,10 @@
       <p class="ad-lead">App đọc <b>%PF đo</b> (Meas. %PF, chưa hiệu chỉnh nhiệt độ — app tự quy đổi về 20 °C), <b>C (pF)</b>, U đo và sơ đồ đo; ghép theo đề mục pha / nhóm trong file:
       cuộn dây theo tên và sơ đồ đo (CH GAR → Cao~Vỏ, CHT UST → Hạ~Cao, CH+CHT GND → Cao~Hạ,Vỏ, CT GAR → Hạ~Vỏ, CT+CTH GND → Hạ~Cao,Vỏ, CH+CT GND → Cao,Hạ~Vỏ);
       sứ theo tên (500 → HV, 220 → MV, N → trung tính, 35.1 / 35.2 → hạ áp) và C1 / C2; không tải mỗi pha: điện áp thấp → lần 1, điện áp cao nhất → lần 2
-      (U rms, I0, Pmean; %Uđm = U / Uđm hạ áp khi mục 0 có S, I hạ áp; I0 % app tự tính). Mặc định chọn tất cả phép đo có ô đích; đo lặp cùng một ô: điền lần chọn sau cùng. Kiểm tra cột “Ô đích” trước khi điền.</p>`;
+      (U rms, I0, Pm; %Uđm = U / Uđm hạ áp khi mục 0 có S, I hạ áp; I0 % app tự tính). Mặc định chọn tất cả phép đo có ô đích; đo lặp cùng một ô: điền lần chọn sau cùng. Kiểm tra cột “Ô đích” trước khi điền.</p>`;
     const all = files.flatMap(f => f.items).filter(it => it.target), nSel = all.filter(it => it.use).length;
     h += `<div class="row-actions doble-sel"><button class="btn small" data-doble="all" ${nSel === all.length ? 'disabled' : ''}>Chọn tất cả</button>
       <button class="btn small" data-doble="none" ${nSel ? '' : 'disabled'}>Bỏ chọn tất cả</button><span class="doble-count">Đã chọn ${nSel} / ${all.length} phép đo có ô đích</span></div>`;
-    if (files.some(f => f.items.some(it => it.group === 'noload')))
-      h += `<label class="doble-opt"><input type="checkbox" data-doble="p0" ${p0FromPm ? 'checked' : ''}> Không tải: ghi <b>P0 = Pmean</b> — Doble không đo U'mean (nguồn sin, d = 0), ô U'mean để trống. Bỏ chọn nếu muốn nhập U'mean để app tính P0 = Pm(1+d).</label>`;
     files.forEach((f, fi) => {
       const m = f.meta;
       h += `<section class="cpc-file"><div class="cpc-file-head"><b>${esc(m.file)}</b><span>${esc([m.equipment, m.location, m.date && `${m.date} ${m.time || ''}`, m.oilT && `dầu ${m.oilT} °C`].filter(Boolean).join(' · '))}</span></div>
@@ -87,13 +87,12 @@
     App.rebuild(false);
     const eff = MbaDoble.effective(all), cnt = k => eff.filter(it => it.target.startsWith(`${k}|`)).length, nw = cnt('w'), nb = cnt('b'), nn = cnt('n');
     Notify.show({ type: 'success', title: `Đã điền từ ${files.length} file Doble`,
-      msg: `${nw} phép đo cuộn dây, ${nb} phép đo sứ (tgδ, C, U đo, sơ đồ đo)${nn ? `, ${nn} lần đo không tải (U rms, I0, Pmean${p0FromPm ? ', P0 = Pmean' : ''})` : ''}.${Object.keys(temps).length ? ` Nhiệt độ dầu ${files[0].meta.oilT} °C ghi vào ${Object.keys(temps).length} ô nhiệt độ còn trống.` : ''}` });
+      msg: `${nw} phép đo cuộn dây, ${nb} phép đo sứ (tgδ, C, U đo, sơ đồ đo)${nn ? `, ${nn} lần đo không tải (U rms, I0, Pm; P0 app tự tính)` : ''}.${Object.keys(temps).length ? ` Nhiệt độ dầu ${files[0].meta.oilT} °C ghi vào ${Object.keys(temps).length} ô nhiệt độ còn trống.` : ''}` });
   }
 
   document.addEventListener('change', e => {
     const t = e.target;
     if (!t.dataset || !t.dataset.doble) return;
-    if (t.dataset.doble === 'p0') { p0FromPm = t.checked; return; }
     if (t.dataset.doble === 'fileall') { setUse(files[+t.dataset.f].items, t.checked); render(); return; }
     const it = files[+t.dataset.f].items[+t.dataset.i];
     if (t.dataset.doble === 'use') it.use = t.checked;
