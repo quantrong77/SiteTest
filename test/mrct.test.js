@@ -174,3 +174,71 @@ test('mục chữ gộp nhiều số được tách theo vị trí', () => {
   same(L[0].t.map(t => t.s), ['VOLTAGE (volts)', '0.6479', '0.8095']);
   assert.ok(L[0].t[2].x > 140);
 });
+
+// ---------------------------------------------------------------- tỷ số trong .pdbxml; gộp nhiều file theo tên file
+// file giả theo cấu trúc PowerDB: ct<i>__np_ctname / np_ctlbl, mảng ratio_* (tỷ số), wind_* (điện trở), satchartdata (từ hóa)
+function pdb(slots) {
+  const tag = (n, v) => `<tag name="${n}" type="string">${v}</tag>`;
+  const arr = (n, a) => `<array name="${n}">${a.map((v, i) => `<arrayitem index="${i + 1}" type="string">${v}</arrayitem>`).join('')}</array>`;
+  return `<?xml version="1.0" ?><powerdb.testdata version="1.0"><form><test><data>${slots.map((s, k) => {
+    const P = `ct${k + 1}__`, c = s.lbl;
+    return tag(P + 'cttested', '1') + tag(P + 'np_ctname', s.ct) + tag(P + 'np_ctlbl', `${c}.`) + tag(P + 'seccurrent', '1')
+      + (s.ratio ? arr(P + 'ratio_tap_name', [`${c}.1-${c}.2`]) + arr(P + 'ratio_trueratio_primary', [String(s.ratio)]) + arr(P + 'ratio_expratio_primary', ['1000'])
+        + arr(P + 'ratio_expratio_secondary', ['1']) + arr(P + 'ratio_ratio_error', [String((s.ratio - 1000) / 10)]) + arr(P + 'ratio_phase', ['359°58&apos;']) + arr(P + 'ratio_polarity', ['Correct']) : '')
+      + (s.r ? arr(P + 'wind_tap_name', [`${c}S1-${c}S2`]) + arr(P + 'wind_res', [String(s.r)]) : '')
+      + (s.ex ? tag(P + 'satchartdata', satChart([{ tap: `${c}S1-${c}S2`, I: I.map(x => x * s.ex), V }])) : '');
+  }).join('')}</data></test></form></powerdb.testdata>`;
+}
+
+test('.pdbxml: tỷ số đo, sai số, góc lệch (359°58\' = −0°2\'), cực tính', () => {
+  const r = M.parsePdbxml(pdb([{ ct: '1.1', lbl: 1, ratio: 995.3 }]), 'BCT500A-T-Core1TSB.pdbxml');
+  assert.equal(r.hasRatio, true);
+  const t = r.cts[0].cores[0].taps[0];
+  assert.equal(t.name, '1S1-1S2');
+  near(t.ratio.k, 995.3); assert.equal(t.nominal.k, 1000); near(t.err, -0.47);
+  assert.equal(t.phase.minutes, -2); assert.equal(t.polarity, 'Correct');
+});
+
+test('tên file MRCT: vị trí, pha, lõi, hạng mục; phía MBA theo cấp điện áp', () => {
+  same(M.nameHint('BCT500A-T-Core2TSB.pdbxml'), { pos: '500', phase: 'A', core: 2, kind: 'ratio' });
+  same(M.nameHint('BCT3.1B-T-Core1tuhoa.pdbxml'), { pos: '3.1', phase: 'B', core: 1, kind: 'ex' });
+  same(M.nameHint('BCT220C-T-Core3Rdc.pdbxml'), { pos: '220', phase: 'C', core: 3, kind: 'r' });
+  assert.equal(M.nameHint('BCT_X503DL.pdbxml').pos, '');
+  assert.equal(M.sideOf('500', [500, 225, 35]), 'hv');
+  assert.equal(M.sideOf('220', [500, 225, 35]), 'mv');
+  assert.equal(M.sideOf('3.1', []), 'lv');
+  assert.equal(M.sideOf('220', [220, 110, 22]), 'hv');
+});
+
+test('gộp nhiều file: bỏ file không số liệu, lấy theo tên file, lõi chưa chỉnh → theo tên file + cảnh báo', () => {
+  const P = (name, slots) => M.parsePdbxml(pdb(slots), name);
+  const list = [
+    // lưu giữa phiên: file Core2 còn chứa lõi 1 → lõi 1 lấy theo file Core1
+    P('BCT500A-T-Core1TSB.pdbxml', [{ ct: '1.1', lbl: 1, ratio: 995 }]),
+    P('BCT500A-T-Core2TSB.pdbxml', [{ ct: '1.1', lbl: 1, ratio: 990 }, { ct: '1.1', lbl: 2, ratio: 998 }]),
+    P('BCT500A-T-Core2Rdc.pdbxml', [{ ct: '1.1', lbl: 2, r: 3.2 }]),
+    // pha B: file gốc chưa chỉnh tên CT (còn của pha A) và mã lõi (còn lõi 3)
+    P('BCT3.1B-T-Core1.pdbxml', [{ ct: '3.1A', lbl: 3, ex: 1 }]),
+    P('BCT3.1B-T-Core3.pdbxml', [{ ct: '3.1A', lbl: 3, ex: 2 }]),
+  ];
+  const m = M.mergeFiles(list, { kvs: [500, 225, 35] });
+  const hv = m.cts.find(c => c.name === '500A'), lv = m.cts.find(c => c.name === '3.1B');
+  assert.equal(hv.side, 'hv'); assert.equal(hv.phase, 'A'); assert.equal(lv.side, 'lv');
+  const [c1, c2] = hv.cores;
+  near(c1.taps[0].ratio.k, 995); assert.equal(c1.src.ratio, 'BCT500A-T-Core1TSB.pdbxml');
+  near(c2.taps[0].ratio.k, 998); near(c2.taps[0].r, 3.2); assert.equal(c2.src.r, 'BCT500A-T-Core2Rdc.pdbxml');
+  same(hv.cores.map(c => c.warn.length), [0, 0]);
+  same(lv.cores.map(c => c.code), [1, 3]);
+  assert.match(lv.cores[0].warn.join(' '), /file ghi lõi 3, tên file ghi lõi 1 → nhập theo tên file/);
+  assert.match(lv.cores[0].warn.join(' '), /tên CT trong file “3.1A” khác pha B/);
+  assert.equal(lv.cores[0].curves[0].tap, '1S1-1S2', 'đổi tên cặp đầu ra theo lõi của tên file');
+  const rp = Object.fromEntries(m.report.map(r => [r.file, r.status]));
+  assert.equal(rp['BCT3.1B-T-Core1.pdbxml'], 'used');
+  assert.ok(m.report.find(r => r.file === 'BCT3.1B-T-Core1.pdbxml').warn.length === 2);
+});
+
+test('gộp nhiều file: hai lõi nhận cùng số liệu (lưu trùng file) → cảnh báo', () => {
+  const P = (name, slots) => M.parsePdbxml(pdb(slots), name);
+  const m = M.mergeFiles([P('BCT3.1C-T-Core1.pdbxml', [{ ct: '3.1A', lbl: 3, ex: 1 }]), P('BCT3.1C-T-Core2.pdbxml', [{ ct: '3.1A', lbl: 3, ex: 1 }])], {});
+  assert.ok(m.cts[0].cores.every(c => c.warn.some(w => /lõi 1 và lõi 2 cùng số liệu từ hóa/.test(w))));
+});

@@ -1,6 +1,6 @@
 // Bộ đọc số liệu máy đo biến dòng Megger MRCT (phần mềm PowerDB):
-//  - file .pdbxml (dữ liệu PowerDB): điện trở một chiều, điểm khuỷu, đường cong từ hóa, dòng định mức.
-//    File này không chứa kết quả tỷ số đo/sai số/góc pha/cực tính.
+//  - file .pdbxml (dữ liệu PowerDB): điện trở một chiều, điểm khuỷu, đường cong từ hóa, dòng định mức và — khi đã đo
+//    tỷ số (mảng ratio_*) — tỷ số định mức/đo, sai số %, lệch góc pha, cực tính.
 //  - báo cáo PDF "CT TEST REPORT" in từ PowerDB: tỷ số định mức và đo, sai số %, lệch góc pha, cực tính, điện trở,
 //    điểm khuỷu và bảng đặc tính từ hóa theo từng cặp đầu ra. Chữ trong PDF do js/data/pdf-text.js lấy ra (pdf.js),
 //    bộ đọc ở đây chỉ nhận danh sách chữ kèm tọa độ nên chạy được cả trong test Node.
@@ -125,6 +125,22 @@
         const t = tapOf(tn[ix]);
         if (t && ok(num(kv[ix])) && ok(num(kc[ix]))) t.knee = { v: num(kv[ix]), i: num(kc[ix]) };
       });
+      // tỷ số: ratio_tap_name, tỷ số định mức (expratio_primary/secondary), tỷ số thực (trueratio_primary), sai số %, góc, cực tính
+      const rn = A('ratio_tap_name'), rp = A('ratio_trueratio_primary'), rs = A('ratio_trueratio_secondary'), ep = A('ratio_expratio_primary'),
+        es = A('ratio_expratio_secondary'), re = A('ratio_ratio_error'), rph = A('ratio_phase'), rpol = A('ratio_polarity');
+      Object.keys(rn).forEach(ix => {
+        const t = tapOf(rn[ix]), p = num(rp[ix]), q = ok(num(rs[ix])) ? num(rs[ix]) : num(es[ix]);
+        if (!t || !ok(p) || !(p > 0) || !ok(q) || !(q > 0)) return;
+        const np = num(ep[ix]), ns = num(es[ix]);
+        t.ratio = { p, s: q, k: p / q, text: `${+p.toFixed(2)}:${+q.toFixed(2)}` };
+        if (ok(np) && ok(ns) && ns > 0) t.nominal = { p: np, s: ns, k: np / ns, text: `${np}:${ns}` };
+        t.err = ok(num(re[ix])) ? num(re[ix]) : t.nominal ? (t.ratio.k - t.nominal.k) / t.nominal.k * 100 : NaN;
+        const ph = phaseOf(rph[ix]);
+        // PowerDB ghi góc lệch dạng 359°58' = −0°2'
+        if (ph && ph.minutes > 10800) { const m = ph.minutes - 21600; ph.minutes = m; ph.text = `-${Math.floor(-m / 60)}°${-m % 60}'`; }
+        t.phase = ph;
+        t.polarity = rpol[ix] || '';
+      });
       const wn = A('wind_tap_name'), wr = A('wind_res');
       Object.keys(wn).forEach(ix => { const t = tapOf(wn[ix]); if (t && ok(num(wr[ix]))) t.r = num(wr[ix]); });
       const curves = tags[P + 'satchartdata'] ? satCurves(b64bytes(tags[P + 'satchartdata'])) : [];
@@ -137,7 +153,8 @@
     }
     const cts = [...ctMap.values()];
     if (!cts.length) throw new Error(`${fileName}: không có cuộn nào được đánh dấu đã thí nghiệm`);
-    return { file: fileName, kind: 'pdbxml', device: tags.eqptinventorynumber || 'Megger MRCT', date: tags.testdate || '', cts, hasRatio: false };
+    return { file: fileName, kind: 'pdbxml', device: tags.eqptinventorynumber || 'Megger MRCT', date: tags.testdate || '', cts,
+      hasRatio: cts.some(c => c.cores.some(k => k.taps.some(t => t.ratio))) };
   }
 
   // ---------------------------------------------------------------- PDF "CT TEST REPORT"
@@ -289,5 +306,109 @@
     return Object.assign(card, Cpc100.pick(card));
   }
 
-  window.Mrct = { parseTap, num, ratioOf, phaseOf, satCurves, b64bytes, parsePdbxml, parsePdfItems, lines, excitation };
+  // ---------------------------------------------------------------- gộp nhiều file theo tên file
+  // Tên file kiểu "BCT500A-AT2-Core2TSB": vị trí/cấp điện áp (500, 220, 3.1…), pha (A/B/C/N), lõi (Core2), hạng mục
+  // (Rdc: điện trở một chiều, TSB: tỷ số biến, tuhoa: từ hóa). Mỗi file PowerDB thường là một lần lưu giữa phiên đo nên chứa cả
+  // các lõi đã đo trước → cùng một lõi có ở nhiều file.
+  const QS = ['ratio', 'r', 'ex'];
+  const Q_TXT = { ratio: 'tỷ số', r: 'điện trở', ex: 'từ hóa' };
+  function nameHint(file) {
+    const base = String(file || '').replace(/\.[^.]+$/, '');
+    const m = base.match(/BCT\s*(\d+(?:\.\d+)?)\s*([ABCN])(?![a-z])/i) || base.match(/(?:^|[^\d.])(\d+\.\d+|\d{2,3})\s*([ABCN])(?![a-z])/i);
+    const core = base.match(/Core\s*(\d+)/i);
+    const kind = /rdc/i.test(base) ? 'r' : /tsb|ratio/i.test(base) ? 'ratio' : /tu\s*hoa|tuhoa|exc|sat/i.test(base) ? 'ex' : '';
+    return { pos: m ? m[1] : '', phase: m ? m[2].toUpperCase() : '', core: core ? +core[1] : null, kind };
+  }
+  const hasQ = (c, q) => (q === 'ex' ? c.curves.length > 0 || c.taps.some(t => t.knee) : c.taps.some(t => (q === 'ratio' ? !!t.ratio : ok(t.r))));
+  const qVal = (c, q) => JSON.stringify(q === 'ex' ? [c.curves.map(k => [k.tap, k.points.length]), c.taps.map(t => t.knee)] : c.taps.map(t => (q === 'ratio' ? t.ratio && t.ratio.k : t.r)));
+  // phía MBA theo vị trí trong tên file: 1.x cao, 2.x trung, 3.x hạ; cấp điện áp: ≤35 kV hạ, cao nhất cao áp, kế tiếp trung áp
+  // (kvs: các cấp điện áp của MBA — từ các file đang chọn và thông số MBA)
+  function sideOf(pos, kvs) {
+    if (!pos) return '';
+    if (/\./.test(pos)) { const t = +pos.split('.')[0]; return t === 1 ? 'hv' : t === 2 ? 'mv' : t === 3 ? 'lv' : ''; }
+    const kv = +pos;
+    if (kv <= 35) return 'lv';
+    const hi = [...new Set(kvs.filter(x => x > 35))].sort((a, b) => b - a);
+    return kv >= hi[0] ? 'hv' : 'mv';
+  }
+  // list: kết quả parsePdbxml/parsePdfItems; opts.kvs: cấp điện áp MBA (kV).
+  // → { cts: [{ name, side, phase, hint, cores: [{ code, taps, curves, rating, std, src: {ratio,r,ex}, warn: [] }] }],
+  //     report: [{ file, hint, status: 'used'|'dup'|'empty', used: [], warn: [] }] }
+  // Chọn số liệu cho mỗi (vị trí, pha, lõi, hạng mục): file có tên đúng lõi và đúng hạng mục trước, rồi đúng lõi, đúng hạng mục,
+  // rồi file sau cùng. Lõi trong file khác tên file (file gốc chưa chỉnh mã lõi / tên CT) → theo tên file, cảnh báo.
+  function mergeFiles(list, opts = {}) {
+    const report = list.map(f => ({ file: f.file, hint: nameHint(f.file), status: 'empty', used: [], warn: [] }));
+    const kvs = (opts.kvs || []).concat(report.map(r => r.hint.pos).filter(p => p && !/\./.test(p)).map(Number));
+    const cand = [];
+    list.forEach((f, fi) => {
+      const R = report[fi], h = R.hint;
+      const data = [];
+      f.cts.forEach(ct => ct.cores.forEach(c => { if (QS.some(q => hasQ(c, q))) data.push({ ct, c }); }));
+      if (!data.length) return;
+      const warn = m => { if (!R.warn.includes(m)) R.warn.push(m); };
+      const hasCore = h.core !== null && data.some(x => x.c.code === h.core);
+      // tên file ghi lõi N, file không có lõi N: một lõi, hoặc các lõi cùng một mã (chưa chỉnh mã lõi) → lõi đầu tiên là lõi N
+      const remap = h.core !== null && !hasCore && new Set(data.map(x => x.c.code)).size === 1 ? data[0].c : null;
+      if (h.core !== null && !hasCore) {
+        if (remap) warn(`file ghi lõi ${remap.code}${data.length > 1 ? ` (${data.length} lõi cùng mã)` : ''}, tên file ghi lõi ${h.core} → nhập theo tên file (lõi ${h.core}${data.length > 1 ? ' = lõi đầu tiên trong file' : ''})`);
+        else warn(`tên file ghi lõi ${h.core} nhưng file không có lõi ${h.core} (có lõi ${data.map(x => x.c.code).join(', ')})`);
+      }
+      data.forEach(({ ct, c }) => {
+        const code = c === remap ? h.core : c.code;
+        if (h.pos) {
+          const ph = (String(ct.name).toUpperCase().replace(/[UVW]/g, x => ({ U: 'A', V: 'B', W: 'C' }[x])).match(/[ABCN]/g) || []);
+          if (ph.length && h.phase && !ph.includes(h.phase)) warn(`tên CT trong file “${ct.name}” khác pha ${h.phase} của tên file → nhập theo tên file`);
+        }
+        const g = h.pos ? `${h.pos}|${h.phase}` : `ct|${ct.name}`;
+        QS.forEach(q => { if (hasQ(c, q)) cand.push({ fi, g, ct, code, c, q, rank: (h.core === code ? 2 : 0) + (h.kind === q ? 1 : 0) }); });
+      });
+    });
+    const groups = new Map();
+    const slots = new Map();
+    cand.forEach(x => { const k = `${x.g}|${x.code}|${x.q}`; if (!slots.has(k)) slots.set(k, []); slots.get(k).push(x); });
+    slots.forEach(arr => {
+      arr.sort((a, b) => b.rank - a.rank || b.fi - a.fi);
+      const w = arr[0], R = report[w.fi];
+      const same = arr.filter(x => x.rank === w.rank && x !== w && qVal(x.c, w.q) !== qVal(w.c, w.q));
+      if (!groups.has(w.g)) {
+        const h = R.hint;
+        groups.set(w.g, { name: h.pos ? `${h.pos}${h.phase}` : w.ct.name, side: h.pos ? sideOf(h.pos, kvs) : '', phase: h.phase, hint: !!h.pos, cores: new Map() });
+      }
+      const G = groups.get(w.g);
+      if (!G.cores.has(w.code)) G.cores.set(w.code, { code: w.code, label: `${w.code}S`, taps: new Map(), curves: [], rating: '', std: '', src: {}, warn: [] });
+      const C = G.cores.get(w.code);
+      const tapOf = t => { if (!C.taps.has(t.name)) C.taps.set(t.name, { core: w.code, a: t.a, b: t.b, name: `${w.code}S${t.a}-${w.code}S${t.b}`, nominal: null, ratio: null, err: NaN, phase: null, polarity: '', r: NaN, knee: null }); return C.taps.get(t.name); };
+      w.c.taps.forEach(t => {
+        const T = tapOf(t);
+        if (w.q === 'ratio' && t.ratio) Object.assign(T, { nominal: t.nominal, ratio: t.ratio, err: t.err, phase: t.phase, polarity: t.polarity, test: t.test });
+        if (w.q === 'r' && ok(t.r)) T.r = t.r;
+        if (w.q === 'ex' && t.knee) T.knee = t.knee;
+      });
+      if (w.q === 'ex') C.curves = w.c.curves.map(cv => { const t = parseTap(cv.tap); return t ? Object.assign({}, cv, { tap: `${w.code}S${t.a}-${w.code}S${t.b}` }) : cv; });
+      C.rating = C.rating || w.c.rating; C.std = C.std || w.c.std;
+      C.src[w.q] = list[w.fi].file;
+      R.status = 'used'; R.used.push(`lõi ${w.code}: ${Q_TXT[w.q]}`);
+      R.warn.forEach(m => { const t = `${list[w.fi].file}: ${m}`; if (!C.warn.includes(t)) C.warn.push(t); });
+      if (same.length) C.warn.push(`${Q_TXT[w.q]} lõi ${w.code}: ${same.map(x => list[x.fi].file).join(', ')} khác số liệu ${list[w.fi].file} — đang dùng ${list[w.fi].file}`);
+    });
+    report.forEach((R, fi) => { if (R.status === 'empty' && cand.some(x => x.fi === fi)) R.status = 'dup'; });
+    // hai lõi khác nhau mang cùng số liệu (vd lưu trùng file khi chưa chỉnh lõi) → cảnh báo cả hai
+    groups.forEach(G => {
+      const cs = [...G.cores.values()];
+      QS.forEach(q => cs.forEach((a, i) => cs.slice(i + 1).forEach(b => {
+        if (!a.src[q] || !b.src[q]) return;
+        const va = q === 'ex' ? JSON.stringify(a.curves.map(k => k.points)) : JSON.stringify([...a.taps.values()].map(t => (q === 'ratio' ? t.ratio && t.ratio.k : t.r)));
+        const vb = q === 'ex' ? JSON.stringify(b.curves.map(k => k.points)) : JSON.stringify([...b.taps.values()].map(t => (q === 'ratio' ? t.ratio && t.ratio.k : t.r)));
+        if (va !== vb) return;
+        const m = `lõi ${a.code} và lõi ${b.code} cùng số liệu ${Q_TXT[q]} (${a.src[q]} / ${b.src[q]}) — có thể lưu trùng file, kiểm tra`;
+        [a, b].forEach(C => { if (!C.warn.includes(m)) C.warn.push(m); });
+      })));
+    });
+    const cts = [...groups.values()].map(G => Object.assign({}, G, {
+      cores: [...G.cores.values()].sort((a, b) => a.code - b.code).map(C => Object.assign(C, { taps: [...C.taps.values()].sort((x, y) => x.a - y.a || x.b - y.b) })),
+    }));
+    return { cts, report };
+  }
+
+  window.Mrct = { parseTap, num, ratioOf, phaseOf, satCurves, b64bytes, parsePdbxml, parsePdfItems, lines, excitation, nameHint, sideOf, mergeFiles };
 })();

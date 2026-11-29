@@ -182,7 +182,11 @@
     // sứ xuyên của máy (thiết bị con SU trong CSDL, thiếu thì BBTN gần nhất) và nhãn cột sứ / chỉ danh BCT của BBTN gần nhất
     if (hist && hist.cfg && EquipmentSpecs.cfgFromHist(A.state.cfg, hist.cfg)) A.rebuild(true);
     const kids = eq ? (C().eqs || []).filter(e => e.parent_id === eq.id) : [];
-    const plan = A.applyHeadFills(Object.assign(EquipmentSpecs.headFrom(eq, fx, where, hist), EquipmentSpecs.bushingFrom(kids, A.schema, hist)));
+    // sứ xuyên: CSDL trước, rồi test report xuất xưởng đang dùng đối chiếu (S/N theo máy + vị trí đầu sứ), cuối cùng BBTN gần nhất
+    const bush = EquipmentSpecs.bushingFrom(kids, A.schema, hist);
+    const fxBush = fx ? EquipmentSpecs.bushingFromFactory(A.FX, A.schema, A.state) : {};
+    const byDb = Object.fromEntries(Object.entries(bush).filter(([, f]) => f.src === 'CSDL'));
+    const plan = A.applyHeadFills(Object.assign(EquipmentSpecs.headFrom(eq, fx, where, hist), bush, fxBush, byDb));
     const n = { CSDL: 0, 'Test report': 0, BBTN: 0 };
     Object.values(plan).forEach(f => { n[/^BBTN/.test(f.src) ? 'BBTN' : f.src] += 1; });
     return { n, report, fx: !!fx, hist };

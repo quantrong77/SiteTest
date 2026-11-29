@@ -93,19 +93,47 @@
     $$('[data-edittools]').forEach(box => { box.outerHTML = editToolsHTML(box.dataset.edittools); });
   }
 
+  // Bố cục template theo số bảng: mẫu chung 3 pha 28 bảng, MBA 3 pha 110-220 kV 71 bảng, còn lại mẫu theo pha
+  const layoutOfTables = n => (n >= 26 && n <= 32 ? '3P' : n === 71 ? '110' : '1P');
+  function customTemplate() {
+    try { const b = lsGet(LS_TPL); return b ? JSON.parse(b) : null; } catch (_) { return null; }
+  }
+  // Template đã nạp (lưu trên máy) có bố cục của biên bản đang mở: dùng thay template nhúng khi trang không có sẵn template đó
+  // (GitHub Pages không có js/embedded.js nên EMB.templates trống)
+  function customFor(layout) {
+    const c = customTemplate();
+    return c && c.layout && c.layout === layout ? c : null;
+  }
   function templateData() {
     if (state.cfg.template === 'custom') {
-      const b = lsGet(LS_TPL);
-      if (b) return JSON.parse(b).b64;
+      const c = customTemplate();
+      if (c) return c.b64;
       toast('Không tìm thấy template tùy chỉnh — dùng template có sẵn', true);
       state.cfg.template = 'A';
     }
-    const t = EMB.templates[state.cfg.template] || Object.values(EMB.templates)[0];
-    return t ? t.b64 : null;
+    const t = EMB.templates[state.cfg.template];
+    if (t) return t.b64;
+    const c = customFor(Schema.layoutOf(state.cfg));
+    if (c) return c.b64;
+    const any = Object.values(EMB.templates)[0];
+    return any ? any.b64 : null;
   }
   function templateName() {
-    if (state.cfg.template === 'custom') { const b = lsGet(LS_TPL); return b ? JSON.parse(b).name : '(thiếu)'; }
-    return (EMB.templates[state.cfg.template] || {}).name || 'chưa có template';
+    if (state.cfg.template === 'custom') { const c = customTemplate(); return c ? c.name : '(thiếu)'; }
+    const t = EMB.templates[state.cfg.template];
+    if (t) return t.name;
+    const c = customFor(Schema.layoutOf(state.cfg));
+    return c ? c.name : 'chưa có template';
+  }
+  // Template đã nạp trước khi app ghi bố cục: đọc số bảng một lần rồi lưu lại bố cục
+  async function tagCustomLayout() {
+    const c = customTemplate();
+    if (!c || c.layout || !c.b64) return;
+    try {
+      const t = await DocxTemplate.load(c.b64);
+      c.layout = layoutOfTables(t.tables.length);
+      lsSet(LS_TPL, JSON.stringify(c));
+    } catch (e) { console.warn('Không đọc được template đã nạp:', e); }
   }
 
   // ---------------------------------------------------------------- state
@@ -529,6 +557,41 @@
     state.att.tplHead = Object.fromEntries(schema.head.map(f => [f.k, state.v[f.k] ?? '']));
   }
   // Tự điền thông số đầu biên bản (EquipmentSpecs.headFrom): ô trống, ô còn mặc định template, ô tự điền lần trước chưa sửa tay
+  // nhãn ô: trường đầu biên bản, hoặc ô bảng (vd sứ xuyên: "Sứ phía cao áp (HV) · A · Kiểu loại")
+  function cellLabel(k) {
+    const f = schema.head.find(x => x.k === k);
+    if (f) return f.label;
+    let out = k;
+    Common.eachGrid(schema, g => {
+      if (!k.startsWith(g.id + '.')) return;
+      const [rk, ck] = k.slice(g.id.length + 1).split('.');
+      const r = g.rows.find(x => x.k === rk), c = g.cols.find(x => x.k === ck);
+      if (r && c) out = `${(schema.sections.find(s => (s.groups || []).some(gr => (gr.grids || []).includes(g))) || {}).title || ''} · ${c.label} · ${r.label}`.replace(/^ · /, '');
+    });
+    return out;
+  }
+  // Số chế tạo sứ theo test report xuất xưởng đang dùng đối chiếu (mục 5): điền ô trống; ô đã tự điền từ test report trước đó
+  // theo file mới; ô nhập tay giữ nguyên. Ô điền được tô nền "cần kiểm tra". → số ô đã điền
+  function applyFactoryBushings() {
+    const F = state && fxOn();
+    if (!F) return 0;
+    const fills = EquipmentSpecs.bushingFromFactory(F, schema, state);
+    state.att = state.att || {};
+    const ocr = state.att.ocr = state.att.ocr || {};
+    let n = 0;
+    Object.entries(fills).forEach(([k, f]) => {
+      const cur = String(state.v[k] ?? '').trim();
+      if (cur === f.value) return;
+      if (cur && !(ocr[k] && ocr[k].src === 'Test report')) return;
+      state.v[k] = f.value;
+      ocr[k] = { status: 'check', label: cellLabel(k), src: f.src };
+      n++;
+    });
+    if (n) toast(`Đã điền ${n} ô sứ xuyên mục 5 (số chế tạo, kiểu loại, dòng định mức) theo test report xuất xưởng — ô tô nền cần đối chiếu nameplate thực tế`);
+    const bad = EquipmentSpecs.bushingFactoryConflicts(F, schema, state);
+    if (n && bad.length) toast(`Test report ghi S/N sứ khác nhau giữa hai bảng — app điền S/N theo bảng C1, tanδ, để trống kiểu loại / dòng định mức ở vị trí lệch; kiểm tra nameplate: ${bad.slice(0, 3).join('; ')}${bad.length > 3 ? ` (+${bad.length - 3})` : ''}`, true);
+    return n;
+  }
   function applyHeadFills(fills) {
     state.att = state.att || {};
     const ocr = state.att.ocr = state.att.ocr || {};
@@ -537,19 +600,7 @@
     // ô tự điền lần trước (thiết bị khác) mà nguồn mới không có → trả về mặc định template
     Object.keys(auto).forEach(k => { if (!fills[k]) { state.v[k] = tpl[k] ?? ''; delete ocr[k]; } });
     const plan = EquipmentSpecs.fillPlan(state.v, fills, Object.assign({}, tpl, auto));
-    // nhãn ô: trường đầu biên bản, hoặc ô bảng (vd sứ xuyên: "Sứ phía cao áp (HV) · A · Kiểu loại")
-    const label = k => {
-      const f = schema.head.find(x => x.k === k);
-      if (f) return f.label;
-      let out = k;
-      Common.eachGrid(schema, g => {
-        if (!k.startsWith(g.id + '.')) return;
-        const [rk, ck] = k.slice(g.id.length + 1).split('.');
-        const r = g.rows.find(x => x.k === rk), c = g.cols.find(x => x.k === ck);
-        if (r && c) out = `${(schema.sections.find(s => (s.groups || []).some(gr => (gr.grids || []).includes(g))) || {}).title || ''} · ${c.label} · ${r.label}`.replace(/^ · /, '');
-      });
-      return out;
-    };
+    const label = cellLabel;
     Object.entries(plan).forEach(([k, f]) => { state.v[k] = f.value; ocr[k] = { status: 'check', label: label(k), src: f.src }; });
     // ô không có trong CSDL / test report mà còn giá trị mẫu của template → để trống, tô đỏ "nhập tay"
     EquipmentSpecs.staleKeys(state.v, fills, tpl).forEach(k => { state.v[k] = ''; ocr[k] = { status: 'missing', label: label(k), src: 'CSDL / test report' }; });
@@ -599,8 +650,8 @@
     const topology = state.cfg.topology || 'single1p';
     const topologyOfTemplate = key => key === '3P' ? 'bank1p' : key === '110' ? 'threePhase' : 'single1p';
     const templates = Object.keys(EMB.templates).filter(k => topologyOfTemplate(k) === topology);
-    const custom = lsGet(LS_TPL) ? JSON.parse(lsGet(LS_TPL)) : null;
-    if (custom && topologyOfTemplate(state.cfg.layout) === topology) templates.push('custom');
+    const custom = customTemplate();
+    if (custom && topologyOfTemplate(custom.layout || state.cfg.layout) === topology) templates.push('custom');
     const templateOptions = templates.map(k => [k, k === 'custom' ? `Tùy chỉnh: ${custom.name}` : EMB.templates[k].name]);
     let h = '<h3>Template & số liệu xuất xưởng</h3><div class="fields">';
     h += cfgField('template', 'Mẫu BBTN theo cấu hình', { options: templateOptions.length ? templateOptions : [[state.cfg.template, topology === 'bank1p' ? 'Mẫu chung 3 MBA một pha' : topology === 'threePhase' ? 'Mẫu MBA ba pha' : 'Mẫu MBA một pha']] });
@@ -1008,7 +1059,7 @@
       setCfg(el.dataset.cfg, el.value);
       clearFlag('cfg.' + el.dataset.cfg, el);
       if (/^ps\.[BC]$/.test(el.dataset.cfg) && state.cfg.topology === 'bank1p') {
-        pickFactory(true);
+        if (!pickFactory(true)) applyFactoryBushings();
       }
       // số chế tạo máy các pha đổi → tải lịch sử (xu hướng; BBTN riêng từng pha: số liệu 2 pha còn lại)
       if (/^ps\.[ABC]$/.test(el.dataset.cfg)) setTimeout(loadInlineTrend, 0);
@@ -1032,6 +1083,7 @@
           }
         }
       } else if (el.dataset.cfg === 'template') {
+        if (state.cfg.template === 'custom') { const c = customTemplate(); if (c && c.layout) state.cfg.layout = c.layout; }
         const layout = Schema.layoutOf(state.cfg);
         state.cfg.topology = layout === Schema.LAYOUT_3P ? 'bank1p' : layout === Schema.LAYOUT_110 ? 'threePhase' : 'single1p';
         if (state.cfg.topology !== 'bank1p') state.cfg.reportScope = 'combined';
@@ -1094,6 +1146,7 @@
       syncSitePhase();
       toast(`Đã chọn template ${EMB.templates[key].name} theo pha ${key}`);
     }
+    applyFactoryBushings();
   }
 
   // Mẫu 110–220 kV: máy đã lưu trong CSDL với cuộn đặt OLTC (equipment.rated.oltc_winding) → chọn sẵn theo CSDL
@@ -1301,6 +1354,7 @@
     if (!quiet) toast(`Dùng số liệu xuất xưởng ${entry.name} (${FX.data.order.join(', ')})`);
     // file không có số chế tạo của biên bản: chỉ chọn làm file đang xem, không áp vào biên bản
     if (!quiet && state && fxSerials().length && !state.cfg.noFactory && !fxOn()) toast(`${entry.name} không có số chế tạo ${fxSerials().join(', ')} của biên bản — không áp số liệu xuất xưởng máy khác vào biên bản này`, true);
+    applyFactoryBushings();
   }
   // Chọn file chứa số chế tạo máy chính (rồi đến các cột pha) của biên bản đang mở
   function pickFactory(quiet) {
@@ -1378,8 +1432,13 @@
     if (state.cfg.topology !== 'bank1p' && !String(state.v['meta.serial'] || '').trim()) {
       toast('Nhập số chế tạo MBA trước khi xuất BBTN.', true); return;
     }
+    await tagCustomLayout();
     const data = templateData();
-    if (!data) { toast('Chưa có template BBTN — nạp file .docx ở mục 0 “Thông tin chung & cấu hình”', true); return; }
+    if (!data) {
+      const need = schema.layout === Schema.LAYOUT_3P ? 'mẫu chung 3 pha' : schema.layout === Schema.LAYOUT_110 ? 'mẫu MBA 3 pha 110–220 kV' : 'mẫu theo pha';
+      toast(`Chưa có template BBTN ${need} trên máy này — vào mục 0 “Thông tin chung & cấu hình” → Mẫu & cấu hình, bấm “Chọn file template…” và nạp file .docx ${need}`, true);
+      return;
+    }
     const tpl = await DocxTemplate.load(data), R = T().report;
     const std = schema.tables || R.stdTables; // mẫu chung 3 pha: 28 bảng
     if (tpl.tables.length < std - 1) toast(`Cảnh báo: template có ${tpl.tables.length} bảng (mẫu chuẩn ${std}) — vị trí điền có thể lệch`, true);
@@ -1428,6 +1487,7 @@
   async function boot() {
     Records.setRepo(DB);
     loadFactoryDefault();
+    await tagCustomLayout();
     Object.values(window.TypeUI || {}).forEach(u => { if (u.init) u.init(App); });
     AppendixUI.init(App);
     ImportReportUI.init(App);
@@ -1496,10 +1556,11 @@
       const buf = await f.arrayBuffer();
       const t = await DocxTemplate.load(buf);
       // template tùy chỉnh: nhận dạng bố cục theo số bảng (mẫu chung 3 pha 28 bảng, MBA 3 pha 110-220 71 bảng, mẫu theo pha 73 bảng)
-      const is3P = t.tables.length >= 26 && t.tables.length <= 32;
-      const is110 = t.tables.length === 71;
+      const layout = layoutOfTables(t.tables.length);
+      const is3P = layout === '3P';
+      const is110 = layout === '110';
       if (!is3P && !is110 && t.tables.length < T().report.minTables) toast(`Template có ${t.tables.length} bảng, khác mẫu chuẩn (${T().report.stdTables}) — kiểm tra kỹ file xuất`, true);
-      lsSet(LS_TPL, JSON.stringify({ name: f.name, b64: abToB64(buf) }));
+      lsSet(LS_TPL, JSON.stringify({ name: f.name, b64: abToB64(buf), layout }));
       state.cfg.template = 'custom';
       state.cfg.layout = is3P ? '3P' : is110 ? '110' : '1P';
       state.cfg.topology = is3P ? 'bank1p' : is110 ? 'threePhase' : 'single1p';
@@ -1519,7 +1580,7 @@
   const App = window.App = {
     get state() { return state; }, get res() { return res; }, get schema() { return schema; }, get FX() { return fxOn(); }, get FXfile() { return FX; }, get type() { return T(); }, EMB,
     get factories() { return FXS; }, addFactoryFile, addFactoryApi, factoryFileB64, factoryBlob, pickXlsx, removeFactory, localFactoryHTML,
-    applyTemplate, applyHeadFills, setupGo, pickFactory: quiet => pickFactory(quiet),
+    applyTemplate, applyHeadFills, cellLabel, setupGo, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
     exportDocx, exportXlsx, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(),

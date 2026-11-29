@@ -14,7 +14,9 @@
   const PHASES = { hv: ['A', 'B', 'C'], mv: ['A', 'B', 'C', 'N'], lv: ['a', 'b', 'c'] };
   const MAXCORE = { hv: 6, mv: 5, lv: 4 }; // số cuộn tối đa template hỗ trợ
   const EXMAX = { hv: 6, mv: 5, lv: 4, n: 3 };
-  let files = [];
+  let files = [], report = [];
+  // file không có số liệu đo (chưa đánh dấu cuộn đã thí nghiệm, không có bảng kết quả): bỏ qua, chỉ liệt kê
+  const EMPTY = /không có cuộn nào được đánh dấu|không tìm thấy bảng kết quả|không có số liệu biến dòng/i;
 
   // ---------------------------------------------------------------- đọc file
   async function readOne(f) {
@@ -23,12 +25,25 @@
   }
 
   async function open(fileList) {
-    const list = await Promise.all(Array.from(fileList).map(f => readOne(f).catch(e => ({ error: e.message, file: f.name }))));
-    list.filter(x => x.error).forEach(x => Notify.show({ type: 'error', msg: x.error }));
-    files = list.filter(x => !x.error);
-    if (!files.length) return;
+    const all = await Promise.all(Array.from(fileList).map(f => readOne(f).catch(e => ({ error: e.message, file: f.name }))));
+    all.filter(x => x.error && !EMPTY.test(x.error)).forEach(x => Notify.show({ type: 'error', msg: x.error }));
+    const list = all.filter(x => !x.error).sort((a, b) => a.file.localeCompare(b.file, 'vi', { numeric: true }));
+    // gộp theo tên file (vị trí/pha/lõi/hạng mục); cùng lõi có ở nhiều file → lấy file đúng tên lõi, đúng hạng mục
+    const kvs = (String(App.state.v['meta.voltage'] || '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => +x.replace(',', '.')).filter(x => x > 1);
+    const M = Mrct.mergeFiles(list, { kvs });
+    report = M.report.concat(all.filter(x => x.error && EMPTY.test(x.error)).map(x => ({ file: x.file, status: 'empty', used: [], warn: [] })))
+      .sort((a, b) => a.file.localeCompare(b.file, 'vi', { numeric: true }));
+    if (!M.cts.length) {
+      Notify.show({ type: 'error', msg: `Không file nào có số liệu đo biến dòng (${all.length} file).` });
+      return;
+    }
+    files = [{ file: list.length === 1 ? list[0].file : `${list.length} file có số liệu`, kind: list.every(x => x.kind === 'pdf') ? 'pdf' : 'pdbxml',
+      device: [...new Set(list.map(x => x.device))].join(', '), date: [...new Set(list.map(x => x.date).filter(Boolean))].join(', '), cts: M.cts }];
     files.forEach(f => f.cts.forEach(ct => {
-      Object.assign(ct, guess(ct.name, f.file));
+      // vị trí/pha theo tên file; không có thì đoán theo tên CT như trước
+      if (ct.hint && ct.side) Object.assign(ct, { phase: ct.side === 'lv' ? ct.phase.toLowerCase() : ct.phase === 'N' ? 'N' : ct.phase, side: ct.phase === 'N' ? 'mv' : ct.side });
+      else Object.assign(ct, guess(ct.name, list[0].file));
+      if (ct.side && !PHASES[ct.side].includes(ct.phase)) ct.phase = PHASES[ct.side][0];
       ct.cores.forEach(c => { c.ex = Mrct.excitation(c); c.use = true; });
       defaultRows(ct);
     }));
@@ -92,14 +107,23 @@
     if (ex) notes.push(esc(ex.how) + (ex.status === 'app' ? ' <span class="badge st-warn">kiểm tra</span>' : ''));
     if (other.length) notes.push(`Cặp ${esc(other.join(', '))}: BBTN không có ô, chỉ xem.`);
     if (c.rating) notes.push(`Định mức: ${esc(c.rating)}`);
-    return `<tr><td><input type="checkbox" data-mrct="use" data-f="${fi}" data-t="${ti}" data-c="${ci}" ${c.use ? 'checked' : ''} ${ct.side ? '' : 'disabled'} aria-label="Điền lõi ${c.code}"></td>
+    if (c.src && report.length > 1) notes.push(`Nguồn: ${['ratio', 'r', 'ex'].filter(q => c.src[q]).map(q => `${({ ratio: 'tỷ số', r: 'điện trở', ex: 'từ hóa' })[q]} ← ${esc(c.src[q])}`).join('; ')}`);
+    if (c.warn && c.warn.length) notes.push(`<span class="badge st-warn">kiểm tra</span> ${c.warn.map(esc).join('<br>')}`);
+    return `<tr${c.warn && c.warn.length ? ' class="mrct-warn"' : ''}><td><input type="checkbox" data-mrct="use" data-f="${fi}" data-t="${ti}" data-c="${ci}" ${c.use ? 'checked' : ''} ${ct.side ? '' : 'disabled'} aria-label="Điền lõi ${c.code}"></td>
       <td><b>Lõi ${c.code}</b><br><select data-mrct="w" data-f="${fi}" data-t="${ti}" data-c="${ci}" ${ct.side ? '' : 'disabled'} aria-label="Cuộn BBTN cho lõi ${c.code}">${opts}</select></td>
       <td class="num mrct-cell">${rat}</td><td class="num mrct-cell">${exTxt}</td><td class="note">${notes.join('<br>')}</td></tr>`;
   }
 
   function render() {
     let h = `<div class="ad-body cpc"><h2 id="mrctTitle">Nhập số liệu TI chân sứ từ Megger MRCT</h2>
-      <p class="ad-lead">Gán mỗi CT vào <b>phía và pha</b> của MBA, mỗi lõi vào <b>cuộn</b> của BBTN (mặc định theo mã lõi khai ở mục 0). App điền tỷ số đo và sai số, điện trở một chiều của các cặp S1-S<i>k</i>, đặc tính từ hóa (mốc 25/50/75 % và điểm khuỷu) và cực tính. File .pdbxml không có kết quả tỷ số; dùng báo cáo PDF của PowerDB để lấy tỷ số.</p>`;
+      <p class="ad-lead">Gán mỗi CT vào <b>phía và pha</b> của MBA, mỗi lõi vào <b>cuộn</b> của BBTN (mặc định theo mã lõi khai ở mục 0). App điền tỷ số đo và sai số, điện trở một chiều của các cặp S1-S<i>k</i>, đặc tính từ hóa (mốc 25/50/75 % và điểm khuỷu) và cực tính. Chọn được nhiều file cùng lúc: file không có số liệu bỏ qua; cùng lõi có ở nhiều file thì lấy theo tên file (vd “BCT500A-AT2-Core2TSB”: cao áp pha A, lõi 2, tỷ số). Tên lõi / tên CT trong file khác tên file (file gốc chưa chỉnh) vẫn nhập theo tên file, tô nền để kiểm tra.</p>`;
+    if (report.length > 1) {
+      const ST = { used: 'Đã dùng', dup: 'Trùng — số liệu đã lấy từ file khác', empty: 'Không có số liệu — bỏ qua' };
+      const nW = report.filter(r => r.warn.length).length;
+      h += `<details class="mrct-files" ${nW ? 'open' : ''}><summary><b>${report.length} file</b>: ${report.filter(r => r.status === 'used').length} dùng, ${report.filter(r => r.status === 'dup').length} trùng, ${report.filter(r => r.status === 'empty').length} không có số liệu${nW ? `, <b>${nW} file cần kiểm tra</b> (tô nền)` : ''}</summary>
+        <table class="ftable cpc-tbl"><thead><tr><th>File</th><th>Trạng thái</th><th>Số liệu dùng</th><th>Cần kiểm tra</th></tr></thead><tbody>${report.map(r => `<tr${r.warn.length ? ' class="mrct-warn"' : r.status === 'empty' ? ' class="mrct-empty"' : ''}>
+          <td>${esc(r.file)}</td><td>${ST[r.status] || ''}</td><td>${esc(r.used.join('; '))}</td><td>${r.warn.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></details>`;
+    }
     files.forEach((f, fi) => {
       h += `<section class="cpc-file"><div class="cpc-file-head"><b>${esc(f.file)}</b><span>${esc(f.kind === 'pdf' ? 'Báo cáo PDF' : 'PowerDB .pdbxml')} · ${esc(f.device)}${f.date ? ` · ${esc(f.date)}` : ''}</span></div>`;
       f.cts.forEach((ct, ti) => {
@@ -113,7 +137,7 @@
       h += '</section>';
     });
     const cl = clashes();
-    if (cl.length) h += `<div class="callout warn mrct-clash" role="alert"><b>Trùng ô:</b> ${cl.map(c => esc(c.text)).join('; ')}. Đổi cuộn, pha hoặc bỏ chọn một lõi.</div>`;
+    if (cl.length) h += `<div class="callout warn mrct-clash" role="alert"><b>Trùng ô:</b> ${cl.map(c => esc(c.text)).join('; ')}. Có thể file gốc chưa chỉnh mã lõi — đổi cuộn, pha hoặc bỏ chọn một lõi; nếu vẫn điền, app điền lõi gặp trước và tô nền các ô đó để xem xét.</div>`;
     h += `<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-mrct="cancel">Hủy</button><button class="btn primary" data-mrct="apply">Điền vào biểu mẫu</button></div></div>`;
     const old = $('#mrctPanel .ad-body'), top = old ? old.scrollTop : 0;
     $('#mrctPanel').innerHTML = h;
@@ -132,8 +156,13 @@
     const jobs = [];
     files.forEach(f => f.cts.forEach(ct => { if (ct.side && ct.phase) ct.cores.forEach(c => { if (c.use) jobs.push({ f, ct, c }); }); }));
     if (!jobs.length) { Notify.show({ type: 'error', msg: 'Chưa gán CT nào vào phía/pha của MBA.' }); return; }
-    const cl = clashes();
-    if (cl.length) { Notify.show({ type: 'error', title: 'Hai lõi cùng vào một cuộn', msg: cl[0].text }); return; }
+    // Hai lõi cùng vào một cuộn (vd file gốc chưa chỉnh mã lõi): vẫn điền lõi gặp trước, lõi sau không ghi đè;
+    // các ô của cuộn đó tô nền "cần xem xét" kèm lý do
+    const cl = clashes(), clashOf = new Map(cl.map(c => [c.key, c.text]));
+    const slotKey = ({ ct, c }) => `${ct.side}.${ct.phase}.${c.w}`;
+    const first = new Set(), dup = [];
+    jobs.forEach(j => { const k = slotKey(j); if (first.has(k)) { j.dup = true; dup.push(`CT ${j.ct.name} lõi ${j.c.code}`); } else first.add(k); });
+    const marked = new Map(); // ô đã ghi → lý do cần xem xét
     // mở thêm cuộn 5, 6 nếu cần
     let rebuilt = false;
     ['hv', 'mv'].forEach(side => {
@@ -142,18 +171,22 @@
     });
     let nRatio = 0, nR = 0, nEx = 0;
     const skipped = [], pol = [];
-    jobs.forEach(({ f, ct, c }) => {
+    jobs.forEach(job => {
+      if (job.dup) return;
+      const { f, ct, c } = job;
       const side = ct.side, ph = ct.phase, cores = +cfg.bctCores[side], w = c.w;
+      const why = [clashOf.get(slotKey(job)), ...(c.warn || [])].filter(Boolean).join('; ');
+      const put = (k, x) => { v[k] = x; if (why) marked.set(k, why); };
       c.taps.forEach(t => {
         if (t.a !== 1 || (!t.ratio && !ok(t.r))) return;
         if (!hasRow(cores, w, t.b)) { skipped.push(`${ct.name} ${t.name}`); return; }
         const row = `w${w}s${t.b}`;
         if (t.ratio) {
-          v[`bct.${side}.ratio.${row}.${ph}`] = numText(t.ratio.k, 3);
-          v[`bct.${side}.ratio.${row}.${ph}e`] = ok(t.err) ? numText(t.err, 3) : '';
+          put(`bct.${side}.ratio.${row}.${ph}`, numText(t.ratio.k, 3));
+          put(`bct.${side}.ratio.${row}.${ph}e`, ok(t.err) ? numText(t.err, 3) : '');
           nRatio++;
         }
-        if (ok(t.r)) { v[`bct.${side}.dcr.${row}.${ph}`] = numText(t.r, 4); nR++; }
+        if (ok(t.r)) { put(`bct.${side}.dcr.${row}.${ph}`, numText(t.r, 4)); nR++; }
       });
       c.taps.forEach(t => { if (t.polarity) pol.push({ ok: /^correct$/i.test(t.polarity), name: `${ct.name} ${t.name}` }); });
       const ex = c.ex;
@@ -163,10 +196,10 @@
         else {
           [0, 1, 2, 3].forEach(k => {
             const p = ex.picks[k];
-            v[`${g}.w${w}u.p${k + 1}`] = p ? p.v.toFixed(1) : '';
-            v[`${g}.w${w}i.p${k + 1}`] = p ? (p.i * 1000).toFixed(3) : '';
+            put(`${g}.w${w}u.p${k + 1}`, p ? p.v.toFixed(1) : '');
+            put(`${g}.w${w}i.p${k + 1}`, p ? (p.i * 1000).toFixed(3) : '');
           });
-          if (!ex.picks[3]) { v[`${g}.w${w}u.p4`] = 'Không có'; v[`${g}.w${w}i.p4`] = '—'; } // máy không báo điểm khuỷu
+          if (!ex.picks[3]) { put(`${g}.w${w}u.p4`, 'Không có'); put(`${g}.w${w}i.p4`, '—'); } // máy không báo điểm khuỷu
           v[`${g}.src.w${w}`] = `${f.file} · CT ${ct.name} · ${ex.name} · ${ex.how}`;
           v[`${g}.tap.w${w}`] = ex.name + (ex.status === 'noknee' ? ' (mốc theo % U max)' : '');
           nEx++;
@@ -178,9 +211,17 @@
       const bad = pol.filter(p => !p.ok).map(p => p.name);
       v['bct.polarity'] = bad.length ? `Sai cực tính (MRCT): ${bad.join(', ')}` : 'Đúng cực tính (MRCT: Correct tất cả các cặp đầu ra)';
     }
+    if (marked.size) {
+      st.att = st.att || {}; st.att.ocr = st.att.ocr || {};
+      marked.forEach((why, k) => { st.att.ocr[k] = { status: 'check', label: App.cellLabel(k), src: 'file MRCT', why: `${why} — kiểm tra cấu hình lõi trong file gốc` }; });
+    }
     $('#mrctDialog').close();
     App.rebuild(rebuilt);
-    Notify.show({ type: 'success', title: `Đã điền từ ${files.length} file MRCT`,
+    if (cl.length) Notify.show({ type: 'error', title: 'Hai lõi cùng vào một cuộn — cần xem xét',
+      msg: `${cl.map(c => c.text).join('; ')}. Đã điền lõi gặp trước (${marked.size} ô tô nền); không điền ${dup.join(', ')}. Kiểm tra cấu hình lõi trong file gốc hoặc gán lại cuộn rồi nhập lại.` });
+    const nWarn = jobs.filter(j => !j.dup && j.c.warn && j.c.warn.length).length;
+    if (nWarn && !cl.length) Notify.show({ type: 'error', title: 'Có lõi cần kiểm tra', msg: `${nWarn} lõi lấy theo tên file vì file gốc chưa chỉnh mã lõi / tên CT (hoặc trùng số liệu): ${marked.size} ô tô nền ở mục 11.` });
+    Notify.show({ type: 'success', title: `Đã điền từ ${report.filter(r => r.status === 'used').length || 1} file MRCT`,
       msg: `${nRatio} tỷ số, ${nR} điện trở, ${nEx} đặc tính từ hóa.${rebuilt ? ` Đã mở thêm cuộn: HV ${cfg.bctCores.hv}, MV ${cfg.bctCores.mv}.` : ''}${skipped.length ? ` Không có ô trong BBTN: ${skipped.slice(0, 6).join('; ')}${skipped.length > 6 ? '…' : ''}.` : ''} Nhập nhiệt độ đo điện trở ở mục 11.` });
   }
 

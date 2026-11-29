@@ -131,6 +131,24 @@
       });
     }
 
+    // Tách ô gộp ngang (gridSpan n) thành n ô đơn cùng định dạng, chia đều độ rộng; trả về danh sách ô mới
+    splitSpan(tc) {
+      const pr = tc && kids(tc, 'tcPr')[0], gs = pr && kids(pr, 'gridSpan')[0];
+      const n = gs ? +wAttr(gs, 'val') : 1;
+      if (n <= 1) return tc ? [tc] : [];
+      pr.removeChild(gs);
+      const tw = kids(pr, 'tcW')[0], w = tw ? Math.floor((+wAttr(tw, 'w') || 0) / n) : 0;
+      if (tw && w) { tw.setAttributeNS(W, 'w:w', String(w)); tw.setAttributeNS(W, 'w:type', 'dxa'); }
+      const out = [tc];
+      for (let i = 1; i < n; i++) {
+        const c = tc.cloneNode(true);
+        this.setCellText(c, '');
+        out[out.length - 1].parentNode.insertBefore(c, out[out.length - 1].nextSibling);
+        out.push(c);
+      }
+      return out;
+    }
+
     // Thêm n hàng cuối bảng (sao định dạng hàng cuối, xóa nội dung)
     appendRows(tblIdx, n) {
       const tbl = this.tables[tblIdx];

@@ -308,6 +308,11 @@ code { font-family: var(--mono); font-size: 12px; }
 .cpc-file-head.mrct-ct { background: #fbfcfc; border-top: 1px solid var(--line); }
 .mrct-tbl td.mrct-cell { text-align: left; white-space: nowrap; font-size: 12.5px; line-height: 1.45; }
 .mrct-tbl td.note { min-width: 220px; font-size: 12px; }
+.mrct-files { margin: 8px 0 12px; }
+.mrct-files summary { cursor: pointer; padding: 6px 0; }
+.mrct-files td { text-align: left; font-size: 12px; }
+tr.mrct-warn > td { background: #fff4cc; }
+tr.mrct-empty > td { color: var(--muted, #6b7280); }
 .wa-temp ul { margin: 4px 0 6px; padding-left: 18px; }
 .wa-temp label { display: flex; gap: 8px; align-items: flex-start; }
 .wa-temp p { margin: 6px 0 0; font-weight: 600; }

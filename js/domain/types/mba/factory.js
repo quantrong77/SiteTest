@@ -55,7 +55,7 @@
   function parse(wb, fileName) {
     const F = {
       fileName, units: {}, machines: {}, order: [], overview: [], specs: {}, ratio: { taps: [], mvlv: null, polarity: {} },
-      dcr: { rows: [], refT: 75 }, ins: {}, bushings: [], bushingCriteria: {}, bushingSpecs: [], conditions: {}, bct: [],
+      dcr: { rows: [], refT: 75 }, ins: {}, bushings: [], bushingRatings: [], bushingCriteria: {}, bushingSpecs: [], conditions: {}, bct: [],
       losses: [], warnings: [], sheets: wb.SheetNames.map(n => ({ name: n, rows: rowsOf(wb.Sheets[n]) })),
     };
 
@@ -246,7 +246,9 @@
           F.bushingSpecs.push({ terminal: term ? term[1] : String(row[0]), label: String(row[0]), ur: row[1], ac: num(row[3]), li: num(row[4]), type: row[6] });
         }
       }
-      const h = bs.rows.findIndex(r => r && r.some(c => /Serial sứ|Bushing Serial|Bushing SN|Mã hiệu sứ/i.test(String(c || ''))));
+      // bảng thông số định mức theo chứng chỉ sứ: "Mã hiệu sứ (Type)" + "Serial No." (+ Um, Ir, LI, thử AC) — không phải bảng C1, tanδ
+      const isRatingHead = r => r && r.some(c => /\(Type\)|^Type$/i.test(String(c || '').trim())) && r.some(c => /Serial No/i.test(String(c || '')));
+      const h = bs.rows.findIndex(r => r && !isRatingHead(r) && r.some(c => /Serial sứ|Bushing Serial|Bushing SN|Mã hiệu sứ/i.test(String(c || ''))));
       if (h >= 0) {
         const head = bs.rows[h].map(x => String(x || ''));
         const col = re => head.findIndex(x => re.test(x));
@@ -257,7 +259,9 @@
         };
         for (let r = h + 1; r < bs.rows.length; r++) {
           const row = bs.rows[r];
-          if (row && row[0] && /^[IVX]+\./.test(String(row[0]))) break;
+          // hết bảng: đề mục La Mã / đề mục đánh số ("3. THÔNG SỐ …") hoặc tới bảng thông số định mức
+          if (row && row[0] && (/^[IVX]+\./.test(String(row[0])) || /^\d+\.\s+\S/.test(String(row[0])))) break;
+          if (isRatingHead(row)) break;
           if (!row || !row[c.bs]) { if (row && row[0] && /Tiêu chuẩn/i.test(String(row[0]))) parseBushingCriteria(String(row[0]), F); continue; }
           // tanδ trong file lưu dạng thập phân (0,00336 = 0,336%) — quy về %
           const toPct = v => { const n = num(v); return n === null ? null : (n < 0.05 ? n * 100 : n); };
@@ -265,6 +269,28 @@
           F.bushings.push({
             mba: F.order.find(sn => String(row[c.mba] || '').includes(sn)) || serialIn(row[c.mba]), terminal: term ? term[1] : String(row[c.term]), terminalLabel: String(row[c.term] || ''),
             serial: String(row[c.bs]).trim(), c1np: num(row[c.c1np]), tdnp: toPct(row[c.tdnp]), c1: num(row[c.c1]), td: toPct(row[c.td]), t: num(row[c.t]),
+          });
+        }
+      }
+      const rh = bs.rows.findIndex(isRatingHead);
+      if (rh >= 0) {
+        const head = bs.rows[rh].map(x => String(x || ''));
+        const col = re => head.findIndex(x => re.test(x));
+        const c = { mba: col(/Pha\s*\/\s*Máy|Serial MBA/i), term: col(/Vị trí/i), type: col(/\(Type\)|^Type$/i), sn: col(/Serial No/i),
+          um: col(/\bUm\b/i), ir: col(/\bIr\b|Dòng/i), li: col(/\bLI\b|BIL|Xung sét/i), ac: col(/AC Withstand|Thử AC cuộn chính/i) };
+        for (let r = rh + 1; r < bs.rows.length; r++) {
+          const row = bs.rows[r];
+          if (!row || !row.some(x => x !== null && x !== undefined && String(x).trim() !== '')) continue;
+          if (row[0] && (/^[IVX]+\./.test(String(row[0])) || /^\d+\.\s+\S/.test(String(row[0])))) break;
+          const sn = c.sn >= 0 ? String(row[c.sn] || '').trim() : '';
+          if (!sn) continue;
+          // vị trí "Cao áp (HV - 1.1)", "Trung tính (N - 2)", "1.1 (HV)" → 1.1 / 2
+          const ts = String(row[c.term] || '');
+          const tm = ts.match(/^\s*(\d+(?:\.\d+)?)\b/) || ts.match(/(\d+(?:\.\d+)?)\s*\)?\s*$/);
+          F.bushingRatings.push({
+            mba: F.order.find(x => String(row[c.mba] || '').includes(x)) || serialIn(row[c.mba]), terminal: tm ? tm[1] : ts.trim(), terminalLabel: ts.trim(),
+            serial: sn, type: c.type >= 0 ? String(row[c.type] || '').trim() : '', um: c.um >= 0 ? num(row[c.um]) : null,
+            ir: c.ir >= 0 ? num(row[c.ir]) : null, li: c.li >= 0 ? String(row[c.li] || '').trim() : '', ac: c.ac >= 0 ? String(row[c.ac] || '').trim() : '',
           });
         }
       }
@@ -497,6 +523,9 @@
       bushingBySerial(bs) { const k = norm(bs); return k ? F.bushings.find(b => norm(b.serial) === k) || null : null; },
       bushingByUnit: (s, term) => F.bushings.find(b => b.mba === s && b.terminal === term) || null,
       bushingSpec: term => F.bushingSpecs.find(b => b.terminal === term) || null,
+      // thông số định mức theo chứng chỉ sứ (kiểu loại, Um, Ir…): theo S/N sứ hoặc theo máy + vị trí đầu sứ
+      bushingRating(bs) { const k = norm(bs); return k ? (F.bushingRatings || []).find(b => norm(b.serial) === k) || null : null; },
+      bushingRatingByUnit: (s, term) => (F.bushingRatings || []).find(b => b.mba === s && b.terminal === term) || null,
       bct: (s, terminal) => F.bct.find(b => b.mba === s && b.terminal === norm(terminal)) || null,
       moisture: s => (F.conditions[s] || {}).moisture ?? null,
     };
@@ -510,7 +539,7 @@
   function fromRows(sessions, label) {
     const F = {
       fileName: label || 'CSDL', units: {}, machines: {}, order: [], overview: [], specs: {}, ratio: { taps: [], mvlv: null, polarity: {} },
-      dcr: { rows: [], refT: 75 }, ins: {}, bushings: [], bushingCriteria: {}, bushingSpecs: [], conditions: {}, bct: [],
+      dcr: { rows: [], refT: 75 }, ins: {}, bushings: [], bushingRatings: [], bushingCriteria: {}, bushingSpecs: [], conditions: {}, bct: [],
       losses: [], warnings: [], sheets: [], reportDate: null, fromDb: true,
     };
     const fin = x => typeof x === 'number' && Number.isFinite(x);
