@@ -85,6 +85,11 @@ test('.pdbxml: CT/lõi, điện trở, điểm khuỷu, đường từ hóa', ()
   assert.equal(ex.status, 'cpc'); // khuỷu do máy tính
   near(ex.picks[3].v, 398.5); near(ex.picks[1].v, 199.25);
   assert.match(ex.how, /MRCT/);
+  // người dùng chọn đầu phân dòng khác để lấy đặc tính từ hóa
+  const two = Object.assign({}, c1, { curves: c1.curves.concat([{ tap: '1S1-1S2', points: c1.curves[0].points.map(p => ({ v: p.v / 2, i: p.i })) }]) });
+  assert.equal(M.excitation(two).name, '1S1-1S3', 'mặc định: đầu có khuỷu');
+  assert.equal(M.excitation(two, '1S1-1S2').name, '1S1-1S2');
+  assert.equal(M.excitation(two, 'KHONG-CO').name, '1S1-1S3', 'tên không có → tự chọn');
   assert.throws(() => M.parsePdbxml('<x/>', 'a.pdbxml'), /PowerDB/);
 });
 

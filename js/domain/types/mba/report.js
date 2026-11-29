@@ -360,7 +360,8 @@
     const A = assets || {};
     // mẫu 3 pha: số liệu biến dòng chân sứ đưa vào thân biên bản tại mục 13 (tùy chọn) hoặc thành phụ lục (mặc định).
     // Không tìm thấy đề mục 13 trong template thì vẫn xuất phụ lục để không mất số liệu.
-    let bctAppx = is3P && hasBct(state);
+    // BBTN BCT rời (file riêng): không đính kèm vào BBTN MBA
+    let bctAppx = is3P && hasBct(state) && state.cfg.bctPlace !== 'separate';
     if (bctAppx && state.cfg.bctPlace === 'body') {
       if (bctToBody(tpl, state, schema, res, out)) bctAppx = false;
       else miss.push('Mục 13 – biến dòng chân sứ (không thấy đề mục trong template, đã xuất thành phụ lục)');
@@ -375,7 +376,9 @@
       if (a.kind === 'dfr') tpl.appendSection(Dfr.appendix(state, A, out, a.label));
       if (a.kind === 'dfrw') tpl.appendSection(DfrW.appendix(state, A, out, a.label));
       if (a.kind === 'shortCircuit') tpl.appendSection(Appendix.shortCircuitAppendix(state, A.shortCircuitRows || [], A.factoryName, out, a.label));
-      if (a.kind === 'bct') tpl.appendSection(bctAppendix(state, schema, res, out, a.label));
+      // mẫu phụ lục BCT của đơn vị (.docx) đã nạp: điền vào mẫu rồi nối nguyên văn; không có thì dựng bảng như cũ
+      if (a.kind === 'bct' && A.bctDoc && A.bctFill) { tpl.appendSection([]); tpl.importBody(A.bctFill(A.bctDoc, BctAppendix.model(state, schema, res, out), a.label)); }
+      else if (a.kind === 'bct') tpl.appendSection(bctAppendix(state, schema, res, out, a.label));
       if (a.kind === 'standards') tpl.appendSection(Appendix.standardsAppendix(a.label));
     });
     return { cells, miss };

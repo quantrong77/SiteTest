@@ -299,3 +299,96 @@ test('mẫu chung 3 pha → BBTN riêng từng pha: %Uđm không tải, hàng s�
   assert.equal(plain.calc['b.mv.c20.tgd1.N'], '0,450');
   assert.equal(plain.notes['b.mv.kN'], undefined);
 });
+
+test('BCT mẫu 3 pha: trung tính có cột N của từng máy A, B, C; lưu vào đúng máy, pha N', () => {
+  const ctx = load(CORE);
+  const { Schema } = ctx;
+  const s3 = Schema.build(Object.assign(F.defaultCfg(Schema), { template: '3P' }));
+  same(ctx.Common.findGrid(s3, 'bct.mv.ratio').cols.filter(c => c.phase).map(c => c.k), ['A', 'B', 'C']);
+  const g3 = ctx.Common.findGrid(s3, 'bct.n.ratio');
+  same(g3.cols.filter(c => c.phase).map(c => c.k), ['NA', 'NB', 'NC']);
+  assert.equal(g3.cols.find(c => c.k === 'NB').label, 'Pha N máy B');
+  // nhập liệu theo hạng mục như mẫu BBTN BCT, mỗi hạng mục chia theo phía
+  const sec = s3.sections.find(s => s.id === 'bct');
+  same(sec.groups.map(g => g.id), ['ir', 'ex', 'ratio', 'dcr']);
+  same(sec.groups[0].grids.map(g => g.id), ['bct.hv.ir', 'bct.mv.ir', 'bct.n.ir', 'bct.lv.ir']);
+  const { state, schema } = state3P(Schema);
+  assert.ok(['bct.n.ex.NA', 'bct.n.ex.NB', 'bct.n.ex.NC'].every(id => ctx.Common.findGrid(schema, id)));
+  // mẫu theo pha giữ một cột N
+  const g1 = ctx.Common.findGrid(Schema.build(Object.assign(F.defaultCfg(Schema), { template: 'A' })), 'bct.mv.ratio');
+  same(g1.cols.filter(c => c.phase).map(c => c.k), ['A', 'B', 'C', 'N']);
+  state.v['bct.n.ex.NC.w1u.p1'] = '120';
+  const res = ctx.Evaluate.evaluate(state, F.fakeFactory(), schema);
+  assert.ok(res.findings.some(f => f.sec === 'bct' && / pha N máy C – .* – SN-C$/.test(f.loc)), 'tra XX theo máy C');
+  const out = ctx.MbaRows.fieldRows(state, res, schema);
+  const eqOf = s => out.refs.find(r => r.serial_no === s).key;
+  const nRat = out.rows.filter(r => r.item === 'BCT_RATIO' && r.param === 'RATIO' && r.phase === 'N');
+  same([...new Set(nRat.map(r => r.eq))].sort(), ['SN-A', 'SN-B', 'SN-C'].map(eqOf).sort());
+  const ex = out.rows.find(r => r.item === 'BCT_EXC' && r.value === 120);
+  assert.equal(ex.eq, eqOf('SN-C')); assert.equal(ex.phase, 'N');
+});
+
+test('phụ lục BCT theo mẫu đơn vị: nội dung theo phía / CT / đầu phân dòng; nhận dạng đoạn văn của mẫu', () => {
+  const ctx = load(CORE);
+  const { state, schema } = state3P(ctx.Schema);
+  Object.assign(state.cfg.ctNo, { hv: '1,2,3,4,14', n: '5,6' });
+  Object.assign(state.v, { 'bct.t_ir': '32', 'bct.visual': 'Bình thường', 'bct.n.ratio.w1s2.NB': '999', 'bct.n.ex.NA.w1u.p1': '300', 'bct.n.ex.NA.w1i.p1': '6,5',
+    'bct.hv.ex.A.w1u.p1': '394', 'bct.hv.ex.A.tap.w1': '1S1-1S4 (mốc theo % U max)' });
+  const res = ctx.Evaluate.evaluate(state, F.fakeFactory(), schema);
+  const M = ctx.BctAppendix.model(state, schema, res, x => x);
+  assert.equal(M.tIr, '32');
+  assert.equal(M.ir.hv[0].label, `Cuộn 1 – (Cuộn ${[2, 3, 4].slice(0, M.ir.hv.length - 1).join(', ')} + Vỏ)`);
+  assert.equal(M.ir.hv[0].vals.length, 3);
+  const r = M.ratio.hv;
+  same(r.slice(0, 2).map(x => [x.ct, x.tap]), [['CT1', 'S1-S2'], ['CT1', 'S1-S3']]);
+  assert.equal(r[0].vals.length, 6, 'tỷ số và sai số từng pha');
+  assert.ok(M.dcr.lv.length > 0);
+  // trung tính: cột N của máy A/B/C, mã lõi theo cấu hình trung tính
+  const nb = M.ratio.n.find(x => x.vals[2] === '999');
+  assert.equal(nb.ct, 'CT5');
+  same(M.ex.n[0][0], { tap: '5S1 - 5S4', u: ['300', '', ''], i: ['6,5', '', ''] });
+  assert.equal(M.ex.hv[0][0].tap, '1S1 - 1S4', 'đầu thực đo, bỏ ghi chú');
+  // nhận dạng đoạn văn
+  const C = ctx.BctAppendix;
+  assert.equal(C.classify('a. Đo điện trở cách điện ở (Insulation resistance) t =30oC').part, 'ir');
+  assert.equal(C.classify('e. Điện trở một chiều ở nhiệt độ t = 75oC').part, 'dcr');
+  assert.equal(C.classify('+ BCT sứ xuyên trung tính (BCT neutral bushing)').side, 'n');
+  assert.equal(C.classify('+ BCT sứ xuyên 220kV ( BCT 220kV bushing)').kv, 220);
+  assert.equal(C.classify('  + Pha B').phase, 1);
+  assert.ok(C.classify('PHỤ LUC').title);
+  const side = C.sideMap([500, 220, 35, 500]);
+  same([500, 220, 35].map(side), ['hv', 'mv', 'lv']);
+});
+
+test('BBTN BCT rời: phần đầu theo thông tin chung; nhập .docx → ô nhập liệu, mã lõi CT theo file', () => {
+  const ctx = load(CORE);
+  const { state, schema } = state3P(ctx.Schema);
+  Object.assign(state.v, { 'meta.project': 'TRAM-X', 'meta.date': '01/02/2026', 'bct.visual': 'Bình thường', 'bct.polarity': 'Sai cực tính lõi 2' });
+  const res = ctx.Evaluate.evaluate(state, F.fakeFactory(), schema);
+  const H = ctx.BctAppendix.header(state, res);
+  assert.equal(H.vals.project, 'TRAM-X');
+  same(H.items.visual, { tick: '✓', ev: 'Đạt/Pass' });
+  assert.equal(H.items.pol.ev, 'Không đạt/Fail');
+  assert.equal(ctx.BctAppendix.itemOf('5. Tỷ số biến (Ratio)'), 'ratio');
+  // số liệu đọc từ file (giả): cao áp 5 lõi CT1..4, CT14; trung tính CT5, 6
+  const R = { visual: 'Bình thường', tIr: '32', tDcr: '30', tables: 4,
+    ir: { hv: [1, 2, 3, 4, 5].map(w => ({ w, vals: ['>2000', '>2000', '>2000'] })) },
+    ratio: { hv: [{ ct: 'CT1', tap: 'S1-S3', vals: ['1195', '-0,4', '1196', '-0,3', '1197', '-0,2'] }, { ct: 'CT14', tap: 'S1-S2', vals: ['1799', '-0,03', '', '', '', ''] }] },
+    dcr: { n: [{ ct: 'CT6', tap: 'S1-S4', vals: ['10,5', '10,7', '10,6'] }], hv: [{ ct: 'CT4', tap: 'S1-S3', vals: ['1', '1', '1'] }] },
+    ex: { hv: [[{ tap: '14S1 - 14S2', u: ['12', '22', '34'], i: ['1,8', '2,5', '5,4'] }], [], []] } };
+  const X = ctx.BctAppendix.toValues(R, state.cfg);
+  same(X.ctNo, { hv: '1,14,4', n: '6' });
+  assert.equal(X.cores.hv, 5, 'cách điện có cuộn 5');
+  assert.equal(X.values['bct.hv.ratio.w1s3.B'], '1196');
+  assert.equal(X.values['bct.hv.ratio.w1s3.Ce'], '-0,2');
+  assert.equal(X.values['bct.hv.ratio.w2s2.A'], '1799', 'CT14 → cuộn 2');
+  assert.equal(X.values['bct.n.dcr.w1s4.NB'], '10,7');
+  assert.equal(X.values['bct.hv.ex.A.w2u.p3'], '34');
+  assert.equal(X.values['bct.hv.ex.A.tap.w2'], '14S1-14S2');
+  assert.equal(X.values['bct.hv.ir.w5.A'], '>2000');
+  same(X.skipped, []);
+  // trung áp chỉ tối đa 5 cuộn: cuộn 6 không có ô → báo
+  const Y = ctx.BctAppendix.toValues({ ir: { mv: [{ w: 6, vals: ['1', '1', '1'] }] }, ratio: {}, dcr: {}, ex: {} }, state.cfg);
+  assert.ok(Y.skipped.some(s => /cuộn 6/.test(s)));
+  assert.equal(X.values['bct.t_ir'], '32');
+});

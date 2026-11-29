@@ -840,44 +840,47 @@
     // ================= 11. Biến dòng chân sứ =================
     const tCT = val('bct.t_dcr');
     const bctLim = toNum(cfg.bctErrLimit);
-    ['hv', 'mv', 'lv'].forEach(side => {
-      const S = Schema.BCT_SIDES[side];
+    Schema.bctSides(cfg).forEach(side => {
+      if (!findGrid(schema, `bct.${side}.ir`)) return;
+      const S = Schema.BCT_SIDES[side] || { label: 'Phía trung tính (N)' }, phs = Schema.bctPhases(side, cfg), pt = Schema.bctPhaseText;
       const ctList = String(cfg.ctNo[side] || '').split(/[,; ]+/).filter(Boolean);
       const ctListN = String(cfg.ctNo.n || '').split(/[,; ]+/).filter(Boolean);
-      const ctOf = (w, ph) => ((ph === 'N' ? ctListN : ctList)[w - 1] || String(w));
+      const ctOf = (w, ph) => ((/^N/.test(ph) ? ctListN : ctList)[w - 1] || String(w));
+      const unitSerial = ph => (schema.unitOwn ? main : serialOf(side === 'lv' ? ph.toUpperCase() : Schema.bctUnit(ph)));
       const ir = findGrid(schema, `bct.${side}.ir`);
-      ir.rows.forEach(row => S.phases.forEach(ph => {
-        const k = `bct.${side}.ir.${row.k}.${ph}`, m = val(k);
+      ir.rows.forEach(row => phs.forEach(ph => {
+        // "> 2000": vượt thang đo của mêgômmet → giá trị ≥ 2000 MΩ
+        const k = `bct.${side}.ir.${row.k}.${ph}`, gt = /^\s*>/.test(txt(k)), m = gt ? toNum(txt(k).replace(/^\s*>\s*/, '')) : val(k);
         if (!ok(m)) return;
-        add({ sec: 'bct', item: 'R cách điện TI chân sứ', loc: `${S.label} – pha ${ph} – ${row.label.split(' –')[0]}`, meas: `${fmt(m, 0)} MΩ`,
+        add({ sec: 'bct', item: 'R cách điện TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${row.label.split(' –')[0]}`, meas: `${gt ? '> ' : ''}${fmt(m, 0)} MΩ`,
           limit: `≥ ${L.BCT_IR_MIN} MΩ (Mêgômmet 1000 V)`, status: m >= L.BCT_IR_MIN ? 'pass' : 'fail', basis: R.bct, keys: [k] });
       }));
       const rg = findGrid(schema, `bct.${side}.ratio`);
-      rg.rows.forEach(row => S.phases.forEach(ph => {
+      rg.rows.forEach(row => phs.forEach(ph => {
         const k = `bct.${side}.ratio.${row.k}.${ph}`, m = val(k);
         if (!ok(m)) return;
         const ct = ctOf(row.w, ph), term = `${ct}S1-${ct}S${row.s}`;
-        const s = schema.unitOwn ? main : serialOf(side === 'lv' ? ph.toUpperCase() : ph);
+        const s = unitSerial(ph);
         const fb = F ? F.bct(s, term) : null;
         const eAuto = fb && fb.ratio ? devPct(m, fb.ratio) : NaN;
         if (ok(eAuto)) calc[`bct.${side}.ratio.${row.k}.${ph}e`] = fmt(eAuto, 3);
         const e = ok(val(`${k}e`)) ? val(`${k}e`) : eAuto;
-        add({ sec: 'bct', item: 'Tỷ số biến TI chân sứ', loc: `${S.label} – pha ${ph} – ${term} – ${s}`, meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}`,
+        add({ sec: 'bct', item: 'Tỷ số biến TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${term} – ${s}`, meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}`,
           ref: fb ? `${fb.ratioText}; sai số XX ${sgn(fb.err, 3)} %` : '', dev: fb && ok(e) && ok(fb.err) ? `${sgn(e - fb.err, 3)} điểm %` : '',
           limit: ok(bctLim) ? `|sai số| ≤ ${fmt(bctLim, 2)} % (cấp chính xác)` : 'Đúng tỷ số nhãn mác',
           status: ok(bctLim) && ok(e) ? (Math.abs(e) <= bctLim ? 'pass' : 'fail') : 'info', basis: R.bct,
           note: fb ? '' : `Không có số liệu XX cho ${term} (kiểm tra mã lõi CT ở Cấu hình)`, keys: [k] });
       }));
       const dg = findGrid(schema, `bct.${side}.dcr`);
-      dg.rows.forEach(row => S.phases.forEach(ph => {
+      dg.rows.forEach(row => phs.forEach(ph => {
         const k = `bct.${side}.dcr.${row.k}.${ph}`, m = val(k);
         if (!ok(m)) return;
         const ct = ctOf(row.w, ph), term = `${ct}S1-${ct}S${row.s}`;
-        const s = schema.unitOwn ? main : serialOf(side === 'lv' ? ph.toUpperCase() : ph);
+        const s = unitSerial(ph);
         const fb = F ? F.bct(s, term) : null;
         const rd = TestItems.dcr({ m, t: tCT, ref: fb ? fb.r75 : NaN, refT: 75, lim: Infinity });
         const m75 = rd.atRef, d = rd.dev;
-        add({ sec: 'bct', item: 'R một chiều TI chân sứ', loc: `${S.label} – pha ${ph} – ${term} – ${s}`, meas: `${fmt(m)} Ω @${ok(tCT) ? fmt(tCT, 1) : '?'} °C`,
+        add({ sec: 'bct', item: 'R một chiều TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${term} – ${s}`, meas: `${fmt(m)} Ω @${ok(tCT) ? fmt(tCT, 1) : '?'} °C`,
           conv: ok(m75) ? `${fmt(m75)} Ω @75 °C` : '', ref: fb ? `${fmt(fb.r75)} Ω @75 °C (XX)` : '', dev: sgn(d),
           limit: 'So sánh với NSX (QĐ 1901 không nêu ngưỡng)', status: !ok(tCT) ? 'missing' : 'info', basis: R.bct,
           note: !ok(tCT) ? 'Thiếu nhiệt độ đo' : fb ? '' : `Không có số liệu XX cho ${term}`, keys: [k] });

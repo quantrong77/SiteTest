@@ -4,6 +4,8 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const LS_HIT = 'bbtn-mba.customHitachi'; // (cũ) một file
+  const LS_BCT_TPL = 'bbtn-mba.bctTemplate'; // mẫu phụ lục BCT (.docx) của đơn vị: { name, b64 }
+  const LS_BCT_RPT = 'bbtn-mba.bctReportTemplate'; // mẫu BBTN BCT rời (.docx): { name, b64 }
   const LS_HITS = 'bbtn-mba.hitachiFiles'; // các file test report sứ nạp thêm: [{ name, b64 }]
   let cpcTarget = null; // ô pha/phía đang tải XML CPC 100
 
@@ -62,10 +64,54 @@
   }
 
   // Mẫu 3 pha chung: chọn chỗ trình bày số liệu biến dòng chân sứ trong BBTN xuất ra
-  const BCT_PLACES = [['appendix', 'Đính kèm cuối BBTN như phụ lục'], ['body', 'Đưa vào mục 13 của biên bản']];
+  const BCT_PLACES = [['appendix', 'Đính kèm cuối BBTN như phụ lục'], ['body', 'Đưa vào mục 13 của biên bản'], ['separate', 'Xuất BBTN BCT rời (file riêng, không đính kèm)']];
   function bctPlaceField(A) {
     if (A.schema.layout !== Schema.LAYOUT_3P) return '';
-    return A.cfgField('bctPlace', 'Số liệu BCT trong BBTN', { options: BCT_PLACES });
+    const place = A.state.cfg.bctPlace;
+    return A.cfgField('bctPlace', 'Số liệu BCT trong BBTN', { options: BCT_PLACES })
+      + (place === 'separate' ? bctTplField(A, LS_BCT_RPT, 'Mẫu BBTN BCT rời (.docx)', 'Rpt', 'Chưa nạp — cần mẫu để xuất BBTN BCT rời')
+        + '<div class="field"><label>BBTN biến dòng chân sứ</label><button class="btn primary" data-act="exportBctDocx">Xuất BBTN BCT .docx</button></div>'
+        : place === 'body' ? '' : bctTplField(A, LS_BCT_TPL, 'Mẫu phụ lục BCT (.docx)', 'Tpl', 'Chưa nạp — phụ lục do app tự dựng bảng'))
+      + '<div class="field"><label>Số liệu từ BBTN BCT đã có (.docx)</label><button class="btn" data-act="importBctDocx">Nhập BBTN / phụ lục BCT…</button></div>';
+  }
+  const lsJson = (A, k) => { try { return JSON.parse(A.lsGet(k) || 'null'); } catch (e) { return null; } };
+  const bctTpl = A => lsJson(A, LS_BCT_TPL);
+  // Mẫu .docx của đơn vị (phụ lục BCT / BBTN BCT rời): xuất theo đúng mẫu (bảng theo phía, CT, đầu phân dòng)
+  function bctTplField(A, key, label, tag, empty) {
+    const t = lsJson(A, key);
+    return `<div class="field"><label>${label}</label><div class="row-actions"><button class="btn" data-act="loadBct${tag}">${t ? 'Đổi mẫu…' : 'Nạp mẫu…'}</button>${t ? `<button class="btn" data-act="clearBct${tag}">Bỏ mẫu</button>` : ''}</div>`
+      + `<div class="hint-text">${t ? `Đang dùng: <b>${A.esc(t.name)}</b>` : empty}</div></div>`;
+  }
+  // Xuất BBTN BCT rời theo mẫu đã nạp
+  async function exportBctDocx() {
+    const A = App, t = lsJson(A, LS_BCT_RPT);
+    if (!t) { A.toast('Chưa nạp mẫu BBTN BCT rời (.docx) — bấm “Nạp mẫu…” ở mục Biến dòng chân sứ', true); return; }
+    A.recompute();
+    const st = A.state, out = Report.decimal(st.cfg.decSep);
+    const doc = await DocxTemplate.load(t.b64);
+    BctDocx.fillReport(doc, BctAppendix.model(st, A.schema, A.res, out), BctAppendix.header(st, A.res));
+    const sn = ['A', 'B', 'C'].map(p => st.cfg.ps && st.cfg.ps[p]).filter(Boolean).join('-') || st.v['meta.serial'];
+    const name = `BBTN_BCT_${A.safeName(sn)}_${A.safeName(st.v['meta.date'])}.docx`;
+    A.download(await doc.toBlob(), name);
+    A.toast(`Đã xuất ${name} (${doc.bctFilled.rows} hàng số liệu trong ${doc.bctFilled.tables} bảng)`);
+  }
+  // Nhập số liệu từ BBTN BCT rời / phụ lục BCT (.docx theo mẫu)
+  async function importBctDocx(f) {
+    const A = App, st = A.state;
+    const R = BctDocx.read(await DocxTemplate.load(await f.arrayBuffer()));
+    if (!R.tables) { A.toast(`${f.name}: không thấy bảng số liệu BCT (cần các phần a–e “BCT sứ xuyên …” như mẫu)`, true); return; }
+    const X = BctAppendix.toValues(R, st.cfg);
+    const n = Object.keys(X.values).length;
+    if (!n) { A.toast(`${f.name}: không có số liệu BCT`, true); return; }
+    A.track('Nhập BBTN BCT (.docx)', () => {
+      Object.assign(st.cfg.ctNo, X.ctNo);
+      Object.assign(st.cfg.bctCores, X.cores);
+      A.rebuild(true);
+      Object.assign(st.v, X.values);
+      A.rebuild(false);
+    });
+    const ct = Object.entries(X.ctNo).map(([s, l]) => `${Schema.BCT_SIDE_TXT[s]}: ${l}`).join('; ');
+    A.toast(`Đã nhập ${n} ô số liệu BCT từ ${f.name}${ct ? `. Mã lõi CT theo file — ${ct}` : ''}${X.skipped.length ? `. Không có ô: ${X.skipped.slice(0, 5).join('; ')}${X.skipped.length > 5 ? '…' : ''}` : ''}`, X.skipped.length > 0);
   }
 
   // Nút nhập file .txt máy đo tgδ Doble M4000 (mục 5 sứ, mục 7 cuộn dây): một file có cả sứ và cuộn dây của các pha
@@ -202,7 +248,10 @@
     }
     // DFR cách điện cuộn dây (mục độ ẩm cách điện rắn)
     const dfrwCharts = await MoistDfrUI.charts(A);
-    return { oltcCharts: out, dfrCharts, dfrwCharts };
+    // mẫu phụ lục BCT (mẫu chung 3 pha, đặt phụ lục): mở bản mới mỗi lần xuất để điền
+    const t = A.schema.layout === Schema.LAYOUT_3P && bctTpl(A);
+    const bct = t ? { bctDoc: await DocxTemplate.load(t.b64), bctFill: BctDocx.fill } : {};
+    return Object.assign({ oltcCharts: out, dfrCharts, dfrwCharts }, bct);
   }
 
   // Ô hệ số K sứ: tự tra (Hitachi, bảng K) thì hiện giá trị tính, nhập tay thì là ô nhập thường
@@ -424,10 +473,16 @@
       A.rebuild(false);
     },
     loadMrct: () => { $('#fileMrct').click(); },
+    loadBctTpl: () => { $('#fileBctTpl').click(); },
+    clearBctTpl: () => { App.lsSet(LS_BCT_TPL, null); App.renderMain(); App.toast('Đã bỏ mẫu phụ lục BCT — phụ lục do app tự dựng bảng'); },
+    loadBctRpt: () => { $('#fileBctRpt').click(); },
+    clearBctRpt: () => { App.lsSet(LS_BCT_RPT, null); App.renderMain(); App.toast('Đã bỏ mẫu BBTN BCT rời'); },
+    exportBctDocx: () => { exportBctDocx().catch(e => App.toast('Lỗi xuất BBTN BCT: ' + e.message, true)); },
+    importBctDocx: () => { $('#fileBctDocx').click(); },
     loadDoble: () => { $('#fileDoble').click(); },
     loadCpc: () => { cpcTarget = null; $('#fileCpc').multiple = true; $('#fileCpc').click(); },
     cpcSlot(b) {
-      const m = b.dataset.grid.match(/^bct\.(\w+)\.ex\.(\w)$/);
+      const m = b.dataset.grid.match(/^bct\.(\w+)\.ex\.(\w|N[ABC])$/);
       cpcTarget = { side: m[1], phase: m[2] };
       $('#fileCpc').multiple = false; $('#fileCpc').click();
     },
@@ -462,6 +517,18 @@
     $('#file2293').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) Wa2293Import.open(fl).catch(err => A.toast('Lỗi đọc file 2293: ' + err.message, true)); });
     $('#fileDoble').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) DobleImport.open(fl).catch(err => A.toast('Lỗi đọc file Doble: ' + err.message, true)); });
     $('#fileMrct').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) MrctImport.open(fl).catch(err => A.toast('Lỗi đọc file MRCT: ' + err.message, true)); });
+    // mẫu phụ lục BCT / BBTN BCT rời: nhận dạng được các phần a–e thì mới nhận
+    const loadTpl = (key, what, done) => e => A.readFile(e.target, async f => {
+      const buf = await f.arrayBuffer();
+      const doc = await DocxTemplate.load(buf);
+      const parts = new Set(doc.children.filter(n => n.localName === 'p').map(p => (BctAppendix.classify(doc.paraText(p)) || {}).part).filter(Boolean));
+      if (!['ir', 'ex', 'ratio', 'dcr'].every(p => parts.has(p))) { A.toast(`${f.name}: không thấy đủ các phần a–e của ${what} (cách điện, từ hóa, tỷ số, điện trở một chiều)`, true); return; }
+      if (!A.lsSet(key, JSON.stringify({ name: f.name, b64: A.abToB64(buf) }))) { A.toast('Không lưu được mẫu trên máy (bộ nhớ trình duyệt đầy)', true); return; }
+      A.renderMain(); A.toast(`Đã nạp mẫu ${what} ${f.name} — ${done}`);
+    });
+    $('#fileBctTpl').addEventListener('change', loadTpl(LS_BCT_TPL, 'phụ lục BCT', 'xuất BBTN sẽ ghép phụ lục theo mẫu này'));
+    $('#fileBctRpt').addEventListener('change', loadTpl(LS_BCT_RPT, 'BBTN BCT rời', 'bấm “Xuất BBTN BCT .docx” để xuất'));
+    $('#fileBctDocx').addEventListener('change', e => A.readFile(e.target, f => importBctDocx(f).catch(err => A.toast(`Lỗi đọc ${f.name}: ${err.message}`, true))));
     $('#fileCpc').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) CpcImport.open(fl, cpcTarget); });
     $('#fileHitachi').addEventListener('change', e => A.readFile(e.target, async f => {
       const buf = await f.arrayBuffer();

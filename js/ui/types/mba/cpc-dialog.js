@@ -9,7 +9,9 @@
   const { parse, assignSides } = Cpc100;
 
   const SIDES = { hv: 'Cao áp (HV)', mv: 'Trung áp (MV)', n: 'Trung tính (N)', lv: 'Hạ áp (LV)' };
-  const PHASES = { hv: ['A', 'B', 'C'], mv: ['A', 'B', 'C'], n: ['N'], lv: ['a', 'b', 'c'] };
+  // trung tính: mẫu chung 3 pha có N của từng máy A, B, C (NA, NB, NC)
+  const PH = { hv: ['A', 'B', 'C'], mv: ['A', 'B', 'C'], lv: ['a', 'b', 'c'] };
+  const PHASES = new Proxy(PH, { get: (o, k) => (k === 'n' ? Schema.bctNeutral(App.state.cfg) : o[k]) });
   const MAXCORE = { hv: 6, mv: 5, n: 3, lv: 4 }; // số cuộn tối đa template hỗ trợ
   let files = [];
   let locked = null; // { side, phase } khi tải XML cho một ô pha cụ thể
@@ -23,6 +25,7 @@
       if (!files.length) return;
       assignSides(files);
       if (locked) files.forEach(f => { f.side = locked.side; f.phase = locked.phase; });
+      files.forEach(f => { if (PHASES[f.side] && !PHASES[f.side].includes(f.phase)) f.phase = PHASES[f.side][0]; });
       files.forEach(f => f.cards.forEach(c => { c.use = c.status !== 'empty' && c.core <= MAXCORE[f.side]; }));
       render();
       $('#cpcDialog').showModal();
@@ -35,7 +38,7 @@
     files.forEach((f, fi) => {
       h += `<section class="cpc-file"><div class="cpc-file-head"><b>${esc(f.file)}</b><span>${esc(f.date)}</span>
         <label>Phía <select data-cpc="side" data-f="${fi}" ${locked ? 'disabled' : ''}>${Object.entries(SIDES).map(([k, t]) => `<option value="${k}" ${k === f.side ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label>Pha <select data-cpc="phase" data-f="${fi}" ${locked ? 'disabled' : ''}>${PHASES[f.side].map(p => `<option ${p === f.phase ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
+        <label>Pha <select data-cpc="phase" data-f="${fi}" ${locked ? 'disabled' : ''}>${PHASES[f.side].map(p => `<option value="${p}" ${p === f.phase ? 'selected' : ''}>${Schema.bctPhaseText(p)}</option>`).join('')}</select></label></div>
         <table class="ftable cpc-tbl"><thead><tr><th></th><th>Cuộn</th><th>Mốc 25 %</th><th>Mốc 50 %</th><th>Mốc 75 %</th><th>Khuỷu (U<sub>k</sub>, I<sub>k</sub>)</th><th>Ghi chú</th></tr></thead><tbody>`;
       f.cards.forEach((c, ci) => {
         const over = c.core > MAXCORE[f.side];
@@ -67,7 +70,7 @@
     });
     files.forEach(f => f.cards.forEach(c => {
       if (!c.use || !c.picks.length) return;
-      const g = f.side === 'n' ? 'bct.n.ex.N' : `bct.${f.side}.ex.${f.phase}`;
+      const g = `bct.${f.side}.ex.${f.phase}`;
       [0, 1, 2, 3].forEach(k => { // xóa giá trị cũ (vd cột khuỷu khi lần này không xác định được khuỷu)
         const p = c.picks[k];
         st.v[`${g}.w${c.core}u.p${k + 1}`] = p ? p.v.toFixed(1) : '';

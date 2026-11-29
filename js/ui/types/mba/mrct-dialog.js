@@ -11,7 +11,10 @@
   const trim = (x, d) => (ok(x) ? String(+x.toFixed(d)).replace('.', ',') : '—'); // bỏ số 0 thừa
 
   const SIDES = { '': '— Không điền', hv: 'Cao áp (HV)', mv: 'Trung áp (MV) / trung tính', lv: 'Hạ áp (LV)' };
-  const PHASES = { hv: ['A', 'B', 'C'], mv: ['A', 'B', 'C', 'N'], lv: ['a', 'b', 'c'] };
+  // phía MV gồm cột trung tính: N, hoặc N của từng máy A, B, C (NA, NB, NC) ở mẫu chung 3 pha
+  const PH = { hv: ['A', 'B', 'C'], lv: ['a', 'b', 'c'] };
+  const PHASES = new Proxy(PH, { get: (o, k) => (k === 'mv' ? ['A', 'B', 'C'].concat(Schema.bctNeutral(App.state.cfg)) : o[k]) });
+  const isN = p => /^N/.test(p || '');
   const MAXCORE = { hv: 6, mv: 5, lv: 4 }; // số cuộn tối đa template hỗ trợ
   const EXMAX = { hv: 6, mv: 5, lv: 4, n: 3 };
   let files = [], report = [];
@@ -43,8 +46,14 @@
       // vị trí/pha theo tên file; không có thì đoán theo tên CT như trước
       if (ct.hint && ct.side) Object.assign(ct, { phase: ct.side === 'lv' ? ct.phase.toLowerCase() : ct.phase === 'N' ? 'N' : ct.phase, side: ct.phase === 'N' ? 'mv' : ct.side });
       else Object.assign(ct, guess(ct.name, list[0].file));
+      // trung tính ở mẫu chung 3 pha: N → N của máy A (người dùng chọn lại máy)
+      if (ct.side === 'mv' && ct.phase === 'N' && !PHASES.mv.includes('N')) ct.phase = PHASES.mv.find(isN);
       if (ct.side && !PHASES[ct.side].includes(ct.phase)) ct.phase = PHASES[ct.side][0];
-      ct.cores.forEach(c => { c.ex = Mrct.excitation(c); c.use = true; });
+      ct.cores.forEach(c => {
+        c.ex = Mrct.excitation(c); c.use = true;
+        // đầu phân dòng → hàng S1-S<i>k</i> của BBTN (sửa được trong hộp thoại); cặp không bắt đầu từ S1 mặc định không điền
+        c.taps.forEach(t => { t.to = t.a === 1 ? t.b : 0; });
+      });
       defaultRows(ct);
     }));
     render();
@@ -72,7 +81,7 @@
   const extra = (c, list) => c.code >= 10 && !list.includes(String(c.code));
   function defaultRows(ct) {
     const cfg = App.state.cfg;
-    const list = String((ct.phase === 'N' ? cfg.ctNo.n : cfg.ctNo[ct.side]) || '').split(/[,; ]+/).filter(Boolean);
+    const list = String((isN(ct.phase) ? cfg.ctNo.n : cfg.ctNo[ct.side]) || '').split(/[,; ]+/).filter(Boolean);
     const main = ct.cores.filter(c => !extra(c, list));
     const byList = main.every(c => list.includes(String(c.code)));
     main.forEach(c => { c.w = byList ? list.indexOf(String(c.code)) + 1 : c.code; });
@@ -94,21 +103,33 @@
     }));
     return out;
   }
-  const maxRow = ct => (ct.phase === 'N' ? EXMAX.n : MAXCORE[ct.side] || 0);
+  const maxRow = ct => (isN(ct.phase) ? EXMAX.n : MAXCORE[ct.side] || 0);
+  const shown = t => !!t.ratio || ok(t.r); // đầu có tỷ số hoặc điện trở
+  // hai đầu phân dòng của cùng lõi cùng vào một hàng S1-Sk
+  const tapClash = c => {
+    const by = {};
+    c.taps.filter(t => shown(t) && t.to).forEach(t => { (by[t.to] = by[t.to] || []).push(t.name); });
+    return Object.entries(by).filter(([, n]) => n.length > 1).map(([b, n]) => `${n.join(', ')} cùng vào hàng S1-S${b}`);
+  };
 
   // ---------------------------------------------------------------- giao diện
   function coreRow(f, fi, ct, ti, c, ci) {
-    const ratioTaps = c.taps.filter(t => t.a === 1 && (t.ratio || ok(t.r)));
-    const other = c.taps.filter(t => t.a !== 1 && (t.ratio || ok(t.r))).map(t => t.name);
-    const rat = ratioTaps.length ? ratioTaps.map(t => `<div><b>${esc(t.name)}</b> ${t.ratio ? `${esc(t.nominal ? t.nominal.text : '')} → ${trim(t.ratio.k, 3)} <span>(${ok(t.err) ? trim(t.err, 3) : '—'} %${t.phase ? `, ${esc(t.phase.text)}` : ''}${t.polarity ? `, ${esc(t.polarity)}` : ''})</span>` : '<span>không có tỷ số</span>'}${ok(t.r) ? ` · R ${trim(t.r, 4)} Ω` : ''}</div>`).join('') : '—';
-    const ex = c.ex;
+    const at = `data-f="${fi}" data-t="${ti}" data-c="${ci}"`, dis = ct.side ? '' : 'disabled';
+    const tapSel = (t, k) => `<select class="mrct-tap" data-mrct="tap" ${at} data-k="${k}" ${dis} aria-label="Hàng BBTN cho đầu ${esc(t.name)}">${
+      [0, 2, 3, 4, 5].map(b => `<option value="${b}" ${b === t.to ? 'selected' : ''}>${b ? `S1-S${b}` : 'Không điền'}</option>`).join('')}</select>`;
+    const ratioTaps = c.taps.map((t, k) => [t, k]).filter(([t]) => shown(t));
+    const rat = ratioTaps.length ? ratioTaps.map(([t, k]) => `<div><b>${esc(t.name)}</b> → ${tapSel(t, k)} ${t.ratio ? `${esc(t.nominal ? t.nominal.text : '')} → ${trim(t.ratio.k, 3)} <span>(${ok(t.err) ? trim(t.err, 3) : '—'} %${t.phase ? `, ${esc(t.phase.text)}` : ''}${t.polarity ? `, ${esc(t.polarity)}` : ''})</span>` : '<span>không có tỷ số</span>'}${ok(t.r) ? ` · R ${trim(t.r, 4)} Ω` : ''}</div>`).join('') : '—';
+    const ex = c.ex, curves = c.curves || [];
+    const exSel = ex && curves.length > 1 ? `<select data-mrct="extap" ${at} ${dis} aria-label="Đầu phân dòng lấy đặc tính từ hóa lõi ${c.code}">${
+      curves.map(k => `<option ${k.tap === ex.name ? 'selected' : ''}>${esc(k.tap)}</option>`).join('')}</select>` : ex ? `<b>${esc(ex.name)}</b>` : '';
     const pt = p => (p ? `${fmt(p.v, 1)} V / ${fmt(p.i * 1000, 3)} mA` : '—');
-    const exTxt = ex && ex.picks.length ? `<div><b>${esc(ex.name)}</b> · ${ex.points.length} điểm</div><div>25 %: ${pt(ex.picks[0])}</div><div>50 %: ${pt(ex.picks[1])}</div><div>75 %: ${pt(ex.picks[2])}</div><div>Khuỷu: ${ex.picks[3] ? pt(ex.picks[3]) : 'Không có'}</div>` : '—';
+    const exTxt = ex && ex.picks.length ? `<div>${exSel} · ${ex.points.length} điểm</div><div>25 %: ${pt(ex.picks[0])}</div><div>50 %: ${pt(ex.picks[1])}</div><div>75 %: ${pt(ex.picks[2])}</div><div>Khuỷu: ${ex.picks[3] ? pt(ex.picks[3]) : 'Không có'}</div>` : '—';
     const max = maxRow(ct);
     const opts = Array.from({ length: Math.max(max, 1) }, (_, k) => `<option value="${k + 1}" ${k + 1 === c.w ? 'selected' : ''}>Cuộn ${k + 1}</option>`).join('');
     const notes = [];
     if (ex) notes.push(esc(ex.how) + (ex.status === 'app' ? ' <span class="badge st-warn">kiểm tra</span>' : ''));
-    if (other.length) notes.push(`Cặp ${esc(other.join(', '))}: BBTN không có ô, chỉ xem.`);
+    const tc = tapClash(c);
+    if (tc.length) notes.push(`<span class="badge st-warn">trùng hàng</span> ${esc(tc.join('; '))}: chỉ điền đầu đứng trước`);
     if (c.rating) notes.push(`Định mức: ${esc(c.rating)}`);
     if (c.src && report.length > 1) notes.push(`Nguồn: ${['ratio', 'r', 'ex'].filter(q => c.src[q]).map(q => `${({ ratio: 'tỷ số', r: 'điện trở', ex: 'từ hóa' })[q]} ← ${esc(c.src[q])}`).join('; ')}`);
     if (c.warn && c.warn.length) notes.push(`<span class="badge st-warn">kiểm tra</span> ${c.warn.map(esc).join('<br>')}`);
@@ -119,7 +140,7 @@
 
   function render() {
     let h = `<div class="ad-body cpc"><h2 id="mrctTitle">Nhập số liệu TI chân sứ từ Megger MRCT</h2>
-      <p class="ad-lead">Gán mỗi CT vào <b>phía và pha</b> của MBA, mỗi lõi vào <b>cuộn</b> của BBTN (mặc định theo mã lõi khai ở mục 0). App điền tỷ số đo và sai số, điện trở một chiều của các cặp S1-S<i>k</i>, đặc tính từ hóa (mốc 25/50/75 % và điểm khuỷu) và cực tính. Chọn được nhiều file cùng lúc: file không có số liệu bỏ qua; cùng lõi có ở nhiều file thì lấy theo tên file (vd “BCT500A-AT2-Core2TSB”: cao áp pha A, lõi 2, tỷ số). Tên lõi / tên CT trong file khác tên file (file gốc chưa chỉnh) vẫn nhập theo tên file, tô nền để kiểm tra.</p>`;
+      <p class="ad-lead">Gán mỗi CT vào <b>phía và pha</b> của MBA, mỗi lõi vào <b>cuộn</b> của BBTN (mặc định theo mã lõi khai ở mục 0), mỗi đầu phân dòng vào <b>hàng S1-S<i>k</i></b> (mặc định theo tên đầu; sửa được khi file gốc ghi sai đầu) và chọn đầu lấy đặc tính từ hóa. App điền tỷ số đo và sai số, điện trở một chiều của các cặp S1-S<i>k</i>, đặc tính từ hóa (mốc 25/50/75 % và điểm khuỷu) và cực tính. Chọn được nhiều file cùng lúc: file không có số liệu bỏ qua; cùng lõi có ở nhiều file thì lấy theo tên file (vd “BCT500A-AT2-Core2TSB”: cao áp pha A, lõi 2, tỷ số). Tên lõi / tên CT trong file khác tên file (file gốc chưa chỉnh) vẫn nhập theo tên file, tô nền để kiểm tra.</p>`;
     if (report.length > 1) {
       const ST = { used: 'Đã dùng', dup: 'Trùng — số liệu đã lấy từ file khác', empty: 'Không có số liệu — bỏ qua' };
       const nW = report.filter(r => r.warn.length).length;
@@ -132,7 +153,7 @@
       f.cts.forEach((ct, ti) => {
         h += `<div class="cpc-file-head mrct-ct"><b>CT ${esc(ct.name)}</b>
           <label>Phía <select data-mrct="side" data-f="${fi}" data-t="${ti}">${Object.entries(SIDES).map(([k, t]) => `<option value="${k}" ${k === ct.side ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-          ${ct.side ? `<label>Pha <select data-mrct="phase" data-f="${fi}" data-t="${ti}">${PHASES[ct.side].map(p => `<option ${p === ct.phase ? 'selected' : ''}>${p}</option>`).join('')}</select></label>` : ''}</div>
+          ${ct.side ? `<label>Pha <select data-mrct="phase" data-f="${fi}" data-t="${ti}">${PHASES[ct.side].map(p => `<option value="${p}" ${p === ct.phase ? 'selected' : ''}>${Schema.bctPhaseText(p)}</option>`).join('')}</select></label>` : ''}</div>
           <table class="ftable cpc-tbl mrct-tbl"><thead><tr><th></th><th>Lõi → cuộn</th><th>Tỷ số đo (sai số, góc, cực tính) · R một chiều</th><th>Đặc tính từ hóa</th><th>Ghi chú</th></tr></thead><tbody>`;
         ct.cores.forEach((c, ci) => { h += coreRow(f, fi, ct, ti, c, ci); });
         h += '</tbody></table>';
@@ -169,7 +190,7 @@
     // mở thêm cuộn 5, 6 nếu cần
     let rebuilt = false;
     ['hv', 'mv'].forEach(side => {
-      const need = Math.max(0, ...jobs.filter(j => j.ct.side === side && j.ct.phase !== 'N').map(j => j.c.w));
+      const need = Math.max(0, ...jobs.filter(j => j.ct.side === side && !isN(j.ct.phase)).map(j => j.c.w));
       if (need > +cfg.bctCores[side]) { cfg.bctCores[side] = Math.min(need, MAXCORE[side]); rebuilt = true; }
     });
     let nRatio = 0, nR = 0, nEx = 0;
@@ -177,13 +198,17 @@
     jobs.forEach(job => {
       if (job.dup) return;
       const { f, ct, c } = job;
-      const side = ct.side, ph = ct.phase, cores = +cfg.bctCores[side], w = c.w;
+      // mẫu chung 3 pha: CT trung tính (N máy A/B/C) ghi vào bảng trung tính riêng (bct.n.*)
+      const ph = ct.phase, side = /^N[ABC]$/.test(ph) ? 'n' : ct.side, w = c.w;
+      const cores = side === 'n' ? Schema.BCT_N_CORES : +cfg.bctCores[side];
       const why = [clashOf.get(slotKey(job)), ...(c.warn || [])].filter(Boolean).join('; ');
       const put = (k, x) => { v[k] = x; if (why) marked.set(k, why); };
+      const rows = new Set();
       c.taps.forEach(t => {
-        if (t.a !== 1 || (!t.ratio && !ok(t.r))) return;
-        if (!hasRow(cores, w, t.b)) { skipped.push(`${ct.name} ${t.name}`); return; }
-        const row = `w${w}s${t.b}`;
+        if (!t.to || !shown(t) || rows.has(t.to)) return;
+        if (!hasRow(cores, w, t.to)) { skipped.push(`${ct.name} ${t.name}`); return; }
+        rows.add(t.to);
+        const row = `w${w}s${t.to}`;
         if (t.ratio) {
           put(`bct.${side}.ratio.${row}.${ph}`, numText(t.ratio.k, 3));
           put(`bct.${side}.ratio.${row}.${ph}e`, ok(t.err) ? numText(t.err, 3) : '');
@@ -194,8 +219,8 @@
       c.taps.forEach(t => { if (t.polarity) pol.push({ ok: /^correct$/i.test(t.polarity), name: `${ct.name} ${t.name}` }); });
       const ex = c.ex;
       if (ex && ex.picks.length) {
-        const g = ph === 'N' ? 'bct.n.ex.N' : `bct.${side}.ex.${ph}`;
-        if (w > (ph === 'N' ? EXMAX.n : EXMAX[side])) skipped.push(`${ct.name} lõi ${c.code} (từ hóa)`);
+        const g = isN(ph) ? `bct.n.ex.${ph}` : `bct.${side}.ex.${ph}`;
+        if (w > (isN(ph) ? EXMAX.n : EXMAX[side])) skipped.push(`${ct.name} lõi ${c.code} (từ hóa)`);
         else {
           [0, 1, 2, 3].forEach(k => {
             const p = ex.picks[k];
@@ -236,6 +261,8 @@
     if (t.dataset.mrct === 'phase') { ct.phase = t.value; ct.cores.forEach(c => { c.use = true; }); defaultRows(ct); render(); }
     if (t.dataset.mrct === 'use') { ct.cores[+t.dataset.c].use = t.checked; render(); }
     if (t.dataset.mrct === 'w') { ct.cores[+t.dataset.c].w = +t.value; render(); }
+    if (t.dataset.mrct === 'tap') { ct.cores[+t.dataset.c].taps[+t.dataset.k].to = +t.value; render(); }
+    if (t.dataset.mrct === 'extap') { const c = ct.cores[+t.dataset.c]; c.ex = Mrct.excitation(c, t.value); render(); }
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-mrct]');

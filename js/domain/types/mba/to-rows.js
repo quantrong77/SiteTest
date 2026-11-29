@@ -232,34 +232,37 @@
     const tCT = toNum(v['bct.t_dcr']), tCTir = toNum(v['bct.t_ir']);
     put(mainRef, 'BCT', 'POLARITY', { value: v['bct.polarity'], key: 'bct.polarity' });
     put(mainRef, 'BCT', 'VISUAL', { value: v['bct.visual'] });
-    ['hv', 'mv', 'lv'].forEach(side => {
-      const S = Schema.BCT_SIDES[side], SIDE = side.toUpperCase();
+    Schema.bctSides(cfg).forEach(side => {
+      if (!findGrid(schema, `bct.${side}.ir`)) return;
+      const SIDE = side.toUpperCase(), phs = Schema.bctPhases(side, cfg);
+      // cột N của máy A/B/C (mẫu chung 3 pha): lưu vào máy đó, pha N
+      const refOf = ph => ownRef(Schema.bctUnit(ph)), phOf = ph => (/^N/.test(ph) ? 'N' : ph);
       const ctList = String(cfg.ctNo[side] || '').split(/[,; ]+/).filter(Boolean);
       const ctN = String(cfg.ctNo.n || '').split(/[,; ]+/).filter(Boolean);
-      const ctOf = (w, ph) => ((ph === 'N' ? ctN : ctList)[w - 1] || String(w));
-      findGrid(schema, `bct.${side}.ir`).rows.forEach(r => S.phases.forEach(ph => {
+      const ctOf = (w, ph) => ((/^N/.test(ph) ? ctN : ctList)[w - 1] || String(w));
+      findGrid(schema, `bct.${side}.ir`).rows.forEach(r => phs.forEach(ph => {
         const k = `bct.${side}.ir.${r.k}.${ph}`;
-        put(ownRef(ph), 'BCT_IR', 'R', { config: `${SIDE}/W${r.k.slice(1)}`, phase: ph, value: v[k], unit: 'MΩ', temp: tCTir, key: k });
+        put(refOf(ph), 'BCT_IR', 'R', { config: `${SIDE}/W${r.k.slice(1)}`, phase: phOf(ph), value: v[k], unit: 'MΩ', temp: tCTir, key: k });
       }));
-      findGrid(schema, `bct.${side}.ratio`).rows.forEach(r => S.phases.forEach(ph => {
+      findGrid(schema, `bct.${side}.ratio`).rows.forEach(r => phs.forEach(ph => {
         const k = `bct.${side}.ratio.${r.k}.${ph}`;
         if (!str(v[k])) return;
         const ct = ctOf(r.w, ph), cfgK = `${SIDE}/${ct}S1-${ct}S${r.s}`;
-        put(ownRef(ph), 'BCT_RATIO', 'RATIO', { config: cfgK, phase: ph, value: v[k], key: k });
-        put(ownRef(ph), 'BCT_RATIO', 'ERR', { config: cfgK, phase: ph, value: val(`${k}e`), unit: '%', key: k });
+        put(refOf(ph), 'BCT_RATIO', 'RATIO', { config: cfgK, phase: phOf(ph), value: v[k], key: k });
+        put(refOf(ph), 'BCT_RATIO', 'ERR', { config: cfgK, phase: phOf(ph), value: val(`${k}e`), unit: '%', key: k });
       }));
-      findGrid(schema, `bct.${side}.dcr`).rows.forEach(r => S.phases.forEach(ph => {
+      findGrid(schema, `bct.${side}.dcr`).rows.forEach(r => phs.forEach(ph => {
         const k = `bct.${side}.dcr.${r.k}.${ph}`, m = toNum(v[k]);
         const ct = ctOf(r.w, ph);
-        put(ownRef(ph), 'BCT_DCR', 'R', { config: `${SIDE}/${ct}S1-${ct}S${r.s}`, phase: ph, value: v[k], unit: 'Ω', temp: tCT, norm: ok(m) && ok(tCT) ? QD.convDCR(m, tCT, 75) : NaN, normT: 75, key: k });
+        put(refOf(ph), 'BCT_DCR', 'R', { config: `${SIDE}/${ct}S1-${ct}S${r.s}`, phase: phOf(ph), value: v[k], unit: 'Ω', temp: tCT, norm: ok(m) && ok(tCT) ? QD.convDCR(m, tCT, 75) : NaN, normT: 75, key: k });
       }));
     });
     eachGrid(schema, g => {
-      const m = g.id.match(/^bct\.(\w+)\.ex\.(\w)$/);
+      const m = g.id.match(/^bct\.(\w+)\.ex\.(\w|N[ABC])$/);
       if (!m) return;
       g.rows.forEach(r => g.cols.forEach(c => {
         const k = `${g.id}.${r.k}.${c.k}`;
-        put(ownRef(m[2]), 'BCT_EXC', (r.k.endsWith('u') ? 'U' : 'I') + c.k.slice(1), { config: `${m[1].toUpperCase()}/${r.label.split(':')[0]}`, phase: m[2], value: v[k], unit: r.k.endsWith('u') ? 'V' : 'mA' });
+        put(ownRef(Schema.bctUnit(m[2])), 'BCT_EXC', (r.k.endsWith('u') ? 'U' : 'I') + c.k.slice(1), { config: `${m[1].toUpperCase()}/${r.label.split(':')[0]}`, phase: m[2].slice(0, 1) === 'N' ? 'N' : m[2], value: v[k], unit: r.k.endsWith('u') ? 'V' : 'mA' });
       }));
     });
 

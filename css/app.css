@@ -308,6 +308,7 @@ code { font-family: var(--mono); font-size: 12px; }
 .cpc-file-head.mrct-ct { background: #fbfcfc; border-top: 1px solid var(--line); }
 .mrct-tbl td.mrct-cell { text-align: left; white-space: nowrap; font-size: 12.5px; line-height: 1.45; }
 .mrct-tbl td.note { min-width: 220px; font-size: 12px; }
+.mrct-tbl td.mrct-cell select { font-size: 12px; padding: 0 2px; min-height: 0; }
 .mrct-files { margin: 8px 0 12px; }
 .mrct-files summary { cursor: pointer; padding: 6px 0; }
 .mrct-files td { text-align: left; font-size: 12px; }
