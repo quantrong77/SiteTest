@@ -144,7 +144,7 @@
       const p = it.target.split('|');
       if (p[0] === 'n') {
         const base = `${p[1]}.${p[2]}`;
-        // U'mean: Doble không đo → để trống; I0 (A), Pmean (kW); I0 % app tự tính
+        // U'mean: Doble không đo → để trống; I0 (A), Pm (kW); I0 % app tự tính
         v[`${base}.ur`] = txt(it.kv, 3); v[`${base}.ia`] = sig(it.ma / 1000, 5); v[`${base}.pm`] = sig(it.watts / 1000, 5);
         if (opt.p0FromPm) v[`${base}.p0`] = sig(it.watts / 1000, 5);
         if (opt.hasPu && Number.isFinite(opt.uLV) && opt.uLV > 0) v[`${base}.pu`] = sig(it.kv / opt.uLV * 100, 3);

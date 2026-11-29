@@ -32,7 +32,7 @@ function state3P(Schema) {
   Schema.eachGrid(schema, g => {
     if (g.readonly) return;
     g.rows.forEach((r, ri) => g.cols.forEach((c, ci) => {
-      if (c.calc || c.auto || (g.skip && g.skip(r.k, c.k))) return;
+      if (c.calc || (c.auto && !c.read) || (g.skip && g.skip(r.k, c.k))) return;
       const k = `${g.id}.${r.k}.${c.k}`;
       if (g.id === 'visual.items') { v[k] = 'Đạt/Pass'; return; }
       if (r.text || c.text) { v[k] = r.k === 'serial' ? `S-${g.id.split('.')[1]}-${c.k}` : `${r.k}-${c.k}`; return; }

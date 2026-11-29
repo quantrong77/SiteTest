@@ -160,7 +160,7 @@ test('MBA 1 pha: U đo lệch > 5 % so với mức test report → vẫn ghép m
   eq(i.status, 'info');
 });
 
-test('chỉ có Pm (chưa có U′mean / P0) và Io: vẫn so với xuất xưởng cùng mức — ΔPm, ΔI0 và đánh giá', () => {
+test('chỉ có U rms, Pm (U′mean trống) và Io: U′ = U rms → P0 = Pm (d = 0), so với xuất xưởng cùng mức — ΔP0, ΔI0 và đánh giá', () => {
   const ctx = load(CORE), M = ctx.EquipmentTypes.get('MBA');
   const FX = ctx.Factory.fromBase64(book(ctx), 'nl.xlsx');
   const cfg = Object.assign(M.defaultCfg(), { template: '3P', topology: 'bank1p', ps: { A: 'X-001', B: 'X-002', C: 'X-003' } });
@@ -170,14 +170,19 @@ test('chỉ có Pm (chưa có U′mean / P0) và Io: vẫn so với xuất xư�
     'nl.A.rated.r0.pu': '100', 'nl.A.rated.r0.ur': '35', 'nl.A.rated.r0.ia': '3,1', 'nl.A.rated.r0.pm': '70' };
   const res = M.evaluate({ type: 'MBA', v, cfg, sum: { tick: {}, ev: {} }, att: {} }, FX, schema);
   const f = re => res.findings.find(x => x.sec === 'noload' && x.loc.includes('X-001') && re.test(x.item));
-  const pm2 = f(/Pm \(lần 2\)/), i2 = f(/I0 \(lần 2\)/);
-  eq([pm2.item, pm2.meas, pm2.ref, pm2.dev, pm2.status, res.calc['nl.A.rated.r1.dp']], ['Tổn hao không tải Pm (lần 2) — đo ở 2,000 kV', '262,08 W', '250,00 W ở 2,000 kV (XX)', '+4,83', 'pass', '+4,83']);
-  assert.match(pm2.note, /Chưa có P0/);
+  // U′ mean gợi ý = U rms; P0 giữ số chữ số thập phân của Pm, đánh giá theo giá trị chưa làm tròn
+  eq([res.calc['nl.A.rated.r1.um'], res.calc['nl.A.rated.r1.p0'], res.calc['nl.A.rated.r0.um'], res.calc['nl.A.rated.r0.p0']], ['2', '0,26208', '35', '70,00']);
+  const p2 = f(/P0 \(lần 2\)/), i2 = f(/I0 \(lần 2\)/);
+  eq([p2.item, p2.meas, p2.ref, p2.dev, p2.status, res.calc['nl.A.rated.r1.dp']], ['Tổn hao không tải P0 (lần 2) — đo ở 2,000 kV', '262,08 W', '250,00 W ở 2,000 kV (XX)', '+4,83', 'pass', '+4,83']);
+  assert.doesNotMatch(p2.note, /Chưa có P0/);
   assert.equal(i2.item, 'Dòng không tải I0 (lần 2) — đo ở 2,000 kV');
   eq([i2.dev, i2.status, res.calc['nl.A.rated.r1.di']], ['+10,94', 'pass', '+10,94']);
-  // tại Uđm: Pm 70 kW lệch +16,1 % so với 60,3 kW → không đạt; I0 % chưa tính được (thiếu mục 0) → báo thiếu
-  const pm1 = f(/Pm tại Uđm \(lần 1\)/), i1 = f(/I0 \(lần 1\)/);
-  eq([pm1.dev, pm1.status], ['+16,09', 'fail']);
-  assert.match(pm1.note, /Chưa có P0/);
+  // tại Uđm: P0 70 kW lệch +16,1 % so với 60,3 kW → không đạt; I0 % chưa tính được (thiếu mục 0) → báo thiếu
+  const p1 = f(/P0 tại Uđm \(lần 1\)/), i1 = f(/I0 \(lần 1\)/);
+  eq([p1.dev, p1.status], ['+16,09', 'fail']);
   eq([i1.status, i1.ref], ['missing', '0,0360 % ở 100,0 % Ur (XX)']);
+  // nhập U′ mean thực tế → d = (U′−U)/U′ tính lại: U′ 1,98 kV, U 2 kV → P0 = 0,26208 × (1 − 0,02/1,98)
+  const v2 = Object.assign({}, v, { 'nl.A.rated.r1.um': '1,98' });
+  const r2 = M.evaluate({ type: 'MBA', v: v2, cfg, sum: { tick: {}, ev: {} }, att: {} }, FX, schema);
+  eq([r2.calc['nl.A.rated.r1.um'], r2.calc['nl.A.rated.r1.p0']], [null, '0,25943']);
 });

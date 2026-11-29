@@ -288,8 +288,8 @@
           grids: [{
             id: `nl.${ph}.rated`, title: 'Đưa điện áp vào phía hạ áp', tables: [2 + i],
             rows: [{ k: 'r0', label: 'Lần 1', doc: 1 }, { k: 'r1', label: 'Lần 2', doc: 2 }],
-            cols: [col('pu', '%Uđm', 0, { text: true }), col('um', "U' mean (kV)", 1), col('ur', 'U rms (kV)', 2), col('ia', 'I0 (A)', 3), col('i0', 'I0 (%)', 4, { auto: true }),
-              col('pm', 'Pmean (kW)', 5), col('p0', 'P0 (kW)', 6, { auto: true })].concat(NL_REF_COLS),
+            cols: [col('pu', '%Uđm', 0, { text: true }), col('um', "U' mean (kV)", 1, { auto: true, read: true }), col('ur', 'U rms (kV)', 2), col('ia', 'I0 (A)', 3), col('i0', 'I0 (%)', 4, { auto: true }),
+              col('pm', 'Pm (kW)', 5), col('p0', 'P0 (kW)', 6, { auto: true })].concat(NL_REF_COLS),
           }],
         })),
       },
@@ -715,7 +715,7 @@
           {
             id: 'nl.rated', title: '2.3 Đo ở điện áp định mức', tables: [3],
             rows: [{ k: 'r0', label: 'Uđm (lần 1)', doc: 1 }, { k: 'r1', label: 'Uđm (lần 2)', doc: 2 }],
-            cols: [col('um', "U' mean (kV)", 1), col('ur', 'U rms (kV)', 2), col('ia', 'Iax (A)', 3), col('ib', 'Iby (A)', 4), col('ic', 'Icz (A)', 5),
+            cols: [col('um', "U' mean (kV)", 1, { auto: true, read: true }), col('ur', 'U rms (kV)', 2), col('ia', 'Iax (A)', 3), col('ib', 'Iby (A)', 4), col('ic', 'Icz (A)', 5),
               col('i0', 'I0 (%)', 6, { auto: true }), col('pm', 'Pm (kW)', 7), col('p0', 'P0 (kW)', 8, { auto: true })].concat(NL_REF_COLS),
           },
         ],
