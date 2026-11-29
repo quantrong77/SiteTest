@@ -125,6 +125,20 @@
     mv: { label: 'Phía trung áp & trung tính (MV, N)', phases: ['A', 'B', 'C', 'N'], cores: [4, 5] },
     lv: { label: 'Phía hạ áp (LV)', phases: ['a', 'b', 'c'], cores: [4] },
   };
+  // Cột trung tính TI chân sứ: mẫu chung 3 pha (tổ 3 máy 1 pha rời) mỗi máy có sứ trung tính riêng → N của máy A, B, C
+  const N3 = ['NA', 'NB', 'NC'];
+  const bctNeutral = cfg => (layoutOf(cfg) === LAYOUT_3P ? N3 : ['N']);
+  // mẫu chung 3 pha: trung tính là phía riêng (bảng "BCT sứ xuyên trung tính" như mẫu BBTN BCT), cột N của máy A/B/C;
+  // mẫu khác: cột N trong các bảng phía trung áp
+  const bctPhases = (side, cfg) => (side === 'n' ? bctNeutral(cfg)
+    : side === 'mv' ? ['A', 'B', 'C'].concat(layoutOf(cfg) === LAYOUT_3P ? [] : bctNeutral(cfg)) : BCT_SIDES[side].phases);
+  const BCT_N_CORES = 3; // trung tính: tối đa 3 cuộn (như bảng từ hóa trung tính của template)
+  // phía có bảng BCT riêng theo bố cục
+  const bctSides = cfg => (layoutOf(cfg) === LAYOUT_3P ? ['hv', 'mv', 'n', 'lv'] : ['hv', 'mv', 'lv']);
+  const BCT_SIDE_TXT = { hv: 'cao áp (HV)', mv: 'trung áp (MV)', n: 'trung tính (N)', lv: 'hạ áp (LV)' };
+  // máy (pha A/B/C) của cột: "NA" → máy A
+  const bctUnit = p => (/^N[ABC]$/.test(p) ? p[1] : p);
+  const bctPhaseText = p => (/^N[ABC]$/.test(p) ? `N máy ${p[1]}` : p);
   // Hàng tỷ số/điện trở: cuộn 1..n-1 có S1-S2..S1-S5, cuộn n chỉ có S1-S2 (đúng như template)
   function bctTapRows(n, firstDoc) {
     const rows = [];
@@ -137,10 +151,10 @@
   // Chỉ danh biến dòng chân sứ sửa được: nhãn cột theo phía (cfg.hdr["bct.<phía>.<pha>"], dùng chung cho các bảng của phía),
   // nhãn hàng từng bảng (cfg.bctLbl_<phía>_<bảng>). Bảng tỷ số / R một chiều: nhãn hàng là cột "Đầu phân dòng" (cột 1).
   function bctGrids(side, cores, cfg) {
-    const S = BCT_SIDES[side], T = BCT_TABLES[side][cores];
-    const ph = S.phases;
-    const hdrOf = p => ((cfg && cfg.hdr) || {})[`bct.${side}.${p}`] || `Pha ${p}`;
-    const pcol = (p, doc, o) => col(p, hdrOf(p), doc, Object.assign({ phase: true, defLabel: `Pha ${p}`, hk: `bct.${side}.${p}` }, o));
+    const T = (BCT_TABLES[side] || {})[cores] || {};
+    const ph = bctPhases(side, cfg);
+    const hdrOf = p => ((cfg && cfg.hdr) || {})[`bct.${side}.${p}`] || `Pha ${bctPhaseText(p)}`;
+    const pcol = (p, doc, o) => col(p, hdrOf(p), doc, Object.assign({ phase: true, defLabel: `Pha ${bctPhaseText(p)}`, hk: `bct.${side}.${p}` }, o));
     const rowsL = (kind, rows) => {
       const map = (cfg && cfg[`bctLbl_${side}_${kind}`]) || {};
       return rows.map(r => Object.assign({}, r, { label: map[r.k] || r.label, defLabel: r.label }));
@@ -162,7 +176,7 @@
       cols: ph.map((p, i) => pcol(p, 2 + i)),
     });
     const exPhases = side === 'mv' ? ['A', 'B', 'C'] : ph;
-    T.ex.forEach((tables, i) => grids.push(exGrid(`bct.${side}.ex.${exPhases[i]}`, `Đặc tính từ hóa — Pha ${exPhases[i]}`, tables, cores, side === 'lv' ? 3 : 4)));
+    exPhases.forEach((p, i) => grids.push(exGrid(`bct.${side}.ex.${p}`, `Đặc tính từ hóa — Pha ${bctPhaseText(p)}`, (T.ex || [])[i], cores, side === 'lv' ? 3 : 4)));
     return grids;
   }
   function exGrid(id, title, tables, cores, lastS) {
@@ -404,8 +418,9 @@
           { k: 'bct.t_dcr', label: 'Nhiệt độ đo điện trở 1 chiều (°C)', num: true },
         ],
         // không có bảng trong thân BBTN mẫu 3 pha: số liệu xuất thành Phụ lục biến dòng chân sứ
-        groups: ['hv', 'mv', 'lv'].map(side => ({ id: side, title: BCT_SIDES[side].label, bct: side, grids: bctGrids(side, +cfg.bctCores[side], cfg).map(noDoc) }))
-          .concat([{ id: 'n', title: 'Phía trung tính — đặc tính từ hóa', grids: [noDoc(exGrid('bct.n.ex.N', 'Đặc tính từ hóa — Trung tính', [50], 3, 4))] }]),
+        // nhập liệu theo hạng mục như mẫu BBTN BCT (a. cách điện, b. từ hóa, c. cực tính ở trên, d. tỷ số, e. R một chiều),
+        // trong mỗi hạng mục chia theo phía; khóa số liệu giữ như cũ (bct.<phía>.<hạng mục>.…) để bộ nhập máy đo không đổi
+        groups: bctGroups3P(cfg),
       },
       {
         // Thí nghiệm ngắn mạch: mục cuối biên bản (mẫu Word không có — app thêm chỉ mục và bảng khi xuất BBTN)
@@ -415,6 +430,17 @@
     return { sections, taps, head: META_3P, tail: CLOSING_3P, layout: LAYOUT_3P, summary: SUMMARY[LAYOUT_3P], tables: 28 };
   }
   const noDoc = g => Object.assign({}, g, { tables: undefined });
+  function bctGroups3P(cfg) {
+    const all = bctSides(cfg).flatMap(s => bctGrids(s, s === 'n' ? BCT_N_CORES : +cfg.bctCores[s], cfg)
+      .map(g => noDoc(Object.assign({}, g, { title: `BCT sứ xuyên ${BCT_SIDE_TXT[s]} — ${g.title}` }))));
+    const pick = re => all.filter(g => re.test(g.id));
+    return [
+      { id: 'ir', title: 'a. Điện trở cách điện (Insulation resistance)', grids: pick(/\.ir$/) },
+      { id: 'ex', title: 'b. Đặc tính từ hóa (Excitation curve)', grids: pick(/\.ex\./) },
+      { id: 'ratio', title: 'd. Tỷ số biến (Ratio)', grids: pick(/\.ratio$/) },
+      { id: 'dcr', title: 'e. Điện trở một chiều (Winding resistance)', grids: pick(/\.dcr$/) },
+    ];
+  }
   // Thông tin chung mẫu 3 pha (bảng 0: cột phải bắt đầu ở cột lưới 3; "Serial N0" ghi số 0)
   const META_3P = META.map(f => {
     const d = Object.assign({}, f.doc);
@@ -910,5 +936,5 @@
   // Duyệt biểu mẫu: hàm chung ở js/domain/common.js (trường đầu/cuối biên bản lấy từ schema.head/tail)
   const { eachGrid, eachField } = Common;
 
-  window.Schema = { unitPhaseOf, LV_UNIT, dcrTemp, dcrRefOf, dcrMidMoves, HV_MEAS, OLTC_WINDINGS, BASELINE_RESETS, ATT_SECTIONS, REASONS, LAYOUT_3P, LAYOUT_110, MAP_110, TAPS_19, layoutOf, TAPS_17, build, eachGrid, eachField, META, CLOSING, SUMMARY_ROWS, DEFAULT_TAPS, BCT_SIDES, BCT_TABLES };
+  window.Schema = { unitPhaseOf, LV_UNIT, dcrTemp, dcrRefOf, dcrMidMoves, HV_MEAS, OLTC_WINDINGS, BASELINE_RESETS, ATT_SECTIONS, REASONS, LAYOUT_3P, LAYOUT_110, MAP_110, TAPS_19, layoutOf, TAPS_17, build, eachGrid, eachField, META, CLOSING, SUMMARY_ROWS, DEFAULT_TAPS, BCT_SIDES, BCT_TABLES, bctNeutral, bctPhases, bctUnit, bctPhaseText, bctSides, BCT_SIDE_TXT, BCT_N_CORES };
 })();

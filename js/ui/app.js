@@ -1112,7 +1112,7 @@
         }
       }
       recompute();
-      if (/^(template|topology|reportScope|ps\.|bctCores|taps|oltcCharts|hvMeas|oltcWinding|dcrRefT)/.test(el.dataset.cfg)) renderMain(); else updateComputed();
+      if (/^(template|topology|reportScope|ps\.|bctCores|bctPlace|taps|oltcCharts|hvMeas|oltcWinding|dcrRefT)/.test(el.dataset.cfg)) renderMain(); else updateComputed();
       persist();
     } else if (el.dataset.exportPhase && e.type === 'change') {
       const phase = el.dataset.exportPhase, selected = new Set(state.cfg.reportPhases || []);

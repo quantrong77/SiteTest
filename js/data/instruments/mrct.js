@@ -300,12 +300,13 @@
   // ---------------------------------------------------------------- chọn số liệu cho BBTN
   // Đường từ hóa dùng cho bảng: ưu tiên cặp đầu ra có đủ số liệu (đường cong ≥ 4 điểm và điểm khuỷu do máy tính),
   // sau đó cặp S1–S(lớn nhất). Điểm khuỷu chỉ lấy theo máy; máy không báo thì ghi "Không có" và lấy 3 mốc theo U lớn nhất đã đo.
-  function excitation(core) {
+  // want: tên đầu phân dòng người dùng chọn (vd "S1-S3"); không có thì tự chọn như trên
+  function excitation(core, want) {
     if (!core.curves.length) return null;
     const kneeOf = name => { const t = core.taps.find(k => k.name === name); return t && t.knee ? t : null; };
     const scored = core.curves.map(c => ({ c, t: parseTap(c.tap), full: c.points.length >= 4 && !!kneeOf(c.tap) })).filter(x => x.t)
       .sort((x, y) => y.full - x.full || (y.t.a === 1) - (x.t.a === 1) || (y.t.b - y.t.a) - (x.t.b - x.t.a) || y.c.points.length - x.c.points.length);
-    const best = scored.find(x => x.c.points.length >= 4) || scored[0];
+    const best = (want && scored.find(x => x.c.tap === want)) || scored.find(x => x.c.points.length >= 4) || scored[0];
     if (!best) return null;
     const tap = kneeOf(best.c.tap);
     const card = { name: best.c.tap, points: best.c.points, cpcKnee: tap && tap.knee ? tap.knee : null, kneeSrc: `MRCT${core.std ? ` (${core.std})` : ''}`, machineOnly: true };
