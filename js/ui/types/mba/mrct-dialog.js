@@ -67,15 +67,18 @@
     return { side: 'hv', phase: p.toUpperCase() };
   }
   // Lõi → "cuộn" BBTN: theo mã lõi CT khai ở mục 0 (Cấu hình) khi mọi lõi của CT đều có trong danh sách,
-  // không thì theo số lõi (tránh hai lõi rơi vào cùng một cuộn)
+  // không thì theo số lõi (tránh hai lõi rơi vào cùng một cuộn). Lõi mã ≥ 10 không khai ở mục 0 (vd "14": lõi cấp
+  // cho đo nhiệt độ cuộn dây) → cuộn kế tiếp sau các lõi thường
+  const extra = (c, list) => c.code >= 10 && !list.includes(String(c.code));
   function defaultRows(ct) {
     const cfg = App.state.cfg;
     const list = String((ct.phase === 'N' ? cfg.ctNo.n : cfg.ctNo[ct.side]) || '').split(/[,; ]+/).filter(Boolean);
-    const byList = ct.cores.every(c => list.includes(String(c.code)));
-    ct.cores.forEach(c => {
-      c.w = byList ? list.indexOf(String(c.code)) + 1 : c.code;
-      if (ct.side && c.w > maxRow(ct)) c.use = false;
-    });
+    const main = ct.cores.filter(c => !extra(c, list));
+    const byList = main.every(c => list.includes(String(c.code)));
+    main.forEach(c => { c.w = byList ? list.indexOf(String(c.code)) + 1 : c.code; });
+    let next = Math.max(0, ...main.map(c => c.w));
+    ct.cores.filter(c => extra(c, list)).sort((a, b) => a.code - b.code).forEach(c => { c.w = ++next; });
+    ct.cores.forEach(c => { if (ct.side && c.w > maxRow(ct)) c.use = false; });
   }
   // Các lõi đang chọn trùng cùng một ô (phía, pha, cuộn)
   function clashes() {

@@ -12,8 +12,14 @@
 
   // ---------------------------------------------------------------- tiện ích
   // "1S1-1S3", "1.1-1.3", "1s1 - 1s3" → { core: 1, a: 1, b: 3, name: '1S1-1S3' }
-  function parseTap(s) {
-    const m = String(s || '').trim().match(/^(\d+)\s*[.Ss]\s*(\d+)\s*-\s*(\d+)\s*[.Ss]\s*(\d+)$/);
+  // biết mã lõi thì nhận cả dạng PowerDB viết liền "141-142" (lõi 14, S1-S2)
+  function parseTap(s, code) {
+    const x = String(s || '').trim();
+    let m = x.match(/^(\d+)\s*[.Ss]\s*(\d+)\s*-\s*(\d+)\s*[.Ss]\s*(\d+)$/);
+    if (!m && code) {
+      const c = String(code), j = x.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (j && [j[1], j[2]].every(y => y.length === c.length + 1 && y.startsWith(c))) m = [x, c, j[1].slice(-1), c, j[2].slice(-1)];
+    }
     if (!m || m[1] !== m[3]) return null;
     const core = +m[1], a = +m[2], b = +m[4];
     return { core, a, b, name: `${core}S${a}-${core}S${b}` };
@@ -115,7 +121,7 @@
       const sec = num(tags[P + 'seccurrent']);
       const taps = new Map();
       const tapOf = s => {
-        const t = parseTap(s);
+        const t = parseTap(s, code);
         if (!t) return null;
         if (!taps.has(t.name)) taps.set(t.name, Object.assign(t, { nominal: null, ratio: null, err: NaN, phase: null, polarity: '', r: NaN, knee: null }));
         return taps.get(t.name);
@@ -144,7 +150,7 @@
       const wn = A('wind_tap_name'), wr = A('wind_res');
       Object.keys(wn).forEach(ix => { const t = tapOf(wn[ix]); if (t && ok(num(wr[ix]))) t.r = num(wr[ix]); });
       const curves = tags[P + 'satchartdata'] ? satCurves(b64bytes(tags[P + 'satchartdata'])) : [];
-      curves.forEach(c => { const t = parseTap(c.tap); if (t) { c.tap = t.name; c.points = monotone(c.points); tapOf(t.name); } });
+      curves.forEach(c => { const t = parseTap(c.tap, code); if (t) { c.tap = t.name; c.points = monotone(c.points); tapOf(t.name); } });
       if (!ctMap.has(name)) ctMap.set(name, { name, cores: [] });
       ctMap.get(name).cores.push({
         code, label: tags[P + 'np_ctlbl'] || `${code}S`, taps: [...taps.values()].sort((x, y) => x.a - y.a || x.b - y.b),
@@ -392,18 +398,19 @@
       if (same.length) C.warn.push(`${Q_TXT[w.q]} lõi ${w.code}: ${same.map(x => list[x.fi].file).join(', ')} khác số liệu ${list[w.fi].file} — đang dùng ${list[w.fi].file}`);
     });
     report.forEach((R, fi) => { if (R.status === 'empty' && cand.some(x => x.fi === fi)) R.status = 'dup'; });
-    // hai lõi khác nhau mang cùng số liệu (vd lưu trùng file khi chưa chỉnh lõi) → cảnh báo cả hai
-    groups.forEach(G => {
-      const cs = [...G.cores.values()];
-      QS.forEach(q => cs.forEach((a, i) => cs.slice(i + 1).forEach(b => {
-        if (!a.src[q] || !b.src[q]) return;
-        const va = q === 'ex' ? JSON.stringify(a.curves.map(k => k.points)) : JSON.stringify([...a.taps.values()].map(t => (q === 'ratio' ? t.ratio && t.ratio.k : t.r)));
-        const vb = q === 'ex' ? JSON.stringify(b.curves.map(k => k.points)) : JSON.stringify([...b.taps.values()].map(t => (q === 'ratio' ? t.ratio && t.ratio.k : t.r)));
-        if (va !== vb) return;
-        const m = `lõi ${a.code} và lõi ${b.code} cùng số liệu ${Q_TXT[q]} (${a.src[q]} / ${b.src[q]}) — có thể lưu trùng file, kiểm tra`;
-        [a, b].forEach(C => { if (!C.warn.includes(m)) C.warn.push(m); });
-      })));
-    });
+    // hai lõi khác nhau mang cùng số liệu (vd lưu trùng file khi chưa chỉnh lõi, hoặc file của CT này còn sót lõi
+    // đo ở CT khác) → cảnh báo cả hai
+    const all = [];
+    groups.forEach((G, gk) => G.cores.forEach(C => all.push({ gk, G, C })));
+    const valOf = (C, q) => (q === 'ex' ? JSON.stringify(C.curves.map(k => k.points))
+      : JSON.stringify([...C.taps.values()].map(t => (q === 'ratio' ? t.ratio && t.ratio.k : t.r))));
+    QS.forEach(q => all.forEach((A, i) => all.slice(i + 1).forEach(B => {
+      const a = A.C, b = B.C;
+      if (!a.src[q] || !b.src[q] || valOf(a, q) !== valOf(b, q)) return;
+      const who = X => (A.gk === B.gk ? `lõi ${X.C.code}` : `CT ${X.G.name} lõi ${X.C.code}`);
+      const m = `${who(A)} và ${who(B)} cùng số liệu ${Q_TXT[q]} (${a.src[q]} / ${b.src[q]}) — có thể lưu trùng file, kiểm tra`;
+      [a, b].forEach(C => { if (!C.warn.includes(m)) C.warn.push(m); });
+    })));
     const cts = [...groups.values()].map(G => Object.assign({}, G, {
       cores: [...G.cores.values()].sort((a, b) => a.code - b.code).map(C => Object.assign(C, { taps: [...C.taps.values()].sort((x, y) => x.a - y.a || x.b - y.b) })),
     }));

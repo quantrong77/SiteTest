@@ -181,11 +181,11 @@ function pdb(slots) {
   const tag = (n, v) => `<tag name="${n}" type="string">${v}</tag>`;
   const arr = (n, a) => `<array name="${n}">${a.map((v, i) => `<arrayitem index="${i + 1}" type="string">${v}</arrayitem>`).join('')}</array>`;
   return `<?xml version="1.0" ?><powerdb.testdata version="1.0"><form><test><data>${slots.map((s, k) => {
-    const P = `ct${k + 1}__`, c = s.lbl;
+    const P = `ct${k + 1}__`, c = s.lbl, J = s.joined; // joined: PowerDB viết liền "141-142"
     return tag(P + 'cttested', '1') + tag(P + 'np_ctname', s.ct) + tag(P + 'np_ctlbl', `${c}.`) + tag(P + 'seccurrent', '1')
-      + (s.ratio ? arr(P + 'ratio_tap_name', [`${c}.1-${c}.2`]) + arr(P + 'ratio_trueratio_primary', [String(s.ratio)]) + arr(P + 'ratio_expratio_primary', ['1000'])
+      + (s.ratio ? arr(P + 'ratio_tap_name', [J ? `${c}1-${c}2` : `${c}.1-${c}.2`]) + arr(P + 'ratio_trueratio_primary', [String(s.ratio)]) + arr(P + 'ratio_expratio_primary', ['1000'])
         + arr(P + 'ratio_expratio_secondary', ['1']) + arr(P + 'ratio_ratio_error', [String((s.ratio - 1000) / 10)]) + arr(P + 'ratio_phase', ['359°58&apos;']) + arr(P + 'ratio_polarity', ['Correct']) : '')
-      + (s.r ? arr(P + 'wind_tap_name', [`${c}S1-${c}S2`]) + arr(P + 'wind_res', [String(s.r)]) : '')
+      + (s.r ? arr(P + 'wind_tap_name', [J ? `${c}1-${c}2` : `${c}S1-${c}S2`]) + arr(P + 'wind_res', [String(s.r)]) : '')
       + (s.ex ? tag(P + 'satchartdata', satChart([{ tap: `${c}S1-${c}S2`, I: I.map(x => x * s.ex), V }])) : '');
   }).join('')}</data></test></form></powerdb.testdata>`;
 }
@@ -241,4 +241,23 @@ test('gộp nhiều file: hai lõi nhận cùng số liệu (lưu trùng file) �
   const P = (name, slots) => M.parsePdbxml(pdb(slots), name);
   const m = M.mergeFiles([P('BCT3.1C-T-Core1.pdbxml', [{ ct: '3.1A', lbl: 3, ex: 1 }]), P('BCT3.1C-T-Core2.pdbxml', [{ ct: '3.1A', lbl: 3, ex: 1 }])], {});
   assert.ok(m.cts[0].cores.every(c => c.warn.some(w => /lõi 1 và lõi 2 cùng số liệu từ hóa/.test(w))));
+});
+
+test('lõi mã 14 (cấp đo nhiệt độ cuộn dây): cặp đầu ra viết liền "141-142" vẫn đọc được tỷ số, điện trở', () => {
+  assert.equal(M.parseTap('141-142', 14).name, '14S1-14S2');
+  assert.equal(M.parseTap('141-142'), null, 'không biết mã lõi thì không đoán');
+  assert.equal(M.parseTap('12-13', 14), null);
+  const r = M.parsePdbxml(pdb([{ ct: '1.1', lbl: 4, ratio: 600 }, { ct: '1.1', lbl: 14, ratio: 598.2, r: 1.7, joined: true }]), 'BCT500C-T-Core14TSB.pdbxml');
+  const c = r.cts[0].cores.find(k => k.code === 14);
+  same(c.taps.map(t => t.name), ['14S1-14S2']);
+  near(c.taps[0].ratio.k, 598.2); near(c.taps[0].r, 1.7);
+});
+
+test('gộp nhiều file: lõi của CT này trùng số liệu lõi CT khác (file còn sót lõi đo ở CT khác) → cảnh báo', () => {
+  const P = (name, slots) => M.parsePdbxml(pdb(slots), name);
+  const m = M.mergeFiles([P('BCT500A-T-Core14TSB.pdbxml', [{ ct: '1.1', lbl: 14, ratio: 599.8 }]),
+    P('BCT220A-T-Core1TSB.pdbxml', [{ ct: '2.1', lbl: 1, ratio: 1999 }, { ct: '2.1', lbl: 14, ratio: 599.8 }])], { kvs: [500, 225, 35] });
+  const w = m.cts.find(c => c.name === '220A').cores.find(c => c.code === 14).warn.join(' ');
+  assert.match(w, /CT 500A lõi 14 và CT 220A lõi 14 cùng số liệu tỷ số|CT 220A lõi 14 và CT 500A lõi 14 cùng số liệu tỷ số/);
+  same(m.cts.find(c => c.name === '220A').cores.find(c => c.code === 1).warn, []);
 });
