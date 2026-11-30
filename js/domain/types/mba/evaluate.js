@@ -703,10 +703,11 @@
       return hv.length === taps.length && hv.every(x => Math.abs(x - hv[0]) < 1e-6) ? taps[0] : null;
     };
     const dcrGroups = [
-      { g: 'dcr.hv', t: 'dcr.hv.t', winding: cfg.hvMeas === 'SER' ? ['SER'] : ['SER', 'COM'], label: 'Cuộn cao áp' },
-      { g: 'dcr.mv', t: 'dcr.mv.t', winding: ['COM'], label: oltcMV ? 'Cuộn trung áp (OLTC)' : 'Cuộn trung áp (chung)', byTap: oltcMV },
-      { g: 'dcr.lv', t: 'dcr.lv.t', winding: ['LV'], label: 'Cuộn hạ áp', delta: cfg.lvMode === 'delta' },
+      { g: 'dcr.hv', t: 'dcr.hv.t', winding: cfg.hvMeas === 'SER' ? ['SER'] : ['SER', 'COM'], label: 'Cuộn cao áp', dec: 2 },
+      { g: 'dcr.mv', t: 'dcr.mv.t', winding: ['COM'], label: oltcMV ? 'Cuộn trung áp (OLTC)' : 'Cuộn trung áp (chung)', byTap: oltcMV, dec: 2 },
+      { g: 'dcr.lv', t: 'dcr.lv.t', winding: ['LV'], label: 'Cuộn hạ áp', delta: cfg.lvMode === 'delta', dec: 3 },
     ];
+    // R quy về nhiệt độ quy đổi: cuộn cao, trung áp 2 chữ số thập phân, cuộn hạ áp 3 (giá trị nhỏ)
     const dcrRef = Schema.dcrRefOf(cfg);
     dcrGroups.forEach(G => {
       const grid = findGrid(schema, G.g);
@@ -723,7 +724,7 @@
           vals.push(m);
           vals75.push(r75);
           if (!ok(m)) return;
-          if (ok(r75)) calc[`${G.g}.${row.k}.r75${ph}`] = fmt(r75);
+          if (ok(r75)) calc[`${G.g}.${row.k}.r75${ph}`] = fmt(r75, G.dec);
           const s = serialOf(ph);
           // nấc trung gian 9b, 9c: chạy bypass khi chuyển nấc, vận hành chỉ dùng 9a — chỉ 9a so với nấc 9A xuất xưởng
           const bypass = /^\d+[BC]$/i.test(String(row.tap || ''));
@@ -737,8 +738,8 @@
           if (ok(d)) calc[`${G.g}.${row.k}.d${ph}`] = fmt(d, 2);
           const tapNote = okRef && row.tap && parts[0].tap && parts[0].tap.toUpperCase() !== String(row.tap).toUpperCase() ? ` (nấc XX ${parts[0].tap})` : '';
           add({ sec: 'dcr', item: `R một chiều ${G.label}`, loc: `${row.tap ? 'Nấc ' + row.tap + tapNote + ' – ' : ''}pha ${ph} – ${s}`,
-            meas: `${fmt(m)} mΩ @${ok(t) ? fmt(t, 1) : '?'} °C`, conv: ok(m75) ? `${fmt(m75)} mΩ @${refT} °C` : '',
-            ref: okRef ? `${fmt(ref)} mΩ @${refT} °C (XX ${G.winding.join('+')}${G.delta ? ' ×2/3' : ''})` : '', dev: sgn(d),
+            meas: `${fmt(m)} mΩ @${ok(t) ? fmt(t, 1) : '?'} °C`, conv: ok(m75) ? `${fmt(m75, G.dec)} mΩ @${refT} °C` : '',
+            ref: okRef ? `${fmt(ref, G.dec)} mΩ @${refT} °C (XX ${G.winding.join('+')}${G.delta ? ' ×2/3' : ''})` : '', dev: sgn(d),
             limit: `±${L.DCR_DEV}% so với NSX cùng nhiệt độ`, status: rd.status,
             basis: R.dcr, note: !ok(t) ? 'Thiếu nhiệt độ đo' : okRef ? 'R75 = R·(235+75)/(235+t)'
               : bypass ? `Nấc ${row.tap} chạy bypass khi chuyển nấc (vận hành dùng ${String(row.tap).replace(/[BC]$/i, 'a')}) — không so với XX` : 'Không có số liệu XX tương ứng', keys: [k] });
