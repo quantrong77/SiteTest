@@ -157,6 +157,8 @@
         .filter(x => x.k || x.cyc);
     }
     if (att.fra && att.fra.serial && String(att.fra.serial).trim() !== serial) delete att.fra;
+    // phụ lục ngắn mạch Word gồm cả ba máy → chỉ đính kèm BBTN chung, không đính kèm BBTN riêng từng pha
+    delete att.scDoc;
     if (att.shortCircuit && Array.isArray(att.shortCircuit.rows)) {
       att.shortCircuit.rows = att.shortCircuit.rows.filter(row => {
         const rowPhase = String(row.phase || '').toUpperCase(), rowSerial = String(row.serial || '').trim();
@@ -369,13 +371,19 @@
     // template thiếu đoạn "THIẾT BỊ THÍ NGHIỆM" → vẫn xuất kết quả ngắn mạch thành phụ lục (không mất số liệu)
     const sc = shortCircuitToBody(tpl, state, schema, res, A, out, SUM);
     if (sc === 'fallback') miss.push('Thí nghiệm ngắn mạch: không thấy đoạn "THIẾT BỊ THÍ NGHIỆM" trong template — đã xuất thành phụ lục');
-    if (tpl.appendSection) Appendix.list(state, { shortCircuit: sc === 'fallback', fra: !!A.fraDoc, oil: Object.fromEntries(Object.keys(A.oilDocs || {}).map(id => [id, true])), bct: bctAppx }).forEach(a => {
+    if (tpl.appendSection) Appendix.list(state, { shortCircuit: sc === 'fallback', fra: !!A.fraDoc, oil: Object.fromEntries(Object.keys(A.oilDocs || {}).map(id => [id, true])), bct: bctAppx, scDoc: !!A.scDoc }).forEach(a => {
       if (a.kind === 'oltc') tpl.appendSection(oltcAppendix(state, state.att.oltc, A, out, a.label));
       if (a.kind === 'fra') { tpl.appendSection(Appendix.fraHeader(a.label, state.att.fra)); tpl.importBody(A.fraDoc); }
       if (a.kind === 'oil') { const item = state.att.oil.items.find(x => x.id === a.id); tpl.appendSection(Appendix.oilHeader(a.label, item)); tpl.importBody(A.oilDocs[a.id]); }
       if (a.kind === 'dfr') tpl.appendSection(Dfr.appendix(state, A, out, a.label));
       if (a.kind === 'dfrw') tpl.appendSection(DfrW.appendix(state, A, out, a.label));
       if (a.kind === 'shortCircuit') tpl.appendSection(Appendix.shortCircuitAppendix(state, A.shortCircuitRows || [], A.factoryName, out, a.label));
+      // phụ lục ngắn mạch Word của đơn vị: nối nguyên văn, dòng "PHỤ LỤC" đầu file đổi theo số phụ lục của BBTN
+      if (a.kind === 'scDoc') {
+        const p = A.scDoc.bodyPara && A.scDoc.bodyPara(Appendix.SC_LABEL_RE);
+        if (p) A.scDoc.setSlot(p, Appendix.SC_LABEL_RE, a.label);
+        tpl.appendSection([]); tpl.importBody(A.scDoc);
+      }
       // mẫu phụ lục BCT của đơn vị (.docx) đã nạp: điền vào mẫu rồi nối nguyên văn; không có thì dựng bảng như cũ
       if (a.kind === 'bct' && A.bctDoc && A.bctFill) { tpl.appendSection([]); tpl.importBody(A.bctFill(A.bctDoc, BctAppendix.model(state, schema, res, out), a.label)); }
       else if (a.kind === 'bct') tpl.appendSection(bctAppendix(state, schema, res, out, a.label));

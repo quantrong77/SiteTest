@@ -270,6 +270,7 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 - Nhập theo cặp cuộn, nấc, pha: U thử (V / kV), I, P, f, Un, In, nhiệt độ. App quy Uk = U/Un × In/I, Pk × (In/I)².
 - Đánh giá QĐ 1901 Điều 35 và QĐ 1387: Uk, Pk so Test Report / nhãn máy / Uk ban đầu, lệch giữa pha. Dòng thử < 25 % In hoặc sai tần số: Cần xem xét. Ngưỡng chỉnh được ở [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia).
 - Xuất BBTN: là mục cuối của biên bản (12.1–12.3), không phải phụ lục.
+- **Nạp phụ lục ngắn mạch (.docx)…**: file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN, mỗi pha một phần U, I, tổng trở, Zk theo nấc) được nối nguyên văn thành phụ lục BBTN chung; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. App đọc số chế tạo từng pha trong file (dòng “PHA A …”) và báo nếu khác mục 0. App kiểm tra **Impedance (Ω) = Utest (V) / Itest (A)** cho từng nấc của mỗi bảng: lệch quá 1 % (hoặc thiếu Z) thì **tô vàng** để kiểm tra lại số liệu trong file trước khi xuất (chỉ kiểm tra số liệu, không phải tiêu chí đánh giá). Cột **Zk (%)** được so với Uk đo xuất xưởng trong Test Report cùng máy, cặp cuộn, nấc (nấc 9a ↔ 9A): lệch quá 3 % là **Không đạt** theo Điều 35 (ô đỏ, có trong tab Đánh giá); Uk từng pha so với trung bình 3 pha ≤ 3 %. Giá trị bảo đảm của NSX (vd 13,65 ± 5 %) hiện kèm để tham khảo — dung sai chế tạo không thay ngưỡng 3 %. Nấc Test Report không đo thì để Cần xem xét. BBTN tách riêng từng pha không kèm file này.
 
 ## `PL` Phụ lục BBTN
 
@@ -282,6 +283,7 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 | Chụp sóng OLTC | Nạp file Haefely 2293 ở mục 9 |
 | SFRA | **Mở SFRA Analyzer** → tải báo cáo Word → **Nạp báo cáo SFRA (.docx)…** |
 | Dầu MBA (DGA, lý hóa) | **Mở app DGA** (có **Chép số chế tạo**) → xuất BBTN dầu → **Nạp BBTN dầu (.docx)…** → **Nối vào BBTN** |
+| Ngắn mạch (file Word của đơn vị) | Mục 12 → **Nạp phụ lục ngắn mạch (.docx)…** |
 | DFR cuộn dây (DIRANA) | Nạp ở mục 10 (độ ẩm cách điện cứng); thẻ ở đây tóm tắt và mở mục đó |
 | DFR sứ (DIRANA) | **Nạp file .csv / .xlsx…** / **Nạp cả thư mục…**: CSV DIRANA (cả bản 4.x) hoặc **Excel** xuất từ Primary Test Manager (vd `Bushing_Pha B.xlsx`: mỗi sứ một sheet “SU 500”, “SU 220”, “SU TT”, “SU 35.1”, “SU 35.2” → HV, MV, trung tính, LV1, LV2; pha lấy theo tên job / tên file “Pha B”). Tên phép đo dạng `bushing500_A` cũng được nhận tự động; sheet đặt tên khác phép đo bên trong (vd sheet “SU 35.2” mà phép đo vẫn tên “SU TT”) thì lấy theo tên sheet và báo để kiểm tra. File chỉ có phép đo cách điện cuộn dây (H-T / H-L / L-T) bị bỏ qua, kèm nhắc nạp ở mục độ ẩm cách điện rắn. Chọn / sửa phía, pha ở bảng; trình bày tham khảo |
 

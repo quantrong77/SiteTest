@@ -370,6 +370,17 @@
       }).filter(x => x.text);
     }
 
+    // Khối cấp thân văn bản theo thứ tự: { type: 'p', text } hoặc { type: 'table', rows: [[chữ từng ô]] }
+    // (vd phụ lục ngắn mạch: đoạn "PHA A …" rồi các bảng số liệu của máy đó)
+    blocks() {
+      return this.children.map(n => {
+        if (n.localName === 'p') return { type: 'p', text: this.paraText(n).trim() };
+        if (n.localName !== 'tbl') return null;
+        const rows = kids(n, 'tr').map(tr => kids(tr, 'tc').map(tc => kids(tc, 'p').map(p => this.paraText(p)).join(' ').replace(/\s+/g, ' ').trim()));
+        return { type: 'table', rows };
+      }).filter(b => b && (b.type === 'table' || b.text));
+    }
+
     // Các đoạn văn cấp thân văn bản: { style, text } (để tóm tắt file trước khi nối)
     outline() {
       return this.children.filter(n => n.localName === 'p').map(p => {
