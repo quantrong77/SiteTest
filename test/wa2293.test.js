@@ -226,7 +226,18 @@ test('file DRM (chỉ đo chuyển nấc): R một chiều HV theo chiều tăng
   same(rows.map(r => [r.tap, Mba2293.toMilli(r.r, r.rDec)]), [['1', '131.68'], ['2', '129.89'], ['3', '128.06']]);
   const upOnly = Mba2293.rdcFromOltc([tr(1, 2, 0.13168, 0.12989), tr(2, 3, 0.12989, 0.12810)]);
   same(upOnly.map(r => [r.tap, Mba2293.toMilli(r.r, r.rDec)]), [['1', '131.68'], ['2', '129.89'], ['3', '128.10']]);
-  same(Mba2293.rdcFromOltc([tr(3, 2, 0.1, 0.1)]), []);
+  assert.equal(Mba2293.drmSource(rows), 'chiều tăng nấc');
+
+  // không có chiều tăng: lấy chiều giảm — nấc n = trị số trước của n → n−1, nấc thấp nhất = trị số sau của 2 → 1
+  const down = Mba2293.rdcFromOltc([tr(3, 2, 0.12806, 0.12983), tr(2, 1, 0.12983, 0.13160)]);
+  same(down.map(r => [r.tap, Mba2293.toMilli(r.r, r.rDec), r.src]), [['1', '131.60', 'after'], ['2', '129.83', 'down'], ['3', '128.06', 'down']]);
+  assert.match(Mba2293.drmSource(down), /^chiều giảm nấc/);
+  // chiều tăng thiếu nấc (máy không ghi được lần 2 → 3): nấc đó lấy chiều giảm, các nấc khác vẫn chiều tăng
+  const gap = Mba2293.rdcFromOltc([tr(1, 2, 0.13168, 0.12989), tr(2, 3, NaN, NaN), tr(3, 4, 0.12632, 0.12455),
+    tr(4, 3, 0.12628, 0.12806), tr(3, 2, 0.12806, 0.12983), tr(2, 1, 0.12983, 0.13160)]);
+  same(gap.map(r => [r.tap, Mba2293.toMilli(r.r, r.rDec), r.src]), [['1', '131.68', 'up'], ['2', '129.83', 'down'], ['3', '126.32', 'up'], ['4', '126.28', 'down']]);
+  assert.match(Mba2293.drmSource(gap), /2 nấc không có chiều tăng lấy chiều giảm/);
+  same(Mba2293.rdcFromOltc([]), []);
 
   // file có bảng điện trở tĩnh cuộn có nấc thì không lấy thêm từ bảng chuyển nấc
   const both = Wa2293.parseCsv(csvText({ rdc: TAP_ROWS, oltc: ups.map(t => ({ tr: t, tFall: '40', tRise: '40' })) }), 'x.csv');

@@ -38,25 +38,36 @@
     return groups;
   }
 
-  // Điện trở tĩnh từng nấc từ bảng chuyển nấc DRM, chiều tăng nấc: nấc n = "Static Resistance Before Tap Change" của
-  // lần chuyển n → n+1; nấc cuối (không có lần chuyển tăng nào bắt đầu từ nó) = trị số trước của lần chuyển đầu tiên
-  // bắt đầu từ nấc đó (chiều giảm, vd 17 → 16), không có thì trị số sau chuyển nấc của lần chuyển tăng cuối.
-  // rDec = 5 để đổi ra mΩ lấy 2 chữ số thập phân.
+  // Điện trở tĩnh từng nấc từ bảng chuyển nấc DRM ("Static Resistance Before Tap Change"), từng nấc theo thứ tự ưu tiên:
+  //   1. chiều tăng nấc: trị số trước của lần chuyển n → n+1;
+  //   2. không có thì chiều giảm nấc: trị số trước của lần chuyển n → n−1 (vd nấc 17 khi đo 1 → 17 → 1, hoặc file chỉ đo chiều giảm);
+  //   3. nấc đầu mút không có lần chuyển nào bắt đầu từ nó: trị số sau chuyển nấc của lần chuyển tới nấc đó (ưu tiên chiều tăng).
+  // Mỗi hàng ghi src = 'up' | 'down' | 'after'. rDec = 5 để đổi ra mΩ lấy 2 chữ số thập phân.
   function rdcFromOltc(oltc) {
     const n = s => parseInt(s, 10);
-    const up = oltc.filter(r => ok(n(r.from)) && ok(n(r.to)) && n(r.to) > n(r.from) && ok(r.rb) && r.rb > 0);
-    if (!up.length) return [];
-    const row = (tap, r, src) => ({ winding: 'HV', tap: String(tap), conn: src.conn, i: src.ib, t: src.t, r, rDec: 5 });
+    const valid = oltc.filter(r => ok(n(r.from)) && ok(n(r.to)) && n(r.to) !== n(r.from));
+    const isUp = r => n(r.to) > n(r.from);
+    const good = x => ok(x) && x > 0;
+    const row = (tap, r, src, from) => ({ winding: 'HV', tap: String(tap), conn: from.conn, i: from.ib, t: from.t, r, rDec: 5, src });
+    const taps = [...new Set(valid.flatMap(r => [n(r.from), n(r.to)]))].sort((a, b) => a - b);
     const out = [];
-    up.forEach(r => { if (!out.some(x => n(x.tap) === n(r.from))) out.push(row(n(r.from), r.rb, r)); });
-    const last = up.reduce((a, b) => (n(b.to) > n(a.to) ? b : a));
-    const top = n(last.to);
-    if (!out.some(x => n(x.tap) === top)) {
-      const down = oltc.find(r => n(r.from) === top && ok(r.rb) && r.rb > 0);
-      if (down) out.push(row(top, down.rb, down));
-      else if (ok(last.ra) && last.ra > 0) out.push(row(top, last.ra, last));
-    }
-    return out.sort((a, b) => n(a.tap) - n(b.tap));
+    taps.forEach(tap => {
+      const up = valid.find(r => n(r.from) === tap && isUp(r) && good(r.rb));
+      const down = valid.find(r => n(r.from) === tap && !isUp(r) && good(r.rb));
+      const arrive = valid.filter(r => n(r.to) === tap && good(r.ra)).sort((a, b) => isUp(b) - isUp(a))[0];
+      if (up) out.push(row(tap, up.rb, 'up', up));
+      else if (down) out.push(row(tap, down.rb, 'down', down));
+      else if (arrive) out.push(row(tap, arrive.ra, 'after', arrive));
+    });
+    return out;
+  }
+
+  // Nhãn nguồn cho hộp thoại: chiều tăng, chiều giảm hay tăng có bù nấc từ chiều giảm
+  function drmSource(rows) {
+    const up = rows.filter(r => r.src === 'up').length, down = rows.filter(r => r.src === 'down').length;
+    if (!up && down) return 'chiều giảm nấc (không có số liệu chiều tăng)';
+    if (up && down > 1) return `chiều tăng nấc; ${down} nấc không có chiều tăng lấy chiều giảm`;
+    return 'chiều tăng nấc';
   }
 
   // Nhóm cuộn có nấc lệch xa trung vị của mọi file (vd máy ghi nhãn HV cho phép đo cuộn khác) → % lệch, để mặc định không điền
@@ -184,5 +195,5 @@
     return turn > 0 ? `${rows[0].from}→${rows[turn].from}→${rows[rows.length - 1].to}` : `${rows[0].from}→${rows[rows.length - 1].to}`;
   }
 
-  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, oltcDirections, oltcSummary };
+  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, oltcDirections, oltcSummary };
 })();
