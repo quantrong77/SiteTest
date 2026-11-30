@@ -145,6 +145,48 @@
     return `<details class="sc-check-box"${bad || ukBad || phBad.length ? ' open' : ''}><summary>Kiểm tra số liệu trong file: Impedance = Utest / Itest; Zk so Test Report (Điều 35)</summary>${head}${ukHead}${missNote}${html}</details>`;
   }
 
+  // Phụ lục BCT dạng Word của đơn vị (mẫu MBA 3 pha rời chung BBTN): nối nguyên văn thay bảng app tự dựng
+  function bctFileHTML(A) {
+    const st = A.state, esc = A.esc, d = st.att && st.att.bctFile;
+    const row = d ? `<div class="row-actions"><span data-bctfile class="badge st-none">Đang kiểm tra file…</span><b>${esc(d.name)}</b>
+        <label class="chk"><input type="checkbox" data-bctfile-use ${d.use !== false ? 'checked' : ''}> Nối vào BBTN</label>
+        <button class="btn small danger" data-act="appxBctFileDel" aria-label="Bỏ phụ lục BCT đính kèm">Bỏ</button></div>` : '';
+    return `<div class="field wide"><label>Phụ lục BCT đã có (.docx) — đính kèm nguyên văn</label>
+      <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxBctFileLoad">${d ? 'Thay file…' : 'Đính kèm phụ lục BCT…'}</button></div>${row}
+      <div class="hint-text">${d ? `Xuất BBTN chung: file được nối nguyên văn làm phụ lục BCT (thay bảng app tự dựng / mẫu phụ lục); dòng “PHỤ LỤC” đổi theo số phụ lục. BBTN tách từng pha không kèm.` : 'File phụ lục kết quả thí nghiệm BCT của đơn vị (vd “PL BCT MBA 3 pha rời chung BBTN”). Khi nạp, app hỏi có nhập luôn số liệu vào mục này để đánh giá và lưu CSDL.'}</div></div>`;
+  }
+
+  async function loadBctFile(f, A) {
+    const st = A.state, bytes = await f.arrayBuffer();
+    let doc;
+    try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${f.name}: không phải file Word .docx`, true); return; }
+    const R = BctDocx.read(doc);
+    const isBct = R.tables > 0 || doc.lines().some(x => /BIẾN DÒNG CHÂN SỨ|BCT/i.test(x.text));
+    if (!isBct && !confirm(`${f.name} không thấy nội dung biến dòng chân sứ (BCT). Vẫn đính kèm file này làm phụ lục?`)) return;
+    const old = st.att && st.att.bctFile;
+    const id = `bctfile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    await FileStore.put(id, { name: f.name, type: f.type, bytes });
+    if (old) FileStore.del(old.id).catch(() => {});
+    st.att = st.att || {};
+    st.att.bctFile = { id, name: f.name, size: f.size, importedAt: new Date().toISOString(), use: true };
+    A.persist();
+    // đọc luôn số liệu vào mục BCT (đánh giá, lưu CSDL) bằng bộ đọc BBTN / phụ lục BCT sẵn có
+    const X = R.tables ? BctAppendix.toValues(R, st.cfg) : { values: {}, ctNo: {}, cores: {}, skipped: [] };
+    const n = Object.keys(X.values).length;
+    let imported = 0;
+    if (n && confirm(`Đã đính kèm ${f.name}. Nhập luôn ${n} ô số liệu BCT trong file vào mục này (để đánh giá và lưu CSDL)? Ô đang có số sẽ được ghi theo file.`)) {
+      await App.track('Nhập phụ lục BCT (.docx)', () => {
+        Object.assign(st.cfg.ctNo, X.ctNo);
+        Object.assign(st.cfg.bctCores, X.cores);
+        A.rebuild(true);
+        Object.assign(st.v, X.values);
+      });
+      imported = n;
+    }
+    A.rebuild(false);
+    A.toast(`Đã đính kèm phụ lục BCT ${f.name} — sẽ nối nguyên văn khi xuất BBTN chung${imported ? `; đã nhập ${imported} ô số liệu` : ''}${X.skipped.length ? `. Không có ô: ${X.skipped.slice(0, 5).join('; ')}` : ''}`, X.skipped.length > 0);
+  }
+
   async function loadScDoc(f, A) {
     const st = A.state, bytes = await f.arrayBuffer();
     let doc;
@@ -163,6 +205,8 @@
   }
 
   async function afterRender(A) {
+    const bf = A.state.att && A.state.att.bctFile, bfEl = $('[data-bctfile]');
+    if (bf && bfEl) { const rec = await FileStore.get(bf.id).catch(() => null); bfEl.className = `badge ${rec ? 'st-pass' : 'st-warn'}`; bfEl.textContent = rec ? 'File có trên máy này' : 'Thiếu file trên máy này — nạp lại'; }
     const sd = A.state.att && A.state.att.scDoc, sdEl = $('[data-scdocfile]');
     if (sd && sdEl) {
       const rec = await FileStore.get(sd.id).catch(() => null);
@@ -239,6 +283,13 @@
     if (act === 'appxLoadFra') $('#fileFra').click();
     if (act === 'appxOilLoad') $('#fileOil').click();
     if (act === 'appxScDocLoad') $('#fileScDoc').click();
+    if (act === 'appxBctFileLoad') $('#fileBctFile').click();
+    if (act === 'appxBctFileDel' && st.att && st.att.bctFile) {
+      if (!confirm(`Bỏ phụ lục BCT đính kèm “${st.att.bctFile.name}”? Số liệu đã nhập vào mục BCT giữ nguyên; xuất BBTN dùng lại bảng app tự dựng.`)) return;
+      FileStore.del(st.att.bctFile.id).catch(() => {});
+      delete st.att.bctFile;
+      A.persist(); A.render(); A.toast('Đã bỏ phụ lục BCT đính kèm');
+    }
     if (act === 'appxScDocDel' && st.att && st.att.scDoc) {
       if (!confirm(`Bỏ phụ lục ngắn mạch “${st.att.scDoc.name}” khỏi biên bản? File gốc trên máy của anh/chị không bị xóa.`)) return;
       FileStore.del(st.att.scDoc.id).catch(() => {});
@@ -324,6 +375,12 @@
       if (!rec) { A.toast(`Thiếu file phụ lục dầu “${item.name}” trên máy này — nạp lại ở trang Phụ lục.`, true); continue; }
       oilDocs[item.id] = await DocxTemplate.load(rec.bytes);
     }
+    let bctFile = null;
+    if (att.bctFile && att.bctFile.use !== false) {
+      const rec = await FileStore.get(att.bctFile.id).catch(() => null);
+      if (rec) bctFile = await DocxTemplate.load(rec.bytes);
+      else A.toast(`Thiếu file phụ lục BCT “${att.bctFile.name}” trên máy này — BBTN dùng bảng BCT app tự dựng. Nạp lại ở mục Biến dòng chân sứ.`, true);
+    }
     let scDoc = null;
     if (att.scDoc && att.scDoc.use !== false) {
       const rec = await FileStore.get(att.scDoc.id).catch(() => null);
@@ -334,6 +391,7 @@
       fraDoc: fra ? opened.doc : null,
       oilDocs,
       scDoc,
+      bctFile,
       shortCircuitRows: Appendix.shortCircuitResults(A.state, A.FX),
       factoryName: A.FX && A.FX.data.fileName || '',
     };
@@ -342,7 +400,7 @@
   // ---- đi kèm biên bản: .json (base64), CSDL (Storage)
   async function filesFor(st) {
     const fra = st.att && st.att.fra, out = {};
-    const items = [fra, st.att && st.att.scDoc, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = [fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
     for (const item of items) {
       const rec = await FileStore.get(item.id).catch(() => null);
       if (rec) out[item.id] = { name: rec.name, type: rec.type, b64: App.abToB64(rec.bytes) };
@@ -356,7 +414,7 @@
     }
   }
   async function afterDbSave(st) {
-    const items = [st.att && st.att.fra, st.att && st.att.scDoc, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = [st.att && st.att.fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
     if (!st.db || !st.db.sessionId) return;
     for (const item of items) {
       const rec = await FileStore.get(item.id).catch(() => null);
@@ -367,7 +425,7 @@
   }
   // Mở biên bản từ CSDL trên máy khác: tải báo cáo SFRA từ Storage về kho file của trình duyệt
   async function ensureFiles(st) {
-    const items = [st.att && st.att.fra, st.att && st.att.scDoc, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = [st.att && st.att.fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
     if (!items.length || !st.db || !st.db.sessionId) return;
     const docs = await DB.listDocs(st.db.sessionId);
     for (const item of items) {
@@ -383,6 +441,12 @@
     $('#fileFra').addEventListener('change', e => A.readFile(e.target, f => loadFile(f, A)));
     $('#fileOil').addEventListener('change', async e => { await loadOil(Array.from(e.target.files || []), A); e.target.value = ''; });
     $('#fileScDoc').addEventListener('change', e => A.readFile(e.target, f => loadScDoc(f, A)));
+    $('#fileBctFile').addEventListener('change', e => A.readFile(e.target, f => loadBctFile(f, A)));
+    document.addEventListener('change', e => {
+      const el = e.target, d = A.state.att && A.state.att.bctFile;
+      if (!el.matches || !el.matches('[data-bctfile-use]') || !d) return;
+      d.use = el.checked; A.persist(); A.render();
+    });
     document.addEventListener('change', e => {
       const el = e.target, d = A.state.att && A.state.att.scDoc;
       if (!el.matches || !el.matches('[data-scdoc-use]') || !d) return;
@@ -415,5 +479,5 @@
     });
   }
 
-  window.AppendixUI = { render, shortCircuitHTML, afterRender, action, reportAssets, filesFor, restoreFiles, afterDbSave, ensureFiles, init };
+  window.AppendixUI = { render, shortCircuitHTML, bctFileHTML, afterRender, action, reportAssets, filesFor, restoreFiles, afterDbSave, ensureFiles, init };
 })();

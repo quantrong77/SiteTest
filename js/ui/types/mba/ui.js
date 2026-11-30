@@ -71,7 +71,7 @@
     return A.cfgField('bctPlace', 'Số liệu BCT trong BBTN', { options: BCT_PLACES })
       + (place === 'separate' ? bctTplField(A, LS_BCT_RPT, 'Mẫu BBTN BCT rời (.docx)', 'Rpt', 'Chưa nạp — cần mẫu để xuất BBTN BCT rời')
         + '<div class="field"><label>BBTN biến dòng chân sứ</label><button class="btn primary" data-act="exportBctDocx">Xuất BBTN BCT .docx</button></div>'
-        : place === 'body' ? '' : bctTplField(A, LS_BCT_TPL, 'Mẫu phụ lục BCT (.docx)', 'Tpl', 'Chưa nạp — phụ lục do app tự dựng bảng'))
+        : place === 'body' ? '' : bctTplField(A, LS_BCT_TPL, 'Mẫu phụ lục BCT (.docx)', 'Tpl', 'Chưa nạp — phụ lục do app tự dựng bảng') + AppendixUI.bctFileHTML(A))
       + '<div class="field"><label>Số liệu từ BBTN BCT đã có (.docx)</label><button class="btn" data-act="importBctDocx">Nhập BBTN / phụ lục BCT…</button></div>';
   }
   const lsJson = (A, k) => { try { return JSON.parse(A.lsGet(k) || 'null'); } catch (e) { return null; } };
