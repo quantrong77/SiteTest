@@ -116,11 +116,36 @@ test('sứ Hitachi: lệch tanδ ghi % so với xuất xưởng; tiêu chí Bả
   cfg.ps = { A: 'TEST-A', B: 'TEST-B', C: 'TEST-C' };
   const v = { 'meta.serial': 'TEST-A', 'b.hv.t': '30', 'b.hv.tamb': '30', 'b.hv.meas.serial.A': 'SU-T1',
     'b.hv.meas.c1.A': '732', 'b.hv.meas.tgd1.A': '0,30', 'b.hv.meas.c2.A': '858', 'b.hv.meas.tgd2.A': '0,80' };
-  const res = ctx.Evaluate.evaluate({ type: 'MBA', cfg, v, att: {} }, null, schema);
+  // trong vận hành: đánh giá đủ 4 chỉ tiêu theo Bảng 15
+  const res = ctx.Evaluate.evaluate({ type: 'MBA', cfg, v: Object.assign({ 'meta.reason': 'Định kỳ' }, v), att: {} }, null, schema);
   const f = res.findings.find(x => x.item === 'tgδ C2 sứ');
+  // sau lắp đặt: C2, tanδ2 không đánh giá — chỉ độ lệch tham khảo; kết luận theo C1, tanδ1
+  const vNew = Object.assign({ 'meta.reason': 'Sau lắp đặt' }, v, { 'b.hv.meas.c2.A': '1000' }); // C2 lệch xa (> dung sai)
+  const resNew = ctx.Evaluate.evaluate({ type: 'MBA', cfg, v: vNew, att: {} }, null, schema);
   ctx.HitachiBushing.clear();
   // 0,80 % @30 °C chưa lắp → /fc 0,85 = 0,941 % @20 °C; XX 0,890 % → +5,8 %; cho phép 0,890 ± 0,15 % = 0,740–1,040 %
   assert.equal(f.dev, '+5,8 %');
   assert.match(f.limit, /^0,740–1,040 % \(XX 0,890 % ± 0,15 %; Bảng 15 HD Hitachi/);
   assert.equal(f.status, 'pass');
+  const c2 = resNew.findings.find(x => x.item === 'Điện dung C2 sứ'), t2 = resNew.findings.find(x => x.item === 'tgδ C2 sứ');
+  assert.equal(c2.status, 'info');
+  assert.ok(c2.dev, 'vẫn hiện độ lệch C2');
+  assert.match(c2.limit, /^Tham khảo/);
+  assert.match(c2.note, /Sau lắp đặt: không đánh giá C2 — độ lệch để tham khảo, lưu làm giá trị tham chiếu trong vận hành/);
+  assert.equal(t2.status, 'info');
+  assert.equal(t2.dev, '+5,8 %');
+  const verdict = resNew.findings.find(x => x.item === 'Kết luận sứ theo HD Hitachi');
+  const c1 = resNew.findings.find(x => x.item === 'Điện dung C1 sứ'), t1 = resNew.findings.find(x => x.item === 'tgδ C1 sứ');
+  assert.equal(verdict.meas, c1.status === 'pass' && t1.status === 'pass' ? 'Đạt' : verdict.meas);
+  assert.notEqual(verdict.status, 'fail', 'C2 lệch xa không làm sứ Không đạt sau lắp đặt');
+  assert.match(verdict.note, /kết luận theo C1, tanδ1/);
+});
+
+test('HitachiBushing.compare: kết luận theo các chỉ tiêu được chọn', () => {
+  const H = ctx.HitachiBushing;
+  const tr = { c1: 700, tgd1: 0.30, c2: 800, tgd2: 0.80 };
+  const f = { c1rel: 702, tgd1: 0.31, c2: 1000, tgd2: 0.81 }; // C2 lệch +25 %
+  assert.match(H.compare(f, tr, 550).verdict, /^Không đạt/);
+  assert.equal(H.compare(f, tr, 550, ['c1', 'tgd1']).verdict, 'Đạt');
+  assert.equal(H.compare({ c1rel: 702 }, tr, 550, ['c1', 'tgd1']).verdict, 'Chưa đủ dữ liệu');
 });

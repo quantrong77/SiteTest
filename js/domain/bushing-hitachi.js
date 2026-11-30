@@ -61,14 +61,15 @@
   }
 
   // So với test report @20 °C theo Bảng 15 → { c1, tgd1, c2, tgd2: {dev, tol, pass}, verdict }
-  function compare(f20, tr20, ur) {
+  // keys: chỉ tiêu dùng để kết luận (mặc định cả 4; sau lắp đặt chỉ C1, tanδ1 — C2, tanδ2 vẫn tính độ lệch để tham khảo)
+  function compare(f20, tr20, ur, keys = ['c1', 'tgd1', 'c2', 'tgd2']) {
     const T = ok(ur) && ur <= K.urSplit ? K.tol.low : K.tol.high;
     const r = {};
     const rel = (a, b) => (ok(a) && ok(b) && b !== 0 ? (a - b) / b : NaN);
     const abs = (a, b) => (ok(a) && ok(b) ? a - b : NaN);
     [['c1', rel(f20.c1rel, tr20 && tr20.c1)], ['tgd1', abs(f20.tgd1, tr20 && tr20.tgd1)], ['c2', rel(f20.c2, tr20 && tr20.c2)], ['tgd2', abs(f20.tgd2, tr20 && tr20.tgd2)]]
       .forEach(([k, d]) => { r[k] = { dev: d, tol: T[k], pass: ok(d) ? Math.abs(d) <= T[k] + 1e-9 : null }; });
-    const vals = ['c1', 'tgd1', 'c2', 'tgd2'].map(k => r[k].pass);
+    const vals = keys.map(k => r[k].pass);
     r.verdict = vals.includes(false) ? 'Không đạt – liên hệ Hitachi Energy' : vals.every(v => v === true) ? 'Đạt' : 'Chưa đủ dữ liệu';
     r.group = ok(ur) && ur <= K.urSplit ? `Ur ≤ ${K.urSplit} kV` : `Ur > ${K.urSplit} kV`;
     return r;
