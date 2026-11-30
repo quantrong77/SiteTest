@@ -94,6 +94,9 @@
     const reason = txt('meta.reason') || 'Sau lắp đặt';
     // MBA mới (ngưỡng "sau lắp đặt / sửa chữa" của QĐ 1901): Sau lắp đặt, Sau sửa chữa/đại tu. "1 năm sau lắp đặt" là máy đã vận hành.
     const isNew = /^\s*sau\s+lắp\s+đặt|sửa\s+chữa|đại\s+tu/i.test(reason);
+    // Sau lắp đặt (không gồm "1 năm sau lắp đặt", sửa chữa): sứ Hitachi chỉ đánh giá C1, tanδ1; C2, tanδ2 hiện độ lệch tham khảo
+    // và lưu làm giá trị tham chiếu trong vận hành (chủ dự án yêu cầu 30/11/2026)
+    const afterInstall = /^\s*sau\s+lắp\s+đặt/i.test(reason);
     const serialOf = ph => {
       const p = String(ph || '').toUpperCase();
       // cột pha B, C (mẫu theo pha, mẫu chung 3 pha) là máy B, C của tổ khi có số chế tạo; MBA 3 pha 110–220 kV chỉ có một máy
@@ -482,7 +485,10 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
           const fb = F.bushingBySerial(bs);
           if (fb && (ok(fb.c1np) || ok(fb.tdnp))) { ref = { c1: fb.c1np, tgd1: fb.tdnp, c2: NaN, tgd2: NaN }; refName = 'giá trị nhãn sứ trong hồ sơ xuất xưởng MBA (không có test report hãng)'; }
         }
-        const cmp = H.compare(f, ref, m.ur);
+        const cmp = H.compare(f, ref, m.ur, afterInstall ? ['c1', 'tgd1'] : undefined);
+        // C2, tanδ2 sau lắp đặt: không đánh giá, chỉ hiện độ lệch so với test report để tham khảo / làm mốc vận hành
+        const C2_REF = 'Sau lắp đặt: không đánh giá C2 — độ lệch để tham khảo, lưu làm giá trị tham chiếu trong vận hành';
+        const st2 = x => (afterInstall ? 'info' : (st(x, true) === 'missing' ? 'info' : st(x, true)));
         // tanδ: độ lệch ghi % tương đối so với xuất xưởng; Bảng 15 cho phép tanδ XX ± dung sai (cộng/trừ thẳng vào giá trị tanδ)
         // → tiêu chí ghi thành khoảng tanδ cho phép
         const tgdDev = (d, r) => (ok(d) && ok(r) && r !== 0 ? `${sgn(d / r * 100, 1)} %` : '');
@@ -510,16 +516,17 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
         }
         if (ok(m.c2)) add(Object.assign({}, base, { item: 'Điện dung C2 sứ', meas: `${fmt(m.c2, 1)} pF`, keys: [`${p}.c2.${c.k}`],
           conv: ok(f.c2) ? `${fmt(f.c2, 1)} pF @20 °C` : '', ref: ref && ok(ref.c2) ? `${fmt(ref.c2, 1)} pF @20 °C` : '',
-          dev: ok(cmp.c2.dev) ? `${sgn(cmp.c2.dev * 100)} %` : '', limit: `±${fmt(cmp.c2.tol * 100, 0)} % (${grp})`,
-          status: st(cmp.c2, true) === 'missing' ? 'info' : st(cmp.c2, true), note: ref && !ok(ref.c2) ? 'Test report không có C2 — lưu làm giá trị tham chiếu' : (ref ? `So với ${refName}` : noRef) }));
+          dev: ok(cmp.c2.dev) ? `${sgn(cmp.c2.dev * 100)} %` : '', limit: afterInstall ? `Tham khảo (Bảng 15: ±${fmt(cmp.c2.tol * 100, 0)} %, ${grp})` : `±${fmt(cmp.c2.tol * 100, 0)} % (${grp})`,
+          status: st2(cmp.c2), note: [ref && !ok(ref.c2) ? 'Test report không có C2 — lưu làm giá trị tham chiếu' : (ref ? `So với ${refName}` : noRef), afterInstall && C2_REF].filter(Boolean).join('. ') }));
         if (ok(m.tgd2)) add(Object.assign({}, base, { item: 'tgδ C2 sứ', meas: `${fmt(m.tgd2, 3)} %`, keys: [`${p}.tgd2.${c.k}`],
           conv: ok(f.tgd2) ? `${fmt(f.tgd2, 3)} % @20 °C` : '', ref: ref && ok(ref.tgd2) ? `${fmt(ref.tgd2, 3)} % @20 °C` : '',
-          dev: tgdDev(cmp.tgd2.dev, ref && ref.tgd2), limit: tgdLim(ref && ref.tgd2, cmp.tgd2.tol),
-          status: st(cmp.tgd2, true) === 'missing' ? 'info' : st(cmp.tgd2, true), note: ref && !ok(ref.tgd2) ? 'Test report không có tgδ2 — lưu làm giá trị tham chiếu' : (ref ? `So với ${refName}` : noRef) }));
+          dev: tgdDev(cmp.tgd2.dev, ref && ref.tgd2), limit: afterInstall ? `Tham khảo (${tgdLim(ref && ref.tgd2, cmp.tgd2.tol)})` : tgdLim(ref && ref.tgd2, cmp.tgd2.tol),
+          status: st2(cmp.tgd2), note: [ref && !ok(ref.tgd2) ? 'Test report không có tgδ2 — lưu làm giá trị tham chiếu' : (ref ? `So với ${refName}` : noRef), afterInstall && C2_REF].filter(Boolean).join('. ') }));
         // Kết luận theo HD Hitachi: có mục không đạt → liên hệ hãng; đủ 4 mục đạt → Đạt; còn lại → Chưa đủ dữ liệu
         if (ref) add(Object.assign({}, base, { item: 'Kết luận sứ theo HD Hitachi', meas: cmp.verdict, keys: [],
           status: /Không đạt/.test(cmp.verdict) ? 'fail' : cmp.verdict === 'Đạt' ? 'pass' : 'info',
-          note: cmp.verdict === 'Chưa đủ dữ liệu' ? 'Chưa đủ 4 chỉ tiêu C1, tanδ1, C2, tanδ2 để kết luận đầy đủ theo hãng' : '' }));
+          note: afterInstall ? `Sau lắp đặt: kết luận theo C1, tanδ1; C2, tanδ2 chỉ tham khảo${cmp.verdict === 'Chưa đủ dữ liệu' ? ' — chưa đủ C1, tanδ1 để kết luận' : ''}`
+            : cmp.verdict === 'Chưa đủ dữ liệu' ? 'Chưa đủ 4 chỉ tiêu C1, tanδ1, C2, tanδ2 để kết luận đầy đủ theo hãng' : '' }));
       });
       mg.cols.filter(c => c.k === 'u' || c.k === 'd').forEach(c => {
         ['tgd1', 'tgd2'].forEach(r => { calc[`b.${side}.c20.${r}.${c.k}`] = txt(`b.${side}.meas.${r}.${c.k}`); });

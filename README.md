@@ -136,7 +136,7 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
   - T sứ = T môi trường khi **chưa lắp**; = (2·T môi trường + T dầu)/3 khi **đã lắp** (chọn trạng thái ở từng phía sứ).
   - tanδ20 = tanδ/fc (fc nội suy Bảng 13, 0–80 °C); C20 = C·(1 − ΔT·0,0004); sứ đã lắp: C1 relative = C1@20 + ΔC (Bảng 14).
   - So với **test report của hãng theo S/N sứ** (sheet TestReport), dung sai Bảng 15 theo Ur (≤145 kV / >145 kV);
-    kết luận "Không đạt – liên hệ Hitachi Energy" / "Đạt" / "Chưa đủ dữ liệu". Hằng số đọc từ sheet TraCuu (sửa ô vàng khi hãng cập nhật).
+    kết luận "Không đạt – liên hệ Hitachi Energy" / "Đạt" / "Chưa đủ dữ liệu". **Sau lắp đặt** không đánh giá C2, tanδ2: chỉ hiện độ lệch so với test report để tham khảo và làm giá trị tham chiếu trong vận hành; kết luận theo C1, tanδ1. Hằng số đọc từ sheet TraCuu (sửa ô vàng khi hãng cập nhật).
   - Nạp file ở mục 0 (*Nạp test report sứ*) hoặc nhúng sẵn bằng `tools/build_embedded.py`.
   - Sứ hãng khác: chọn "Nhập hệ số K" và tiêu chí ở mục 0 (tham khảo Bảng 52, Điều 38).
 - Bảng hệ số K quy đổi tgδ sứ về 20 °C (trang **Hệ số quy đổi sứ**, chỉ **Admin** được thêm/sửa/xóa):
