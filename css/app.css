@@ -325,6 +325,11 @@ tr.mrct-empty > td { color: var(--muted, #6b7280); }
 /* ---------- ô đọc tự động cần kiểm tra (ảnh nameplate) ---------- */
 .field.flag-check input, .field.flag-check select, .field.flag-check textarea { background: #fff4cc; border-color: #e0b100; }
 td.flag-check input { background: #fff4cc; border-color: #e0b100; }
+/* kiểm tra Z = U / I của phụ lục ngắn mạch: ô lệch tô vàng */
+.sc-check td.flag-check { background: #fff4cc; color: #5c4300; }
+.sc-check td.flag-fail { background: #fde6e3; color: var(--fail); font-weight: 600; }
+.sc-check caption { text-align: left; font-weight: 600; padding: 4px 0; }
+.sc-check-box { margin: 8px 0; } .sc-check-box > summary { cursor: pointer; font-weight: 600; }
 .field.flag-missing input, .field.flag-missing select, .field.flag-missing textarea { background: #fde6e3; border-color: var(--fail); }
 .field .flag-note { color: var(--warn); }
 .field.flag-missing .flag-note { color: var(--fail); }

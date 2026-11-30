@@ -38,7 +38,7 @@
         ${result.testCase === 'new' ? number(row, 'nameplateUkPct', 'Uk nhãn máy (%)') : number(row, 'initialUkPct', 'Uk ban đầu (%)')}
       </div></div>`;
     }).join('');
-    return `<section class="appx-card"><div class="appx-head"><h3>Số liệu thí nghiệm ngắn mạch</h3>${rows.length ? `<span class="badge st-info">${rows.length} phép đo</span>` : '<span class="badge st-none">Chưa có số liệu</span>'}</div>
+    return scDocHTML(A) + `<section class="appx-card"><div class="appx-head"><h3>Số liệu thí nghiệm ngắn mạch</h3>${rows.length ? `<span class="badge st-info">${rows.length} phép đo</span>` : '<span class="badge st-none">Chưa có số liệu</span>'}</div>
       <p>Test Report đang dùng: ${esc(A.FX && A.FX.data.fileName || 'chưa nạp')}. Nhập điện áp thử theo V hoặc kV; có thể nhập 67 V, 220 V, 380 V hoặc giá trị khác. App quy đổi kết quả về Un và In.</p>
       <div class="row-actions"><button class="btn primary" data-act="appxScAdd">Thêm phép đo</button>${rows.length ? '<button class="btn small danger" data-act="appxScClear">Xóa toàn bộ phép đo</button>' : ''}</div>
       ${cards || '<p>Thêm phép đo để nhập cặp cuộn dây, nấc, pha và thông số đo.</p>'}
@@ -93,7 +93,83 @@
   }
 
   // Sau khi vẽ: kiểm tra file báo cáo còn trong kho của trình duyệt
+  // Phụ lục ngắn mạch dạng Word của đơn vị (vd mẫu 3 pha rời chung BBTN): nối nguyên văn sau BBTN
+  function scDocHTML(A) {
+    const st = A.state, esc = A.esc, d = st.att && st.att.scDoc;
+    const label = d && (Appendix.list(st).find(a => a.kind === 'scDoc') || {}).label;
+    const mism = d ? Appendix.scDocMismatch(d.phases, st.cfg.ps) : [];
+    const body = d ? `<div class="ftable-wrap"><table class="ftable"><thead><tr><th>Tên file</th><th>Máy trong file</th><th>Nối vào BBTN</th><th>Phụ lục</th><th></th></tr></thead><tbody>
+        <tr><td><span data-scdocfile class="badge st-none">Đang kiểm tra file…</span><br>${esc(d.name)}</td>
+        <td>${(d.phases || []).map(p => `Pha ${esc(p.phase)}${p.serial ? ` · ${esc(p.serial)}` : ''}`).join('<br>') || '—'}</td>
+        <td><input type="checkbox" data-scdoc-use aria-label="Nối ${esc(d.name)} vào BBTN" ${d.use !== false ? 'checked' : ''}></td>
+        <td>${label ? `<span class="badge st-pass">${esc(label)}</span>` : '—'}</td>
+        <td><button class="btn small danger" data-act="appxScDocDel" aria-label="Bỏ phụ lục ngắn mạch">Bỏ</button></td></tr></tbody></table></div>
+        ${scCheckHTML(d, esc, A)}
+        ${mism.length ? `<div class="callout warn">Số chế tạo trong file khác mục 0: ${mism.map(m => `pha ${esc(m.phase)} file ghi ${esc(m.file)}, biên bản ${esc(m.form)}`).join('; ')}. Kiểm tra lại file trước khi xuất BBTN.</div>` : ''}`
+      : '<p>Chưa nạp phụ lục ngắn mạch.</p>';
+    return `<section class="appx-card" id="appx-scdoc"><div class="appx-head"><h3>Phụ lục thí nghiệm ngắn mạch (.docx)</h3></div>
+      <p>Nạp file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN: mỗi pha một phần, bảng U, I, tổng trở, Zk theo nấc). Khi xuất BBTN chung, file được nối nguyên văn thành phụ lục; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. BBTN tách riêng từng pha không kèm file này.</p>
+      <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxScDocLoad">${d ? 'Thay file phụ lục…' : 'Nạp phụ lục ngắn mạch (.docx)…'}</button></div>
+      ${body}</section>`;
+  }
+
+  // Kiểm tra Impedance (Ω) = Utest (V) / Itest (A) trên các bảng của file; lệch quá ngưỡng tô vàng để kiểm tra lại
+  function scCheckHTML(d, esc, A) {
+    const tables = d.tables || [];
+    if (!tables.length) return '';
+    const f = (x, n) => (Number.isFinite(x) ? x.toFixed(n).replace('.', ',') : '—');
+    let bad = 0;
+    // Zk so Test Report (Điều 35) theo pha · cặp cuộn · nấc
+    const uk = Appendix.scDocUkResults(A.state, A.FX);
+    const ukOf = (t, c) => uk.rows.find(r => r.phase === t.phase && r.pair === Appendix.scDocPair(t.title) && r.tap === (c.tap || '') && r.zk === c.zk);
+    const ukBad = uk.rows.filter(r => r.status === 'fail').length, ukMiss = uk.rows.filter(r => r.ref == null).length;
+    const phBad = uk.phase.filter(g => g.status === 'fail');
+    const html = tables.map(t => {
+      const rows = t.cols.map(c => {
+        const k = Appendix.scZCheck(c);
+        if (k.flag) bad++;
+        const cls = k.flag ? ' class="num flag-check"' : ' class="num"';
+        const u = ukOf(t, c), ucls = u && u.status === 'fail' ? ' class="num flag-fail"' : ' class="num"';
+        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${f(c.u, 2)}</td><td class="num">${f(c.i * 1000, 2)}</td><td${cls}>${f(c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${f(c.zk, 1)}</td><td class="num">${u && u.ref != null ? f(u.ref, 2) : '—'}${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 1)} %` : '—'}</td></tr>`;
+      }).join('');
+      return `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Pha ${esc(t.phase || '?')}${t.serial ? ` · ${esc(t.serial)}` : ''} · ${esc(t.title)}</caption>
+        <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (mA)</th><th>Z trong file (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Zk (%)</th><th>Uk Test Report (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }).join('');
+    const head = bad
+      ? `<div class="callout warn"><b>${bad} phép đo</b> có tổng trở trong file lệch quá ${Appendix.SC_Z_TOL} % so với Utest / Itest (ô tô vàng) — kiểm tra lại số U, I, Z trong file trước khi xuất BBTN (file được nối nguyên văn).</div>`
+      : `<p class="hint-text">Đã kiểm tra Impedance = Utest / Itest cho ${tables.reduce((n, t) => n + t.cols.length, 0)} phép đo: lệch đều ≤ ${Appendix.SC_Z_TOL} %.</p>`;
+    const ukHead = ukBad || phBad.length
+      ? `<div class="callout bad"><b>Điều 35:</b> ${ukBad ? `${ukBad} phép đo Zk lệch quá ${Criteria.limits().UK_DEV} % so với Uk Test Report (ô đỏ)` : ''}${ukBad && phBad.length ? '; ' : ''}${phBad.length ? `Uk giữa các pha lệch quá ${Criteria.limits().UK_PHASE} % trung bình ở ${phBad.map(g => `${esc(g.pair)} nấc ${esc(g.tap || '—')} (${f(g.dev, 2)} %)`).join(', ')}` : ''}. Xem tab Đánh giá.</div>`
+      : uk.rows.length && !ukMiss ? `<p class="hint-text">Zk so với Uk Test Report: lệch đều ≤ ${Criteria.limits().UK_DEV} % (Điều 35).</p>` : '';
+    const missNote = ukMiss ? `<p class="hint-text">${ukMiss} phép đo chưa có Uk Test Report cùng máy, cặp cuộn, nấc (${esc(A.FX && A.FX.data.fileName || 'chưa nạp Test Report')}) — chưa so được theo Điều 35.</p>` : '';
+    return `<details class="sc-check-box"${bad || ukBad || phBad.length ? ' open' : ''}><summary>Kiểm tra số liệu trong file: Impedance = Utest / Itest; Zk so Test Report (Điều 35)</summary>${head}${ukHead}${missNote}${html}</details>`;
+  }
+
+  async function loadScDoc(f, A) {
+    const st = A.state, bytes = await f.arrayBuffer();
+    let doc;
+    try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${f.name}: không phải file Word .docx`, true); return; }
+    const sum = Appendix.scDocSummary(doc.lines());
+    if (!sum.isSc && !confirm(`${f.name} không thấy tiêu đề “THÍ NGHIỆM NGẮN MẠCH”. Vẫn dùng file này làm phụ lục?`)) return;
+    const old = st.att && st.att.scDoc;
+    const id = `scdoc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    await FileStore.put(id, { name: f.name, type: f.type, bytes });
+    if (old) FileStore.del(old.id).catch(() => {});
+    st.att = st.att || {};
+    const tables = doc.blocks ? Appendix.scDocTables(doc.blocks()) : [];
+    st.att.scDoc = { id, name: f.name, size: f.size, importedAt: new Date().toISOString(), phases: sum.phases, tables, use: true };
+    A.persist(); A.render();
+    A.toast(`Đã nạp phụ lục ngắn mạch ${f.name}${sum.phases.length ? ` (pha ${sum.phases.map(p => p.phase).join(', ')})` : ''} — sẽ nối thành phụ lục khi xuất BBTN`);
+  }
+
   async function afterRender(A) {
+    const sd = A.state.att && A.state.att.scDoc, sdEl = $('[data-scdocfile]');
+    if (sd && sdEl) {
+      const rec = await FileStore.get(sd.id).catch(() => null);
+      sdEl.className = `badge ${rec ? 'st-pass' : 'st-warn'}`; sdEl.textContent = rec ? 'File có trên máy này' : 'Thiếu file trên máy này — nạp lại';
+      // biên bản lưu trước khi có phần kiểm tra Z = U / I: đọc lại bảng từ file đã lưu
+      if (rec && !sd.tables) { const doc = await DocxTemplate.load(rec.bytes); sd.tables = Appendix.scDocTables(doc.blocks()); A.persist(); A.render(); return; }
+    }
     const fra = A.state.att && A.state.att.fra, el = $('[data-frafile]');
     if (fra && el) { const rec = await FileStore.get(fra.id).catch(() => null); el.className = `badge ${rec ? 'st-pass' : 'st-warn'}`; el.textContent = rec ? 'File có trên máy này' : 'Thiếu file trên máy này — nạp lại báo cáo'; }
     for (const x of (((A.state.att || {}).oil || {}).items || [])) {
@@ -162,6 +238,13 @@
     }
     if (act === 'appxLoadFra') $('#fileFra').click();
     if (act === 'appxOilLoad') $('#fileOil').click();
+    if (act === 'appxScDocLoad') $('#fileScDoc').click();
+    if (act === 'appxScDocDel' && st.att && st.att.scDoc) {
+      if (!confirm(`Bỏ phụ lục ngắn mạch “${st.att.scDoc.name}” khỏi biên bản? File gốc trên máy của anh/chị không bị xóa.`)) return;
+      FileStore.del(st.att.scDoc.id).catch(() => {});
+      delete st.att.scDoc;
+      A.persist(); A.render(); A.toast('Đã bỏ phụ lục ngắn mạch');
+    }
     if (act === 'appxOilCopy') {
       const sn = [...new Set([st.v['meta.serial'], ...Object.values(st.cfg.ps || {})].filter(Boolean))].join(' / ');
       if (!sn) return A.toast('Chưa khai báo số chế tạo ở mục 0.', true);
@@ -241,9 +324,16 @@
       if (!rec) { A.toast(`Thiếu file phụ lục dầu “${item.name}” trên máy này — nạp lại ở trang Phụ lục.`, true); continue; }
       oilDocs[item.id] = await DocxTemplate.load(rec.bytes);
     }
+    let scDoc = null;
+    if (att.scDoc && att.scDoc.use !== false) {
+      const rec = await FileStore.get(att.scDoc.id).catch(() => null);
+      if (rec) scDoc = await DocxTemplate.load(rec.bytes);
+      else A.toast(`Thiếu file phụ lục ngắn mạch “${att.scDoc.name}” trên máy này — BBTN xuất không có phụ lục này. Nạp lại ở hạng mục ngắn mạch.`, true);
+    }
     return {
       fraDoc: fra ? opened.doc : null,
       oilDocs,
+      scDoc,
       shortCircuitRows: Appendix.shortCircuitResults(A.state, A.FX),
       factoryName: A.FX && A.FX.data.fileName || '',
     };
@@ -252,7 +342,7 @@
   // ---- đi kèm biên bản: .json (base64), CSDL (Storage)
   async function filesFor(st) {
     const fra = st.att && st.att.fra, out = {};
-    const items = [fra, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = [fra, st.att && st.att.scDoc, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
     for (const item of items) {
       const rec = await FileStore.get(item.id).catch(() => null);
       if (rec) out[item.id] = { name: rec.name, type: rec.type, b64: App.abToB64(rec.bytes) };
@@ -266,7 +356,7 @@
     }
   }
   async function afterDbSave(st) {
-    const items = [st.att && st.att.fra, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = [st.att && st.att.fra, st.att && st.att.scDoc, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
     if (!st.db || !st.db.sessionId) return;
     for (const item of items) {
       const rec = await FileStore.get(item.id).catch(() => null);
@@ -277,7 +367,7 @@
   }
   // Mở biên bản từ CSDL trên máy khác: tải báo cáo SFRA từ Storage về kho file của trình duyệt
   async function ensureFiles(st) {
-    const items = [st.att && st.att.fra, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = [st.att && st.att.fra, st.att && st.att.scDoc, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
     if (!items.length || !st.db || !st.db.sessionId) return;
     const docs = await DB.listDocs(st.db.sessionId);
     for (const item of items) {
@@ -292,6 +382,12 @@
   function init(A) {
     $('#fileFra').addEventListener('change', e => A.readFile(e.target, f => loadFile(f, A)));
     $('#fileOil').addEventListener('change', async e => { await loadOil(Array.from(e.target.files || []), A); e.target.value = ''; });
+    $('#fileScDoc').addEventListener('change', e => A.readFile(e.target, f => loadScDoc(f, A)));
+    document.addEventListener('change', e => {
+      const el = e.target, d = A.state.att && A.state.att.scDoc;
+      if (!el.matches || !el.matches('[data-scdoc-use]') || !d) return;
+      d.use = el.checked; A.persist(); A.render();
+    });
     ['fileDirana','diranaFolder'].forEach(id => $('#' + id).addEventListener('change', async e => { await loadDirana(Array.from(e.target.files || []), A); e.target.value = ''; }));
     document.addEventListener('change', e => {
       const el = e.target;

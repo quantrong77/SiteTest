@@ -436,6 +436,8 @@
       const unit = F.units[sn], machine = unit && unit.machine || F.order.indexOf(sn) + 1;
       const machineCol = kind => head.findIndex(x => new RegExp(`(?:Máy|Machine)\\s*${machine}\\b`, 'i').test(x) && new RegExp(kind, 'i').test(x));
       const lossCol = machineCol('Loss|Tổn hao|\\bPk\\b'), ukCol = machineCol('%IZ|Uk|Impedance');
+      // cột giá trị bảo đảm của NSX (vd "13.65 ± 5%"): chỉ để hiển thị dung sai chế tạo, không dùng làm ngưỡng Điều 35
+      const guarCol = head.findIndex(x => /bảo\s*đảm|guarantee/i.test(x));
       const byKey = new Map();
       const get = (row, pair, tap) => {
         const key = `${pair}|${tap}`;
@@ -469,7 +471,10 @@
           const phase = label.match(/Pha\s*([ABC])\b/i);
           if (phase) entry.phase = phase[1].toUpperCase();
         }
-        if (uk) entry.ukPct = num(row[directCol]);
+        if (uk) {
+          entry.ukPct = num(row[directCol]);
+          if (guarCol >= 0 && /±/.test(String(row[guarCol] || ''))) entry.ukGuarantee = String(row[guarCol]).trim();
+        }
       }
       return Array.from(byKey.values()).filter(x => x.pkKw !== null || x.ukPct !== null);
     }

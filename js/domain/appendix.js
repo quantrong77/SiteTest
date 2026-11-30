@@ -32,6 +32,116 @@
       project: after(/Tên dự án\/tên trạm\s*\(Project\)/i), conclusion };
   }
 
+  // Phụ lục thí nghiệm ngắn mạch dạng Word của đơn vị (mẫu 3 pha rời chung BBTN): tiêu đề "THÍ NGHIỆM NGẮN MẠCH",
+  // mỗi máy một đoạn "PHA A C2025180" rồi các bảng U, I, tổng trở, Zk theo nấc → { isSc, phases: [{ phase, serial }] }
+  function scDocSummary(lines) {
+    const texts = (lines || []).map(x => String(x.text || '').trim()).filter(Boolean);
+    const isSc = texts.some(x => /THÍ NGHIỆM NGẮN MẠCH|SHORT[-\s]?CIRCUIT/i.test(x));
+    const phases = [];
+    texts.forEach(x => {
+      const m = x.match(/^PHA\s+([ABC])\b\s*[:\-–]?\s*(.*)$/i);
+      if (m && !phases.some(p => p.phase === m[1].toUpperCase())) phases.push({ phase: m[1].toUpperCase(), serial: m[2].trim() });
+    });
+    return { isSc, phases };
+  }
+
+  // Bảng số liệu trong phụ lục ngắn mạch Word: mỗi bảng một cặp cuộn (ô đầu, vd "HV-N Short(MV_N) Open LV"), cột theo nấc,
+  // hàng Utest (V), I (mA hoặc A), Impedance (Ω), Zk (%). blocks: [{ type: 'p', text } | { type: 'table', rows }]
+  // → [{ phase, serial, title, cols: [{ tap, u, i (A), z, zk }] }]
+  const SC_Z_TOL = 1; // % lệch giữa tổng trở ghi trong file và Utest / Itest — chỉ kiểm tra số liệu, không phải tiêu chí đánh giá
+  const scNum = s => {
+    const t = String(s ?? '').trim().replace(/\s/g, '');
+    if (!t || !/\d/.test(t)) return NaN;
+    return Number(t.replace(',', '.'));
+  };
+  function scDocTables(blocks) {
+    const out = [];
+    let ph = { phase: '', serial: '' };
+    (blocks || []).forEach(b => {
+      if (b.type === 'p') {
+        const m = b.text.match(/^PHA\s+([ABC])\b\s*[:\-–]?\s*(.*)$/i);
+        if (m) ph = { phase: m[1].toUpperCase(), serial: m[2].trim() };
+        return;
+      }
+      const rows = b.rows || [];
+      const find = re => rows.find(r => re.test(String(r[0] || '').replace(/\s+/g, '')));
+      const ru = find(/^U\s*test|^U\(V\)|^Utest/i), ri = find(/^I\s*\(|^Itest|^I$/i), rz = find(/^Impedance|^Z\(/i), rk = find(/^Zk/i);
+      if (!ru || !ri) return;
+      const mA = /mA/i.test(ri[0]);
+      const head = rows[0] || [];
+      const n = Math.max(ru.length, ri.length) - 1;
+      const cols = [];
+      for (let c = 1; c <= n; c++) {
+        const u = scNum(ru[c]), i0 = scNum(ri[c]);
+        if (!Number.isFinite(u) && !Number.isFinite(i0)) continue;
+        cols.push({ tap: String(head[c] || '').trim(), u, i: Number.isFinite(i0) ? (mA ? i0 / 1000 : i0) : NaN,
+          z: rz ? scNum(rz[c]) : NaN, zk: rk ? scNum(rk[c]) : NaN });
+      }
+      if (cols.length) out.push({ phase: ph.phase, serial: ph.serial, title: String(head[0] || '').trim(), cols });
+    });
+    return out;
+  }
+  // Cặp cuộn của bảng theo ô đầu: "HV-N Short(MV_N) Open LV" → HV-MV, "HV-N Short LV Open MV" → HV-LV, "MV-N Short LV …" → MV-LV
+  function scDocPair(title) {
+    const t = String(title || '').toUpperCase();
+    const a = (t.match(/^\s*(HV|MV|LV)/) || [])[1], b = (t.match(/SHORT\W*(HV|MV|LV)/) || [])[1];
+    if (!a || !b || a === b) return null;
+    const order = ['HV', 'MV', 'LV'];
+    return [a, b].sort((x, y) => order.indexOf(x) - order.indexOf(y)).join('-');
+  }
+
+  // Zk (%) trong phụ lục ngắn mạch Word so với Uk Test Report cùng máy, cặp cuộn, nấc (Điều 35: |ΔUk| ≤ UK_DEV);
+  // MBA 3 pha rời: Uk từng pha so với trung bình 3 pha (≤ UK_PHASE). Nấc "9a" không có trong Test Report thì lấy nấc cùng số (9, 9B…).
+  // → { rows: [{ phase, serial, pair, tap, zk, ref, dev, status }], phase: [{ pair, tap, values, dev, status }] }
+  function scDocUkResults(state, factory) {
+    const L = LIM(), d = state.att && state.att.scDoc;
+    if (!d || d.use === false || !Array.isArray(d.tables)) return { rows: [], phase: [] };
+    const ps = state.cfg && state.cfg.ps || {};
+    const num = t => (String(t).match(/^\d+/) || [''])[0];
+    const rows = [];
+    d.tables.forEach(t => {
+      const pair = scDocPair(t.title);
+      if (!pair) return;
+      const serial = (t.phase && ps[t.phase]) || t.serial || state.v['meta.serial'] || '';
+      const refs = factory && factory.shortCircuitFor ? factory.shortCircuitFor(serial).filter(x => pairOf(x.pair) === pair && x.ukPct > 0) : [];
+      t.cols.forEach(c => {
+        if (!Number.isFinite(c.zk)) return;
+        const tap = tapOf(c.tap);
+        const ref = refs.find(x => tapOf(x.tap) === tap) || (num(tap) ? refs.find(x => num(tapOf(x.tap)) === num(tap)) : null)
+          || (refs.length === 1 && (tap === '-' || tapOf(refs[0].tap) === '-') ? refs[0] : null);
+        const dev = ref ? (c.zk - ref.ukPct) / ref.ukPct * 100 : null;
+        rows.push({ phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: ref ? ref.ukPct : null, dev, guarantee: ref && ref.ukGuarantee || '',
+          status: dev === null ? 'warn' : Math.abs(dev) <= L.UK_DEV ? 'pass' : 'fail' });
+      });
+    });
+    const groups = new Map();
+    rows.forEach(r => { const k = `${r.pair}|${tapOf(r.tap)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    const phase = [];
+    groups.forEach(list => {
+      const byPh = new Map(list.filter(r => ['A', 'B', 'C'].includes(r.phase)).map(r => [r.phase, r.zk]));
+      if (byPh.size < 2) return;
+      const vals = Array.from(byPh.values()), mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const dev = byPh.size === 3 && mean ? Math.max(...vals.map(v => Math.abs(v - mean))) / mean * 100 : null;
+      phase.push({ pair: list[0].pair, tap: list[0].tap, values: Object.fromEntries(byPh), dev,
+        status: dev === null ? 'warn' : dev <= L.UK_PHASE ? 'pass' : 'fail' });
+    });
+    return { rows, phase };
+  }
+
+  // Kiểm tra Impedance (Ω) = Utest (V) / Itest (A) từng cột: { zCalc, dev (%), flag (|dev| > tol hoặc thiếu Z) }
+  function scZCheck(col, tol = SC_Z_TOL) {
+    const zCalc = Number.isFinite(col.u) && Number.isFinite(col.i) && col.i > 0 ? col.u / col.i : NaN;
+    const dev = Number.isFinite(zCalc) && Number.isFinite(col.z) && zCalc ? (col.z - zCalc) / zCalc * 100 : NaN;
+    return { zCalc, dev, flag: Number.isFinite(dev) ? Math.abs(dev) > tol : Number.isFinite(zCalc) };
+  }
+
+  // Số chế tạo theo pha trong file khác số chế tạo từng máy khai ở mục 0: [{ phase, file, form }]
+  function scDocMismatch(phases, ps) {
+    const norm = x => String(x || '').toLowerCase().replace(/\s+/g, '');
+    return (phases || []).filter(p => p.serial && ps && ps[p.phase] && norm(p.serial) !== norm(ps[p.phase]))
+      .map(p => ({ phase: p.phase, file: p.serial, form: ps[p.phase] }));
+  }
+
   function serialMatch(fileSerial, serials) {
     const norm = x => String(x || '').toLowerCase().replace(/\s+/g, '');
     const target = norm(fileSerial);
@@ -213,6 +323,17 @@
         }
       }
     });
+    // Zk trong phụ lục ngắn mạch Word (nối nguyên văn) so với Test Report và giữa các pha
+    const doc = scDocUkResults(state, factory);
+    doc.rows.forEach(r => add({ item: 'Uk (Zk phụ lục Word) so với Test Report', loc: [r.serial, r.pair, `nấc ${r.tap || '—'}`, r.phase && `pha ${r.phase}`].filter(Boolean).join(' · '),
+      meas: `${fmt(r.zk, 2)} %`, ref: r.ref == null ? '' : `${fmt(r.ref, 3)} % (Test Report)`, dev: r.dev == null ? '' : `${fmt(r.dev, 2)} %`,
+      limit: `|ΔUk| ≤${L.UK_DEV}%`, status: r.status, basis: 'QĐ 1901/QĐ-EVNNPT Điều 35',
+      note: r.ref == null ? 'Chưa có Uk Test Report cùng máy, cặp cuộn, nấc — nạp Test Report có bảng tổn hao ngắn mạch / trở kháng theo nấc'
+        : `So với Uk đo xuất xưởng (đã nằm trong dung sai chế tạo${r.guarantee ? ` — bảo đảm NSX ${r.guarantee}` : ''}; dung sai này không thay ngưỡng ${L.UK_DEV}% của Điều 35). Zk lấy nguyên số trong file phụ lục; điều kiện thử (tần số, dòng ≥25% In) kiểm tra theo file.` }));
+    doc.phase.forEach(g => add({ item: 'Độ lệch Uk giữa các pha (phụ lục Word)', loc: `${g.pair} · nấc ${g.tap || '—'}`,
+      meas: g.dev == null ? `Chưa đủ ba pha (${Object.keys(g.values).join(', ')})` : `${fmt(g.dev, 2)} %`,
+      limit: `Uk từng pha lệch ≤${L.UK_PHASE}% trung bình 3 pha`, status: g.status, basis: 'QĐ 1901/QĐ-EVNNPT Điều 35',
+      note: Object.entries(g.values).map(([p, v]) => `${p}: ${fmt(v, 2)} %`).join('; ') }));
     return out;
   }
 
@@ -277,6 +398,8 @@
     (att.oil && att.oil.items || []).filter(x => x.use !== false && oilHas(x.id)).forEach(x => out.push({ kind: 'oil', id: x.id }));
     // thí nghiệm ngắn mạch: mục cuối thân biên bản (MbaReport.fill); chỉ thành phụ lục khi template không có chỗ chèn
     if (has.shortCircuit && shortCircuitHasData(att.shortCircuit)) out.push({ kind: 'shortCircuit' });
+    // phụ lục thí nghiệm ngắn mạch dạng Word đã nạp (nối nguyên văn); has.scDoc = false khi thiếu file trên máy
+    if (att.scDoc && att.scDoc.use !== false && has.scDoc !== false) out.push({ kind: 'scDoc' });
     // mẫu chung 3 pha: biến dòng chân sứ không có bảng trong thân BBTN → phụ lục dựng từ số liệu mục BCT
     if (has.bct) out.push({ kind: 'bct' });
     // phụ lục bảng tra cứu tiêu chuẩn: chỉ khi chọn kèm (cfg.stdAppendix = 'on'); mặc định BBTN như mẫu giấy
@@ -305,5 +428,8 @@
     ];
   }
 
-  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
+  // Đổi dòng "PHỤ LỤC" (không số) ở đầu file phụ lục đã nạp thành số phụ lục của BBTN (vd "PHỤ LỤC 2")
+  const SC_LABEL_RE = /^\s*(?<v>PHỤ\s*LỤC(?:\s*\d+)?)\s*$/i;
+
+  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
 })();
