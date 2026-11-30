@@ -288,6 +288,17 @@ code { font-family: var(--mono); font-size: 12px; }
 
 /* ---------- nhập CPC 100 ---------- */
 .bct-tools { border: 1px dashed #b9c3cc; border-radius: var(--radius); padding: 10px 12px 4px; margin: 4px 0 14px; background: #f8fafb; }
+/* khung đính kèm phụ lục BCT: dòng tên file và hướng dẫn chung một phần của ô (không chồng lên nhau) */
+.bct-file-actions { margin: 0; }
+.bct-file-info { min-width: 0; }
+.bct-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 4px; }
+.bct-file-name { overflow-wrap: anywhere; min-width: 0; }
+.bct-file-info .hint-text { margin: 2px 0 0; }
+/* nhãn hàng sửa được (đầu phân dòng BCT): ô nhập + hậu tố */
+.lbl-edit { white-space: nowrap; }
+table.grid tbody th.lbl-edit { padding: 0 8px 0 0; }
+table.grid th.lbl-edit input.lbl { width: 9.5em; min-width: 0; padding-right: 8px; display: inline-block; }
+.lbl-edit .lbl-suffix { margin-left: 4px; font-weight: normal; }
 .auth-dialog.cpc-dialog { width: min(1040px, calc(100vw - 32px)); max-width: none; }
 .cpc-tbl td:nth-child(2) { white-space: nowrap; }
 .cpc-tbl td.note { max-width: none; min-width: 260px; }
