@@ -187,7 +187,7 @@
       if (an.length) h += `<ul class="osc-warn">${an.map(a => `<li>${esc(a.text)}</li>`).join('')}</ul>`;
       if (r.rows.length) {
         h += '<details class="osc-data"><summary>Bảng số liệu chuyển nấc</summary><div class="grid-wrap"><table class="ftable"><thead><tr><th>Chuyển nấc</th><th>T (°C)</th><th>U trước (V)</th><th>I trước (A)</th><th>R trước (Ω)</th><th>U sau (V)</th><th>I sau (A)</th><th>R sau (Ω)</th><th>tFall (ms)</th><th>tRise (ms)</th><th>Delta</th></tr></thead><tbody>'
-          + r.rows.map(x => `<tr class="${x.tFall === 0 && x.tRise === 0 ? 'st-warn' : ''}"><td>${esc(x.tr)}</td>${OSC_COLS.map(k => `<td class="num">${Number.isFinite(x[k]) ? String(x[k]).replace('.', ',') : ''}</td>`).join('')}</tr>`).join('')
+          + r.rows.map(x => `<tr class="${x.tFall === 0 && x.tRise === 0 ? 'st-warn' : ''}"><td>${esc(Mba2293.phaseTr(x.tr, ph))}</td>${OSC_COLS.map(k => `<td class="num">${Number.isFinite(x[k]) ? String(x[k]).replace('.', ',') : ''}</td>`).join('')}</tr>`).join('')
           + '</tbody></table></div></details>';
       }
       if (!r.waves.length) { h += '<div class="hint-text">Chưa có file .bin của pha này — phụ lục chỉ có bảng số liệu.</div></section>'; return; }
@@ -202,7 +202,7 @@
         });
       } else {
         r.waves.forEach(w => {
-          const src = thumb([{ c: w }], { title: OltcChart.title(w) }, `w|${w.tr}|${w.q}`);
+          const src = thumb([{ c: w }], { title: OltcChart.title(w, ph) }, `w|${ph}|${w.tr}|${w.q}`);
           const drop = w.iMinPct !== null && w.iMinPct < 50;
           h += `<figure class="${drop ? 'warn' : ''}"><img src="${src}" alt="Đồ thị R(t) chuyển nấc ${esc(w.from)} → ${esc(w.to)}, pha ${ph}" loading="lazy"><figcaption>${esc(w.from)} → ${esc(w.to)}${w.iMinPct !== null ? ` · I nhỏ nhất ${f(w.iMinPct, 0)} %` : ''}</figcaption></figure>`;
         });
@@ -228,7 +228,7 @@
           out[ph].push(Object.assign(img, { dir: d, perRow: 1, caption: `${xs.length} lần ${t}, màu đậm dần theo thứ tự đo` }));
         }
       } else {
-        for (const w of ws) out[ph].push(Object.assign(await OltcChart.png([{ c: w }], { title: OltcChart.title(w) }), { dir: OltcWave.dir(w), perRow: 2, caption: '' }));
+        for (const w of ws) out[ph].push(Object.assign(await OltcChart.png([{ c: w }], { title: OltcChart.title(w, ph) }), { dir: OltcWave.dir(w), perRow: 2, caption: '' }));
       }
     }
     const dfrItems = ((A.state.att || {}).dfr || {}).items || [];

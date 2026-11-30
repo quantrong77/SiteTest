@@ -262,3 +262,18 @@ test('file DRM thật (nếu có trên máy)', { skip: !fs.existsSync(REAL_DRM) 
   assert.equal(g.rows.length, 17);
   assert.equal(Mba2293.toMilli(g.rows[0].r, g.rows[0].rDec).split('.')[1].length, 2);
 });
+
+test('chụp sóng OLTC: nhãn đấu nối theo pha chọn khi nạp (file đo cùng dây A–N hoặc ghi nhầm pha)', () => {
+  const { Wa2293, Mba2293 } = load(CORE);
+  same(['A-N', 'A-Am', 'a-n', 'B-N', '1N-1S', ''].map(x => Mba2293.phaseConn(x, 'C')), ['C-N', 'C-Cm', 'c-n', 'C-N', '1N-1S', '']);
+  assert.equal(Mba2293.phaseTr('16->17:A-N', 'B'), '16->17:B-N');
+  assert.equal(Mba2293.phaseTr('1->2', 'B'), '1->2');
+  const p = Wa2293.parseCsv(csvText({ oltc: [{ tr: '1->2:A-N', tFall: '40', tRise: '40' }, { tr: '2->3:A-N', tFall: '41', tRise: '41' }] }), 'TAP-B.csv');
+  const waves = [{ tr: '1->2:A-N', from: '1', to: '2', conn: 'A-N' }];
+  const rec = Mba2293.oltcRecord(p, waves, 'TAP-B.bin', 'B');
+  same(rec.rows.map(r => [r.tr, r.conn]), [['1->2:B-N', 'B-N'], ['2->3:B-N', 'B-N']]);
+  same(rec.waves.map(w => [w.tr, w.conn]), [['1->2:B-N', 'B-N']]);
+  assert.equal(waves[0].conn, 'A-N', 'không đổi dạng sóng gốc');
+  // không truyền pha (gọi cũ): giữ nhãn theo file
+  assert.equal(Mba2293.oltcRecord(p, waves, 'x.bin').rows[0].tr, '1->2:A-N');
+});

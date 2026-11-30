@@ -150,7 +150,7 @@
       if (x.useOltc) {
         const waves = x.bin ? x.bin.waves.map(w => OltcWave.compact(w)) : [];
         st.att.oltc = st.att.oltc || {};
-        st.att.oltc[x.phase] = Mba2293.oltcRecord(p, waves, x.bin && x.bin.file);
+        st.att.oltc[x.phase] = Mba2293.oltcRecord(p, waves, x.bin && x.bin.file, x.phase);
         done.oltc.push(x.phase);
       }
     });

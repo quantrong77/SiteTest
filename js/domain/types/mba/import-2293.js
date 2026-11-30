@@ -147,15 +147,34 @@
   }
 
   // Bản ghi chụp sóng OLTC của một pha (lưu ở state.att.oltc[pha]); waves là dạng sóng đã nén (OltcWave.compact)
-  function oltcRecord(p, waves, binFile) {
-    const rows = (p ? p.oltc : []).map(r => ({
+  // Đấu nối ghi theo pha người dùng chọn: máy 1 pha đo từng máy bằng cùng dây A–N nên file pha B, C vẫn ghi "A-N"
+  // (hoặc file gốc nhập nhầm pha) → đổi chữ pha đầu mỗi đầu cực: "A-N" → "B-N", "A-Am" → "B-Bm", "a-n" → "b-n".
+  // Đấu nối không bắt đầu bằng chữ pha (vd "1N-1S") giữ nguyên.
+  function phaseConn(conn, phase) {
+    const s = String(conn || ''), ph = String(phase || '').toUpperCase();
+    const m = s.match(/^\s*([ABCabc])(?=[^A-Za-z]|m\b|$)/);
+    if (!m || !/^[ABC]$/.test(ph)) return s;
+    const from = m[1].toUpperCase();
+    return s.split(/(\s*[-:]\s*)/).map(tok => (tok.charAt(0).toUpperCase() === from && /^[ABCabc](m|$)/.test(tok)
+      ? (tok.charAt(0) === tok.charAt(0).toLowerCase() ? ph.toLowerCase() : ph) + tok.slice(1) : tok)).join('');
+  }
+  // "1->2:A-N" → "1->2:B-N"
+  function phaseTr(tr, phase) {
+    const s = String(tr || ''), i = s.indexOf(':');
+    return i < 0 ? s : s.slice(0, i + 1) + phaseConn(s.slice(i + 1), phase);
+  }
+
+  // phase: pha người dùng chọn trong hộp thoại — nhãn đấu nối của bảng và dạng sóng ghi theo pha này
+  function oltcRecord(p, waves, binFile, phase) {
+    const fix = x => (phase ? Object.assign(x, { tr: phaseTr(x.tr, phase), conn: phaseConn(x.conn, phase) }) : x);
+    const rows = (p ? p.oltc : []).map(r => fix({
       tr: r.tr, from: r.from, to: r.to, conn: r.conn, t: r.t, ub: r.ub, ib: r.ib, rb: r.rb, ua: r.ua, ia: r.ia, ra: r.ra,
       tFall: r.tFall, tRise: r.tRise, delta: r.delta,
     }));
     return {
       file: p ? p.file : '', bin: binFile || '', exported: p ? p.exported || p.created : '', dut: p ? p.dut : '',
       device: p ? `${p.device.model} S/N ${p.device.serial}` : 'Haefely 2293',
-      rows, waves: waves || [],
+      rows, waves: (waves || []).map(w => fix(Object.assign({}, w))),
     };
   }
 
@@ -195,5 +214,5 @@
     return turn > 0 ? `${rows[0].from}→${rows[turn].from}→${rows[rows.length - 1].to}` : `${rows[0].from}→${rows[rows.length - 1].to}`;
   }
 
-  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, oltcDirections, oltcSummary };
+  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, phaseConn, phaseTr, oltcDirections, oltcSummary };
 })();
