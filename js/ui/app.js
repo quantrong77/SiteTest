@@ -359,7 +359,12 @@
         h += `<tr><th class="lbl-cell"><input class="lbl" data-lbl="${r.k}" data-lblcfg="${g.labelCfg}" value="${esc(r.label)}" placeholder="${esc(r.defLabel || g.corner || '')}" autocomplete="off">`
           + (r.extra && g.addRow ? `<button class="row-del" data-act="${g.addRow.del}" data-rk="${r.k}" title="Xóa dòng" aria-label="Xóa dòng">×</button>` : '') + '</th>';
       } else if (g.mirrorLabels) h += `<tr><th data-lblm="${r.k}">${esc(r.label)}</th>`;
-      else h += `<tr><th>${esc(typeLbl || r.label)}</th>`;
+      else {
+        // nhãn hàng sửa được, lưu vào một ô số liệu (vd đầu phân dòng BCT thực đo "1S1-1S3")
+        const ed = TU().rowLabelEdit ? TU().rowLabelEdit(g, r, App) : null;
+        if (ed) h += `<tr><th class="lbl-cell lbl-edit"><input class="lbl" data-k="${esc(ed.key)}" value="${esc(ed.value)}" placeholder="${esc(ed.placeholder)}" aria-label="${esc(ed.aria)}" title="${esc(ed.title)}" autocomplete="off"><span class="lbl-suffix">${esc(ed.suffix)}</span></th>`;
+        else h += `<tr><th>${esc(typeLbl || r.label)}</th>`;
+      }
       // tên ô cho trình đọc màn hình: "bảng: hàng – cột" (không hiện ra giao diện)
       const rowName = String(typeLbl || r.label || r.defLabel || r.k).replace(/<[^>]*>/g, '').trim();
       g.cols.forEach((c, ci) => {

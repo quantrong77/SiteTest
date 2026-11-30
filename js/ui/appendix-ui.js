@@ -148,12 +148,12 @@
   // Phụ lục BCT dạng Word của đơn vị (mẫu MBA 3 pha rời chung BBTN): nối nguyên văn thay bảng app tự dựng
   function bctFileHTML(A) {
     const st = A.state, esc = A.esc, d = st.att && st.att.bctFile;
-    const row = d ? `<div class="row-actions"><span data-bctfile class="badge st-none">Đang kiểm tra file…</span><b>${esc(d.name)}</b>
+    const row = d ? `<div class="bct-file-row"><span data-bctfile class="badge st-none">Đang kiểm tra file…</span><b class="bct-file-name">${esc(d.name)}</b>
         <label class="chk"><input type="checkbox" data-bctfile-use ${d.use !== false ? 'checked' : ''}> Nối vào BBTN</label>
         <button class="btn small danger" data-act="appxBctFileDel" aria-label="Bỏ phụ lục BCT đính kèm">Bỏ</button></div>` : '';
     return `<div class="field wide"><label>Phụ lục BCT đã có (.docx) — đính kèm nguyên văn</label>
-      <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxBctFileLoad">${d ? 'Thay file…' : 'Đính kèm phụ lục BCT…'}</button></div>${row}
-      <div class="hint-text">${d ? `Xuất BBTN chung: file được nối nguyên văn làm phụ lục BCT (thay bảng app tự dựng / mẫu phụ lục); dòng “PHỤ LỤC” đổi theo số phụ lục. BBTN tách từng pha không kèm.` : 'File phụ lục kết quả thí nghiệm BCT của đơn vị (vd “PL BCT MBA 3 pha rời chung BBTN”). Khi nạp, app hỏi có nhập luôn số liệu vào mục này để đánh giá và lưu CSDL.'}</div></div>`;
+      <div class="row-actions bct-file-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxBctFileLoad">${d ? 'Thay file…' : 'Đính kèm phụ lục BCT…'}</button></div>
+      <div class="bct-file-info">${row}<div class="hint-text">${d ? `Xuất BBTN chung: file được nối nguyên văn làm phụ lục BCT (thay bảng app tự dựng / mẫu phụ lục); dòng “PHỤ LỤC” đổi theo số phụ lục. BBTN tách từng pha không kèm.` : 'File phụ lục kết quả thí nghiệm BCT của đơn vị (vd “PL BCT MBA 3 pha rời chung BBTN”). Khi nạp, app hỏi có nhập luôn số liệu vào mục này để đánh giá và lưu CSDL.'}</div></div></div>`;
   }
 
   async function loadBctFile(f, A) {

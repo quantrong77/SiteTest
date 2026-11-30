@@ -267,13 +267,21 @@
   }
   // Đổi cách quy đổi sứ / trạng thái lắp → vẽ lại hạng mục (ô K đổi giữa ô nhập và giá trị tính)
   // đổi lý do thí nghiệm: hiện / ẩn ô "lấy làm giá trị khởi đầu" (sau sửa chữa)
-  const rerenderOn = /\.(kmode|mount)$|^meta\.reason$/;
+  const rerenderOn = /\.(kmode|mount)$|^meta\.reason$|^bct\.\w+\.ex\.\w+\.tap\.w\d+$/;
 
   // Lưới đặc tính từ hóa: nút tải XML cho đúng phía/pha; nhãn hàng theo đầu cuộn thực đo
   const gridTools = g => (g.ex ? `<button class="btn small" data-act="cpcSlot" data-grid="${g.id}">Tải XML CPC 100…</button>` : '');
   function rowLabel(g, r, A) {
     const tap = /^bct\.\w+\.ex\./.test(g.id) && A.state.v[`${g.id}.tap.${r.k.slice(0, -1)}`];
     return tap ? r.label.replace(/^[^:]+/, tap) : null;
+  }
+  // Đầu phân dòng (vd 1S1-1S3) sửa tay ở hàng U của mỗi cuộn; để trống dùng nhãn mẫu (1S1-1S4). Xuất BBTN / phụ lục BCT
+  // ghi theo nhãn này (khóa <lưới>.tap.w<n> — cùng khóa bộ nhập CPC 100 / MRCT ghi)
+  function rowLabelEdit(g, r, A) {
+    if (!/^bct\.\w+\.ex\./.test(g.id) || !/^w\d+u$/.test(r.k)) return null;
+    const w = r.k.slice(0, -1), def = r.label.replace(/:.*$/, '');
+    return { key: `${g.id}.tap.${w}`, value: A.state.v[`${g.id}.tap.${w}`] || '', placeholder: def, suffix: ': U (V)',
+      aria: `${g.title} — đầu phân dòng cuộn ${w.slice(1)}`, title: 'Đầu phân dòng thực đo — sửa được; để trống dùng nhãn mẫu' };
   }
 
   // ---------------------------------------------------------------- mục 0
@@ -563,5 +571,5 @@
   }
 
   window.TypeUI = window.TypeUI || {};
-  window.TypeUI.MBA = { intro, headTools, sectionTools, sectionFooter, reportAssets, field, rerenderOn, gridTools, rowLabel, generalFiles, generalConfig, generalTopology, unitSerialFields, reportScopeFields, factoryUnits, actions, init };
+  window.TypeUI.MBA = { intro, headTools, sectionTools, sectionFooter, reportAssets, field, rerenderOn, gridTools, rowLabel, rowLabelEdit, generalFiles, generalConfig, generalTopology, unitSerialFields, reportScopeFields, factoryUnits, actions, init };
 })();
