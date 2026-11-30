@@ -80,7 +80,11 @@
   }
 
   // Nhãn như máy đo ("1->2"): font chữ của trang không có ký tự mũi tên
-  const title = w => `${w.from} -> ${w.to}${w.conn ? ` (${w.conn})` : ''}`;
+  // ph: pha của bộ chụp sóng (pha chọn khi nạp file) — đấu nối ghi theo pha này, không theo file gốc
+  const title = (w, ph) => {
+    const conn = ph && window.Mba2293 ? Mba2293.phaseConn(w.conn, ph) : w.conn;
+    return `${w.from} -> ${w.to}${conn ? ` (${conn})` : ''}`;
+  };
 
   // Ảnh PNG cho phụ lục
   function png(series, o) {

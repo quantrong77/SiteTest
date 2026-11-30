@@ -441,7 +441,7 @@
       if (r.rows.length) {
         blocks.push({ type: 'p', text: `${n++}. Số liệu:`, bold: true, size: 12, keepNext: true });
         blocks.push({ type: 'table', size: 9, head: OLTC_COLS.map(c => c[1]), widths: OLTC_COLS.map(c => c[2]),
-          rows: r.rows.map(x => OLTC_COLS.map(([k]) => (k === 'tr' ? x.tr : numTxt(x[k])))) });
+          rows: r.rows.map(x => OLTC_COLS.map(([k]) => (k === 'tr' ? Mba2293.phaseTr(x.tr, ph) : numTxt(x[k])))) });
       }
       const ch = charts[ph] || [];
       if (ch.length) {

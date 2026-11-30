@@ -174,6 +174,7 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
     ưu tiên chiều tăng nấc (nấc n = trị số trước lần chuyển n → n+1); nấc không có chiều tăng (nấc cuối, hoặc file chỉ đo chiều
     giảm) lấy chiều giảm (trị số trước lần chuyển n → n−1); nấc đầu mút còn thiếu lấy trị số sau chuyển nấc. Đổi ra mΩ
     2 chữ số thập phân. Cùng pha có file đo điện trở tĩnh thì mặc định dùng file đó. Pha nhận cả tên dạng …PHA B-29.11.2026.
+  - Đồ thị và bảng chụp sóng OLTC ghi đấu nối theo **pha chọn trong hộp thoại** (file ghi "A-N" mà chọn pha B → "B-N"; file gốc nhập nhầm pha thì sửa pha trước khi điền); biên bản đã nạp trước cũng hiện theo pha của bộ chụp sóng.
   - Pha lấy theo tên file (…TAP-A, …TSB B, …pha C) vì máy 1 pha đo từng máy với cùng dây A–N; cặp cuộn của tỷ số biến
     đoán theo tỷ số định mức xuất xưởng gần nhất; nơi ghi của từng loại số liệu sửa được trong hộp thoại.
   - Nấc 9 của máy (17 nấc) ghi vào hàng 9b (chọn được 9a / 9c / cả ba). Nhóm điện trở lệch xa các file khác mặc định không điền.
