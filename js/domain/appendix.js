@@ -429,7 +429,8 @@
   }
 
   // Đổi dòng "PHỤ LỤC" (không số) ở đầu file phụ lục đã nạp thành số phụ lục của BBTN (vd "PHỤ LỤC 2")
-  const SC_LABEL_RE = /^\s*(?<v>PHỤ\s*LỤC(?:\s*\d+)?)\s*$/i;
+  // nhận cả chữ gõ thiếu dấu ("PHỤ LUC", "PHU LUC") của file đơn vị
+  const SC_LABEL_RE = /^\s*(?<v>PH[UỤ]\s*L[UỤ]C(?:\s*\d+)?)\s*$/i;
 
   window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
 })();

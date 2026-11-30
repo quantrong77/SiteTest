@@ -157,8 +157,8 @@
         .filter(x => x.k || x.cyc);
     }
     if (att.fra && att.fra.serial && String(att.fra.serial).trim() !== serial) delete att.fra;
-    // phụ lục ngắn mạch Word gồm cả ba máy → chỉ đính kèm BBTN chung, không đính kèm BBTN riêng từng pha
-    delete att.scDoc;
+    // phụ lục ngắn mạch / BCT dạng Word gồm cả ba máy → chỉ đính kèm BBTN chung, không đính kèm BBTN riêng từng pha
+    delete att.scDoc; delete att.bctFile;
     if (att.shortCircuit && Array.isArray(att.shortCircuit.rows)) {
       att.shortCircuit.rows = att.shortCircuit.rows.filter(row => {
         const rowPhase = String(row.phase || '').toUpperCase(), rowSerial = String(row.serial || '').trim();
@@ -363,8 +363,10 @@
     // mẫu 3 pha: số liệu biến dòng chân sứ đưa vào thân biên bản tại mục 13 (tùy chọn) hoặc thành phụ lục (mặc định).
     // Không tìm thấy đề mục 13 trong template thì vẫn xuất phụ lục để không mất số liệu.
     // BBTN BCT rời (file riêng): không đính kèm vào BBTN MBA
-    let bctAppx = is3P && hasBct(state) && state.cfg.bctPlace !== 'separate';
-    if (bctAppx && state.cfg.bctPlace === 'body') {
+    // phụ lục BCT dạng Word của đơn vị đã đính kèm (att.bctFile): nối nguyên văn thay bảng app tự dựng
+    const bctFile = is3P && A.bctFile && state.att && state.att.bctFile && state.att.bctFile.use !== false ? A.bctFile : null;
+    let bctAppx = is3P && (hasBct(state) || !!bctFile) && state.cfg.bctPlace !== 'separate';
+    if (bctAppx && state.cfg.bctPlace === 'body' && !bctFile) {
       if (bctToBody(tpl, state, schema, res, out)) bctAppx = false;
       else miss.push('Mục 13 – biến dòng chân sứ (không thấy đề mục trong template, đã xuất thành phụ lục)');
     }
@@ -385,7 +387,11 @@
         tpl.appendSection([]); tpl.importBody(A.scDoc);
       }
       // mẫu phụ lục BCT của đơn vị (.docx) đã nạp: điền vào mẫu rồi nối nguyên văn; không có thì dựng bảng như cũ
-      if (a.kind === 'bct' && A.bctDoc && A.bctFill) { tpl.appendSection([]); tpl.importBody(A.bctFill(A.bctDoc, BctAppendix.model(state, schema, res, out), a.label)); }
+      if (a.kind === 'bct' && bctFile) {
+        const p = bctFile.bodyPara && bctFile.bodyPara(Appendix.SC_LABEL_RE);
+        if (p) bctFile.setSlot(p, Appendix.SC_LABEL_RE, a.label);
+        tpl.appendSection([]); tpl.importBody(bctFile);
+      } else if (a.kind === 'bct' && A.bctDoc && A.bctFill) { tpl.appendSection([]); tpl.importBody(A.bctFill(A.bctDoc, BctAppendix.model(state, schema, res, out), a.label)); }
       else if (a.kind === 'bct') tpl.appendSection(bctAppendix(state, schema, res, out, a.label));
       if (a.kind === 'standards') tpl.appendSection(Appendix.standardsAppendix(a.label));
     });

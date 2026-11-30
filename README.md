@@ -277,6 +277,9 @@ Mục 0 → *Template BBTN dùng để xuất* → **3P** (bản trống của "
   R một chiều 17 nấc, đơn vị mΩ, nhiệt độ đo theo từng máy; tỷ số HV:MV, HV:LV theo nấc, MV:LV nấc 9; ẩm theo pha; OLTC số vòng theo pha.
 - Biến dòng chân sứ: nhập ở mục 13 như mẫu theo pha. Ô **Số liệu BCT trong BBTN** (đầu mục 13) chọn cách trình bày khi xuất:
   *Đính kèm cuối BBTN như phụ lục* (mặc định, **Phụ lục biến dòng chân sứ**) hoặc *Đưa vào mục 13 của biên bản* (bảng 13.1–13.4 ngay dưới đề mục 13, bỏ chữ "đính kèm Phụ lục").
+  - **Đính kèm phụ lục BCT…** (khi chọn phụ lục): file Word phụ lục kết quả BCT của đơn vị (vd "PL BCT MBA 3 pha rời chung BBTN") nối nguyên văn
+    thay bảng app tự dựng / mẫu phụ lục; dòng "PHỤ LỤC" (kể cả "PHỤ LUC" gõ thiếu dấu) đổi theo số phụ lục; khi nạp, app hỏi nhập luôn số liệu
+    trong file vào mục BCT (bộ đọc *Nhập BBTN / phụ lục BCT*) để đánh giá và lưu CSDL. BBTN tách từng pha không kèm; file đi kèm .json / Storage.
 - BBTN ghi số chế tạo cả 3 máy; chân trang "Page x of y" của biên bản không tính trang phụ lục (phụ lục đánh số riêng).
 - Đổi template giữa chừng: số liệu chung (R một chiều, tỷ số, sứ, OLTC, BCT) giữ nguyên; hạng mục theo máy dùng ô riêng của mỗi bố cục.
 
