@@ -167,6 +167,9 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
 - **Haefely 2293** (mục 7, 8, 9 — nút *Nhập file Haefely 2293…*): chọn cùng lúc các file `.csv` xuất từ máy và file `.bin`
   cùng tên của cả ba pha (bỏ qua `.dat`, `.mat`).
   - Điện trở một chiều theo nấc (Ω → mΩ), tỷ số biến theo nấc, bảng chuyển nấc + dạng sóng OLTC.
+  - File DRM (chỉ đo chuyển nấc, không có bảng điện trở tĩnh): R một chiều cuộn HV lấy từ *Static Resistance Before Tap Change*
+    theo chiều tăng nấc (nấc n = trị số trước lần chuyển n → n+1, nấc cuối = trị số trước lần chuyển cuối → giảm), đổi ra mΩ
+    2 chữ số thập phân. Cùng pha có file đo điện trở tĩnh thì mặc định dùng file đó. Pha nhận cả tên dạng …PHA B-29.11.2026.
   - Pha lấy theo tên file (…TAP-A, …TSB B, …pha C) vì máy 1 pha đo từng máy với cùng dây A–N; cặp cuộn của tỷ số biến
     đoán theo tỷ số định mức xuất xưởng gần nhất; nơi ghi của từng loại số liệu sửa được trong hộp thoại.
   - Nấc 9 của máy (17 nấc) ghi vào hàng 9b (chọn được 9a / 9c / cả ba). Nhóm điện trở lệch xa các file khác mặc định không điền.

@@ -162,7 +162,9 @@
   // "…TAP-A", "…TSB B", "…pha C" → A/B/C; không có thì theo đấu nối "A-N"
   function guessPhase(fileName, conn) {
     const base = String(fileName || '').replace(/\.[^.]+$/, '').trim();
-    const m = base.match(/(?:^|[\s_\-.])(?:pha\s*)?([ABC])$/i);
+    const m = base.match(/(?:^|[\s_\-.])(?:pha\s*)?([ABC])$/i)
+      // "DRM AT2 PHA B-29.11.2026", "DRM AT2-PHA A 29.11.26": chữ "pha" rồi tên pha, sau đó là ngày đo
+      || base.match(/(?:^|[^a-z])pha[\s_\-.]*([ABC])(?![a-z])/i);
     if (m) return { phase: m[1].toUpperCase(), from: 'name' };
     const c = String(conn || '').trim().charAt(0).toUpperCase();
     return ['A', 'B', 'C'].includes(c) ? { phase: c, from: 'conn' } : { phase: 'A', from: 'none' };
