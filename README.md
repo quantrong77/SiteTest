@@ -168,7 +168,8 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
   cùng tên của cả ba pha (bỏ qua `.dat`, `.mat`).
   - Điện trở một chiều theo nấc (Ω → mΩ), tỷ số biến theo nấc, bảng chuyển nấc + dạng sóng OLTC.
   - File DRM (chỉ đo chuyển nấc, không có bảng điện trở tĩnh): R một chiều cuộn HV lấy từ *Static Resistance Before Tap Change*
-    theo chiều tăng nấc (nấc n = trị số trước lần chuyển n → n+1, nấc cuối = trị số trước lần chuyển cuối → giảm), đổi ra mΩ
+    ưu tiên chiều tăng nấc (nấc n = trị số trước lần chuyển n → n+1); nấc không có chiều tăng (nấc cuối, hoặc file chỉ đo chiều
+    giảm) lấy chiều giảm (trị số trước lần chuyển n → n−1); nấc đầu mút còn thiếu lấy trị số sau chuyển nấc. Đổi ra mΩ
     2 chữ số thập phân. Cùng pha có file đo điện trở tĩnh thì mặc định dùng file đó. Pha nhận cả tên dạng …PHA B-29.11.2026.
   - Pha lấy theo tên file (…TAP-A, …TSB B, …pha C) vì máy 1 pha đo từng máy với cùng dây A–N; cặp cuộn của tỷ số biến
     đoán theo tỷ số định mức xuất xưởng gần nhất; nơi ghi của từng loại số liệu sửa được trong hộp thoại.

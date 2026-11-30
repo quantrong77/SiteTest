@@ -95,7 +95,7 @@
       x.rdc.forEach((g, gi) => {
         const rs = g.rows.map(r => r.r * 1000);
         h += `<tr><td><input type="checkbox" data-wa="rdc" data-i="${i}" data-g="${gi}" ${g.use ? 'checked' : ''} aria-label="Điền điện trở cuộn ${esc(g.winding)}"></td>
-          <td><b>Điện trở một chiều</b><br><span>cuộn ${esc(g.winding)} · ${esc(g.rows[0].conn)}</span>${g.drm ? '<br><span>từ file DRM: điện trở tĩnh trước chuyển nấc, chiều tăng nấc</span>' : ''}</td>
+          <td><b>Điện trở một chiều</b><br><span>cuộn ${esc(g.winding)} · ${esc(g.rows[0].conn)}</span>${g.drm ? `<br><span>từ file DRM: điện trở tĩnh trước chuyển nấc, ${esc(Mba2293.drmSource(g.rows))}</span>` : ''}</td>
           <td class="num">${g.hasTaps ? `${g.rows.length} nấc · ` : ''}${fmt(Math.min(...rs), 2)}${rs.length > 1 ? `–${fmt(Math.max(...rs), 2)}` : ''} mΩ<br><span>${fmt(g.t, 1)} °C · I = ${fmt(g.rows[0].i, 2)} A</span>${g.dev !== undefined ? `<br><span class="badge st-warn">lệch ${fmt(g.dev, 0)} % so với các file khác — kiểm tra cuộn đo</span>` : ''}</td>
           <td>${sel('rdcTarget', i, RDC_TARGETS, g.target, ` data-g="${gi}"`)}</td></tr>`;
       });
