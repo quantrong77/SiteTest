@@ -215,11 +215,18 @@
   };
   const VISUAL_ITEMS = ['Sứ xuyên 500kV, 220kV, 35kV và trung tính', 'Các kẹp cực', 'Hàng kẹp đấu dây nhị thứ', 'Rơ le bảo vệ nội bộ', 'Đồng hồ nhiệt độ dầu, cuộn dây',
     'Đồng hồ chỉ thị mức dầu', 'Cánh tản nhiệt', 'Độ kín', 'Tiếp địa'];
-  const IR3_ROWS = IR_ROWS.slice(0, 4).concat([
+  // Mẫu chung 3 pha: đủ 6 đối tượng đo cuộn dây như bảng điện trở cách điện của đơn vị (template cũ chỉ có 4 hàng đầu —
+  // 2 hàng HV,MV~E và LV~E được chèn khi xuất / đọc, xem IR3_ENSURE) và 3 hàng lõi từ – gông từ
+  const IR3_ROWS = IR_ROWS.concat([
     { k: 'r6', label: 'Lõi từ ~ Gông từ + Vỏ (Core–Clamp+E)', fcfg: 'CORE', core: true },
     { k: 'r7', label: 'Gông từ ~ Lõi từ + Vỏ (Clamp–Core+E)', fcfg: 'CLAMP', core: true },
     { k: 'r8', label: 'Lõi từ + Gông từ ~ Vỏ (Core+Clamp)', core: true },
   ]);
+  // Template 3 pha cũ (7 hàng: 4 cuộn dây + 3 lõi) thiếu hàng HV,MV~E và LV~E → chèn ngay sau hàng HV,MV~LV (hàng 4)
+  const IR3_ENSURE = [
+    { after: 4, label: 'Cao, trung/ Vỏ\n(HV,MV/ E)', match: /Cao,\s*trung\s*\/\s*Vỏ|\(\s*HV\s*,\s*MV\s*\/\s*E\s*\)/i },
+    { after: 5, label: 'Hạ/ Vỏ\n(LV/ E)', match: /^\s*Hạ\s*\/\s*Vỏ|\(\s*LV\s*\/\s*E\s*\)/i },
+  ];
   const IR3_COLS = [
     col('r15', 'R15″ (MΩ)', 1), col('r60', 'R60″ (MΩ)', 2), col('r180', 'R180″ (MΩ)', 3), col('r360', 'R360″ (MΩ)', 4), col('r600', 'R600″ (MΩ)', 5),
     col('kht', 'Kht = R60/R15', 6, { auto: true }), col('pi', 'PI = R600/R60', 7, { auto: true }), col('u', 'Điện áp đo (V)', 8, { text: true }),
@@ -300,8 +307,8 @@
           fields: [{ k: `ir.${ph}.t`, label: 'Nhiệt độ đo (°C)', num: true, doc: { before: 5 + 2 * i, re: /temperature\)\s*\/(?<v>\s*)oC/ } }],
           grids: [
             { id: `ir.${ph}.meas`, title: 'Số liệu đo', tables: [5 + 2 * i], rows: IR3_ROWS.map((r, j) => Object.assign({ doc: j + 1 }, r)), cols: IR3_COLS,
-              skip: (r, c) => ['r6', 'r7', 'r8'].includes(r) && !['r60', 'u'].includes(c) },
-            { id: `ir.${ph}.c20`, title: 'Quy đổi về 20 °C (tự tính)', tables: [6 + 2 * i], readonly: true,
+              skip: (r, c) => ['r6', 'r7', 'r8'].includes(r) && !['r60', 'u'].includes(c), ensureRows: IR3_ENSURE },
+            { id: `ir.${ph}.c20`, title: 'Quy đổi về 20 °C (tự tính)', tables: [6 + 2 * i], readonly: true, ensureRows: IR3_ENSURE,
               rows: IR3_ROWS.filter(r => !r.core).map((r, j) => Object.assign({ doc: j + 1 }, r)), cols: IR3_COLS.map(c => Object.assign({}, c, { calc: true, auto: false })) },
           ],
         })),

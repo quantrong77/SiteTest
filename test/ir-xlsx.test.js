@@ -45,7 +45,7 @@ test('đọc từng khối pha: số chế tạo, nhiệt độ ("280C" = 28 °C
   assert.equal(p.units[0].extra.length, 0);
 });
 
-test('ghi vào ir.<pha>.meas: hàng có trong mẫu 3 pha, không ghi Kht / PI; hàng HV,MV~E và LV~E báo bỏ qua', () => {
+test('ghi vào ir.<pha>.meas: đủ 6 hàng cuộn dây và 3 hàng lõi – gông, không ghi Kht / PI', () => {
   const w = MbaIrXlsx.writes(MbaIrXlsx.parse([SHEET]), schema3P);
   same(w.phases, ['A', 'B', 'C']);
   assert.equal(w.writes['ir.A.t'], '28');
@@ -55,10 +55,11 @@ test('ghi vào ir.<pha>.meas: hàng có trong mẫu 3 pha, không ghi Kht / PI; 
   assert.equal(w.writes['ir.A.meas.r6.u'], '2500');
   assert.equal(w.writes['ir.A.meas.r0.kht'], undefined);
   assert.equal(w.writes['ir.A.meas.r0.pi'], undefined);
-  assert.ok(!Object.keys(w.writes).some(k => /\.r[45]\./.test(k)));
-  // mỗi pha: nhiệt độ + 4 hàng × 6 ô (R15…R600, U) + 3 hàng lõi × 2 ô (R60, U)
-  assert.equal(Object.keys(w.writes).length, 3 * (1 + 4 * 6 + 3 * 2));
-  same([...new Set(w.skipped.map(x => x.row))], ['Cao, trung ~ Vỏ (HV,MV~E)', 'Hạ ~ Vỏ (LV~E)']);
+  assert.equal(w.writes['ir.A.meas.r4.r60'], '20104');
+  assert.equal(w.writes['ir.C.meas.r5.r600'], '40405');
+  // mỗi pha: nhiệt độ + 6 hàng × 6 ô (R15…R600, U) + 3 hàng lõi × 2 ô (R60, U)
+  assert.equal(Object.keys(w.writes).length, 3 * (1 + 6 * 6 + 3 * 2));
+  same(w.skipped, []);
   // khóa ghi đều là ô có trong biểu mẫu
   const keys = new Set();
   ctx.Common.eachGrid(schema3P, g => g.rows.forEach(r => g.cols.forEach(c => keys.add(`${g.id}.${r.k}.${c.k}`))));
@@ -81,5 +82,6 @@ test('file Excel thật (nếu có trên máy)', { skip: !fs.existsSync(REAL) &&
   const p = MbaIrXlsx.parse(ctx.IrXlsxFile.read(fs.readFileSync(REAL)));
   same(p.units.map(u => u.phase), ['A', 'B', 'C']);
   const w = MbaIrXlsx.writes(p, schema3P);
-  assert.equal(Object.keys(w.writes).length, 93);
+  assert.equal(Object.keys(w.writes).length, 129);
+  same(w.skipped, []);
 });
