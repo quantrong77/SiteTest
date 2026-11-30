@@ -86,7 +86,8 @@
     state = Report.performed(state, schema, Schema.ATT_SECTIONS);
     // Ngưỡng theo bộ tiêu chí đang áp dụng (mặc định = QĐ 1901; Admin có thể chỉnh theo đơn vị)
     const v = state.v, cfg = state.cfg, L = Criteria.limits(), R = QD.REF;
-    const calc = {}, findings = [], notes = {};
+    // xx: chú thích số liệu xuất xưởng theo ô (hiện khi rê chuột, không ghi BBTN, không vào kết quả đánh giá)
+    const calc = {}, findings = [], notes = {}, xx = {};
     const val = k => toNum(v[k]);
     const txt = k => (v[k] === undefined || v[k] === null ? '' : String(v[k]).trim());
     const main = txt('meta.serial');
@@ -311,13 +312,38 @@
 
     // ================= 3. Điện trở cách điện =================
     // base: 'ir' (mẫu theo pha) | 'ir.A' (mẫu 3 pha); unit: số chế tạo máy được đo
+    // Chú thích xuất xưởng cho từng ô điện trở cách điện: R60, Kht, PI cùng sơ đồ đo của máy (Test Report), nhiệt độ đo XX,
+    // tiêu chí ghi trong file; R60 XX quy về nhiệt độ đo hiện trường và về 20 °C (Bảng 4) để đối chiếu nhanh.
+    // Hàng "Lõi từ – Gông từ" (r8) không có khóa sơ đồ trong biểu mẫu → tra sơ đồ CORE-CLAMP của file XX.
+    const irXX = (base, row, main, tIR, measCols, c20Grid) => {
+      const cfgK = row.fcfg || (row.k === 'r8' ? 'CORE-CLAMP' : null);
+      if (!F || !cfgK || !F.ins) return;
+      const r60 = F.ins(cfgK, 'r60', main), kht = F.ins(cfgK, 'kht', main), pi = F.ins(cfgK, 'pi', main);
+      if (![r60, kht, pi].some(x => ok(x))) return;
+      const tF = F.insT ? F.insT(main) : null;
+      const lim = F.data && F.data.ins && F.data.ins[cfgK] && F.data.ins[cfgK].r60 && F.data.ins[cfgK].r60.limit;
+      const parts = [ok(r60) && `R60 = ${fmt(r60, 0)} MΩ`, ok(kht) && `Kht = ${fmt(kht, 2)}`, ok(pi) && `PI = ${fmt(pi, 2)}`].filter(Boolean);
+      const head = `Xuất xưởng${main ? ` (máy ${main})` : ''}${ok(tF) ? ` @${fmt(tF, 1)} °C` : ''}: ${parts.join(' · ')}${lim ? `
+Tiêu chí trong Test Report: R60 ${lim} MΩ` : ''}`;
+      const atT = ok(r60) && ok(tF) && ok(tIR) && !row.core ? `
+R60 xuất xưởng quy về ${fmt(tIR, 1)} °C (nhiệt độ đo): ≈ ${fmt(QD.convIR(r60, tF, tIR).val, 0)} MΩ` : '';
+      measCols.forEach(c => { xx[`${base}.meas.${row.k}.${c}`] = head + atT; });
+      if (c20Grid && !row.core) {
+        const at20 = ok(r60) && ok(tF) ? `
+R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} MΩ` : '';
+        c20Grid.cols.forEach(c => { xx[`${base}.c20.${row.k}.${c.k}`] = head + at20; });
+      }
+    };
     const irBlock = (base, irRows, unit) => {
     const tIR = val(`${base}.t`);
     const main = unit;
     let k1info = null;
     const convCols = findGrid(schema, `${base}.meas`).cols.some(c => c.k === 'r180') ? ['r15', 'r60', 'r180', 'r360', 'r600'] : ['r15', 'r60', 'r600'];
+    const measCols = findGrid(schema, `${base}.meas`).cols.map(c => c.k);
+    const c20Grid = findGrid(schema, `${base}.c20`);
     irRows.forEach(row => {
       const p = `${base}.meas.${row.k}`;
+      irXX(base, row, main, tIR, measCols, c20Grid);
       const r15 = val(`${p}.r15`), r60 = val(`${p}.r60`), r600 = val(`${p}.r600`);
       if (!row.core) {
         if (ok(r15) && ok(r60) && r15) calc[`${p}.kht`] = fmt(r60 / r15, 2);
@@ -968,7 +994,7 @@
       S.text = !S.status ? '' : S.status === 'fail' ? 'Không đạt' : S.status === 'warn' ? 'Cần xem xét' : S.status === 'missing' ? 'Thiếu dữ liệu' : 'Đạt';
     });
     schema.sections.forEach(s => { if (Report.isSkipped(state, s.id)) Object.assign(sec[s.id], { skipped: true, text: 'Không thực hiện' }); });
-    return { calc, findings, sec, notes };
+    return { calc, findings, sec, notes, xx };
   }
 
 

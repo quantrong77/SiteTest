@@ -962,6 +962,9 @@
       // Không đạt: báo cho trình đọc màn hình (kèm dấu ✕ ở góc ô — CSS), không chỉ bằng màu viền
       if (f && f.status === 'fail') el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
       el.title = f ? `${ST_TEXT[f.status]} — ${f.item}${f.loc ? ' · ' + f.loc : ''}\nĐo: ${f.meas || ''}${f.conv ? '\nQuy đổi: ' + f.conv : ''}${f.ref ? '\nTham chiếu: ' + f.ref : ''}${f.dev ? '\nĐộ lệch: ' + f.dev : ''}${f.limit ? '\nGiới hạn: ' + f.limit : ''}${f.note ? '\n' + f.note : ''}\n(${f.basis || ''}${QD.stdOf(f) ? ' · ' + QD.stdOf(f) : ''})` : '';
+      // số liệu xuất xưởng của ô (vd điện trở cách điện): thêm vào chú thích khi rê chuột
+      const xx = res.xx && res.xx[el.dataset.k];
+      if (xx) el.title = el.title ? `${el.title}\n\n${xx}` : xx;
     });
     $$('[data-h]', main).forEach(el => {
       const f = byKey[el.dataset.h];
@@ -973,6 +976,9 @@
       const f = byKey[el.dataset.c];
       el.classList.remove('st-pass', 'st-warn', 'st-fail');
       if (f && f.status !== 'info') el.classList.add('st-' + f.status);
+      // ô tự tính (vd quy đổi về 20 °C): chú thích xuất xưởng đặt trên ô bảng
+      const xx = res.xx && res.xx[el.dataset.c];
+      el.parentElement.title = xx || '';
     });
     $$('[data-findings]', main).forEach(el => { el.outerHTML = findingsHTML(el.dataset.findings); });
     const ac = $('[data-autoconc]', main);

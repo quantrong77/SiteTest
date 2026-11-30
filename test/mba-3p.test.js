@@ -181,7 +181,36 @@ test('xuất BBTN: chèn hàng nhiệt độ sứ khi template chưa có, đã c
   ctx.Report.prepare(tpl, schema);
   same(ins.filter(x => x[0] === 11), [[11, 4, 'Nhiệt độ đo (°C)']]);
   assert.equal(ins.filter(x => x[0] === 12).length, 0, 'bảng đã có hàng nhiệt độ');
-  same(ins.map(x => x[0]).sort((a, b) => a - b), [11, 13, 14, 15]);
+  same(ins.map(x => x[0]).filter(t => t >= 11).sort((a, b) => a - b), [11, 13, 14, 15]);
+});
+
+test('điện trở cách điện mẫu 3 pha: template cũ (4 hàng cuộn dây) → chèn hàng HV,MV~E và LV~E sau hàng HV,MV~LV; template mới giữ nguyên', () => {
+  const ctx = load(CORE);
+  const schema = ctx.Schema.build(Object.assign(F.defaultCfg(ctx.Schema), { template: '3P' }));
+  const head = 'Đối tượng đo';
+  const W4 = ['Cao, trung/Hạ,Vỏ (HV,MV/LV& E)', 'Hạ/Cao, trung,Vỏ (LV/HV,MV& E)', 'Cao, trung,Hạ/ Vỏ (HV,MV,LV& E)', 'Cao, trung/Hạ (HV,MV/LV)'];
+  const CORE3 = ['Lõi từ - Gông từ +Vỏ', 'Gông từ - Lõi từ +Vỏ', 'Lõi từ + Gông từ'];
+  const NEW2 = ['Cao, trung/ Vỏ (HV,MV/ E)', 'Hạ/ Vỏ (LV/ E)'];
+  const run = (meas, c20) => {
+    const rows = {}, ins = [];
+    [5, 7, 9].forEach(t => { rows[t] = [head].concat(meas); rows[t + 1] = [head].concat(c20); });
+    const tpl = {
+      rows: t => (rows[t[0]] || [head, 'Số chế tạo', 'Kiểu loại', 'Mã hiệu', 'Điện áp định mức', 'Dòng điện định mức', 'Nhiệt độ đo (°C)']).map(s => ({ textContent: s })),
+      insertRowAfter: (t, after, label) => { (rows[t] || []).splice(after + 1, 0, label); ins.push([t, after, label.split('\n')[1]]); return true; },
+    };
+    ctx.Report.prepare(tpl, schema);
+    return { rows, ins: ins.filter(x => x[0] >= 5 && x[0] <= 10) };
+  };
+  const old = run(W4.concat(CORE3), W4);
+  same(old.ins.filter(x => x[0] === 5), [[5, 4, '(HV,MV/ E)'], [5, 5, '(LV/ E)']]);
+  assert.equal(old.ins.length, 12, '6 bảng × 2 hàng');
+  // sau khi chèn: hàng 7, 8, 9 của bảng đo là lõi từ – gông từ đúng như schema (doc 7, 8, 9)
+  const g = ctx.Common.findGrid(schema, 'ir.A.meas');
+  same(g.rows.map(r => [r.k, r.doc]), [['r0', 1], ['r1', 2], ['r2', 3], ['r3', 4], ['r4', 5], ['r5', 6], ['r6', 7], ['r7', 8], ['r8', 9]]);
+  assert.match(old.rows[5][7], /^Lõi từ - Gông từ/);
+  assert.match(old.rows[6][6], /\(LV\/ E\)/);
+  // template mới đã có 2 hàng: không chèn
+  assert.equal(run(W4.concat(NEW2, CORE3), W4.concat(NEW2)).ins.length, 0);
 });
 
 test('số liệu BCT đưa vào mục 13 (mẫu 3 pha): chèn ngay sau đề mục, bỏ chữ "đính kèm Phụ lục"', () => {

@@ -166,7 +166,7 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
     ghi "Không có" và lấy 3 mốc 25/50/75 % theo U lớn nhất đã đo (app không tự tính khuỷu cho MRCT).
     Cực tính ghi vào ô "Kết quả kiểm tra cực tính" khi ô còn trống. Hai lõi cùng vào một ô thì không cho điền.
 - **Điện trở cách điện Excel** (mục 3 mẫu chung 3 pha — nút *Nhập file Excel điện trở cách điện (.xlsx)…*): bảng của đơn vị,
-  mỗi máy một khối “+ PHA A: (N0: …)”; điền nhiệt độ, R15″–R600″, điện áp đo của các hàng có trong mẫu (Kht, PI, quy đổi 20 °C app tự tính).
+  mỗi máy một khối “+ PHA A: (N0: …)”; điền nhiệt độ, R15″–R600″, điện áp đo của đủ 6 đối tượng đo cuộn dây (HV,MV~LV,E; LV~HV,MV,E; HV,MV,LV~E; HV,MV~LV; HV,MV~E; LV~E) và 3 hàng lõi từ – gông từ (Kht, PI, quy đổi 20 °C app tự tính). Template 3 pha cũ thiếu 2 hàng HV,MV~E, LV~E thì app chèn khi xuất / đọc BBTN; rê chuột vào ô hiện số liệu xuất xưởng cùng sơ đồ đo.
 - **Haefely 2293** (mục 7, 8, 9 — nút *Nhập file Haefely 2293…*): chọn cùng lúc các file `.csv` xuất từ máy và file `.bin`
   cùng tên của cả ba pha (bỏ qua `.dat`, `.mat`).
   - Điện trở một chiều theo nấc (Ω → mΩ), tỷ số biến theo nấc, bảng chuyển nấc + dạng sóng OLTC.

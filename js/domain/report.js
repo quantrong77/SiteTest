@@ -8,12 +8,15 @@
   // chung 3 pha. Gọi trước khi đọc/ghi template để chỉ số hàng của schema khớp; template đã có hàng thì giữ nguyên.
   function prepare(tpl, schema) {
     eachGrid(schema, g => {
-      const e = g.ensureRow;
-      if (!e || !g.tables || !tpl.insertRowAfter) return;
-      // đã có đúng hàng này ở vị trí schema cần (ngay sau hàng `after`) thì giữ nguyên
-      const next = tpl.rows(g.tables)[e.after + 1];
-      if (next && e.match.test(next.textContent)) return;
-      tpl.insertRowAfter(g.tables[0], e.after, e.label);
+      // ensureRow: một hàng; ensureRows: nhiều hàng chèn lần lượt (vd 2 đối tượng đo cách điện mới của mẫu 3 pha)
+      const list = [].concat(g.ensureRow || [], g.ensureRows || []);
+      if (!list.length || !g.tables || !tpl.insertRowAfter) return;
+      list.forEach(e => {
+        // đã có đúng hàng này ở vị trí schema cần (ngay sau hàng `after`) thì giữ nguyên
+        const next = tpl.rows(g.tables)[e.after + 1];
+        if (next && e.match.test(next.textContent)) return;
+        tpl.insertRowAfter(g.tables[0], e.after, e.label);
+      });
     });
   }
 

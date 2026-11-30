@@ -191,7 +191,8 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 [Mở →](#app:ir)
 
 - Nhập **nhiệt độ đo**, R15, R60, R600, lõi / gông từ. App quy R60 về 20 °C (K1), tính Kht, PI, so Bảng 5 / xuất xưởng.
-- **Mẫu chung 3 pha — Nhập file Excel điện trở cách điện (.xlsx)…**: bảng của đơn vị, mỗi máy một khối “+ PHA A: (N0: số chế tạo)”, nhiệt độ đo, R15″–R600″, Kht, KpI, điện áp đo. App điền nhiệt độ, R15″–R600″, điện áp đo của 4 hàng cuộn dây và 3 hàng lõi từ – gông từ có trong mẫu; hàng “Cao, trung ~ Vỏ”, “Hạ ~ Vỏ” mẫu không có nên bỏ qua (có báo). Kht, PI, bảng quy đổi về 20 °C app tự tính. Báo trước khi ghi đè ô đã có số liệu hoặc khi số chế tạo trong file khác mục 0; hoàn tác được.
+- **Rê chuột vào ô** (cả bảng quy đổi 20 °C): hiện số liệu xuất xưởng cùng sơ đồ đo của máy đó — R60, Kht, PI, tiêu chí ghi trong Test Report; Test Report có nhiệt độ đo thì kèm R60 xuất xưởng quy về nhiệt độ đo hiện trường và về 20 °C để đối chiếu.
+- **Mẫu chung 3 pha — Nhập file Excel điện trở cách điện (.xlsx)…**: bảng của đơn vị, mỗi máy một khối “+ PHA A: (N0: số chế tạo)”, nhiệt độ đo, R15″–R600″, Kht, KpI, điện áp đo. App điền nhiệt độ, R15″–R600″, điện áp đo của đủ 6 đối tượng đo cuộn dây (kể cả “Cao, trung ~ Vỏ”, “Hạ ~ Vỏ”) và 3 hàng lõi từ – gông từ. Kht, PI, bảng quy đổi về 20 °C app tự tính. Xuất BBTN: template 3 pha cũ chưa có 2 hàng “Cao, trung / Vỏ”, “Hạ / Vỏ” thì app tự chèn vào bảng đo và bảng quy đổi của từng pha. Báo trước khi ghi đè ô đã có số liệu hoặc khi số chế tạo trong file khác mục 0; hoàn tác được.
 - **So với lịch sử đo:** đã đăng nhập, app tải các lần đo trước của máy; mỗi đại lượng có dòng "Xu hướng …" so với **giá trị khởi đầu** (sau sửa chữa → xuất xưởng → sau lắp đặt → lần sớm nhất) và lần trước. Vượt tiêu chí: khung cảnh báo đỏ đầu mục kèm hướng xử lý. Áp dụng cho R60, tgδ, điện dung cuộn dây, C1 / tgδ sứ, P0.
 - Ô có **Dự báo ⚠ tháng/năm**: xu hướng có ý nghĩa thống kê, dự kiến chạm ngưỡng trong 3 năm.
 
