@@ -201,3 +201,53 @@ test('file 2293 thật (nếu có trên máy)', { skip: !fs.existsSync(REAL) && 
   const kinds = OltcWave.anomalies({ rows: b.oltc, waves: bin.waves.map(w => OltcWave.compact(w)) });
   same(kinds.map(k => k.tr), ['16->17:A-N'], 'lần 16→17 máy không ghi nhận chuyển mạch');
 });
+
+// ---------------------------------------------------------------- file DRM: điện trở tĩnh trước chuyển nấc → R một chiều cuộn HV
+test('file DRM (chỉ đo chuyển nấc): R một chiều HV theo chiều tăng nấc, mΩ 2 chữ số thập phân', () => {
+  const { Wa2293, Mba2293, Schema } = load(CORE);
+  const ups = Array.from({ length: 16 }, (_, k) => `${k + 1}->${k + 2}:A-N`);
+  const downs = Array.from({ length: 16 }, (_, k) => `${17 - k}->${16 - k}:A-N`);
+  const p = Wa2293.parseCsv(csvText({ oltc: ups.concat(downs).map(tr => ({ tr, tFall: '40', tRise: '40' })) }), 'DRM AT2 PHA B-29.11.2026.csv');
+  assert.equal(p.rdc.length, 0);
+  const groups = Mba2293.rdcGroups(p);
+  assert.equal(groups.length, 1);
+  const g = groups[0];
+  same([g.winding, g.target, g.drm, g.hasTaps, g.t, g.rows.length], ['HV', 'hv', true, true, 39, 17]);
+  const w = Mba2293.rdcWrites(g, 'hv', 'B', Schema.DEFAULT_TAPS, p.nTaps, 'a');
+  assert.equal(Object.keys(w).length, 17);
+  assert.equal(w['dcr.hv.t1.B'], '197.45');
+  // nấc 9 của máy (17 nấc) → hàng 9a của biểu mẫu 19 nhãn; nấc 17 → hàng cuối
+  assert.equal(w['dcr.hv.t9.B'], '197.45');
+  assert.equal(w['dcr.hv.t19.B'], '197.45');
+
+  // chiều tăng: nấc n = trị số trước của n → n+1; nấc cuối = trị số trước của 17 → 16 (hoặc trị số sau của 16 → 17)
+  const tr = (from, to, rb, ra) => ({ tr: `${from}->${to}:A-N`, from: String(from), to: String(to), conn: 'A-N', t: 22, ib: 10, rb, ra });
+  const rows = Mba2293.rdcFromOltc([tr(1, 2, 0.13168, 0.12989), tr(2, 3, 0.12989, 0.12810), tr(3, 2, 0.12806, 0.12983), tr(2, 1, 0.12983, 0.13160)]);
+  same(rows.map(r => [r.tap, Mba2293.toMilli(r.r, r.rDec)]), [['1', '131.68'], ['2', '129.89'], ['3', '128.06']]);
+  const upOnly = Mba2293.rdcFromOltc([tr(1, 2, 0.13168, 0.12989), tr(2, 3, 0.12989, 0.12810)]);
+  same(upOnly.map(r => [r.tap, Mba2293.toMilli(r.r, r.rDec)]), [['1', '131.68'], ['2', '129.89'], ['3', '128.10']]);
+  same(Mba2293.rdcFromOltc([tr(3, 2, 0.1, 0.1)]), []);
+
+  // file có bảng điện trở tĩnh cuộn có nấc thì không lấy thêm từ bảng chuyển nấc
+  const both = Wa2293.parseCsv(csvText({ rdc: TAP_ROWS, oltc: ups.map(t => ({ tr: t, tFall: '40', tRise: '40' })) }), 'x.csv');
+  assert.ok(!Mba2293.rdcGroups(both).some(x => x.drm));
+});
+
+test('pha theo tên file DRM: "PHA B-29.11.2026", "PHA A 29.11.26"', () => {
+  const { Wa2293 } = load(CORE);
+  same(Wa2293.guessPhase('DRM AT2 PHA B-29.11.2026.csv', 'A-N'), { phase: 'B', from: 'name' });
+  same(Wa2293.guessPhase('DRM AT2-PHA A 29.11.26.csv', 'A-N'), { phase: 'A', from: 'name' });
+  same(Wa2293.guessPhase('DRM AT2-PHA C 29.11.26.csv', 'A-N'), { phase: 'C', from: 'name' });
+  same(Wa2293.guessPhase('AT2 500 DNO 069.csv', 'B-N'), { phase: 'B', from: 'conn' });
+});
+
+const REAL_DRM = path.join(ROOT, '..', 'Template', 'Rdc', 'DRM AT2 PHA B-29.11.2026.csv');
+test('file DRM thật (nếu có trên máy)', { skip: !fs.existsSync(REAL_DRM) && 'không có file DRM thật' }, () => {
+  const { Wa2293, Mba2293 } = load(CORE);
+  const b = fs.readFileSync(REAL_DRM);
+  const p = Wa2293.parseCsv(Wa2293.decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), path.basename(REAL_DRM));
+  const g = Mba2293.rdcGroups(p).find(x => x.drm);
+  assert.ok(g);
+  assert.equal(g.rows.length, 17);
+  assert.equal(Mba2293.toMilli(g.rows[0].r, g.rows[0].rDec).split('.')[1].length, 2);
+});

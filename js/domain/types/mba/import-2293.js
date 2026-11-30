@@ -26,10 +26,37 @@
   function rdcGroups(p) {
     const by = {};
     p.rdc.forEach(r => { (by[r.winding] = by[r.winding] || []).push(r); });
-    return Object.entries(by).map(([winding, rows]) => ({
+    const groups = Object.entries(by).map(([winding, rows]) => ({
       winding, rows, hasTaps: rows.some(r => r.tap !== ''), t: rows.find(r => ok(r.t)) ? rows.find(r => ok(r.t)).t : NaN,
       target: rows.some(r => r.tap !== '') ? 'hv' : 'mv',
     }));
+    // File DRM (chỉ đo chuyển nấc) không có bảng điện trở tĩnh: lấy điện trở trước chuyển nấc theo chiều tăng nấc
+    if (!groups.some(g => g.hasTaps)) {
+      const rows = rdcFromOltc(p.oltc || []);
+      if (rows.length) groups.push({ winding: 'HV', rows, hasTaps: true, drm: true, t: rows.find(r => ok(r.t)) ? rows.find(r => ok(r.t)).t : NaN, target: 'hv' });
+    }
+    return groups;
+  }
+
+  // Điện trở tĩnh từng nấc từ bảng chuyển nấc DRM, chiều tăng nấc: nấc n = "Static Resistance Before Tap Change" của
+  // lần chuyển n → n+1; nấc cuối (không có lần chuyển tăng nào bắt đầu từ nó) = trị số trước của lần chuyển đầu tiên
+  // bắt đầu từ nấc đó (chiều giảm, vd 17 → 16), không có thì trị số sau chuyển nấc của lần chuyển tăng cuối.
+  // rDec = 5 để đổi ra mΩ lấy 2 chữ số thập phân.
+  function rdcFromOltc(oltc) {
+    const n = s => parseInt(s, 10);
+    const up = oltc.filter(r => ok(n(r.from)) && ok(n(r.to)) && n(r.to) > n(r.from) && ok(r.rb) && r.rb > 0);
+    if (!up.length) return [];
+    const row = (tap, r, src) => ({ winding: 'HV', tap: String(tap), conn: src.conn, i: src.ib, t: src.t, r, rDec: 5 });
+    const out = [];
+    up.forEach(r => { if (!out.some(x => n(x.tap) === n(r.from))) out.push(row(n(r.from), r.rb, r)); });
+    const last = up.reduce((a, b) => (n(b.to) > n(a.to) ? b : a));
+    const top = n(last.to);
+    if (!out.some(x => n(x.tap) === top)) {
+      const down = oltc.find(r => n(r.from) === top && ok(r.rb) && r.rb > 0);
+      if (down) out.push(row(top, down.rb, down));
+      else if (ok(last.ra) && last.ra > 0) out.push(row(top, last.ra, last));
+    }
+    return out.sort((a, b) => n(a.tap) - n(b.tap));
   }
 
   // Nhóm cuộn có nấc lệch xa trung vị của mọi file (vd máy ghi nhãn HV cho phép đo cuộn khác) → % lệch, để mặc định không điền
@@ -157,5 +184,5 @@
     return turn > 0 ? `${rows[0].from}→${rows[turn].from}→${rows[rows.length - 1].to}` : `${rows[0].from}→${rows[rows.length - 1].to}`;
   }
 
-  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, oltcDirections, oltcSummary };
+  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, oltcDirections, oltcSummary };
 })();
