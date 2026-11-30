@@ -191,6 +191,7 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 [Mở →](#app:ir)
 
 - Nhập **nhiệt độ đo**, R15, R60, R600, lõi / gông từ. App quy R60 về 20 °C (K1), tính Kht, PI, so Bảng 5 / xuất xưởng.
+- **Mẫu chung 3 pha — Nhập file Excel điện trở cách điện (.xlsx)…**: bảng của đơn vị, mỗi máy một khối “+ PHA A: (N0: số chế tạo)”, nhiệt độ đo, R15″–R600″, Kht, KpI, điện áp đo. App điền nhiệt độ, R15″–R600″, điện áp đo của 4 hàng cuộn dây và 3 hàng lõi từ – gông từ có trong mẫu; hàng “Cao, trung ~ Vỏ”, “Hạ ~ Vỏ” mẫu không có nên bỏ qua (có báo). Kht, PI, bảng quy đổi về 20 °C app tự tính. Báo trước khi ghi đè ô đã có số liệu hoặc khi số chế tạo trong file khác mục 0; hoàn tác được.
 - **So với lịch sử đo:** đã đăng nhập, app tải các lần đo trước của máy; mỗi đại lượng có dòng "Xu hướng …" so với **giá trị khởi đầu** (sau sửa chữa → xuất xưởng → sau lắp đặt → lần sớm nhất) và lần trước. Vượt tiêu chí: khung cảnh báo đỏ đầu mục kèm hướng xử lý. Áp dụng cho R60, tgδ, điện dung cuộn dây, C1 / tgδ sứ, P0.
 - Ô có **Dự báo ⚠ tháng/năm**: xu hướng có ý nghĩa thống kê, dự kiến chạm ngưỡng trong 3 năm.
 

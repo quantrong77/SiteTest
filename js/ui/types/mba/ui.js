@@ -131,6 +131,8 @@
     // mục 7: tgδ, điện dung cuộn dây từ file Doble M4000; mục 2: không tải (U rms, I0, Pm) cùng file
     if (id === 'noload') return `<div class="bct-tools"><div class="fields">${dobleField('không tải (U, I0, P)', 'không tải')}</div><div class="hint-text">${DOBLE_HINT} Không tải: mỗi pha lần đo điện áp thấp (vd 380 V) vào lần 1, điện áp cao nhất (vd 2 kV, 10 kV) vào lần 2; U'mean Doble không đo.</div></div>`;
     if (id === 'wtgd') return `<div class="bct-tools"><div class="fields">${dobleField('cuộn dây')}</div><div class="hint-text">${DOBLE_HINT}</div></div>`;
+    // mục 3 mẫu chung 3 pha: bảng điện trở cách điện Excel của đơn vị (3 máy A, B, C trong một sheet)
+    if (id === 'ir' && A.schema.layout === Schema.LAYOUT_3P) return `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ file Excel</label><button class="btn primary" data-act="loadIrXlsx">Nhập file Excel điện trở cách điện (.xlsx)…</button></div></div><div class="hint-text">File Excel của đơn vị: mỗi máy một khối “+ PHA A: (N0: số chế tạo)”, nhiệt độ đo, bảng R15″–R600″, Kht, KpI, điện áp đo. App điền nhiệt độ, R15″–R600″, điện áp đo của các hàng có trong mẫu 3 pha (4 hàng cuộn dây, 3 hàng lõi từ – gông từ); Kht, PI và bảng quy đổi về 20 °C app tự tính.</div></div>`;
     if (id !== 'bct') return '';
     return `<div class="bct-tools"><div class="fields">${bctPlaceField(A)}${A.cfgField('bctCores.hv', 'Số cuộn thứ cấp TI phía HV', { options: [4, 5, 6] })}${A.cfgField('bctCores.mv', 'Số cuộn thứ cấp TI phía MV', { options: [4, 5] })}<div class="field"><label>Đặc tính từ hóa từ máy đo</label><button class="btn primary" data-act="loadCpc">Nhập XML CPC 100…</button></div><div class="field"><label>Tỷ số, điện trở, từ hóa</label><button class="btn primary" data-act="loadMrct">Nhập Megger MRCT (.pdbxml, PDF)…</button></div></div><div class="hint-text">CPC 100: chọn một hoặc nhiều file XML (mỗi file một pha/một phía); app lấy 3 điểm (U, I) theo IEC 61869-2 và điền vào bảng đặc tính từ hóa. Megger MRCT: chọn file .pdbxml của PowerDB và/hoặc báo cáo PDF "CT TEST REPORT"; tỷ số đo, sai số, góc pha, cực tính chỉ có trong báo cáo PDF. File có cuộn 5, 6 sẽ tự mở thêm cuộn. Phía LV và trung tính theo template chỉ có 4 và 3 cuộn.</div></div>`;
   }
@@ -480,6 +482,7 @@
     exportBctDocx: () => { exportBctDocx().catch(e => App.toast('Lỗi xuất BBTN BCT: ' + e.message, true)); },
     importBctDocx: () => { $('#fileBctDocx').click(); },
     loadDoble: () => { $('#fileDoble').click(); },
+    loadIrXlsx: () => { $('#fileIrXlsx').click(); },
     loadCpc: () => { cpcTarget = null; $('#fileCpc').multiple = true; $('#fileCpc').click(); },
     cpcSlot(b) {
       const m = b.dataset.grid.match(/^bct\.(\w+)\.ex\.(\w|N[ABC])$/);
@@ -508,6 +511,23 @@
     });
   }
 
+  // Nhập bảng điện trở cách điện Excel (mẫu chung 3 pha): báo số chế tạo lệch mục 0, ô đã có số liệu sẽ bị ghi đè
+  async function importIrXlsx(f, A) {
+    const parsed = MbaIrXlsx.parse(IrXlsxFile.read(await f.arrayBuffer()));
+    const res = MbaIrXlsx.writes(parsed, A.schema);
+    const keys = Object.keys(res.writes);
+    if (!keys.length) { A.toast(`${f.name}: không thấy khối “PHA A/B/C” có bảng R15″–R600″ — kiểm tra lại file.`, true); return; }
+    const st = A.state;
+    const mism = MbaIrXlsx.serialMismatch(parsed, st.cfg.ps);
+    if (mism.length && !confirm(`Số chế tạo trong file khác mục 0: ${mism.map(m => `pha ${m.phase} file ghi ${m.file}, biên bản ${m.form}`).join('; ')}. Vẫn nhập?`)) return;
+    const filled = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== res.writes[k]);
+    if (filled.length && !confirm(`${filled.length} ô điện trở cách điện đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`)) return;
+    await App.track('Nhập điện trở cách điện từ Excel', () => { keys.forEach(k => { st.v[k] = res.writes[k]; }); });
+    A.rebuild(false);
+    const skip = [...new Set(res.skipped.map(x => x.row))];
+    A.toast(`Đã điền ${keys.length} ô điện trở cách điện pha ${res.phases.join(', ')} từ ${f.name}.${skip.length ? ` Bỏ qua hàng không có trong mẫu 3 pha: ${skip.join('; ')}.` : ''}`);
+  }
+
   // Gọi một lần khi app khởi động, trước khi đánh giá biên bản đầu tiên
   function init(A) {
     loadHitachiDefault(A);
@@ -515,6 +535,7 @@
     $('#fileNameplate').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) NameplateImport.open(f); });
     bindDrop(A);
     $('#file2293').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) Wa2293Import.open(fl).catch(err => A.toast('Lỗi đọc file 2293: ' + err.message, true)); });
+    $('#fileIrXlsx').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importIrXlsx(f, A).catch(err => A.toast('Lỗi đọc file Excel điện trở cách điện: ' + err.message, true)); });
     $('#fileDoble').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) DobleImport.open(fl).catch(err => A.toast('Lỗi đọc file Doble: ' + err.message, true)); });
     $('#fileMrct').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) MrctImport.open(fl).catch(err => A.toast('Lỗi đọc file MRCT: ' + err.message, true)); });
     // mẫu phụ lục BCT / BBTN BCT rời: nhận dạng được các phần a–e thì mới nhận
