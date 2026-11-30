@@ -259,11 +259,16 @@
   function renderRecordChip() {
     const v = state.v, u = fxOn() && FX.unit(v['meta.serial']);
     const serial = v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '';
+    // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
+    const ps = state.cfg.ps || {};
+    const sn3 = schema && schema.layout === Schema.LAYOUT_3P
+      ? ['A', 'B', 'C'].map(p => `<span class="chip chip-sn" data-ph="${p}">S/N ${p} <b>${esc(ps[p] || (p === 'A' ? serial : '') || '—')}</b></span>`).join('')
+      : '';
     $('#recordChip').innerHTML = `<button type="button" class="record-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
       + `title="Sửa thông tin chung & cấu hình biên bản" aria-label="Sửa thông tin chung & cấu hình biên bản">`
       + [
         `<span class="chip chip-type">${esc(T().label)}</span>`,
-        `<span class="chip">S/N <b>${esc(serial || '—')}</b>${u ? ` · pha ${esc(u.phase)}` : ''}</span>`,
+        sn3 || `<span class="chip">S/N <b>${esc(serial || '—')}</b>${u ? ` · pha ${esc(u.phase)}` : ''}</span>`,
         `<span class="chip">${esc(v['meta.date'] || 'chưa có ngày')}</span>`,
         `<span class="chip">${esc(v['meta.reason'] || '')}</span>`,
       ].join('') + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>';

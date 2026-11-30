@@ -770,3 +770,8 @@ button.bg-primary { font-weight: 600; }
 .actions-export button[data-act="docx"]:hover,
 .btn.primary[data-act="docx"]:hover { background: var(--spark-strong); color: var(--spark-ink); }
 .actions-export button[data-act="docx"]:focus-visible { outline: 2px solid var(--brand-900); outline-offset: 2px; }
+
+/* Thanh thông tin BBTN, mẫu chung 3 pha: S/N từng máy A, B, C — vạch màu pha bên trái */
+.record .chip-sn[data-ph="A"] { box-shadow: inset 3px 0 0 var(--ph-a); }
+.record .chip-sn[data-ph="B"] { box-shadow: inset 3px 0 0 var(--ph-b); }
+.record .chip-sn[data-ph="C"] { box-shadow: inset 3px 0 0 var(--ph-c); }
