@@ -348,6 +348,13 @@ npm test
 - GitHub Actions chạy test cho mỗi pull request, và chạy trước bước triển khai GitHub Pages. **Chỉ `main` được triển khai**;
   nhánh đang hiệu chỉnh thử trên localhost (`npm run dev`), chạy tay workflow Pages trên nhánh khác chỉ chạy test.
 
+## Giao diện và bảng màu
+
+- Tông màu ngành điện: **xanh điện lực** (`--brand-900` #0b3c7a đầu thanh bên, thanh trên; `--brand-700` #0b5cad nút chính, liên kết) và **cam** (`--spark` #f29200: nút **Xuất BBTN**, vạch mục đang chọn; chữ trên nền cam `--spark-ink` #10243d).
+- Mọi màu giao diện lấy từ biến trên `:root` ở `css/app.css` (nền, chữ, viền, trạng thái Đạt / Không đạt, màu pha A vàng · B xanh lá · C đỏ). Biến của khung React (`--ui-*` trong `src/index.css`, dùng cho shadcn / Tailwind) trỏ về cùng bảng màu — đổi màu chỉ sửa một chỗ.
+- Không viết mã màu cứng trong CSS / JS mới; màu có nghĩa riêng (vàng ô cần kiểm tra, đỏ / xanh trạng thái, xanh "có điện") đã có biến hoặc giữ nguyên ở quy tắc tương ứng.
+- Nhận diện (đầu thanh bên, mục đang chọn, nút Xuất BBTN) ở cuối `src/shell.css`.
+
 ## Cấu trúc mã
 
 Ba lớp, lớp trên chỉ gọi lớp ngay dưới. Mỗi loại thiết bị là một mô-đun đăng ký với `EquipmentTypes.register({ code, label,

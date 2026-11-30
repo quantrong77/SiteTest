@@ -5,13 +5,13 @@ body,
 }
 
 body {
-  background: #f4f7f8;
-  color: #10283f;
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .app-shell {
   min-height: 100vh;
-  background: #f4f7f8;
+  background: var(--surface-2);
 }
 
 .workspace-sidebar {
@@ -22,8 +22,8 @@ body {
   width: var(--sidebar-w, 17rem);
   flex-direction: column;
   overflow: hidden;
-  border-right: 1px solid #d8e2e7;
-  background: #f8fafb;
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface-2);
   box-shadow: 8px 0 24px rgb(16 40 63 / 3%);
 }
 
@@ -32,7 +32,7 @@ body {
   min-height: 78px;
   align-items: center;
   gap: 11px;
-  border-bottom: 1px solid #e4eaee;
+  border-bottom: 1px solid var(--line-soft);
   padding: 15px 19px;
 }
 
@@ -41,12 +41,12 @@ body {
   height: 38px;
   flex: none;
   border-radius: 11px;
-  background: #1763a6;
+  background: var(--accent);
   box-shadow: 0 3px 8px rgb(23 99 166 / 18%);
 }
 
 .sidebar-brand .brand-title {
-  color: #10283f;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
@@ -55,18 +55,9 @@ body {
 .sidebar-brand .brand-sub {
   display: block;
   margin-top: 2px;
-  color: #71818d;
+  color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.sidebar-caption {
-  padding: 17px 18px 7px;
-  color: #8997a1;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
@@ -97,20 +88,20 @@ body {
   padding: 8px 9px;
   border: 1px solid transparent;
   border-radius: 9px;
-  color: #344a5c;
+  color: var(--ink-2);
   font-size: 12px;
   line-height: 1.35;
 }
 
 .workspace-sidebar .nav-item:hover {
-  background: #eef3f6;
+  background: var(--brand-100);
 }
 
 .workspace-sidebar .nav-item.active {
-  border-color: #d5e4ee;
-  background: #eaf2f8;
+  border-color: var(--brand-200);
+  background: var(--brand-100);
   box-shadow: none;
-  color: #164e79;
+  color: var(--brand-800);
 }
 
 .workspace-sidebar .nav-item.active::before {
@@ -119,33 +110,19 @@ body {
 
 .workspace-sidebar .nav-group {
   margin: 17px 6px 5px 7px;
-  color: #8796a1;
+  color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .workspace-sidebar .nav-no {
-  color: #71818d;
+  color: var(--muted);
   font-size: 11px;
 }
 
 .workspace-sidebar .nav-t {
   overflow-wrap: anywhere;
-}
-
-.sidebar-foot {
-  border-top: 1px solid #e4eaee;
-  padding: 13px 18px 16px;
-  color: #7a8b97;
-  font-size: 11px;
-}
-
-.sidebar-foot strong {
-  display: block;
-  margin-bottom: 2px;
-  color: #425a6c;
-  font-size: 11px;
 }
 
 .workspace-column {
@@ -158,7 +135,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
-  border-bottom: 1px solid #dce4e9;
+  border-bottom: 1px solid var(--line-strong);
   background: rgb(255 255 255 / 94%);
   box-shadow: 0 2px 12px rgb(16 40 63 / 3%);
   backdrop-filter: blur(12px);
@@ -179,25 +156,9 @@ body {
 .header-actions {
   min-height: 49px;
   justify-content: flex-end;
-  border-top: 1px solid #edf1f3;
+  border-top: 1px solid var(--line-soft);
   padding-top: 7px;
   padding-bottom: 7px;
-}
-
-.header-heading {
-  min-width: 145px;
-}
-
-.header-heading strong {
-  display: block;
-  color: #173a55;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.header-heading span {
-  color: #748591;
-  font-size: 11px;
 }
 
 .record {
@@ -205,38 +166,31 @@ body {
   min-width: 0;
   flex-wrap: wrap;
   gap: 6px;
-  color: #445a69;
+  color: var(--ink-2);
   font-size: 11px;
 }
 
 .record .chip {
-  border: 1px solid #e2e9ed;
-  background: #f7f9fa;
-  color: #536875;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--ink-2);
   padding: 4px 9px;
 }
 
 .record .chip b {
-  color: #183d5b;
+  color: var(--brand-800);
 }
 
 .record .chip.chip-type {
-  border-color: #cfe2ef;
-  background: #eaf3f9;
-  color: #1c5d8b;
+  border-color: var(--brand-200);
+  background: var(--brand-100);
+  color: var(--brand-800);
 }
 
 .actions {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.toolbar-divider {
-  width: 1px;
-  height: 24px;
-  margin: 0 4px;
-  background: #dbe3e8;
 }
 
 .shell-header .account {
@@ -267,7 +221,7 @@ main.legacy-main {
 
 main.legacy-main .panel {
   max-width: none;
-  border-color: #dce4e8;
+  border-color: var(--line-strong);
   border-radius: 11px;
   box-shadow: 0 1px 2px rgb(16 40 63 / 3%);
 }
@@ -286,7 +240,7 @@ main.legacy-main .panel {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid #dce4e8;
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: #fff;
   padding: 6px 10px 6px 14px;
@@ -301,13 +255,13 @@ main.legacy-main .panel {
 
 .pdf-review-toolbar strong {
   flex: none;
-  color: #173e5d;
+  color: var(--brand-800);
   font-size: 12px;
 }
 
 .pdf-review-toolbar span {
   overflow: hidden;
-  color: #617482;
+  color: var(--muted);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -326,7 +280,7 @@ main.legacy-main .panel {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  border: 1px solid #dce4e8;
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: #fff;
 }
@@ -337,7 +291,7 @@ main.legacy-main .panel {
   height: 100%;
   min-height: 480px;
   border: 0;
-  background: #eef2f4;
+  background: var(--surface-2);
 }
 
 .pdf-review-form .panel {
@@ -526,21 +480,21 @@ main.legacy-main .panel {
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: #5f7484;
+  color: var(--muted);
   cursor: pointer;
 }
 
 .sidebar-collapse:hover {
-  border-color: #d5e4ee;
-  background: #eef3f6;
-  color: #164e79;
+  border-color: var(--brand-200);
+  background: var(--brand-100);
+  color: var(--brand-800);
 }
 
 .sidebar-collapse:focus-visible,
 .sidebar-resizer:focus-visible,
 .nav-group-toggle:focus-visible,
 .menu-item:focus-visible {
-  outline: 2px solid #1763a6;
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -576,7 +530,7 @@ main.legacy-main .panel {
 .sidebar-resizer:focus-visible::after,
 body.is-resizing .sidebar-resizer::after {
   width: 2px;
-  background: #1763a6;
+  background: var(--accent);
 }
 
 body.is-resizing {
@@ -602,7 +556,7 @@ body.is-resizing {
 }
 
 .workspace-sidebar .nav-group-toggle:hover:not(:disabled) {
-  color: #164e79;
+  color: var(--brand-800);
 }
 
 .workspace-sidebar .nav-group-toggle:disabled {
@@ -642,7 +596,7 @@ body.is-resizing {
   left: 0;
   z-index: 60;
   min-width: 260px;
-  border: 1px solid #d8e2e7;
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: #fff;
   padding: 5px;
@@ -663,14 +617,14 @@ body.is-resizing {
   border-radius: 7px;
   background: transparent;
   padding: 8px 10px;
-  color: #173a55;
+  color: var(--brand-800);
   text-align: left;
   cursor: pointer;
 }
 
 .menu-item:hover,
 .menu-item:focus-visible {
-  background: #eef4f8;
+  background: var(--brand-100);
 }
 
 .menu-item svg {
@@ -678,7 +632,7 @@ body.is-resizing {
   height: 16px;
   flex: none;
   margin-top: 2px;
-  color: #43627a;
+  color: var(--ink-2);
 }
 
 .menu-item-label {
@@ -689,7 +643,7 @@ body.is-resizing {
 
 .menu-item-hint {
   display: block;
-  color: #6c7f8c;
+  color: var(--muted);
   font-size: 11.5px;
 }
 
@@ -743,7 +697,7 @@ body.is-resizing {
   }
 
   .sidebar-collapsed #navItems > div[id] + div[id] {
-    border-top: 1px solid #e4eaee;
+    border-top: 1px solid var(--line-soft);
     padding-top: 4px;
   }
 
@@ -786,20 +740,33 @@ body.is-resizing {
 /* Nút shadcn: css/app.css đặt lại "button { color: inherit }" ngoài @layer nên thắng lớp tiện ích Tailwind (text-primary-foreground…)
    → nút chính (Xuất BBTN .docx) chữ tối trên nền xanh. Khôi phục màu chữ của từng biến thể. */
 button.text-primary-foreground, a.text-primary-foreground { color: var(--ui-primary-foreground, #fff); }
-button.text-secondary-foreground { color: var(--color-secondary-foreground, #10283f); }
+button.text-secondary-foreground { color: var(--color-secondary-foreground, var(--ink)); }
 button.text-white { color: #fff; }
 button.bg-primary { font-weight: 600; }
 
-/* Mục đang chọn trên thanh điều hướng: nền xanh rõ, vạch nhấn bên trái, chữ đậm */
-.workspace-sidebar .nav-item.active {
-  border-color: #b9d3ea;
-  background: #dcebf8;
-  box-shadow: inset 4px 0 0 var(--accent, #1663a6);
-  color: #0f3f66;
-  font-weight: 700;
-}
-.workspace-sidebar .nav-item.active .nav-no { color: var(--accent, #1663a6); font-weight: 700; }
-.workspace-sidebar .nav-item:hover:not(.active) { background: #edf3f8; color: #10283f; }
-.workspace-sidebar .nav-item:focus-visible { outline: 2px solid var(--accent, #1663a6); outline-offset: 1px; }
+.workspace-sidebar .nav-item:hover:not(.active) { background: var(--brand-100); color: var(--ink); }
+.workspace-sidebar .nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* Tên nhóm (Biên bản, Hạng mục thí nghiệm, Kết quả…): đậm, tương phản đủ */
-.workspace-sidebar .nav-group { color: #44535f; font-weight: 700; }
+.workspace-sidebar .nav-group { color: var(--ink-2); font-weight: 700; }
+
+/* ---------- Nhận diện ngành điện: xanh điện lực + cam (biến ở css/app.css :root) ---------- */
+/* Đầu thanh bên: nền xanh điện lực đậm, vạch cam; biểu tượng máy biến áp trên nền cam */
+.sidebar-brand { background: var(--brand-900); border-bottom: 3px solid var(--spark); }
+.sidebar-brand .brand-title { color: var(--on-dark); }
+.sidebar-brand .brand-sub { color: var(--top-ink); opacity: .85; }
+.sidebar-brand .brand-mark { background: var(--spark); color: var(--brand-900); box-shadow: 0 2px 6px rgb(0 0 0 / 25%); }
+.sidebar-brand .sidebar-collapse { color: var(--top-ink); }
+.sidebar-brand .sidebar-collapse:hover { border-color: transparent; background: rgb(255 255 255 / 14%); color: var(--on-dark); }
+.sidebar-brand .sidebar-collapse:focus-visible { outline-color: var(--spark); }
+/* Thân thanh bên nền xanh rất nhạt; mục đang chọn: vạch cam bên trái, chữ xanh đậm */
+.workspace-sidebar { background: var(--brand-50); }
+.workspace-sidebar .nav-item.active { border-color: var(--brand-200); background: var(--brand-100); box-shadow: inset 4px 0 0 var(--spark); color: var(--brand-900); font-weight: 700; }
+.workspace-sidebar .nav-item.active .nav-no { color: var(--brand-800); font-weight: 700; }
+/* Thanh trên: vạch xanh điện lực */
+.shell-header { border-top: 3px solid var(--brand-900); }
+/* Hành động chính "Xuất BBTN": nền cam, chữ xanh đậm (tương phản ≈ 7:1); các nút chính khác giữ xanh điện lực */
+.actions-export button[data-act="docx"],
+.btn.primary[data-act="docx"] { background: var(--spark); border-color: var(--spark-strong); color: var(--spark-ink); }
+.actions-export button[data-act="docx"]:hover,
+.btn.primary[data-act="docx"]:hover { background: var(--spark-strong); color: var(--spark-ink); }
+.actions-export button[data-act="docx"]:focus-visible { outline: 2px solid var(--brand-900); outline-offset: 2px; }
