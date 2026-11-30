@@ -27,24 +27,25 @@
   --radius-lg: var(--ui-radius);
 }
 
+/* Biến của khung React (shadcn / Tailwind) trỏ về bảng màu chung ở css/app.css */
 :root {
-  --ui-background: #f4f7f8;
-  --ui-foreground: #10283f;
-  --ui-card: #ffffff;
-  --ui-card-foreground: #10283f;
-  --ui-popover: #ffffff;
-  --ui-popover-foreground: #10283f;
-  --ui-primary: #1763a6;
+  --ui-background: var(--bg);
+  --ui-foreground: var(--ink);
+  --ui-card: var(--panel);
+  --ui-card-foreground: var(--ink);
+  --ui-popover: var(--panel);
+  --ui-popover-foreground: var(--ink);
+  --ui-primary: var(--brand-700);
   --ui-primary-foreground: #ffffff;
-  --ui-secondary: #eaf1f5;
-  --ui-secondary-foreground: #163a59;
-  --ui-muted: #eef2f4;
-  --ui-muted-foreground: #5c6e7c;
-  --ui-accent: #e8f1f8;
-  --ui-accent-foreground: #174c78;
-  --ui-destructive: #ba3a3a;
-  --ui-border: #d7e0e5;
-  --ui-input: #cbd6dd;
-  --ui-ring: #1763a6;
+  --ui-secondary: var(--brand-100);
+  --ui-secondary-foreground: var(--brand-900);
+  --ui-muted: var(--brand-50);
+  --ui-muted-foreground: var(--muted);
+  --ui-accent: var(--brand-100);
+  --ui-accent-foreground: var(--brand-900);
+  --ui-destructive: var(--fail);
+  --ui-border: var(--line);
+  --ui-input: var(--line-strong);
+  --ui-ring: var(--brand-700);
   --ui-radius: 0.55rem;
 }
