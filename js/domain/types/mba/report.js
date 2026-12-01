@@ -382,6 +382,11 @@
       if (a.kind === 'shortCircuit') tpl.appendSection(Appendix.shortCircuitAppendix(state, A.shortCircuitRows || [], A.factoryName, out, a.label));
       // phụ lục ngắn mạch Word của đơn vị: nối nguyên văn, dòng "PHỤ LỤC" đầu file đổi theo số phụ lục của BBTN
       if (a.kind === 'scDoc') {
+        // số liệu đã sửa ở mục 13 (U, I, Z, Zk) ghi vào đúng ô của phụ lục trước khi nối nguyên văn
+        if (A.scDoc.cell && A.scDoc.setCellText) Appendix.scDocWrites(state.att.scDoc).forEach(w => {
+          const tc = A.scDoc.cell([w.ti], w.row, w.col);
+          if (tc) A.scDoc.setCellText(tc, w.text);
+        });
         const p = A.scDoc.bodyPara && A.scDoc.bodyPara(Appendix.SC_LABEL_RE);
         if (p) A.scDoc.setSlot(p, Appendix.SC_LABEL_RE, a.label);
         tpl.appendSection([]); tpl.importBody(A.scDoc);
@@ -491,21 +496,38 @@
   // mục trang 1 (sau hạng mục cuối, gắn dấu hàng do app thêm) và, khi có số liệu, đề mục + bảng kết quả ngay trước
   // "THIẾT BỊ THÍ NGHIỆM". Làm sau khi đã ghi mọi ô của bảng 0 (chèn hàng làm dời chỉ số các hàng sau).
   const TESTING_INSTRUMENTS = /THI[ẾE]T\s+B[ỊI]\s+TH[ÍI]\s+NGHI[ỆE]M|Testing\s+instruments/i;
+  // Mục ngắn mạch có sẵn trong template (vd mẫu 3 pha chung đơn vị đã thêm "13. Thí nghiệm ngắn mạch…" ở trang 1 và thân BBTN)
+  const SC_HEAD = /^\s*\d+\s*\.\s*Thí nghiệm ngắn mạch/i;
+  const SC_TAIL = /(?<v>\s*:?\s*đính kèm Phụ lục[^]*)$/i;
   function shortCircuitToBody(tpl, state, schema, res, A, out, SUM) {
     const sec = schema.sections.find(s => s.id === 'shortCircuit');
     const S = sec && res.sec[sec.id];
-    if (!sec || !S || S.skipped || Report.isSkipped(state, sec.id)) return false;
+    if (!sec || !S) return false;
+    const skipped = !!(S.skipped || Report.isSkipped(state, sec.id));
     const label = `${sec.no}. ${sec.title} (Short-circuit impedance and load loss)`;
     const last = Math.max(...Object.values(SUM.rows || {}).flatMap(x => [].concat(x)));
-    const tr = tpl.insertRowAfter && Number.isFinite(last) ? tpl.insertRowAfter(0, last, label, { mark: true }) : null;
-    if (tr && tr.nodeType && tpl.cellAt) {
-      // hàng mới không thuộc template (bộ đọc hàng bỏ qua) → ghi thẳng vào ô của hàng vừa chèn
-      const tick = (state.sum && state.sum.tick && state.sum.tick[sec.id]) ?? !!S.status;
-      const ev = state.sum && state.sum.ev && state.sum.ev[sec.id];
-      tpl.setCellText(tpl.cellAt(tr, SUM.tick), tick ? '✓' : '');
-      tpl.setCellText(tpl.cellAt(tr, SUM.ev), ev === '—' ? '' : (ev || (tick ? S.text : '')));
+    const tick = !skipped && ((state.sum && state.sum.tick && state.sum.tick[sec.id]) ?? !!S.status);
+    const ev = state.sum && state.sum.ev && state.sum.ev[sec.id];
+    const evTxt = skipped || ev === '—' ? '' : (ev || (tick ? S.text : ''));
+    // trang 1: template đã có hàng ngắn mạch ngay sau hàng cuối của bảng tổng hợp → ghi vào hàng đó (kể cả xóa ✓ khi bỏ tích);
+    // chưa có thì chèn hàng (đánh dấu hàng app thêm)
+    const next = Number.isFinite(last) && tpl.rows ? tpl.rows([0])[last + 1] : null;
+    if (next && SC_HEAD.test(next.textContent || '')) {
+      tpl.setCellText(tpl.cell([0], last + 1, SUM.tick), tick ? '✓' : '');
+      tpl.setCellText(tpl.cell([0], last + 1, SUM.ev), evTxt);
+    } else if (!skipped) {
+      const tr = tpl.insertRowAfter && Number.isFinite(last) ? tpl.insertRowAfter(0, last, label, { mark: true }) : null;
+      if (tr && tr.nodeType && tpl.cellAt) {
+        // hàng mới không thuộc template (bộ đọc hàng bỏ qua) → ghi thẳng vào ô của hàng vừa chèn
+        tpl.setCellText(tpl.cellAt(tr, SUM.tick), tick ? '✓' : '');
+        tpl.setCellText(tpl.cellAt(tr, SUM.ev), evTxt);
+      }
     }
+    if (skipped) return false;
+    const head = tpl.bodyPara ? tpl.bodyPara(SC_HEAD) : null;
     if (!Appendix.shortCircuitHasData(state.att && state.att.shortCircuit)) {
+      // template đã có đề mục (kèm "đính kèm Phụ lục thí nghiệm ngắn mạch") → giữ nguyên
+      if (head) return true;
       // chỉ có phụ lục ngắn mạch dạng Word (không nhập phép đo trong app): ghi đề mục kèm "đính kèm Phụ lục" như BBTN mẫu
       const sd = state.att && state.att.scDoc;
       if (A.scDoc && sd && sd.use !== false && tpl.bodyPara && tpl.insertBlocksBefore) {
@@ -513,6 +535,13 @@
         if (q) tpl.insertBlocksBefore(q, [{ type: 'p', text: `${label}: đính kèm Phụ lục thí nghiệm ngắn mạch`, bold: true, size: 12 }]);
       }
       return true;
+    }
+    // có phép đo nhập trong app, template có sẵn đề mục: bảng kết quả ngay dưới đề mục; không kèm phụ lục Word thì bỏ đuôi
+    // "đính kèm Phụ lục…" (giữ dấu ":")
+    if (head && tpl.insertBlocksAfter) {
+      if (!A.scDoc && tpl.setSlot && SC_TAIL.test(tpl.paraText ? tpl.paraText(head) : head.text || '')) tpl.setSlot(head, SC_TAIL, ':');
+      tpl.insertBlocksAfter(head, Appendix.shortCircuitBlocks(A.shortCircuitRows || [], out, n => `${sec.no}.${n}`));
+      return 'body';
     }
     const p = tpl.bodyPara && tpl.insertBlocksBefore ? tpl.bodyPara(TESTING_INSTRUMENTS) : null;
     if (!p) return 'fallback';

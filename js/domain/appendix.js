@@ -56,8 +56,9 @@
   };
   function scDocTables(blocks) {
     const out = [];
-    let ph = { phase: '', serial: '' };
+    let ph = { phase: '', serial: '' }, ti = -1;
     (blocks || []).forEach(b => {
+      if (b.type === 'table') ti++;
       if (b.type === 'p') {
         const m = b.text.match(/^PHA\s+([ABC])\b\s*[:\-–]?\s*(.*)$/i);
         if (m) ph = { phase: m[1].toUpperCase(), serial: m[2].trim() };
@@ -66,6 +67,7 @@
       const rows = b.rows || [];
       const find = re => rows.find(r => re.test(String(r[0] || '').replace(/\s+/g, '')));
       const ru = find(/^U\s*test|^U\(V\)|^Utest/i), ri = find(/^I\s*\(|^Itest|^I$/i), rz = find(/^Impedance|^Z\(/i), rk = find(/^Zk/i);
+      const at = r => (r ? rows.indexOf(r) : -1);
       if (!ru || !ri) return;
       const mA = /mA/i.test(ri[0]);
       const head = rows[0] || [];
@@ -74,10 +76,10 @@
       for (let c = 1; c <= n; c++) {
         const u = scNum(ru[c]), i0 = scNum(ri[c]);
         if (!Number.isFinite(u) && !Number.isFinite(i0)) continue;
-        cols.push({ tap: String(head[c] || '').trim(), u, i: Number.isFinite(i0) ? (mA ? i0 / 1000 : i0) : NaN,
+        cols.push({ c, tap: String(head[c] || '').trim(), u, i: Number.isFinite(i0) ? (mA ? i0 / 1000 : i0) : NaN,
           z: rz ? scNum(rz[c]) : NaN, zk: rk ? scNum(rk[c]) : NaN });
       }
-      if (cols.length) out.push({ phase: ph.phase, serial: ph.serial, title: String(head[0] || '').trim(), cols });
+      if (cols.length) out.push({ ti, rowAt: { u: at(ru), i: at(ri), z: at(rz), zk: at(rk) }, mA, phase: ph.phase, serial: ph.serial, title: String(head[0] || '').trim(), cols });
     });
     return out;
   }
@@ -101,7 +103,7 @@
     const ps = state.cfg && state.cfg.ps || {};
     const num = t => (String(t).match(/^\d+/) || [''])[0];
     const rows = [];
-    d.tables.forEach(t => {
+    scDocEdited(d).forEach(t => {
       const pair = scDocPair(t.title);
       if (!pair) return;
       const serial = (t.phase && ps[t.phase]) || t.serial || state.v['meta.serial'] || '';
@@ -132,6 +134,34 @@
         status: dev === null ? 'warn' : dev <= L.UK_PHASE ? 'pass' : 'fail' });
     });
     return { rows, phase };
+  }
+
+  // Số liệu phụ lục ngắn mạch Word đã sửa trong app (mục 13): d.edits["<bảng>|<cột>|u|i|z|zk"] = chữ người dùng gõ;
+  // I theo đơn vị của file (mA hoặc A). Trả bản sao bảng với số đã sửa (bảng gốc giữ nguyên để so / hoàn lại)
+  const SC_EDIT_Q = ['u', 'i', 'z', 'zk'];
+  const scEditKey = (t, c, q) => `${t.ti}|${c.c}|${q}`;
+  function scDocEdited(d) {
+    const edits = (d && d.edits) || {};
+    return ((d && d.tables) || []).map(t => Object.assign({}, t, { cols: t.cols.map(c => {
+      const o = Object.assign({}, c);
+      SC_EDIT_Q.forEach(q => {
+        const e = edits[scEditKey(t, c, q)];
+        if (e === undefined) return;
+        const v = scNum(e);
+        o[q] = q === 'i' && Number.isFinite(v) && t.mA ? v / 1000 : v;
+        o.edited = Object.assign({}, o.edited, { [q]: true });
+      });
+      return o;
+    }) }));
+  }
+  // Ghi số đã sửa vào đúng ô của phụ lục Word trước khi nối vào BBTN: [{ ti, row, col, text }]
+  function scDocWrites(d) {
+    const edits = (d && d.edits) || {}, out = [];
+    ((d && d.tables) || []).forEach(t => t.cols.forEach(c => SC_EDIT_Q.forEach(q => {
+      const e = edits[scEditKey(t, c, q)];
+      if (e !== undefined && t.rowAt && t.rowAt[q] >= 0) out.push({ ti: t.ti, row: t.rowAt[q], col: c.c, text: String(e).trim() });
+    })));
+    return out;
   }
 
   // Kiểm tra Impedance (Ω) = Utest (V) / Itest (A) từng cột: { zCalc, dev (%), flag (|dev| > tol hoặc thiếu Z) }
@@ -335,7 +365,7 @@
     });
     // Zk trong phụ lục ngắn mạch Word (nối nguyên văn) so với Test Report và giữa các pha
     const doc = scDocUkResults(state, factory);
-    doc.rows.forEach(r => add({ item: 'Uk (Zk phụ lục Word) so với xuất xưởng', loc: [r.serial, r.pair, `nấc ${r.tap || '—'}`, r.phase && `pha ${r.phase}`].filter(Boolean).join(' · '),
+    doc.rows.forEach(r => add({ item: 'Uk thí nghiệm (Zk phụ lục Word) so với xuất xưởng', loc: [r.serial, r.pair, `nấc ${r.tap || '—'}`, r.phase && `pha ${r.phase}`].filter(Boolean).join(' · '),
       meas: `${fmt(r.zk, 2)} %`, ref: r.ref == null ? '' : `${fmt(r.ref, 3)} % (${r.refSrc})`, dev: r.dev == null ? '' : `${fmt(r.dev, 2)} %`,
       limit: `|ΔUk| ≤${L.UK_DEV}%`, status: r.status, basis: 'QĐ 1901/QĐ-EVNNPT Điều 35',
       note: r.ref == null ? 'Chưa có Uk xuất xưởng cùng máy, cặp cuộn, nấc — nạp Test Report hoặc nhập Uk% xuất xưởng ở bảng kiểm tra của phụ lục'
@@ -442,5 +472,5 @@
   // nhận cả chữ gõ thiếu dấu ("PHỤ LUC", "PHU LUC") của file đơn vị
   const SC_LABEL_RE = /^\s*(?<v>PH[UỤ]\s*L[UỤ]C(?:\s*\d+)?)\s*$/i;
 
-  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, scUkKey, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
+  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, scUkKey, scDocEdited, scDocWrites, scEditKey, SC_EDIT_Q, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
 })();

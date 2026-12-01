@@ -344,6 +344,8 @@ td.flag-check input { background: #fff4cc; border-color: #e0b100; }
 .sc-check td.flag-check { background: #fff4cc; color: #5c4300; }
 .sc-check td.flag-fail { background: #fde6e3; color: var(--fail); font-weight: 600; }
 .sc-check input.sc-uk-in { width: 5.5em; padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: 4px; text-align: center; font: inherit; }
+.sc-check input.sc-ed { width: 5.6em; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; text-align: center; font: inherit; background: var(--panel); }
+.sc-check input.sc-ed.is-edited { background: var(--brand-100); border-color: var(--brand-700); }
 .sc-check caption { text-align: left; font-weight: 600; padding: 4px 0; }
 .sc-check-box { margin: 8px 0; } .sc-check-box > summary { cursor: pointer; font-weight: 600; }
 .field.flag-missing input, .field.flag-missing select, .field.flag-missing textarea { background: #fde6e3; border-color: var(--fail); }

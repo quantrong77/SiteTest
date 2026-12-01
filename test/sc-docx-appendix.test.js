@@ -67,7 +67,9 @@ test('scDocTables + scZCheck: đọc bảng theo pha, I mA → A, dấu phẩy /
   ];
   const t = Appendix.scDocTables(blocks);
   same(t.map(x => [x.phase, x.serial, x.title, x.cols.length]), [['A', 'SN-GIA-A', 'HV-N Short(MV_N) Open LV', 3], ['B', 'SN-GIA-B', 'MV-N Short LV Open HV', 1]]);
-  same(t[0].cols[0], { tap: '1', u: 40, i: 0.8, z: 50, zk: 13.8 });
+  same(t[0].cols[0], { c: 1, tap: '1', u: 40, i: 0.8, z: 50, zk: 13.8 });
+  same([t[0].ti, t[0].rowAt, t[0].mA], [0, { u: 1, i: 2, z: 3, zk: 4 }, true]);
+  assert.equal(t[1].ti, 1, 'bảng thứ 2 (bỏ qua bảng không có U, I)');
   const k = t[0].cols.map(c => Appendix.scZCheck(c));
   same(k.map(x => x.flag), [false, false, true]); // 40/0,8 = 50 ✓; 40,2 vs 40 (+0,5 %) ✓; 30 vs 35 (−14 %) ✗
   assert.equal(Math.round(k[2].dev * 10) / 10, -14.3);
@@ -109,3 +111,25 @@ test('Zk phụ lục Word so với Uk Test Report (Điều 35 ±3 %) và lệch 
   // tắt nối file hoặc chưa đọc bảng: không đánh giá
   same(Appendix.scDocUkResults({ v: {}, cfg: {}, att: { scDoc: { id: 'd', use: false, tables } } }, factory), { rows: [], phase: [] });
 });
+
+test('mục 13: sửa U, I, Z, Zk của phụ lục Word — đánh giá dùng số đã sửa, xuất BBTN ghi vào đúng ô của phụ lục', () => {
+  const tbl = rows => ({ type: 'table', rows });
+  const blocks = [{ type: 'p', text: 'PHA A SN-A' },
+    tbl([['HV-N Short(MV_N) Open LV', '1', '9a'], ['Utest(V)', '40,00', '32,00'], ['I(mA)', '800,0', '800,0'], ['Impedance (Ω)', '50,00', '40,00'], ['Zk(%)', '13,8', '14,3']])];
+  const d = { id: 'd', tables: Appendix.scDocTables(blocks) };
+  const t = d.tables[0], c = t.cols[0];
+  // sửa Zk nấc 1 thành 14,9 và I nấc 9a thành 790 (mA — đơn vị của file)
+  d.edits = { [Appendix.scEditKey(t, c, 'zk')]: '14,9', [Appendix.scEditKey(t, t.cols[1], 'i')]: '790' };
+  const e = Appendix.scDocEdited(d)[0];
+  assert.equal(e.cols[0].zk, 14.9); same(e.cols[0].edited, { zk: true });
+  assert.equal(e.cols[1].i, 0.79);
+  assert.equal(d.tables[0].cols[0].zk, 13.8, 'bảng gốc giữ nguyên');
+  // ΔUk dùng Zk đã sửa (= Uk thí nghiệm): 14,9 vs Test Report 13,9 → +7,2 % > 3 % Không đạt
+  const state = { v: {}, cfg: { template: '3P', ps: { A: 'SN-A' } }, att: { scDoc: d } };
+  const r = Appendix.scDocUkResults(state, { shortCircuitFor: () => [{ pair: 'HV-MV', tap: '1', ukPct: 13.9 }] }).rows[0];
+  assert.equal(r.zk, 14.9); assert.equal(r.status, 'fail');
+  // ghi ngược: bảng 0, hàng Zk (4) cột 1 = "14,9"; hàng I (2) cột 2 = "790"
+  same(Appendix.scDocWrites(d), [{ ti: 0, row: 4, col: 1, text: '14,9' }, { ti: 0, row: 2, col: 2, text: '790' }]);
+  same(Appendix.scDocWrites({ tables: d.tables }), []);
+});
+
