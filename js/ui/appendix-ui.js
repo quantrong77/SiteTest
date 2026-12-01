@@ -35,6 +35,7 @@
         ${number(row, 'testCurrentA', 'Dòng điện đo I (A)')}${number(row, 'powerKw', 'Công suất đo P (kW)')}${number(row, 'copperLossKw', 'Thành phần PI²R (kW)')}
         <div class="field"><label>Vật liệu dây dẫn</label><select data-sc-field="tempFactor" data-id="${esc(row.id)}" aria-label="Vật liệu dây dẫn"><option value="">Chưa xác định</option><option value="235" ${String(row.tempFactor) === '235' ? 'selected' : ''}>Đồng (K = 235)</option><option value="225" ${String(row.tempFactor) === '225' ? 'selected' : ''}>Nhôm (K = 225)</option></select></div>
         ${number(row, 'reportTempC', 'Nhiệt độ Pk Test Report (°C)')}
+        ${number(row, 'factoryUkPct', 'Uk% xuất xưởng (để trống: theo Test Report)')}
         ${result.testCase === 'new' ? number(row, 'nameplateUkPct', 'Uk nhãn máy (%)') : number(row, 'initialUkPct', 'Uk ban đầu (%)')}
       </div></div>`;
     }).join('');
@@ -130,10 +131,10 @@
         if (k.flag) bad++;
         const cls = k.flag ? ' class="num flag-check"' : ' class="num"';
         const u = ukOf(t, c), ucls = u && u.status === 'fail' ? ' class="num flag-fail"' : ' class="num"';
-        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${f(c.u, 2)}</td><td class="num">${f(c.i * 1000, 2)}</td><td${cls}>${f(c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${f(c.zk, 1)}</td><td class="num">${u && u.ref != null ? f(u.ref, 2) : '—'}${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 1)} %` : '—'}</td></tr>`;
+        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${f(c.u, 2)}</td><td class="num">${f(c.i * 1000, 2)}</td><td${cls}>${f(c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${f(c.zk, 1)}</td><td class="num"><input class="sc-uk-in" type="text" inputmode="decimal" data-sc-uk="${esc(u ? u.key : Appendix.scUkKey(t.phase, Appendix.scDocPair(t.title) || '', c.tap))}" value="${u && u.manual != null ? f(u.manual, 2) : ''}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng — để trống: theo Test Report">${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 1)} %` : '—'}</td></tr>`;
       }).join('');
       return `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Pha ${esc(t.phase || '?')}${t.serial ? ` · ${esc(t.serial)}` : ''} · ${esc(t.title)}</caption>
-        <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (mA)</th><th>Z trong file (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Zk (%)</th><th>Uk Test Report (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (mA)</th><th>Z trong file (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Zk (%)</th><th>Uk xuất xưởng (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }).join('');
     const head = bad
       ? `<div class="callout warn"><b>${bad} phép đo</b> có tổng trở trong file lệch quá ${Appendix.SC_Z_TOL} % so với Utest / Itest (ô tô vàng) — kiểm tra lại số U, I, Z trong file trước khi xuất BBTN (file được nối nguyên văn).</div>`
@@ -442,6 +443,15 @@
     $('#fileOil').addEventListener('change', async e => { await loadOil(Array.from(e.target.files || []), A); e.target.value = ''; });
     $('#fileScDoc').addEventListener('change', e => A.readFile(e.target, f => loadScDoc(f, A)));
     $('#fileBctFile').addEventListener('change', e => A.readFile(e.target, f => loadBctFile(f, A)));
+    // Uk% xuất xưởng nhập tay cho từng dòng của phụ lục ngắn mạch Word
+    document.addEventListener('change', e => {
+      const el = e.target, d = A.state.att && A.state.att.scDoc;
+      if (!el.matches || !el.matches('[data-sc-uk]') || !d) return;
+      d.ukRef = d.ukRef || {};
+      const v = String(el.value || '').trim();
+      if (v) d.ukRef[el.dataset.scUk] = v; else delete d.ukRef[el.dataset.scUk];
+      A.recompute(); A.persist(); A.render();
+    });
     document.addEventListener('change', e => {
       const el = e.target, d = A.state.att && A.state.att.bctFile;
       if (!el.matches || !el.matches('[data-bctfile-use]') || !d) return;

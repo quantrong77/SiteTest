@@ -268,7 +268,7 @@ Phân quyền (RLS): viewer xem; editor nhập/sửa và xóa bản nháp của 
 
 Mục 0 → *Template BBTN dùng để xuất* → **3P** (bản trống của "BBTN MBA 500kV 3 pha chung", đặt ở
 `../Template/Mau BBTN/BBTN MBA 500kV 3 pha chung (trong).docx` rồi chạy `tools/build_embedded.py`; template tùy chỉnh
-28 bảng cũng được nhận là mẫu 3 pha). Biểu mẫu đổi bố cục theo mẫu:
+28 bảng cũng được nhận là mẫu 3 pha). **Đánh số theo BBTN "MBA 3 pha rời xuất chung"** (bản trống tạo từ `BBTN_MBA 3 pha roi_xuat chung.docx`): 1–13 liên tục — 6 tgδ cuộn dây, 7 R một chiều, 8 tỷ số biến, 9 độ ẩm, 10 OLTC, 11 SFRA (phụ lục; thanh bên có mục 11 mở trang Phụ lục), 12 BCT, 13 ngắn mạch (app chèn; chỉ có phụ lục Word thì ghi "đính kèm Phụ lục thí nghiệm ngắn mạch"); trang 1: 9 độ ẩm hàng 20, 10 OLTC hàng 21. Template 3 pha cũ (đề mục BCT số 13) vẫn xuất được. Biểu mẫu đổi bố cục theo mẫu:
 
 - Không tải, điện trở cách điện (R15, R60, R180, R360, R600, Kht, PI; lõi/gông), tgδ cuộn dây (có cột tgδ@20 °C trong bảng) nhập
   **theo từng máy A, B, C**, mỗi máy một nhiệt độ; mỗi máy so với số liệu xuất xưởng của chính nó (số chế tạo theo cột pha ở mục 0).

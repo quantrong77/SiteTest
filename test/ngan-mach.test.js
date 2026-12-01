@@ -21,7 +21,9 @@ test('đánh giá ngắn mạch nằm trong Evaluate: Uk, Uk nhãn máy, Pk; tr�
   const ctx = load(CORE);
   const { res, sc } = run(ctx, [ROW]);
   const by = item => sc.find(f => f.item === item);
-  assert.equal(by('Trở kháng ngắn mạch Uk so với Test Report').status, 'pass');
+  const uk = by('Trở kháng ngắn mạch Uk so với xuất xưởng');
+  assert.equal(uk.status, 'pass');
+  assert.match(uk.ref, /11,000 % \(Test Report\)/);
   assert.equal(by('Uk so với nhãn máy').status, 'pass');
   const pk = by('Tổn hao có tải Pk so với Test Report');
   assert.equal(pk.status, 'pass'); assert.match(pk.limit, /≤115% Test Report/);
@@ -51,4 +53,39 @@ test('hạng mục ngắn mạch không thực hiện → không có dòng đán
   const res = ctx.Evaluate.evaluate(state, F.fakeFactory(), schema);
   assert.equal(res.findings.filter(f => f.sec === 'shortCircuit').length, 0);
   assert.equal(run(ctx, []).sc.length, 0);
+});
+
+test('Uk% xuất xưởng nhập tay: ưu tiên hơn Test Report, tính ΔUk và đánh giá Điều 35 (±3 %)', () => {
+  const ctx = load(CORE);
+  // Uk đo 11 %; nhập tay Uk xuất xưởng 10,5 % → +4,76 % > 3 % → Không đạt (Test Report 11 % sẽ là Đạt)
+  const { sc } = run(ctx, [Object.assign({}, ROW, { factoryUkPct: '10,5' })]);
+  const uk = sc.find(f => f.item === 'Trở kháng ngắn mạch Uk so với xuất xưởng');
+  assert.equal(uk.status, 'fail');
+  assert.match(uk.ref, /10,500 % \(xuất xưởng, nhập tay\)/);
+  assert.equal(uk.dev, '4,76 %');
+  // không có Test Report: chỉ số nhập tay
+  const { state, schema } = F.fullState(ctx.Schema);
+  state.att = Object.assign({}, state.att, { shortCircuit: { rows: [Object.assign({}, ROW, { factoryUkPct: '10,9' })] } });
+  const res = ctx.Evaluate.evaluate(state, Object.assign(F.fakeFactory(), { shortCircuitFor: () => [] }), schema);
+  const uk2 = res.findings.find(f => f.item === 'Trở kháng ngắn mạch Uk so với xuất xưởng');
+  assert.equal(uk2.status, 'pass');
+  // không có cả hai: Cần xem xét, nhắc nạp Test Report hoặc nhập tay
+  state.att.shortCircuit.rows[0].factoryUkPct = '';
+  const uk3 = ctx.Evaluate.evaluate(state, Object.assign(F.fakeFactory(), { shortCircuitFor: () => [] }), schema).findings.find(f => f.item === 'Trở kháng ngắn mạch Uk so với xuất xưởng');
+  assert.equal(uk3.status, 'warn');
+  assert.match(uk3.note, /nhập ô "Uk% xuất xưởng"/);
+});
+
+test('phụ lục ngắn mạch Word: Uk% xuất xưởng nhập tay theo pha · cặp cuộn · nấc thay Test Report', () => {
+  const ctx = load(CORE);
+  const A = ctx.Appendix;
+  const tables = [{ phase: 'B', serial: 'SN-B', title: 'HV-N Short LV Open MV', cols: [{ tap: '1', u: 1, i: 1, z: 1, zk: 43.2 }, { tap: '9a', u: 1, i: 1, z: 1, zk: 43.9 }] }];
+  const factory = { shortCircuitFor: () => [{ pair: 'HV-LV', tap: 'TAP 9A', ukPct: 43.4 }] };
+  const state = { v: {}, cfg: { template: '3P', ps: { B: 'SN-B' } }, att: { scDoc: { id: 'd', tables, ukRef: { [A.scUkKey('B', 'HV-LV', '1')]: '41,5' } } } };
+  const r = A.scDocUkResults(state, factory).rows;
+  // nấc 1: Test Report không có → dùng số nhập tay 41,5 %: 43,2 → +4,1 % > 3 % Không đạt
+  assert.equal(r[0].ref, 41.5); assert.equal(r[0].refSrc, 'xuất xưởng, nhập tay'); assert.equal(r[0].status, 'fail');
+  // nấc 9a: không nhập tay → Test Report 43,4 %
+  assert.equal(r[1].ref, 43.4); assert.equal(r[1].refSrc, 'Test Report'); assert.equal(r[1].status, 'pass');
+  assert.equal(A.scUkKey('B', 'HV-LV', '9a'), 'B|HV-LV|9A');
 });

@@ -64,7 +64,7 @@
   }
 
   // Mẫu 3 pha chung: chọn chỗ trình bày số liệu biến dòng chân sứ trong BBTN xuất ra
-  const BCT_PLACES = [['appendix', 'Đính kèm cuối BBTN như phụ lục'], ['body', 'Đưa vào mục 13 của biên bản'], ['separate', 'Xuất BBTN BCT rời (file riêng, không đính kèm)']];
+  const BCT_PLACES = [['appendix', 'Đính kèm cuối BBTN như phụ lục'], ['body', 'Đưa vào mục Kiểm tra biến dòng chân sứ của biên bản'], ['separate', 'Xuất BBTN BCT rời (file riêng, không đính kèm)']];
   function bctPlaceField(A) {
     if (A.schema.layout !== Schema.LAYOUT_3P) return '';
     const place = A.state.cfg.bctPlace;
