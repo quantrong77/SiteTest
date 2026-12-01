@@ -199,6 +199,16 @@
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
     help: { label: 'Trợ giúp' },
   };
+  // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
+  // hạng mục nhập liệu — báo cáo SFRA nạp ở trang Phụ lục → thêm mục 11 mở trang Phụ lục để số thứ tự liền mạch 1–13
+  function sectionNavItems() {
+    const items = schema.sections.map(s => ({ id: s.id, no: String(s.no), title: s.title }));
+    if (schema.layout === Schema.LAYOUT_3P && !schema.sections.some(s => String(s.no) === '11')) {
+      const at = items.findIndex(it => Number(it.no) > 11);
+      items.splice(at < 0 ? items.length : at, 0, { id: 'appendix', no: '11', title: 'Đáp ứng tần số quét (SFRA) — phụ lục' });
+    }
+    return items;
+  }
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
     return [
@@ -207,7 +217,7 @@
       { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' },
       { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' },
     ].map(g('record'))
-      .concat([{ id: 'model3d', no: '3D', title: 'Mô hình 3D MBA' }].concat(schema.sections.map(s => ({ id: s.id, no: String(s.no), title: s.title }))).map(g('items')))
+      .concat([{ id: 'model3d', no: '3D', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('items')))
       // Kết quả: Phụ lục BBTN → Xu hướng → Tổng hợp & kết luận (kết luận sau cùng, khi đã xem phụ lục và xu hướng)
       .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }, { id: 'trend', no: '↗', title: 'Xu hướng' }, { id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('result')))
       .concat([{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }, { id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))

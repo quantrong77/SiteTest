@@ -93,6 +93,8 @@
   // Zk (%) trong phụ lục ngắn mạch Word so với Uk Test Report cùng máy, cặp cuộn, nấc (Điều 35: |ΔUk| ≤ UK_DEV);
   // MBA 3 pha rời: Uk từng pha so với trung bình 3 pha (≤ UK_PHASE). Nấc "9a" không có trong Test Report thì lấy nấc cùng số (9, 9B…).
   // → { rows: [{ phase, serial, pair, tap, zk, ref, dev, status }], phase: [{ pair, tap, values, dev, status }] }
+  // Khóa ô Uk% xuất xưởng nhập tay của phụ lục Word: pha|cặp cuộn|nấc (nấc viết hoa, "-" khi không có nấc)
+  const scUkKey = (phase, pair, tap) => `${phase || '-'}|${pair}|${tapOf(tap)}`;
   function scDocUkResults(state, factory) {
     const L = LIM(), d = state.att && state.att.scDoc;
     if (!d || d.use === false || !Array.isArray(d.tables)) return { rows: [], phase: [] };
@@ -109,8 +111,12 @@
         const tap = tapOf(c.tap);
         const ref = refs.find(x => tapOf(x.tap) === tap) || (num(tap) ? refs.find(x => num(tapOf(x.tap)) === num(tap)) : null)
           || (refs.length === 1 && (tap === '-' || tapOf(refs[0].tap) === '-') ? refs[0] : null);
-        const dev = ref ? (c.zk - ref.ukPct) / ref.ukPct * 100 : null;
-        rows.push({ phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: ref ? ref.ukPct : null, dev, guarantee: ref && ref.ukGuarantee || '',
+        const key = scUkKey(t.phase, pair, c.tap);
+        const manual = valueOf(d.ukRef && d.ukRef[key]);
+        const refUk = manual > 0 ? manual : ref ? ref.ukPct : null;
+        const dev = refUk > 0 ? (c.zk - refUk) / refUk * 100 : null;
+        rows.push({ key, phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: refUk, refSrc: manual > 0 ? 'xuất xưởng, nhập tay' : ref ? 'Test Report' : '',
+          trUk: ref ? ref.ukPct : null, manual: manual > 0 ? manual : null, dev, guarantee: ref && ref.ukGuarantee || '',
           status: dev === null ? 'warn' : Math.abs(dev) <= L.UK_DEV ? 'pass' : 'fail' });
       });
     });
@@ -230,7 +236,11 @@
             + strayAtRated * (factor + tempC) / (factor + reportTempC);
         }
       }
-      const deltaUkPct = ukPct !== null && ref && ref.ukPct > 0 ? (ukPct - ref.ukPct) / ref.ukPct * 100 : null;
+      // Uk xuất xưởng: số nhập tay (row.factoryUkPct) ưu tiên; không có thì Test Report cùng máy, cặp cuộn, nấc
+      const factoryUkPct = valueOf(row.factoryUkPct);
+      const refUkPct = factoryUkPct > 0 ? factoryUkPct : (ref && ref.ukPct > 0 ? ref.ukPct : null);
+      const refUkSrc = factoryUkPct > 0 ? 'xuất xưởng, nhập tay' : refUkPct !== null ? 'Test Report' : '';
+      const deltaUkPct = ukPct !== null && refUkPct > 0 ? (ukPct - refUkPct) / refUkPct * 100 : null;
       const deltaPkPct = pkAtReportTempKw !== null && ref && ref.pkKw > 0 ? (pkAtReportTempKw - ref.pkKw) / ref.pkKw * 100 : null;
       const nameplateUkPct = valueOf(row.nameplateUkPct) ?? valueOf(ref && ref.ukPct);
       const deltaUk1387Pct = ukPct !== null && nameplateUkPct > 0 ? (ukPct - nameplateUkPct) / nameplateUkPct * 100 : null;
@@ -246,7 +256,7 @@
       const pkStatus = deltaPkPct === null || !conditionsReady ? 'warn' : deltaPkPct <= L.PK_RISE ? 'pass' : 'fail';
       return { row, phase, serial, ref, tempC, frequencyHz, ratedFrequencyHz, sameFrequency, ratedVoltageKV, ratedCurrentA,
         testVoltageInput, testVoltageUnit, measuredVoltageKV, testCurrentA, testCurrentPct, currentAdequate, testCase, tapRole,
-        powerKw, copperLossKw, factor, ukPct, pkAtRatedKw, pkAtReportTempKw, reportTempC, deltaUkPct,
+        powerKw, copperLossKw, factor, ukPct, pkAtRatedKw, pkAtReportTempKw, reportTempC, refUkPct, refUkSrc, deltaUkPct,
         deltaPkPct, nameplateUkPct, deltaUk1387Pct, initialUkPct, deltaInitialUkPct, ukStatus, uk1387Status, pkStatus };
     });
     const groups = new Map();
@@ -288,12 +298,12 @@
       if (!x.sameFrequency) conditions.push('Tần số thử chưa khớp tần số định mức');
       if (!x.currentAdequate) conditions.push(`Dòng thử cần đạt ít nhất ${L.SC_CURRENT_MIN}% In`);
       const suffix = conditions.length ? `${conditions.join('. ')}.` : '';
-      add({ item: 'Trở kháng ngắn mạch Uk so với Test Report', loc,
+      add({ item: 'Trở kháng ngắn mạch Uk so với xuất xưởng', loc,
         meas: x.ukPct == null ? 'Chưa đủ số liệu tính Uk' : `${fmt(x.ukPct, 3)} %`,
-        ref: x.ref && x.ref.ukPct != null ? `${fmt(x.ref.ukPct, 3)} % (Test Report)` : '',
+        ref: x.refUkPct != null ? `${fmt(x.refUkPct, 3)} % (${x.refUkSrc})` : '',
         dev: x.deltaUkPct == null ? '' : `${fmt(x.deltaUkPct, 2)} %`, limit: `|ΔUk| ≤${L.UK_DEV}%; f thử = f định mức; I thử ≥${L.SC_CURRENT_MIN}% In`,
         status: x.ukStatus, basis: 'QĐ 1901/QĐ-EVNNPT Điều 35; QĐ 1387/QĐ-EVNNPT Điều 25–26',
-        note: [!x.ref && 'Chưa có dữ liệu Test Report tương ứng', suffix].filter(Boolean).join(' ') });
+        note: [x.refUkPct == null && 'Chưa có Uk xuất xưởng — nạp Test Report hoặc nhập ô "Uk% xuất xưởng" của phép đo', suffix].filter(Boolean).join(' ') });
       if (x.uk1387Status !== 'na') {
         const baseUk = x.testCase === 'new' ? x.nameplateUkPct : x.initialUkPct;
         const delta = x.testCase === 'new' ? x.deltaUk1387Pct : x.deltaInitialUkPct;
@@ -325,10 +335,10 @@
     });
     // Zk trong phụ lục ngắn mạch Word (nối nguyên văn) so với Test Report và giữa các pha
     const doc = scDocUkResults(state, factory);
-    doc.rows.forEach(r => add({ item: 'Uk (Zk phụ lục Word) so với Test Report', loc: [r.serial, r.pair, `nấc ${r.tap || '—'}`, r.phase && `pha ${r.phase}`].filter(Boolean).join(' · '),
-      meas: `${fmt(r.zk, 2)} %`, ref: r.ref == null ? '' : `${fmt(r.ref, 3)} % (Test Report)`, dev: r.dev == null ? '' : `${fmt(r.dev, 2)} %`,
+    doc.rows.forEach(r => add({ item: 'Uk (Zk phụ lục Word) so với xuất xưởng', loc: [r.serial, r.pair, `nấc ${r.tap || '—'}`, r.phase && `pha ${r.phase}`].filter(Boolean).join(' · '),
+      meas: `${fmt(r.zk, 2)} %`, ref: r.ref == null ? '' : `${fmt(r.ref, 3)} % (${r.refSrc})`, dev: r.dev == null ? '' : `${fmt(r.dev, 2)} %`,
       limit: `|ΔUk| ≤${L.UK_DEV}%`, status: r.status, basis: 'QĐ 1901/QĐ-EVNNPT Điều 35',
-      note: r.ref == null ? 'Chưa có Uk Test Report cùng máy, cặp cuộn, nấc — nạp Test Report có bảng tổn hao ngắn mạch / trở kháng theo nấc'
+      note: r.ref == null ? 'Chưa có Uk xuất xưởng cùng máy, cặp cuộn, nấc — nạp Test Report hoặc nhập Uk% xuất xưởng ở bảng kiểm tra của phụ lục'
         : `So với Uk đo xuất xưởng (đã nằm trong dung sai chế tạo${r.guarantee ? ` — bảo đảm NSX ${r.guarantee}` : ''}; dung sai này không thay ngưỡng ${L.UK_DEV}% của Điều 35). Zk lấy nguyên số trong file phụ lục; điều kiện thử (tần số, dòng ≥25% In) kiểm tra theo file.` }));
     doc.phase.forEach(g => add({ item: 'Độ lệch Uk giữa các pha (phụ lục Word)', loc: `${g.pair} · nấc ${g.tap || '—'}`,
       meas: g.dev == null ? `Chưa đủ ba pha (${Object.keys(g.values).join(', ')})` : `${fmt(g.dev, 2)} %`,
@@ -349,8 +359,8 @@
     blocks.push({ type: 'table', size: 8, head: ['Cặp cuộn', 'Nấc / pha', 'PI²R đo (kW)', 'K vật liệu', 'Nhiệt độ Pk Test Report (°C)'], widths: [1600, 1800, 1200, 900, 2200], rows: correctionRows });
     blocks.push({ type: 'p', text: `${num(2)} So sánh Uk`, bold: true, size: 12, keepNext: true, before: 180 });
     const stateText = s => s === 'pass' ? 'Đạt' : s === 'fail' ? 'Không đạt' : s === 'na' ? '—' : 'Cần xem xét';
-    const ukRows = results.map(x => [x.row.pair || '', `${x.row.tap || ''}${x.phase ? ` / ${x.phase}` : ''}`, x.sameFrequency ? 'Đạt' : 'Cần xem xét', x.currentAdequate ? 'Đạt' : 'Cần xem xét', fmt(x.ukPct, 3), fmt(x.nameplateUkPct, 3), fmt(x.deltaUk1387Pct, 2), fmt(x.ref && x.ref.ukPct, 3), fmt(x.deltaUkPct, 2), stateText(x.ukStatus), fmt(x.initialUkPct, 3), fmt(x.deltaInitialUkPct, 2), stateText(x.uk1387Status), fmt(x.phaseDeltaPct, 2), stateText(x.phaseStatus), stateText(x.overall)]);
-    blocks.push({ type: 'table', size: 8, head: ['Cặp', 'Nấc / pha', 'f = fđm', 'I ≥ 25% In', 'Uk đo (%)', 'Uk nh\u00e3n m\u00e1y (%)', '\u0394Uk nh\u00e3n (%)', 'Uk Test Report (%)', 'ΔUk Report (%)', 'QĐ1901', 'Uk ban đầu (%)', 'ΔUk ban đầu (%)', 'QĐ1387', 'Lệch pha (%)', '\u0054\u00ecnh tr\u1ea1ng pha', '\u004b\u1ebft lu\u1eadn'],
+    const ukRows = results.map(x => [x.row.pair || '', `${x.row.tap || ''}${x.phase ? ` / ${x.phase}` : ''}`, x.sameFrequency ? 'Đạt' : 'Cần xem xét', x.currentAdequate ? 'Đạt' : 'Cần xem xét', fmt(x.ukPct, 3), fmt(x.nameplateUkPct, 3), fmt(x.deltaUk1387Pct, 2), fmt(x.refUkPct, 3), fmt(x.deltaUkPct, 2), stateText(x.ukStatus), fmt(x.initialUkPct, 3), fmt(x.deltaInitialUkPct, 2), stateText(x.uk1387Status), fmt(x.phaseDeltaPct, 2), stateText(x.phaseStatus), stateText(x.overall)]);
+    blocks.push({ type: 'table', size: 8, head: ['Cặp', 'Nấc / pha', 'f = fđm', 'I ≥ 25% In', 'Uk đo (%)', 'Uk nh\u00e3n m\u00e1y (%)', '\u0394Uk nh\u00e3n (%)', 'Uk xuất xưởng (%)', 'ΔUk xuất xưởng (%)', 'QĐ1901', 'Uk ban đầu (%)', 'ΔUk ban đầu (%)', 'QĐ1387', 'Lệch pha (%)', '\u0054\u00ecnh tr\u1ea1ng pha', '\u004b\u1ebft lu\u1eadn'],
       widths: [470, 560, 500, 550, 560, 650, 600, 480, 620, 550, 600, 550, 480, 600, 450, 520], rows: ukRows });
     blocks.push({ type: 'p', text: `${num(3)} So sánh Pk`, bold: true, size: 12, keepNext: true, before: 180 });
     const pkRows = results.map(x => [x.row.pair || '', `${x.row.tap || ''}${x.phase ? ` / ${x.phase}` : ''}`, fmt(x.pkAtReportTempKw, 3), fmt(x.ref && x.ref.pkKw, 3), fmt(x.deltaPkPct, 2), x.currentAdequate ? 'Đạt' : 'Cần xem xét', stateText(x.pkStatus)]);
@@ -432,5 +442,5 @@
   // nhận cả chữ gõ thiếu dấu ("PHỤ LUC", "PHU LUC") của file đơn vị
   const SC_LABEL_RE = /^\s*(?<v>PH[UỤ]\s*L[UỤ]C(?:\s*\d+)?)\s*$/i;
 
-  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
+  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, scUkKey, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
 })();

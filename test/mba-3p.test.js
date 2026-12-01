@@ -63,9 +63,11 @@ test('biểu mẫu 3 pha: hạng mục theo máy lặp cho A, B, C; bảng ánh 
   const schema = Schema.build(Object.assign(F.defaultCfg(Schema), { template: '3P' }));
   assert.equal(schema.layout, '3P');
   assert.equal(schema.tables, 28);
-  // thí nghiệm ngắn mạch: mục cuối (14), các mục khác giữ đúng số của mẫu Word
+  // thí nghiệm ngắn mạch: mục cuối (13); số mục liên tục theo BBTN 3 pha rời xuất chung (11 = SFRA, chỉ phụ lục)
   same(schema.sections.map(s => s.id), ['visual', 'noload', 'ir', 'vector', 'bushing', 'wtgd', 'dcr', 'ratio', 'moisture', 'oltc', 'bct', 'shortCircuit']);
-  same(schema.sections.map(s => s.no), [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14]);
+  same(schema.sections.map(s => s.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13]);
+  // trang 1: 9 độ ẩm (hàng 20) trước 10 OLTC (hàng 21), 11 SFRA hàng 22, 12 BCT hàng 23
+  same([schema.summary.rows.moisture, schema.summary.rows.oltc, schema.summary.fra, schema.summary.rows.bct], [20, 21, 22, 23]);
   const ids = [];
   Schema.eachGrid(schema, g => {
     ids.push(g.id);
@@ -238,7 +240,12 @@ test('số liệu BCT đưa vào mục 13 (mẫu 3 pha): chèn ngay sau đề m�
   assert.equal(heading.text, '13. Kiểm tra biến dòng chân sứ (Bushing type current transformer testing)/ ');
   same(calls.map(c => c[1]), [body.length]);
   assert.equal(calls[0][0], heading);
-  // template không có đề mục 13 → báo không chèn được (fill sẽ xuất phụ lục)
+  // template mới (BBTN 3 pha rời xuất chung): đề mục 12 → số liệu đánh 12.1, 12.2…
+  const h12 = { text: '12. Kiểm tra biến dòng chân sứ (Bushing type current transformer testing)/ đính kèm Phụ lục biến dòng chân sứ' };
+  let got = null;
+  ctx.MbaReport.bctToBody(Object.assign({}, tpl, { bodyPara: re => (re.test(h12.text) ? h12 : null), insertBlocksAfter: (p, blocks) => { got = blocks; } }), state, schema, res, x => x);
+  assert.ok(got && got.some(b => /^12\.1 /.test(b.text || '')), 'đánh số theo đề mục 12');
+  // template không có đề mục BCT → báo không chèn được (fill sẽ xuất phụ lục)
   assert.equal(ctx.MbaReport.bctToBody({ bodyPara: () => null }, state, schema, res, x => x), false);
 });
 

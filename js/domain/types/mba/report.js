@@ -368,7 +368,7 @@
     let bctAppx = is3P && (hasBct(state) || !!bctFile) && state.cfg.bctPlace !== 'separate';
     if (bctAppx && state.cfg.bctPlace === 'body' && !bctFile) {
       if (bctToBody(tpl, state, schema, res, out)) bctAppx = false;
-      else miss.push('Mục 13 – biến dòng chân sứ (không thấy đề mục trong template, đã xuất thành phụ lục)');
+      else miss.push('Mục biến dòng chân sứ (không thấy đề mục "Kiểm tra biến dòng chân sứ" trong template, đã xuất thành phụ lục)');
     }
     // template thiếu đoạn "THIẾT BỊ THÍ NGHIỆM" → vẫn xuất kết quả ngắn mạch thành phụ lục (không mất số liệu)
     const sc = shortCircuitToBody(tpl, state, schema, res, A, out, SUM);
@@ -473,14 +473,17 @@
     return blocks;
   }
 
-  // Đề mục 13 của mẫu 3 pha và đuôi "đính kèm Phụ lục biến dòng chân sứ" (bỏ khi số liệu nằm ngay dưới đề mục)
-  const BCT_HEAD = /^\s*13\s*\.\s*Kiểm tra biến dòng chân sứ/i;
+  // Đề mục BCT của mẫu 3 pha (mẫu xuất chung mới: mục 12; mẫu cũ: mục 13) và đuôi "đính kèm Phụ lục biến dòng chân sứ"
+  // (bỏ khi số liệu nằm ngay dưới đề mục)
+  const BCT_HEAD = /^\s*1[23]\s*\.\s*Kiểm tra biến dòng chân sứ/i;
   const BCT_ATT = /(?<v>đính kèm\s+phụ lục\s+biến dòng chân sứ\.?\s*)$/i;
   function bctToBody(tpl, state, schema, res, out) {
     const p = tpl.bodyPara && tpl.bodyPara(BCT_HEAD);
     if (!p) return false;
     tpl.setSlot(p, BCT_ATT, '');
-    tpl.insertBlocksAfter(p, bctBlocks(state, schema, res, out, n => `13.${n}`));
+    // đánh số theo số mục trên đề mục của template (12.1… mẫu mới, 13.1… mẫu cũ)
+    const no = (String(tpl.paraText ? tpl.paraText(p) : p.text || '').match(/^\s*(\d+)/) || [])[1] || (schema.sections.find(x => x.id === 'bct') || {}).no;
+    tpl.insertBlocksAfter(p, bctBlocks(state, schema, res, out, n => `${no}.${n}`));
     return true;
   }
 
@@ -502,7 +505,15 @@
       tpl.setCellText(tpl.cellAt(tr, SUM.tick), tick ? '✓' : '');
       tpl.setCellText(tpl.cellAt(tr, SUM.ev), ev === '—' ? '' : (ev || (tick ? S.text : '')));
     }
-    if (!Appendix.shortCircuitHasData(state.att && state.att.shortCircuit)) return true;
+    if (!Appendix.shortCircuitHasData(state.att && state.att.shortCircuit)) {
+      // chỉ có phụ lục ngắn mạch dạng Word (không nhập phép đo trong app): ghi đề mục kèm "đính kèm Phụ lục" như BBTN mẫu
+      const sd = state.att && state.att.scDoc;
+      if (A.scDoc && sd && sd.use !== false && tpl.bodyPara && tpl.insertBlocksBefore) {
+        const q = tpl.bodyPara(TESTING_INSTRUMENTS);
+        if (q) tpl.insertBlocksBefore(q, [{ type: 'p', text: `${label}: đính kèm Phụ lục thí nghiệm ngắn mạch`, bold: true, size: 12 }]);
+      }
+      return true;
+    }
     const p = tpl.bodyPara && tpl.insertBlocksBefore ? tpl.bodyPara(TESTING_INSTRUMENTS) : null;
     if (!p) return 'fallback';
     tpl.insertBlocksBefore(p, [{ type: 'p', text: `${label}:`, bold: true, size: 12, keepNext: true }]

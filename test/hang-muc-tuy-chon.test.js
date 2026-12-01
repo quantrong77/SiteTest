@@ -15,7 +15,8 @@ test('số mục khớp mẫu Word; thí nghiệm ngắn mạch là mục cuối
   const oneP = ['1:visual', '2:noload', '3:ir', '4:vector', '5:bushing', '6:wtgd', '7:dcr', '8:ratio', '9:oltc', '10:moisture', '11:bct', '12:shortCircuit'];
   same(nos('A'), oneP);
   same(nos('110'), oneP);
-  same(nos('3P'), ['1:visual', '2:noload', '3:ir', '4:vector', '5:bushing', '7:wtgd', '8:dcr', '9:ratio', '10:moisture', '11:oltc', '13:bct', '14:shortCircuit']);
+  // mẫu chung 3 pha theo BBTN 3 pha rời xuất chung: liên tục 1–13 (11 = SFRA, chỉ là phụ lục — không có hạng mục nhập liệu)
+  same(nos('3P'), ['1:visual', '2:noload', '3:ir', '4:vector', '5:bushing', '6:wtgd', '7:dcr', '8:ratio', '9:moisture', '10:oltc', '12:bct', '13:shortCircuit']);
   // tiêu đề nhóm con theo đúng số mục (vd R một chiều mẫu theo pha: 7.1 …)
   const s = T.buildSchema(T.normalizeCfg(Object.assign(T.defaultCfg(), { template: 'A' })));
   assert.match(s.sections.find(x => x.id === 'dcr').groups[0].title, /^7\.1 /);
@@ -84,11 +85,11 @@ test('xuất BBTN: thêm hàng "12. Thí nghiệm ngắn mạch" sau hàng BCT �
   assert.match(tpl.log.blocks.blocks[0].text, /^12\. Thí nghiệm ngắn mạch/);
   assert.ok(tpl.log.blocks.blocks.some(b => /^12\.1 /.test(b.text || '')), 'tiểu mục 12.1, 12.2…');
   assert.ok(!tpl.log.blocks.blocks.some(b => b.type === 'page' || /PHỤ LỤC|Người thí nghiệm/.test(b.text || '')));
-  // mẫu 3 pha chung: mục 14, sau hàng BCT (23) của bảng trang 1
+  // mẫu 3 pha chung: mục 13, sau hàng BCT (23) của bảng trang 1
   const t3 = scState(ctx, '3P'), tpl3 = fakeTpl();
   ctx.MbaReport.shortCircuitToBody(tpl3, t3.state, t3.schema, t3.res, {}, x => x, t3.schema.summary);
   assert.equal(tpl3.log.rows[0].after, t3.schema.summary.rows.bct);
-  assert.match(tpl3.log.rows[0].label, /^14\. /);
+  assert.match(tpl3.log.rows[0].label, /^13\. /);
   // ngắn mạch không còn là phụ lục
   assert.ok(!ctx.Appendix.list(state, {}).some(a => a.kind === 'shortCircuit'));
 });

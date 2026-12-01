@@ -211,7 +211,8 @@
   // Hàng tổng hợp hạng mục ở bảng 0 của từng mẫu: cột ✓ và Đánh giá theo mẫu.
   const SUMMARY = {
     '1P': { rows: SUMMARY_ROWS, tick: 3, ev: 4 },
-    '3P': { rows: { visual: 11, noload: 12, ir: [13, 14], vector: 15, bushing: 16, wtgd: 17, dcr: 18, ratio: 19, oltc: 20, moisture: 21, bct: 23 }, fra: 22, tick: 6, ev: 7 },
+    // mẫu 3 pha (BBTN 3 pha rời xuất chung): 1–13 liên tục; 9 độ ẩm (hàng 20) trước 10 OLTC (hàng 21); 11 SFRA (hàng 22)
+    '3P': { rows: { visual: 11, noload: 12, ir: [13, 14], vector: 15, bushing: 16, wtgd: 17, dcr: 18, ratio: 19, moisture: 20, oltc: 21, bct: 23 }, fra: 22, tick: 6, ev: 7 },
   };
   const VISUAL_ITEMS = ['Sứ xuyên 500kV, 220kV, 35kV và trung tính', 'Các kẹp cực', 'Hàng kẹp đấu dây nhị thứ', 'Rơ le bảo vệ nội bộ', 'Đồng hồ nhiệt độ dầu, cuộn dây',
     'Đồng hồ chỉ thị mức dầu', 'Cánh tản nhiệt', 'Độ kín', 'Tiếp địa'];
@@ -338,7 +339,7 @@
         })),
       },
       {
-        id: 'wtgd', no: 7, title: 'Tgδ và điện dung các cuộn dây', en: 'Winding tgδ',
+        id: 'wtgd', no: 6, title: 'Tgδ và điện dung các cuộn dây', en: 'Winding tgδ',
         groups: PH3.map((ph, i) => ({
           id: ph, title: unitTitle(ph),
           fields: [{ k: `wtgd.${ph}.t`, label: 'Nhiệt độ cuộn dây/dầu (°C)', num: true, doc: { before: 16 + i, re: /t\s*=(?<v>\s*)oC/ } }],
@@ -354,7 +355,7 @@
         ]),
       },
       {
-        id: 'dcr', no: 8, title: 'Điện trở một chiều các cuộn dây', en: 'Winding resistance (mΩ)',
+        id: 'dcr', no: 7, title: 'Điện trở một chiều các cuộn dây', en: 'Winding resistance (mΩ)',
         groups: [
           {
             id: 'hv', title: `8a. Cuộn cao áp — đo ${hvPairs.map(p => p.app).join(' / ')} (mΩ)`,
@@ -381,7 +382,7 @@
         ],
       },
       {
-        id: 'ratio', no: 9, title: 'Tỷ số biến', en: 'Voltage ratio',
+        id: 'ratio', no: 8, title: 'Tỷ số biến', en: 'Voltage ratio',
         groups: [
           { id: 'hm', title: '9a. HV : MV', grids: [{ id: 'ratio.hm', title: 'Theo nấc', tables: [22], rows: tapRows(taps), corner: 'Nấc', editHdr: true,
             cols: hdr('ratio.hm', phaseCols(['UAN/UAmN', 'UBN/UBmN', 'UCN/UCmN'], 1, () => 'ΔK so Kđm (%)', { auto: true }).concat([col('dP', 'ΔKmax (%)', 4, { calc: true })])) }] },
@@ -392,14 +393,14 @@
         ],
       },
       {
-        id: 'moisture', no: 10, title: 'Hàm lượng ẩm trong cách điện cứng', en: 'Moisture in solid insulation',
+        id: 'moisture', no: 9, title: 'Hàm lượng ẩm trong cách điện cứng', en: 'Moisture in solid insulation',
         fields: [{ k: 'moist.method', label: 'Phương pháp / thiết bị', placeholder: 'vd: FDS/PDC – Omicron Dirana' }],
         grids: [{ id: 'moist', title: 'Theo pha', tables: [25], rows: [{ k: 'r', label: 'Hàm lượng ẩm (%)', doc: 1 }],
           // mẫu chung 3 pha (MBA tự ngẫu, tổ 3 máy 1 pha rời): độ ẩm theo phép đo CHT của từng máy
           cols: PH3.map((ph, i) => col(ph, `CHT pha ${ph} (%)`, i, { phase: true })) }],
       },
       {
-        id: 'oltc', no: 11, title: 'Kiểm tra bộ điều áp dưới tải', en: 'OLTC',
+        id: 'oltc', no: 10, title: 'Kiểm tra bộ điều áp dưới tải', en: 'OLTC',
         fields: [
           { k: 'oltc.type', label: 'Kiểu (Type)', doc: { t: 26, r: 0, c: 0, re: /\(Type\):(?<v>.*)$/ } },
           { k: 'oltc.serial', label: 'Số chế tạo', doc: { t: 26, r: 0, c: 1, re: /\(Serial No\):(?<v>.*)$/ } },
@@ -417,7 +418,7 @@
         }],
       },
       {
-        id: 'bct', no: 13, title: 'Biến dòng chân sứ (phụ lục)', en: 'Bushing CT',
+        id: 'bct', no: 12, title: 'Biến dòng chân sứ (phụ lục)', en: 'Bushing CT',
         fields: [
           { k: 'bct.visual', label: 'Kiểm tra bên ngoài' },
           { k: 'bct.t_ir', label: 'Nhiệt độ đo cách điện (°C)', num: true },
@@ -431,7 +432,7 @@
       },
       {
         // Thí nghiệm ngắn mạch: mục cuối biên bản (mẫu Word không có — app thêm chỉ mục và bảng khi xuất BBTN)
-        id: 'shortCircuit', no: 14, title: 'Thí nghiệm ngắn mạch máy biến áp', en: 'Short-circuit impedance & load loss',
+        id: 'shortCircuit', no: 13, title: 'Thí nghiệm ngắn mạch máy biến áp', en: 'Short-circuit impedance & load loss',
       },
     ];
     return { sections, taps, head: META_3P, tail: CLOSING_3P, layout: LAYOUT_3P, summary: SUMMARY[LAYOUT_3P], tables: 28 };
