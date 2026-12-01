@@ -815,6 +815,9 @@ table.grid.fx-table td.fx-act { padding: 3px 6px; width: 1%; white-space: nowrap
 
 /* Số liệu trong bảng: căn giữa cột (ô nhập, ô tự tính, bảng số liệu xuất xưởng); chữ (text) vẫn căn trái */
 table.grid input:not(.text):not(.hdr):not(.lbl), table.grid td.calc .cv { text-align: center; }
+/* Bảng sứ xuyên: hàng nhận dạng và định mức (S/N, kiểu loại, mã hiệu, Uđm, Iđm — không có dòng gợi ý độ lệch dưới ô)
+   căn giữa cả ngang lẫn dọc như các ô số liệu */
+table.grid[data-grid^="b."] input.text, table.grid[data-grid^="b."] input.auto { text-align: center; padding-top: 11px; padding-bottom: 11px; }
 table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid td input { text-align: center; }
 .trend-inline { text-align: center; }
 
