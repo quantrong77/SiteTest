@@ -143,3 +143,46 @@ test('loại thí nghiệm: 8 lựa chọn, mã CSDL, "1 năm sau lắp đặt" 
   assert.match(coreLimit('1 năm sau lắp đặt'), /đã vận hành/);
   assert.match(coreLimit('Định kỳ 3 năm'), /đã vận hành/);
 });
+
+test('mẫu 3 pha có sẵn mục 13 ngắn mạch (trang 1 và thân BBTN): ghi vào chỗ có sẵn, không chèn trùng', () => {
+  const ctx = load(CORE);
+  // template giả: hàng 24 trang 1 = "13. Thí nghiệm ngắn mạch…" (✓ có sẵn); đoạn thân "13. … : đính kèm Phụ lục…"
+  const mk = () => {
+    const log = { inserted: [], cells: {}, after: null, before: null, slot: null };
+    const head = { text: '13. Thí nghiệm ngắn mạch máy biến áp (Short-circuit impedance and load loss): đính kèm Phụ lục thí nghiệm ngắn mạch' };
+    const rows = Array.from({ length: 29 }, (_, i) => ({ textContent: i === 24 ? head.text.split(':')[0] : `hàng ${i}` }));
+    return { log, head,
+      rows: () => rows,
+      cell: (t, r, c) => ({ r, c }),
+      setCellText: (cell, text) => { if (cell) log.cells[`${cell.r}.${cell.c}`] = text; },
+      insertRowAfter: (...a) => { log.inserted.push(a); return null; },
+      bodyPara: re => (re.test(head.text) ? head : re.test('THIẾT BỊ THÍ NGHIỆM') ? { p: 'thiet-bi' } : null),
+      paraText: p => p.text,
+      setSlot: (p, re, v) => { log.slot = v; p.text = p.text.replace(re, v); return true; },
+      insertBlocksAfter: (p, blocks) => { log.after = { p, blocks }; },
+      insertBlocksBefore: (p, blocks) => { log.before = { p, blocks }; },
+    };
+  };
+  // có phép đo nhập trong app: ghi ✓ vào hàng 24 có sẵn; bảng kết quả ngay dưới đề mục, bỏ đuôi "đính kèm Phụ lục"
+  const t = scState(ctx, '3P'), tpl = mk(), SUM = t.schema.summary;
+  assert.equal(ctx.MbaReport.shortCircuitToBody(tpl, t.state, t.schema, t.res, { shortCircuitRows: [] }, x => x, SUM), 'body');
+  assert.equal(tpl.log.inserted.length, 0, 'không chèn hàng trang 1');
+  assert.equal(tpl.log.cells[`24.${SUM.tick}`], '✓');
+  assert.equal(tpl.log.before, null, 'không chèn đề mục trước THIẾT BỊ THÍ NGHIỆM');
+  assert.equal(tpl.log.after.p, tpl.head);
+  assert.ok(tpl.log.after.blocks.some(b => /^13\.1 /.test(b.text || '')));
+  assert.equal(tpl.head.text, '13. Thí nghiệm ngắn mạch máy biến áp (Short-circuit impedance and load loss):');
+  // chỉ có phụ lục Word: giữ nguyên đề mục "đính kèm Phụ lục…", không chèn gì thêm
+  const t2 = scState(ctx, '3P'); delete t2.state.att.shortCircuit;
+  t2.state.att.scDoc = { id: 'd', use: true, tables: [] };
+  const tpl2 = mk();
+  assert.equal(ctx.MbaReport.shortCircuitToBody(tpl2, t2.state, t2.schema, ctx.Evaluate.evaluate(t2.state, null, t2.schema), { scDoc: {} }, x => x, SUM), true);
+  assert.equal(tpl2.log.before, null); assert.equal(tpl2.log.after, null); assert.equal(tpl2.log.inserted.length, 0);
+  assert.match(tpl2.head.text, /đính kèm Phụ lục thí nghiệm ngắn mạch$/);
+  // bỏ tích hạng mục ngắn mạch: xóa ✓ có sẵn ở hàng 24
+  const t3 = scState(ctx, '3P'); t3.state.cfg.skip = { shortCircuit: true };
+  const tpl3 = mk();
+  assert.equal(ctx.MbaReport.shortCircuitToBody(tpl3, t3.state, t3.schema, ctx.Evaluate.evaluate(t3.state, null, t3.schema), {}, x => x, SUM), false);
+  assert.equal(tpl3.log.cells[`24.${SUM.tick}`], '');
+  assert.equal(tpl3.log.inserted.length, 0);
+});

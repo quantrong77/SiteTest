@@ -116,7 +116,7 @@
 
   // Kiểm tra Impedance (Ω) = Utest (V) / Itest (A) trên các bảng của file; lệch quá ngưỡng tô vàng để kiểm tra lại
   function scCheckHTML(d, esc, A) {
-    const tables = d.tables || [];
+    const tables = Appendix.scDocEdited(d);
     if (!tables.length) return '';
     const f = (x, n) => (Number.isFinite(x) ? x.toFixed(n).replace('.', ',') : '—');
     let bad = 0;
@@ -131,10 +131,17 @@
         if (k.flag) bad++;
         const cls = k.flag ? ' class="num flag-check"' : ' class="num"';
         const u = ukOf(t, c), ucls = u && u.status === 'fail' ? ' class="num flag-fail"' : ' class="num"';
-        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${f(c.u, 2)}</td><td class="num">${f(c.i * 1000, 2)}</td><td${cls}>${f(c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${f(c.zk, 1)}</td><td class="num"><input class="sc-uk-in" type="text" inputmode="decimal" data-sc-uk="${esc(u ? u.key : Appendix.scUkKey(t.phase, Appendix.scDocPair(t.title) || '', c.tap))}" value="${u && u.manual != null ? f(u.manual, 2) : ''}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng — để trống: theo Test Report">${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 1)} %` : '—'}</td></tr>`;
+        // ô sửa được: số trong file (hoặc số đã sửa — tô nền); I theo đơn vị của file (mA hoặc A)
+        const ed = (q, val, n, extra = '') => {
+          const key = Appendix.scEditKey(t, c, q), raw = (d.edits || {})[key];
+          const shown = raw !== undefined ? raw : f(val, n);
+          return `<input class="sc-ed${raw !== undefined ? ' is-edited' : ''}" type="text" inputmode="decimal" data-scedit="${esc(key)}" data-orig="${esc(f(val, n))}" value="${esc(shown === '—' ? '' : shown)}" aria-label="${esc(`${q.toUpperCase()} pha ${t.phase || ''} ${t.title} nấc ${c.tap || '—'}`)}"${raw !== undefined ? ' title="Đã sửa — xóa ô để lấy lại số trong file"' : ''}${extra}>`;
+        };
+        const iShow = t.mA ? c.i * 1000 : c.i;
+        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${ed('u', c.u, 2)}</td><td class="num">${ed('i', iShow, 2)}</td><td${cls}>${ed('z', c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${ed('zk', c.zk, 2)}</td><td class="num"><input class="sc-uk-in" type="text" inputmode="decimal" data-sc-uk="${esc(u ? u.key : Appendix.scUkKey(t.phase, Appendix.scDocPair(t.title) || '', c.tap))}" value="${u && u.manual != null ? f(u.manual, 2) : ''}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng — để trống: theo Test Report">${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 1)} %` : '—'}</td></tr>`;
       }).join('');
       return `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Pha ${esc(t.phase || '?')}${t.serial ? ` · ${esc(t.serial)}` : ''} · ${esc(t.title)}</caption>
-        <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (mA)</th><th>Z trong file (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Zk (%)</th><th>Uk xuất xưởng (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (${t.mA ? 'mA' : 'A'})</th><th>Z (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Uk thí nghiệm = Zk (%)</th><th>Uk xuất xưởng (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }).join('');
     const head = bad
       ? `<div class="callout warn"><b>${bad} phép đo</b> có tổng trở trong file lệch quá ${Appendix.SC_Z_TOL} % so với Utest / Itest (ô tô vàng) — kiểm tra lại số U, I, Z trong file trước khi xuất BBTN (file được nối nguyên văn).</div>`
@@ -143,7 +150,7 @@
       ? `<div class="callout bad"><b>Điều 35:</b> ${ukBad ? `${ukBad} phép đo Zk lệch quá ${Criteria.limits().UK_DEV} % so với Uk Test Report (ô đỏ)` : ''}${ukBad && phBad.length ? '; ' : ''}${phBad.length ? `Uk giữa các pha lệch quá ${Criteria.limits().UK_PHASE} % trung bình ở ${phBad.map(g => `${esc(g.pair)} nấc ${esc(g.tap || '—')} (${f(g.dev, 2)} %)`).join(', ')}` : ''}. Xem tab Đánh giá.</div>`
       : uk.rows.length && !ukMiss ? `<p class="hint-text">Zk so với Uk Test Report: lệch đều ≤ ${Criteria.limits().UK_DEV} % (Điều 35).</p>` : '';
     const missNote = ukMiss ? `<p class="hint-text">${ukMiss} phép đo chưa có Uk Test Report cùng máy, cặp cuộn, nấc (${esc(A.FX && A.FX.data.fileName || 'chưa nạp Test Report')}) — chưa so được theo Điều 35.</p>` : '';
-    return `<details class="sc-check-box"${bad || ukBad || phBad.length ? ' open' : ''}><summary>Kiểm tra số liệu trong file: Impedance = Utest / Itest; Zk so Test Report (Điều 35)</summary>${head}${ukHead}${missNote}${html}</details>`;
+    return `<details class="sc-check-box"${bad || ukBad || phBad.length ? ' open' : ''}><summary>Số liệu ngắn mạch (sửa được): Impedance = Utest / Itest; Uk thí nghiệm (Zk) so với xuất xưởng (Điều 35)</summary><p class="hint-text">Sửa trực tiếp Utest, I, Z, Zk (= Uk thí nghiệm) và Uk xuất xưởng; ô đã sửa tô nền, xóa ô để lấy lại số trong file. Khi xuất BBTN, số đã sửa được ghi vào đúng ô của phụ lục.</p>${head}${ukHead}${missNote}${html}</details>`;
   }
 
   // Phụ lục BCT dạng Word của đơn vị (mẫu MBA 3 pha rời chung BBTN): nối nguyên văn thay bảng app tự dựng
@@ -213,7 +220,7 @@
       const rec = await FileStore.get(sd.id).catch(() => null);
       sdEl.className = `badge ${rec ? 'st-pass' : 'st-warn'}`; sdEl.textContent = rec ? 'File có trên máy này' : 'Thiếu file trên máy này — nạp lại';
       // biên bản lưu trước khi có phần kiểm tra Z = U / I: đọc lại bảng từ file đã lưu
-      if (rec && !sd.tables) { const doc = await DocxTemplate.load(rec.bytes); sd.tables = Appendix.scDocTables(doc.blocks()); A.persist(); A.render(); return; }
+      if (rec && (!sd.tables || sd.tables.some(t => t.ti === undefined))) { const doc = await DocxTemplate.load(rec.bytes); sd.tables = Appendix.scDocTables(doc.blocks()); A.persist(); A.render(); return; }
     }
     const fra = A.state.att && A.state.att.fra, el = $('[data-frafile]');
     if (fra && el) { const rec = await FileStore.get(fra.id).catch(() => null); el.className = `badge ${rec ? 'st-pass' : 'st-warn'}`; el.textContent = rec ? 'File có trên máy này' : 'Thiếu file trên máy này — nạp lại báo cáo'; }
@@ -443,6 +450,15 @@
     $('#fileOil').addEventListener('change', async e => { await loadOil(Array.from(e.target.files || []), A); e.target.value = ''; });
     $('#fileScDoc').addEventListener('change', e => A.readFile(e.target, f => loadScDoc(f, A)));
     $('#fileBctFile').addEventListener('change', e => A.readFile(e.target, f => loadBctFile(f, A)));
+    // sửa U, I, Z, Zk của phụ lục ngắn mạch Word ngay ở mục 13 (bằng số trong file hoặc để trống → bỏ sửa)
+    document.addEventListener('change', e => {
+      const el = e.target, d = A.state.att && A.state.att.scDoc;
+      if (!el.matches || !el.matches('[data-scedit]') || !d) return;
+      d.edits = d.edits || {};
+      const v = String(el.value || '').trim();
+      if (!v || v === el.dataset.orig) delete d.edits[el.dataset.scedit]; else d.edits[el.dataset.scedit] = v;
+      A.recompute(); A.persist(); A.render();
+    });
     // Uk% xuất xưởng nhập tay cho từng dòng của phụ lục ngắn mạch Word
     document.addEventListener('change', e => {
       const el = e.target, d = A.state.att && A.state.att.scDoc;
