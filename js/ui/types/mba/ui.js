@@ -9,8 +9,78 @@
   const LS_HITS = 'bbtn-mba.hitachiFiles'; // các file test report sứ nạp thêm: [{ name, b64 }]
   let cpcTarget = null; // ô pha/phía đang tải XML CPC 100
 
+  // ---------------------------------------------------------------- số liệu xuất xưởng nhập / sửa tay (state.fxo)
+  // Mục điện trở cách điện / tgδ cuộn dây: mỗi máy một bảng số liệu XX (Test Report, sửa được) + nhiệt độ đo XX để quy đổi;
+  // giá trị nhập tay chồng lên Test Report (Factory.overlay) cho đánh giá; nút lưu ghi lần FAT của máy vào CSDL.
+  const FXO_PARAMS = { ir: [['r60', 'R60 (MΩ)', 0], ['kht', 'Kht', 2], ['pi', 'PI', 2]], wtgd: [['tgd', 'tgδ (%)', 3], ['c', 'C (pF)', 1]] };
+  const fxoUnits = state => (Schema.layoutOf(state.cfg) === Schema.LAYOUT_3P
+    ? ['A', 'B', 'C'].map(p => ({ phase: p, serial: state.cfg.ps[p] || '', grid: id => `${id}.${p}.meas` }))
+    : [{ phase: '', serial: state.v['meta.serial'] || '', grid: id => `${id}.meas` }]).filter(u => String(u.serial).trim());
+  function fxoBox(id, A) {
+    if (!FXO_PARAMS[id]) return '';
+    const { state, esc } = A, fm = Common.fmt, ov = state.fxo || {};
+    const FXo = Factory.overlay(A.FX, ov), base = A.FX;
+    const units = fxoUnits(state);
+    if (!units.length) return '';
+    const vn = x => (x === null || x === undefined ? '' : String(x));
+    const params = FXO_PARAMS[id];
+    const tables = units.map(u => {
+      const g = Common.findGrid(A.schema, u.grid(id));
+      if (!g) return '';
+      const rows = g.rows.filter(r => r.fcfg && (id === 'ir' || !r.core));
+      const o = ov[u.serial] || {}, sn = esc(u.serial);
+      const tBase = base && base.insT ? base.insT(u.serial) : null, tNow = FXo ? FXo.insT(u.serial) : null;
+      const cell = (r, p, n) => {
+        if (r.core && p !== 'r60') return '<td class="na"></td>';
+        const raw = ((o.ins || {})[r.fcfg] || {})[p], b = base ? base.ins(r.fcfg, p, u.serial) : null;
+        return `<td><input class="fxo-in${raw !== undefined && raw !== '' ? ' is-edited' : ''}" inputmode="decimal" data-fxo="${sn}|${esc(r.fcfg)}|${p}" value="${esc(vn(raw))}" placeholder="${b !== null && b !== undefined ? esc(fm(b, n)) : '—'}" aria-label="${esc(`${p} xuất xưởng ${r.label} máy ${u.serial}`)}"></td>`;
+      };
+      const r20 = r => {
+        if (id !== 'ir') return '';
+        const x = FXo && !r.core ? FXo.ins(r.fcfg, 'r60', u.serial) : null;
+        return `<td class="num">${Number.isFinite(x) && Number.isFinite(tNow) ? fm(QD.convIR(x, tNow, 20).val, 0) : '—'}</td>`;
+      };
+      return `<div class="fxo-unit"><div class="fxo-head"><b>${u.phase ? `Pha ${u.phase} · ` : ''}${sn}</b>
+          <label>Nhiệt độ đo XX (°C) <input class="fxo-in fxo-t${o.insT !== undefined && o.insT !== '' ? ' is-edited' : ''}" inputmode="decimal" data-fxo="${sn}|insT" value="${esc(vn(o.insT))}" placeholder="${Number.isFinite(tBase) ? esc(fm(tBase, 1)) : 'chưa có'}" aria-label="Nhiệt độ đo cách điện xuất xưởng máy ${sn}"></label>
+          ${Number.isFinite(tNow) ? '' : '<span class="badge st-warn">Thiếu nhiệt độ XX — chưa quy đổi được</span>'}</div>
+        <div class="ftable-wrap"><table class="ftable fxo-table"><thead><tr><th>Đối tượng đo</th>${params.map(([, l]) => `<th>${esc(l)} XX</th>`).join('')}${id === 'ir' ? '<th>R60 XX @20 °C</th>' : ''}</tr></thead>
+        <tbody>${rows.map(r => `<tr><th>${esc(r.label)}</th>${params.map(([p, , n]) => cell(r, p, n)).join('')}${r20(r)}</tr>`).join('')}</tbody></table></div></div>`;
+    }).join('');
+    const manual = units.some(u => ov[u.serial] && Object.keys(ov[u.serial]).some(k => k !== 'phase'));
+    const can = !!(window.DB && DB.client && DB.user && DB.canEdit());
+    const missingT = units.some(u => !Number.isFinite(FXo ? FXo.insT(u.serial) : NaN));
+    return `<details class="fxo-box"${manual || missingT ? ' open' : ''}><summary>Số liệu xuất xưởng dùng để so sánh — ${esc(A.FX ? A.FX.data.fileName : 'chưa nạp Test Report')}${manual ? ' <span class="badge st-info">có số nhập tay</span>' : ''}</summary>
+      <p class="hint-text">Ô trống lấy theo Test Report (số mờ); nhập số để sửa hoặc bổ sung — ô đã sửa tô nền, xóa ô để lấy lại số Test Report. <b>Nhiệt độ đo XX</b> dùng để quy R60, tgδ xuất xưởng về 20 °C (Bảng 4, Bảng 7) trước khi so; dùng chung cho mục điện trở cách điện và tgδ cuộn dây. Số nhập tay lưu cùng biên bản; bấm nút dưới để lưu vào số liệu xuất xưởng trong CSDL.</p>
+      <div class="fxo-units">${tables}</div>
+      <div class="row-actions"><button class="btn" data-act="fxoSave" ${can ? '' : `disabled title="${esc(window.DB && DB.user ? 'Tài khoản chỉ xem' : 'Đăng nhập CSDL để lưu')}"`}>Lưu số liệu XX vào CSDL…</button>${manual ? '<button class="btn small danger" data-act="fxoClear">Bỏ số nhập tay</button>' : ''}</div></details>`;
+  }
+  // Lưu lần FAT của các máy có số nhập tay (Test Report + số sửa) vào CSDL — thay lần nhập Test Report đã lưu của máy đó
+  async function fxoSave(A) {
+    const st = A.state, ov = st.fxo || {};
+    const serials = fxoUnits(st).map(u => u.serial).filter(s => ov[s] && Object.keys(ov[s]).some(k => k !== 'phase'));
+    if (!serials.length) { A.toast('Chưa có số liệu xuất xưởng nhập tay để lưu', true); return; }
+    if (!(window.DB && DB.canEdit && DB.canEdit())) throw new Error('Cần đăng nhập tài khoản có quyền ghi');
+    const FXo = Factory.overlay(A.FX, ov);
+    let date = FXo.data.reportDate ? (Common.isoDate(FXo.data.reportDate) || '') : '';
+    if (!date) {
+      date = Common.isoDate(prompt('Test Report không ghi ngày thí nghiệm. Nhập ngày thí nghiệm xuất xưởng (dd/mm/yyyy):', '') || '') || '';
+      if (!date) { A.toast('Chưa lưu: cần ngày thí nghiệm xuất xưởng', true); return; }
+    }
+    if (!confirm(`Lưu số liệu xuất xưởng của ${serials.join(', ')} vào CSDL (ngày ${date.split('-').reverse().join('/')})?
+`
+      + 'Lần nhập Test Report đã lưu của máy này (nếu có) được thay bằng Test Report đang dùng cộng số liệu sửa / nhiệt độ nhập tay.')) return;
+    await A.track('Lưu số liệu xuất xưởng (nhập tay)', async () => {
+      const out = await Records.importFactory(st, FXo, null, st.cfg.bayId || null, serials, { test_date: date });
+      A.toast(`Đã lưu lên CSDL: ${out.map(o => `${o.serial} (${o.n} giá trị)`).join(', ')}`);
+    });
+  }
+
   // ---------------------------------------------------------------- chú thích đầu mỗi hạng mục
   function intro(id, A) {
+    const FXo = window.Factory && Factory.overlay ? Factory.overlay(A.FX, A.state.fxo) : A.FX;
+    return introBase(id, { state: A.state, FX: FXo, esc: A.esc }) + fxoBox(id, A);
+  }
+  function introBase(id, A) {
     const { state, FX, esc } = A, fm = Common.fmt;
     if (!FX) return '<div class="callout warn">Chưa nạp số liệu xuất xưởng — chỉ đánh giá theo ngưỡng QĐ 1901.</div>';
     const D = FX.data, s = state.v['meta.serial'], u = FX.unit(s);
@@ -434,6 +504,13 @@
       A.toast(`Đã chuyển ${moves.length} ô R một chiều từ nấc 9b / 9c sang 9a`);
     },
     fillBushingSN: (b, A) => fillBushingSN(A),
+    fxoSave: (b, A) => fxoSave(A).catch(err => A.toast(`Không lưu được: ${err.message}`, true)),
+    fxoClear(b, A) {
+      const units = fxoUnits(A.state).map(u => u.serial);
+      if (!confirm(`Bỏ số liệu xuất xưởng nhập tay của ${units.join(', ')}? (Test Report và CSDL không đổi)`)) return;
+      units.forEach(s => { if (A.state.fxo) delete A.state.fxo[s]; });
+      A.recompute(); A.persist(); A.renderMain();
+    },
     // mục độ ẩm cách điện rắn: nạp / bỏ phép đo DFR cuộn dây (MoistDfrUI)
     moistDfrFiles: (b, A) => MoistDfrUI.actions.moistDfrFiles(b, A),
     moistDfrFolder: (b, A) => MoistDfrUI.actions.moistDfrFolder(b, A),
@@ -539,6 +616,25 @@
   // Gọi một lần khi app khởi động, trước khi đánh giá biên bản đầu tiên
   function init(A) {
     loadHitachiDefault(A);
+    // ô số liệu xuất xưởng nhập tay: "serial|insT" hoặc "serial|sơ đồ|đại lượng"; để trống → bỏ (lấy lại Test Report)
+    document.addEventListener('change', e => {
+      const el = e.target;
+      if (!el.dataset || el.dataset.fxo === undefined) return;
+      const st = A.state, parts = el.dataset.fxo.split('|'), v = String(el.value || '').trim();
+      st.fxo = st.fxo || {};
+      const o = st.fxo[parts[0]] = st.fxo[parts[0]] || {};
+      if (parts[1] === 'insT') { if (v) o.insT = v; else delete o.insT; }
+      else {
+        const ins = o.ins = o.ins || {}, g = ins[parts[1]] = ins[parts[1]] || {};
+        if (v) g[parts[2]] = v; else delete g[parts[2]];
+        if (!Object.keys(g).length) delete ins[parts[1]];
+        if (!Object.keys(ins).length) delete o.ins;
+      }
+      const ph = (Object.entries(st.cfg.ps || {}).find(([, sn]) => sn === parts[0]) || [])[0];
+      if (ph) o.phase = ph;
+      if (!Object.keys(o).some(k => k !== 'phase')) delete st.fxo[parts[0]];
+      A.recompute(); A.persist(); A.renderMain();
+    });
     MoistDfrUI.init(A);
     $('#fileNameplate').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) NameplateImport.open(f); });
     bindDrop(A);
