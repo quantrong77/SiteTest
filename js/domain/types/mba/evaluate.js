@@ -102,7 +102,8 @@
       // cột pha B, C (mẫu theo pha, mẫu chung 3 pha) là máy B, C của tổ khi có số chế tạo; MBA 3 pha 110–220 kV chỉ có một máy
       return p === 'N' || schema.layout === Schema.LAYOUT_110 ? main : (cfg.ps[p] || main);
     };
-    const F = FX; // API xuất xưởng (có thể null)
+    // API xuất xưởng (có thể null) + số liệu XX nhập / sửa tay trong biên bản (nhiệt độ đo, R60, Kht, PI, tgδ, C)
+    const F = window.Factory && Factory.overlay ? Factory.overlay(FX, state.fxo) : FX;
     const add = f => findings.push(Object.assign({ status: 'info' }, f));
     // Mẫu chung 3 pha: hạng mục theo máy (không tải, cách điện, tgδ cuộn dây, ẩm) lặp cho từng pha A, B, C
     const is3P = schema.layout === Schema.LAYOUT_3P;
@@ -374,13 +375,19 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
       // R60 xuất xưởng cùng sơ đồ đo (Test Report) quy về 20 °C → độ lệch %; giảm quá IR_DROP% → cảnh báo (Điều 9 mục 4, Điều 29 mục 3).
       // Đặt trước dòng Bảng 5 để gợi ý % lệch dưới ô R60 lấy dòng này.
       const fR60 = F && row.fcfg && F.ins ? F.ins(row.fcfg, 'r60', main) : null, fT = F && F.insT ? F.insT(main) : null;
-      const hasXX = ok(fR60) && ok(fT) && ok(tIR);
+      // Test Report không ghi nhiệt độ đo (hoặc chưa nhập nhiệt độ hiện trường): vẫn so trực tiếp R60 đo với R60 XX, ghi rõ chưa quy đổi
+      const hasXX = ok(fR60) && fR60 > 0 && !row.core;
       if (hasXX) {
-        const cur20 = QD.convIR(r60, tIR, 20).val, ref20 = QD.convIR(fR60, fT, 20).val, d = devPct(cur20, ref20);
-        add({ sec: 'ir', item: `R60@20 so với xuất xưởng ${row.label}`, loc: unitLabel(main), meas: `${fmt(cur20, 0)} MΩ @20 °C`,
-          ref: `${fmt(ref20, 0)} MΩ @20 °C (XX ${fmt(fR60, 0)} MΩ @${fmt(fT, 1)} °C)`, dev: sgn(d, 1),
-          limit: `giảm ≤ ${L.IR_DROP}% so với xuất xưởng`, status: ok(d) && d < -L.IR_DROP ? 'warn' : 'pass', basis: IR_DROP_BASIS,
-          note: ok(d) && d < -L.IR_DROP ? IR_DROP_ACTIONS : 'Cả hai giá trị quy về 20 °C theo Bảng 4. So với các lần thí nghiệm trước: xem dòng xu hướng (CSDL).',
+        const conv = ok(fT) && ok(tIR);
+        const cur = conv ? QD.convIR(r60, tIR, 20).val : r60, ref = conv ? QD.convIR(fR60, fT, 20).val : fR60, d = devPct(cur, ref);
+        const drop = ok(d) && d < -L.IR_DROP;
+        add({ sec: 'ir', item: `R60${conv ? '@20' : ''} so với xuất xưởng ${row.label}`, loc: unitLabel(main),
+          meas: conv ? `${fmt(cur, 0)} MΩ @20 °C` : `${fmt(r60, 0)} MΩ${ok(tIR) ? ` @${fmt(tIR, 1)} °C` : ''}`,
+          ref: conv ? `${fmt(ref, 0)} MΩ @20 °C (XX ${fmt(fR60, 0)} MΩ @${fmt(fT, 1)} °C)` : `${fmt(fR60, 0)} MΩ (XX, không ghi nhiệt độ đo)`, dev: sgn(d, 1),
+          limit: `giảm ≤ ${L.IR_DROP}% so với xuất xưởng`, status: drop ? 'warn' : 'pass', basis: IR_DROP_BASIS,
+          note: [conv ? 'Cả hai giá trị quy về 20 °C theo Bảng 4.'
+            : `${ok(fT) ? 'Chưa nhập nhiệt độ đo hiện trường' : 'Test Report không ghi nhiệt độ đo cách điện'} → so trực tiếp, chưa quy đổi nhiệt độ (R giảm khi nhiệt độ tăng: đo nóng hơn lúc xuất xưởng thì R thấp hơn).`,
+          drop ? IR_DROP_ACTIONS : 'So với các lần thí nghiệm trước: xem dòng xu hướng (CSDL).'].join(' '),
           keys: [`${p}.r60`] });
       }
       if (ok(tIR)) {
@@ -393,7 +400,7 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
           note: `K1 theo Bảng 4 với ∆t = ${cv.dt} °C (${cv.expr}).`
             + (cv.dt > 30 ? ' ∆t > 30 °C: vượt Bảng 4, QĐ 1901 không quy định cách tách hệ số — kết quả quy đổi chỉ để tham khảo.' : '')
             + (tIR < 10 || tIR > 40 ? ' Khuyến cáo đo khi nhiệt độ dầu 10–40 °C (Điều 9 mục 4).' : '')
-            + (hasXX ? ' So với R60 xuất xưởng: xem dòng “R60@20 so với xuất xưởng”.' : INIT_NOTE.r60.text), keys: [`${p}.r60`] });
+            + (hasXX ? ' So với R60 xuất xưởng: xem dòng “R60 so với xuất xưởng”.' : INIT_NOTE.r60.text), keys: [`${p}.r60`] });
       } else {
         add({ sec: 'ir', item: `R60 ${row.label}`, meas: `${fmt(r60, 0)} MΩ`, status: 'missing', basis: R.ir, note: 'Thiếu nhiệt độ đo → chưa quy đổi/so Bảng 5', keys: [`${base}.t`] });
       }

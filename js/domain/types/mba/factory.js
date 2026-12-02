@@ -646,8 +646,43 @@
     return api(F);
   }
 
+  // Số liệu xuất xưởng nhập / sửa tay trong biên bản (state.fxo) chồng lên Test Report (base có thể null):
+  // { [số chế tạo]: { phase, insT: nhiệt độ đo cách điện XX, ins: { [sơ đồ]: { r60, kht, pi, tgd, c } } } } (chữ số kiểu VN được).
+  // Không có giá trị nào → trả nguyên base. Kết quả nhớ theo (base, nội dung) để không dựng lại mỗi lần gõ.
+  const ovNum = x => { const t = String(x ?? '').trim().replace(/\s/g, '').replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
+  const ovCache = new WeakMap();
+  let ovNoBase = { key: '', api: null };
+  function overlay(base, ov) {
+    const list = Object.entries(ov || {}).filter(([s, o]) => s && o && (ovNum(o.insT) !== null
+      || Object.values(o.ins || {}).some(p => Object.values(p || {}).some(x => ovNum(x) !== null))));
+    if (!list.length) return base;
+    const key = JSON.stringify(list);
+    const hit = base ? ovCache.get(base) : ovNoBase;
+    if (hit && hit.key === key) return hit.api;
+    const F = base ? JSON.parse(JSON.stringify(base.data)) : {
+      fileName: 'Nhập tay trong biên bản', units: {}, machines: {}, order: [], overview: [], specs: {}, ratio: { taps: [], mvlv: null, polarity: {} },
+      dcr: { rows: [], refT: 75 }, ins: {}, bushings: [], bushingRatings: [], bushingCriteria: {}, bushingSpecs: [], conditions: {}, bct: [],
+      losses: [], warnings: [], sheets: [], reportDate: null };
+    list.forEach(([s, o]) => {
+      if (!F.units[s]) { F.units[s] = { serial: s, machine: F.order.length + 1, phase: o.phase || '' }; F.order.push(s); }
+      const c = F.conditions[s] = F.conditions[s] || {};
+      const t = ovNum(o.insT);
+      if (t !== null) c.ins = t;
+      Object.entries(o.ins || {}).forEach(([cfgK, ps]) => Object.entries(ps || {}).forEach(([p, x]) => {
+        const v = ovNum(x);
+        if (v === null) return;
+        const g = F.ins[cfgK] = F.ins[cfgK] || {};
+        (g[p] = g[p] || {})[s] = v;
+      }));
+    });
+    F.manual = list.map(([s]) => s);
+    const out = api(F);
+    if (base) ovCache.set(base, { key, api: out }); else ovNoBase = { key, api: out };
+    return out;
+  }
+
   window.Factory = {
-    fromRows,
+    fromRows, overlay,
     fromArrayBuffer(buf, fileName) { return api(parse(XLSX.read(buf, { type: 'array' }), fileName)); },
     fromBase64(b64, fileName) { return api(parse(XLSX.read(b64, { type: 'base64' }), fileName)); },
     norm, num, cfgKey,
