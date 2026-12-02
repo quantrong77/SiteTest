@@ -158,7 +158,7 @@
     }
     if (att.fra && att.fra.serial && String(att.fra.serial).trim() !== serial) delete att.fra;
     // phụ lục ngắn mạch / BCT dạng Word gồm cả ba máy → chỉ đính kèm BBTN chung, không đính kèm BBTN riêng từng pha
-    delete att.scDoc; delete att.bctFile;
+    delete att.scDoc; delete att.scXls; delete att.bctFile;
     if (att.shortCircuit && Array.isArray(att.shortCircuit.rows)) {
       att.shortCircuit.rows = att.shortCircuit.rows.filter(row => {
         const rowPhase = String(row.phase || '').toUpperCase(), rowSerial = String(row.serial || '').trim();
@@ -526,6 +526,18 @@
     if (skipped) return false;
     const head = tpl.bodyPara ? tpl.bodyPara(SC_HEAD) : null;
     if (!Appendix.shortCircuitHasData(state.att && state.att.shortCircuit)) {
+      // chỉ có số liệu Excel (không kèm phụ lục Word): bảng Uk thí nghiệm / xuất xưởng / ΔUk ngay dưới đề mục
+      const xls = !A.scDoc && state.att && state.att.scXls && Appendix.scSource(state) === state.att.scXls;
+      if (xls && tpl.insertBlocksBefore) {
+        const blocks = Appendix.scXlsBlocks(state, A.scUk || Appendix.scDocUkResults(state, null), out);
+        if (head && tpl.insertBlocksAfter) {
+          if (tpl.setSlot && SC_TAIL.test(tpl.paraText ? tpl.paraText(head) : head.text || '')) tpl.setSlot(head, SC_TAIL, ':');
+          tpl.insertBlocksAfter(head, blocks);
+          return 'body';
+        }
+        const q = tpl.bodyPara ? tpl.bodyPara(TESTING_INSTRUMENTS) : null;
+        if (q) { tpl.insertBlocksBefore(q, [{ type: 'p', text: `${label}:`, bold: true, size: 12, keepNext: true }].concat(blocks)); return 'body'; }
+      }
       // template đã có đề mục (kèm "đính kèm Phụ lục thí nghiệm ngắn mạch") → giữ nguyên
       if (head) return true;
       // chỉ có phụ lục ngắn mạch dạng Word (không nhập phép đo trong app): ghi đề mục kèm "đính kèm Phụ lục" như BBTN mẫu

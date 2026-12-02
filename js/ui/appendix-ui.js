@@ -96,7 +96,7 @@
   // Sau khi vẽ: kiểm tra file báo cáo còn trong kho của trình duyệt
   // Phụ lục ngắn mạch dạng Word của đơn vị (vd mẫu 3 pha rời chung BBTN): nối nguyên văn sau BBTN
   function scDocHTML(A) {
-    const st = A.state, esc = A.esc, d = st.att && st.att.scDoc;
+    const st = A.state, esc = A.esc, d = st.att && st.att.scDoc, x = st.att && st.att.scXls;
     const label = d && (Appendix.list(st).find(a => a.kind === 'scDoc') || {}).label;
     const mism = d ? Appendix.scDocMismatch(d.phases, st.cfg.ps) : [];
     const body = d ? `<div class="ftable-wrap"><table class="ftable"><thead><tr><th>Tên file</th><th>Máy trong file</th><th>Nối vào BBTN</th><th>Phụ lục</th><th></th></tr></thead><tbody>
@@ -108,10 +108,17 @@
         ${scCheckHTML(d, esc, A)}
         ${mism.length ? `<div class="callout warn">Số chế tạo trong file khác mục 0: ${mism.map(m => `pha ${esc(m.phase)} file ghi ${esc(m.file)}, biên bản ${esc(m.form)}`).join('; ')}. Kiểm tra lại file trước khi xuất BBTN.</div>` : ''}`
       : '<p>Chưa nạp phụ lục ngắn mạch.</p>';
-    return `<section class="appx-card" id="appx-scdoc"><div class="appx-head"><h3>Phụ lục thí nghiệm ngắn mạch (.docx)</h3></div>
+    const xMism = x ? Appendix.scDocMismatch(Object.entries(x.serials || {}).map(([phase, serial]) => ({ phase, serial })), st.cfg.ps) : [];
+    const xls = x ? `<div class="appx-file"><div class="appx-file-head"><b>Excel: ${esc(x.name)}</b><span>${x.tables.length} bảng · pha ${esc((x.phases || []).join(', '))} · ${Object.keys(x.ukRef || {}).length} giá trị Uk xuất xưởng · nạp lúc ${esc(when(x.importedAt))}</span>
+        <span class="spacer"></span><button class="btn small danger" data-act="appxScXlsDel" aria-label="Bỏ số liệu Excel ngắn mạch">Bỏ</button></div>
+        <p class="hint-text">${d ? 'Đang có phụ lục Word: đánh giá theo số liệu phụ lục Word; Uk xuất xưởng trong Excel đã điền vào cột “Uk xuất xưởng”.' : 'Không kèm phụ lục Word: số liệu Excel dùng để đánh giá và ghi thành bảng ở mục ngắn mạch khi xuất BBTN.'}</p>
+        ${xMism.length ? `<div class="callout warn">Số chế tạo trong file Excel khác mục 0: ${xMism.map(m => `pha ${esc(m.phase)} file ghi ${esc(m.file)}, biên bản ${esc(m.form)}`).join('; ')}.</div>` : ''}
+        ${d ? '' : scCheckHTML(x, esc, A)}</div>` : '';
+    return `<section class="appx-card" id="appx-scdoc"><div class="appx-head"><h3>Số liệu / phụ lục thí nghiệm ngắn mạch (Word, Excel)</h3></div>
       <p>Nạp file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN: mỗi pha một phần, bảng U, I, tổng trở, Zk theo nấc). Khi xuất BBTN chung, file được nối nguyên văn thành phụ lục; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. BBTN tách riêng từng pha không kèm file này.</p>
-      <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxScDocLoad">${d ? 'Thay file phụ lục…' : 'Nạp phụ lục ngắn mạch (.docx)…'}</button></div>
-      ${body}</section>`;
+      <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxScDocLoad">${d ? 'Thay file phụ lục…' : 'Nạp phụ lục ngắn mạch (.docx)…'}</button><button class="btn" data-act="appxScXlsLoad">${x ? 'Thay file Excel…' : 'Nạp số liệu Excel (.xlsx)…'}</button></div>
+      <p class="hint-text">File Excel của đơn vị (sheet “Ngắn mạch”: Pha, Đối tượng đo, Nguồn “Lần đo” / “Xuất xưởng”, Vị trí nấc, Iđm, UN measured, Imeasured, Uk(%)) — lấy Uk thí nghiệm và Uk xuất xưởng để tính ΔUk theo Điều 35.</p>
+      ${body}${xls}</section>`;
   }
 
   // Kiểm tra Impedance (Ω) = Utest (V) / Itest (A) trên các bảng của file; lệch quá ngưỡng tô vàng để kiểm tra lại
@@ -122,7 +129,7 @@
     let bad = 0;
     // Zk so Test Report (Điều 35) theo pha · cặp cuộn · nấc
     const uk = Appendix.scDocUkResults(A.state, A.FX);
-    const ukOf = (t, c) => uk.rows.find(r => r.phase === t.phase && r.pair === Appendix.scDocPair(t.title) && r.tap === (c.tap || '') && r.zk === c.zk);
+    const ukOf = (t, c) => uk.rows.find(r => r.phase === t.phase && r.pair === Appendix.scTablePair(t) && r.tap === (c.tap || '') && r.zk === c.zk);
     const ukBad = uk.rows.filter(r => r.status === 'fail').length, ukMiss = uk.rows.filter(r => r.ref == null).length;
     const phBad = uk.phase.filter(g => g.status === 'fail');
     const html = tables.map(t => {
@@ -138,7 +145,7 @@
           return `<input class="sc-ed${raw !== undefined ? ' is-edited' : ''}" type="text" inputmode="decimal" data-scedit="${esc(key)}" data-orig="${esc(f(val, n))}" value="${esc(shown === '—' ? '' : shown)}" aria-label="${esc(`${q.toUpperCase()} pha ${t.phase || ''} ${t.title} nấc ${c.tap || '—'}`)}"${raw !== undefined ? ' title="Đã sửa — xóa ô để lấy lại số trong file"' : ''}${extra}>`;
         };
         const iShow = t.mA ? c.i * 1000 : c.i;
-        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${ed('u', c.u, 2)}</td><td class="num">${ed('i', iShow, 2)}</td><td${cls}>${ed('z', c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${ed('zk', c.zk, 2)}</td><td class="num"><input class="sc-uk-in" type="text" inputmode="decimal" data-sc-uk="${esc(u ? u.key : Appendix.scUkKey(t.phase, Appendix.scDocPair(t.title) || '', c.tap))}" value="${u && u.manual != null ? f(u.manual, 2) : ''}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng — để trống: theo Test Report">${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 1)} %` : '—'}</td></tr>`;
+        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${ed('u', c.u, 2)}</td><td class="num">${ed('i', iShow, t.mA ? 2 : 4)}</td><td${cls}>${ed('z', c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${ed('zk', c.zk, 2)}</td><td class="num"><input class="sc-uk-in" type="text" inputmode="decimal" data-sc-uk="${esc(u ? u.key : Appendix.scUkKey(t.phase, Appendix.scTablePair(t) || '', c.tap))}" value="${u && u.manual != null ? f(u.manual, 2) : ''}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng — để trống: theo Test Report">${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 2)} %` : '—'}</td></tr>`;
       }).join('');
       return `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Pha ${esc(t.phase || '?')}${t.serial ? ` · ${esc(t.serial)}` : ''} · ${esc(t.title)}</caption>
         <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (${t.mA ? 'mA' : 'A'})</th><th>Z (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Uk thí nghiệm = Zk (%)</th><th>Uk xuất xưởng (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -147,10 +154,10 @@
       ? `<div class="callout warn"><b>${bad} phép đo</b> có tổng trở trong file lệch quá ${Appendix.SC_Z_TOL} % so với Utest / Itest (ô tô vàng) — kiểm tra lại số U, I, Z trong file trước khi xuất BBTN (file được nối nguyên văn).</div>`
       : `<p class="hint-text">Đã kiểm tra Impedance = Utest / Itest cho ${tables.reduce((n, t) => n + t.cols.length, 0)} phép đo: lệch đều ≤ ${Appendix.SC_Z_TOL} %.</p>`;
     const ukHead = ukBad || phBad.length
-      ? `<div class="callout bad"><b>Điều 35:</b> ${ukBad ? `${ukBad} phép đo Zk lệch quá ${Criteria.limits().UK_DEV} % so với Uk Test Report (ô đỏ)` : ''}${ukBad && phBad.length ? '; ' : ''}${phBad.length ? `Uk giữa các pha lệch quá ${Criteria.limits().UK_PHASE} % trung bình ở ${phBad.map(g => `${esc(g.pair)} nấc ${esc(g.tap || '—')} (${f(g.dev, 2)} %)`).join(', ')}` : ''}. Xem tab Đánh giá.</div>`
-      : uk.rows.length && !ukMiss ? `<p class="hint-text">Zk so với Uk Test Report: lệch đều ≤ ${Criteria.limits().UK_DEV} % (Điều 35).</p>` : '';
-    const missNote = ukMiss ? `<p class="hint-text">${ukMiss} phép đo chưa có Uk Test Report cùng máy, cặp cuộn, nấc (${esc(A.FX && A.FX.data.fileName || 'chưa nạp Test Report')}) — chưa so được theo Điều 35.</p>` : '';
-    return `<details class="sc-check-box"${bad || ukBad || phBad.length ? ' open' : ''}><summary>Số liệu ngắn mạch (sửa được): Impedance = Utest / Itest; Uk thí nghiệm (Zk) so với xuất xưởng (Điều 35)</summary><p class="hint-text">Sửa trực tiếp Utest, I, Z, Zk (= Uk thí nghiệm) và Uk xuất xưởng; ô đã sửa tô nền, xóa ô để lấy lại số trong file. Khi xuất BBTN, số đã sửa được ghi vào đúng ô của phụ lục.</p>${head}${ukHead}${missNote}${html}</details>`;
+      ? `<div class="callout bad"><b>Điều 35:</b> ${ukBad ? `${ukBad} phép đo Uk thí nghiệm (Zk) lệch quá ${Criteria.limits().UK_DEV} % so với Uk xuất xưởng (ô đỏ)` : ''}${ukBad && phBad.length ? '; ' : ''}${phBad.length ? `Uk giữa các pha lệch quá ${Criteria.limits().UK_PHASE} % trung bình ở ${phBad.map(g => `${esc(g.pair)} nấc ${esc(g.tap || '—')} (${f(g.dev, 2)} %)`).join(', ')}` : ''}. Xem tab Đánh giá.</div>`
+      : uk.rows.length && !ukMiss ? `<p class="hint-text">Uk thí nghiệm (Zk) so với Uk xuất xưởng: lệch đều ≤ ${Criteria.limits().UK_DEV} % (Điều 35).</p>` : '';
+    const missNote = ukMiss ? `<p class="hint-text">${ukMiss} phép đo chưa có Uk xuất xưởng (Test Report, file Excel hoặc nhập tay) cùng máy, cặp cuộn, nấc (${esc(A.FX && A.FX.data.fileName || 'chưa nạp Test Report')}) — chưa so được theo Điều 35.</p>` : '';
+    return `<details class="sc-check-box"${bad || ukBad || phBad.length || d === (A.state.att || {}).scXls ? ' open' : ''}><summary>Số liệu ngắn mạch (sửa được): Impedance = Utest / Itest; Uk thí nghiệm (Zk) so với xuất xưởng (Điều 35)</summary><p class="hint-text">Sửa trực tiếp Utest, I, Z, Zk (= Uk thí nghiệm) và Uk xuất xưởng; ô đã sửa tô nền, xóa ô để lấy lại số trong file. Khi xuất BBTN, số đã sửa được ghi ${d === (A.state.att || {}).scXls ? 'vào bảng ở mục ngắn mạch' : 'vào đúng ô của phụ lục'}.</p>${head}${ukHead}${missNote}${html}</details>`;
   }
 
   // Phụ lục BCT dạng Word của đơn vị (mẫu MBA 3 pha rời chung BBTN): nối nguyên văn thay bảng app tự dựng
@@ -210,6 +217,28 @@
     st.att.scDoc = { id, name: f.name, size: f.size, importedAt: new Date().toISOString(), phases: sum.phases, tables, use: true };
     A.persist(); A.render();
     A.toast(`Đã nạp phụ lục ngắn mạch ${f.name}${sum.phases.length ? ` (pha ${sum.phases.map(p => p.phase).join(', ')})` : ''} — sẽ nối thành phụ lục khi xuất BBTN`);
+  }
+
+  // Nạp file Excel ngắn mạch: Uk thí nghiệm + Uk xuất xưởng. Có phụ lục Word thì điền Uk xuất xưởng vào phụ lục đó.
+  async function loadScXls(f, A) {
+    const st = A.state;
+    let p;
+    try { p = MbaScXlsx.parse(IrXlsxFile.read(await f.arrayBuffer())); } catch (e) { A.toast(`${f.name}: không đọc được file Excel (${e.message})`, true); return; }
+    if (!p.tables.length) { A.toast(`${f.name}: không thấy sheet ngắn mạch có cột Pha, Nguồn (Lần đo / Xuất xưởng), UN measured, Imeasured, Uk(%).`, true); return; }
+    st.att = st.att || {};
+    const d = st.att.scDoc;
+    let filled = 0;
+    if (d) {
+      const manual = Object.keys(d.ukRef || {}).filter(k => p.ukRef[k] !== undefined && String(d.ukRef[k]) !== String(p.ukRef[k]));
+      if (manual.length && !confirm(`${manual.length} ô Uk xuất xưởng đã nhập tay khác số trong Excel sẽ bị ghi đè. Tiếp tục?`)) return;
+    }
+    await App.track('Nhập số liệu ngắn mạch từ Excel', () => {
+      if (d) { d.ukRef = d.ukRef || {}; Object.entries(p.ukRef).forEach(([k, v]) => { d.ukRef[k] = String(v); filled++; }); }
+      st.att.scXls = { name: f.name, size: f.size, importedAt: new Date().toISOString(), use: true, tables: p.tables,
+        ukRef: Object.fromEntries(Object.entries(p.ukRef).map(([k, v]) => [k, String(v)])), phases: p.phases, serials: p.serials };
+    });
+    A.recompute(); A.persist(); A.render();
+    A.toast(`Đã nạp ${f.name}: ${p.tables.length} bảng (pha ${p.phases.join(', ')}), ${Object.keys(p.ukRef).length} giá trị Uk xuất xưởng${d ? ` — đã điền ${filled} ô Uk xuất xưởng của phụ lục Word` : ''}${p.relabeled ? `; ${p.relabeled} hàng xuất xưởng ghi sai cặp cuộn đã ghép lại theo Iđm` : ''}.`);
   }
 
   async function afterRender(A) {
@@ -291,6 +320,12 @@
     if (act === 'appxLoadFra') $('#fileFra').click();
     if (act === 'appxOilLoad') $('#fileOil').click();
     if (act === 'appxScDocLoad') $('#fileScDoc').click();
+    if (act === 'appxScXlsLoad') $('#fileScXls').click();
+    if (act === 'appxScXlsDel' && st.att && st.att.scXls) {
+      if (!confirm(`Bỏ số liệu ngắn mạch từ “${st.att.scXls.name}”?`)) return;
+      delete st.att.scXls;
+      A.recompute(); A.persist(); A.render(); A.toast('Đã bỏ số liệu Excel ngắn mạch');
+    }
     if (act === 'appxBctFileLoad') $('#fileBctFile').click();
     if (act === 'appxBctFileDel' && st.att && st.att.bctFile) {
       if (!confirm(`Bỏ phụ lục BCT đính kèm “${st.att.bctFile.name}”? Số liệu đã nhập vào mục BCT giữ nguyên; xuất BBTN dùng lại bảng app tự dựng.`)) return;
@@ -401,6 +436,7 @@
       scDoc,
       bctFile,
       shortCircuitRows: Appendix.shortCircuitResults(A.state, A.FX),
+      scUk: Appendix.scDocUkResults(A.state, A.FX),
       factoryName: A.FX && A.FX.data.fileName || '',
     };
   }
@@ -449,10 +485,11 @@
     $('#fileFra').addEventListener('change', e => A.readFile(e.target, f => loadFile(f, A)));
     $('#fileOil').addEventListener('change', async e => { await loadOil(Array.from(e.target.files || []), A); e.target.value = ''; });
     $('#fileScDoc').addEventListener('change', e => A.readFile(e.target, f => loadScDoc(f, A)));
+    $('#fileScXls').addEventListener('change', e => A.readFile(e.target, f => loadScXls(f, A)));
     $('#fileBctFile').addEventListener('change', e => A.readFile(e.target, f => loadBctFile(f, A)));
     // sửa U, I, Z, Zk của phụ lục ngắn mạch Word ngay ở mục 13 (bằng số trong file hoặc để trống → bỏ sửa)
     document.addEventListener('change', e => {
-      const el = e.target, d = A.state.att && A.state.att.scDoc;
+      const el = e.target, d = Appendix.scSource(A.state);
       if (!el.matches || !el.matches('[data-scedit]') || !d) return;
       d.edits = d.edits || {};
       const v = String(el.value || '').trim();
@@ -461,7 +498,7 @@
     });
     // Uk% xuất xưởng nhập tay cho từng dòng của phụ lục ngắn mạch Word
     document.addEventListener('change', e => {
-      const el = e.target, d = A.state.att && A.state.att.scDoc;
+      const el = e.target, d = Appendix.scSource(A.state);
       if (!el.matches || !el.matches('[data-sc-uk]') || !d) return;
       d.ukRef = d.ukRef || {};
       const v = String(el.value || '').trim();

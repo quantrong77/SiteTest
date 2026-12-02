@@ -371,6 +371,18 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
           note: 'Tiêu chí NSX ưu tiên nếu có; XX ghi “> 600 MΩ” làm tham khảo', keys: [`${p}.r60`] });
         return;
       }
+      // R60 xuất xưởng cùng sơ đồ đo (Test Report) quy về 20 °C → độ lệch %; giảm quá IR_DROP% → cảnh báo (Điều 9 mục 4, Điều 29 mục 3).
+      // Đặt trước dòng Bảng 5 để gợi ý % lệch dưới ô R60 lấy dòng này.
+      const fR60 = F && row.fcfg && F.ins ? F.ins(row.fcfg, 'r60', main) : null, fT = F && F.insT ? F.insT(main) : null;
+      const hasXX = ok(fR60) && ok(fT) && ok(tIR);
+      if (hasXX) {
+        const cur20 = QD.convIR(r60, tIR, 20).val, ref20 = QD.convIR(fR60, fT, 20).val, d = devPct(cur20, ref20);
+        add({ sec: 'ir', item: `R60@20 so với xuất xưởng ${row.label}`, loc: unitLabel(main), meas: `${fmt(cur20, 0)} MΩ @20 °C`,
+          ref: `${fmt(ref20, 0)} MΩ @20 °C (XX ${fmt(fR60, 0)} MΩ @${fmt(fT, 1)} °C)`, dev: sgn(d, 1),
+          limit: `giảm ≤ ${L.IR_DROP}% so với xuất xưởng`, status: ok(d) && d < -L.IR_DROP ? 'warn' : 'pass', basis: IR_DROP_BASIS,
+          note: ok(d) && d < -L.IR_DROP ? IR_DROP_ACTIONS : 'Cả hai giá trị quy về 20 °C theo Bảng 4. So với các lần thí nghiệm trước: xem dòng xu hướng (CSDL).',
+          keys: [`${p}.r60`] });
+      }
       if (ok(tIR)) {
         const min = QD.irMin(20); // Bảng 5 tại 20 °C
         const cv = QD.convIR(r60, tIR, 20);
@@ -381,7 +393,7 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
           note: `K1 theo Bảng 4 với ∆t = ${cv.dt} °C (${cv.expr}).`
             + (cv.dt > 30 ? ' ∆t > 30 °C: vượt Bảng 4, QĐ 1901 không quy định cách tách hệ số — kết quả quy đổi chỉ để tham khảo.' : '')
             + (tIR < 10 || tIR > 40 ? ' Khuyến cáo đo khi nhiệt độ dầu 10–40 °C (Điều 9 mục 4).' : '')
-            + INIT_NOTE.r60.text, keys: [`${p}.r60`] });
+            + (hasXX ? ' So với R60 xuất xưởng: xem dòng “R60@20 so với xuất xưởng”.' : INIT_NOTE.r60.text), keys: [`${p}.r60`] });
       } else {
         add({ sec: 'ir', item: `R60 ${row.label}`, meas: `${fmt(r60, 0)} MΩ`, status: 'missing', basis: R.ir, note: 'Thiếu nhiệt độ đo → chưa quy đổi/so Bảng 5', keys: [`${base}.t`] });
       }
