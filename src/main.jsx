@@ -41,6 +41,7 @@ const legacyScripts = [
   'js/domain/types/mba/report.js',
   'js/domain/types/mba/import-2293.js',
   'js/domain/types/mba/import-ir-xlsx.js',
+  'js/domain/types/mba/import-sc-xlsx.js',
   'js/domain/types/mba/doble-map.js',
   'js/domain/types/mba/nameplate.js',
   'js/domain/types/mba/import-report.js',

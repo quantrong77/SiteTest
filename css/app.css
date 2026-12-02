@@ -248,6 +248,10 @@ table.grid input.st-missing { border-left-color: var(--missing); }
 table.grid .hint.st-pass { color: var(--pass); }
 table.grid .hint.st-warn { color: var(--warn); }
 table.grid .hint.st-fail { color: var(--fail); font-weight: 600; }
+/* Ô có dòng xu hướng (Gốc / Trước) bên dưới: gợi ý % lệch nằm ngay dưới con số (trong phần đệm dưới của ô nhập),
+   không ghim đáy ô — tránh đè lên dòng xu hướng */
+table.grid td:has(> .trend-inline) > input { display: block; }
+table.grid td:has(> .trend-inline) > .hint { position: relative; display: block; right: auto; bottom: auto; margin: -15px 6px 1px 0; height: 14px; line-height: 14px; text-align: right; }
 .grid-wrap.readonly { opacity: .95; }
 
 /* ---------- findings ---------- */

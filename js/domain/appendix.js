@@ -97,14 +97,22 @@
   // → { rows: [{ phase, serial, pair, tap, zk, ref, dev, status }], phase: [{ pair, tap, values, dev, status }] }
   // Khóa ô Uk% xuất xưởng nhập tay của phụ lục Word: pha|cặp cuộn|nấc (nấc viết hoa, "-" khi không có nấc)
   const scUkKey = (phase, pair, tap) => `${phase || '-'}|${pair}|${tapOf(tap)}`;
+  // Nguồn số liệu ngắn mạch của mục 13: phụ lục Word (att.scDoc) ưu tiên; không có thì file Excel đã nạp (att.scXls)
+  function scSource(state) {
+    const att = state && state.att || {};
+    const ok = d => d && d.use !== false && Array.isArray(d.tables) && d.tables.length;
+    return ok(att.scDoc) ? att.scDoc : ok(att.scXls) ? att.scXls : null;
+  }
+  // Cặp cuộn của bảng: bảng Excel ghi sẵn (t.pair), bảng Word suy từ ô đầu
+  const scTablePair = t => t.pair || scDocPair(t.title);
   function scDocUkResults(state, factory) {
-    const L = LIM(), d = state.att && state.att.scDoc;
-    if (!d || d.use === false || !Array.isArray(d.tables)) return { rows: [], phase: [] };
+    const L = LIM(), d = scSource(state);
+    if (!d) return { rows: [], phase: [] };
     const ps = state.cfg && state.cfg.ps || {};
     const num = t => (String(t).match(/^\d+/) || [''])[0];
     const rows = [];
     scDocEdited(d).forEach(t => {
-      const pair = scDocPair(t.title);
+      const pair = scTablePair(t);
       if (!pair) return;
       const serial = (t.phase && ps[t.phase]) || t.serial || state.v['meta.serial'] || '';
       const refs = factory && factory.shortCircuitFor ? factory.shortCircuitFor(serial).filter(x => pairOf(x.pair) === pair && x.ukPct > 0) : [];
@@ -117,7 +125,7 @@
         const manual = valueOf(d.ukRef && d.ukRef[key]);
         const refUk = manual > 0 ? manual : ref ? ref.ukPct : null;
         const dev = refUk > 0 ? (c.zk - refUk) / refUk * 100 : null;
-        rows.push({ key, phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: refUk, refSrc: manual > 0 ? 'xuất xưởng, nhập tay' : ref ? 'Test Report' : '',
+        rows.push({ key, phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: refUk, refSrc: manual > 0 ? (d === state.att.scXls ? 'xuất xưởng, file Excel' : 'xuất xưởng, nhập tay') : ref ? 'Test Report' : '',
           trUk: ref ? ref.ukPct : null, manual: manual > 0 ? manual : null, dev, guarantee: ref && ref.ukGuarantee || '',
           status: dev === null ? 'warn' : Math.abs(dev) <= L.UK_DEV ? 'pass' : 'fail' });
       });
@@ -162,6 +170,31 @@
       if (e !== undefined && t.rowAt && t.rowAt[q] >= 0) out.push({ ti: t.ti, row: t.rowAt[q], col: c.c, text: String(e).trim() });
     })));
     return out;
+  }
+
+  // Mục 13 khi số liệu lấy từ Excel (không kèm phụ lục Word): bảng U, I, Z, Uk thí nghiệm, Uk xuất xưởng, ΔUk theo Điều 35
+  function scXlsBlocks(state, uk, out) {
+    const d = scSource(state);
+    if (!d) return [];
+    const L = LIM(), st = s => (s === 'pass' ? 'Đạt' : s === 'fail' ? 'Không đạt' : 'Cần xem xét');
+    const f = (x, n) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '—' : out(Number(x).toFixed(n)));
+    const rows = [];
+    scDocEdited(d).forEach(t => {
+      const pair = scTablePair(t);
+      t.cols.forEach(c => {
+        const r = (uk.rows || []).find(x => x.phase === t.phase && x.pair === pair && tapOf(x.tap) === tapOf(c.tap));
+        rows.push([t.phase || '', pair || t.title, c.tap || '—', f(c.u, 2), f(t.mA ? c.i * 1000 : c.i, t.mA ? 2 : 4), f(c.z, 2), f(c.zk, 2),
+          f(r && r.ref, 2), r && r.dev != null ? `${r.dev > 0 ? '+' : ''}${f(r.dev, 2)}` : '—', r ? st(r.status) : '—']);
+      });
+    });
+    const blocks = [{ type: 'table', size: 9, head: ['Pha', 'Cặp cuộn', 'Nấc', 'U thử (V)', `I thử (${d.tables.some(t => t.mA) ? 'mA' : 'A'})`, 'Z (Ω)', 'Uk thí nghiệm (%)', 'Uk xuất xưởng (%)', 'ΔUk (%)', 'Đánh giá'],
+      widths: [500, 900, 600, 900, 900, 900, 1100, 1100, 800, 1000], rows }];
+    (uk.phase || []).forEach(g => {
+      if (g.dev == null) return;
+      blocks.push({ type: 'p', size: 10, text: `Độ lệch Uk giữa các pha ${g.pair} nấc ${g.tap || '—'}: ${f(g.dev, 2)} % (≤${L.UK_PHASE} %) — ${st(g.status)}.` });
+    });
+    blocks.push({ type: 'p', size: 9, italic: true, text: `Uk thí nghiệm = Zk (%). ΔUk = (Uk thí nghiệm − Uk xuất xưởng) / Uk xuất xưởng × 100; QĐ 1901/QĐ-EVNNPT Điều 35: |ΔUk| ≤${L.UK_DEV} %, Uk từng pha lệch ≤${L.UK_PHASE} % trung bình 3 pha.` });
+    return blocks;
   }
 
   // Kiểm tra Impedance (Ω) = Utest (V) / Itest (A) từng cột: { zCalc, dev (%), flag (|dev| > tol hoặc thiếu Z) }
@@ -472,5 +505,5 @@
   // nhận cả chữ gõ thiếu dấu ("PHỤ LUC", "PHU LUC") của file đơn vị
   const SC_LABEL_RE = /^\s*(?<v>PH[UỤ]\s*L[UỤ]C(?:\s*\d+)?)\s*$/i;
 
-  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, scUkKey, scDocEdited, scDocWrites, scEditKey, SC_EDIT_Q, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
+  window.Appendix = { SFRA_URL, DGA_URL, dgaLink, oilSummary, scDocSummary, scDocMismatch, scDocTables, scZCheck, SC_Z_TOL, scDocPair, scDocUkResults, scUkKey, scSource, scTablePair, scXlsBlocks, scDocEdited, scDocWrites, scEditKey, SC_EDIT_Q, SC_LABEL_RE, serialMatch, fraSummary, shortCircuitPairs, shortCircuitHasData, shortCircuitResults, shortCircuitFindings, shortCircuitBlocks, shortCircuitAppendix, standardsAppendix, list, fraHeader, oilHeader };
 })();
