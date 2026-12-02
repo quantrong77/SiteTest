@@ -858,3 +858,7 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .fxo-in { width: 6.2em; padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: 4px; text-align: center; font: inherit; background: var(--panel); }
 .fxo-in.is-edited { background: var(--brand-100); border-color: var(--brand-700); }
 .fxo-table td.na { background: var(--surface-2); }
+.fxo-box .btn[aria-disabled="true"] { opacity: .6; }
+.fxo-status { margin: 6px 0 2px; padding-left: 18px; font-size: 12.5px; }
+.fxo-status li.st-pass { color: var(--pass); }
+.fxo-status li.st-fail { color: var(--fail); }

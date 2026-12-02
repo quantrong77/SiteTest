@@ -38,11 +38,13 @@
       const r20 = r => {
         if (id !== 'ir') return '';
         const x = FXo && !r.core ? FXo.ins(r.fcfg, 'r60', u.serial) : null;
-        return `<td class="num">${Number.isFinite(x) && Number.isFinite(tNow) ? fm(QD.convIR(x, tNow, 20).val, 0) : '—'}</td>`;
+        if (!Number.isFinite(x)) return '<td class="num">—</td>';
+        return Number.isFinite(tNow) ? `<td class="num">${fm(QD.convIR(x, tNow, 20).val, 0)}</td>`
+          : `<td class="num" title="Thiếu nhiệt độ đo XX: coi như đo ở 20 °C">${fm(x, 0)}*</td>`;
       };
       return `<div class="fxo-unit"><div class="fxo-head"><b>${u.phase ? `Pha ${u.phase} · ` : ''}${sn}</b>
           <label>Nhiệt độ đo XX (°C) <input class="fxo-in fxo-t${o.insT !== undefined && o.insT !== '' ? ' is-edited' : ''}" inputmode="decimal" data-fxo="${sn}|insT" value="${esc(vn(o.insT))}" placeholder="${Number.isFinite(tBase) ? esc(fm(tBase, 1)) : 'chưa có'}" aria-label="Nhiệt độ đo cách điện xuất xưởng máy ${sn}"></label>
-          ${Number.isFinite(tNow) ? '' : '<span class="badge st-warn">Thiếu nhiệt độ XX — chưa quy đổi được</span>'}</div>
+          ${Number.isFinite(tNow) ? '' : '<span class="badge st-warn">Thiếu nhiệt độ XX — coi như 20 °C (*)</span>'}</div>
         <div class="ftable-wrap"><table class="ftable fxo-table"><thead><tr><th>Đối tượng đo</th>${params.map(([, l]) => `<th>${esc(l)} XX</th>`).join('')}${id === 'ir' ? '<th>R60 XX @20 °C</th>' : ''}</tr></thead>
         <tbody>${rows.map(r => `<tr><th>${esc(r.label)}</th>${params.map(([p, , n]) => cell(r, p, n)).join('')}${r20(r)}</tr>`).join('')}</tbody></table></div></div>`;
     }).join('');
@@ -52,27 +54,69 @@
     return `<details class="fxo-box"${manual || missingT ? ' open' : ''}><summary>Số liệu xuất xưởng dùng để so sánh — ${esc(A.FX ? A.FX.data.fileName : 'chưa nạp Test Report')}${manual ? ' <span class="badge st-info">có số nhập tay</span>' : ''}</summary>
       <p class="hint-text">Ô trống lấy theo Test Report (số mờ); nhập số để sửa hoặc bổ sung — ô đã sửa tô nền, xóa ô để lấy lại số Test Report. <b>Nhiệt độ đo XX</b> dùng để quy R60, tgδ xuất xưởng về 20 °C (Bảng 4, Bảng 7) trước khi so; dùng chung cho mục điện trở cách điện và tgδ cuộn dây. Số nhập tay lưu cùng biên bản; bấm nút dưới để lưu vào số liệu xuất xưởng trong CSDL.</p>
       <div class="fxo-units">${tables}</div>
-      <div class="row-actions"><button class="btn" data-act="fxoSave" ${can ? '' : `disabled title="${esc(window.DB && DB.user ? 'Tài khoản chỉ xem' : 'Đăng nhập CSDL để lưu')}"`}>Lưu số liệu XX vào CSDL…</button>${manual ? '<button class="btn small danger" data-act="fxoClear">Bỏ số nhập tay</button>' : ''}</div></details>`;
+      <div class="row-actions"><button class="btn" data-act="xxManualSave"${can ? '' : ` aria-disabled="true" title="${esc(window.DB && DB.user ? 'Tài khoản chỉ xem' : 'Đăng nhập CSDL để lưu')}"`}>Lưu số liệu XX vào CSDL…</button>${manual ? '<button class="btn small danger" data-act="xxManualClear">Bỏ số nhập tay</button>' : ''}</div>
+      ${fxoStatus(units, state, esc)}</details>`;
   }
-  // Lưu lần FAT của các máy có số nhập tay (Test Report + số sửa) vào CSDL — thay lần nhập Test Report đã lưu của máy đó
-  async function fxoSave(A) {
+  // Dòng trạng thái lần lưu CSDL gần nhất (lưu cùng biên bản: state.fxoSaved[serial] = { at, n, date } | { at, error })
+  function fxoStatus(units, state, esc) {
+    const S = state.fxoSaved || {};
+    const dt = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+    const items = units.filter(u => S[u.serial]).map(u => {
+      const s = S[u.serial];
+      return s.error
+        ? `<li class="st-fail">${esc(u.serial)}: chưa lưu được (${esc(dt(s.at))}) — ${esc(s.error)}</li>`
+        : `<li class="st-pass">${esc(u.serial)}: đã lưu vào CSDL lúc ${esc(dt(s.at))} — ${esc(String(s.n))} giá trị, ngày thí nghiệm XX ${esc(String(s.date || '').split('-').reverse().join('/'))}</li>`;
+    });
+    return items.length ? `<ul class="fxo-status" role="status">${items.join('')}</ul>` : '';
+  }
+  // Lưu lần FAT của các máy có số nhập tay (Test Report + số sửa) vào CSDL — thay lần nhập Test Report đã lưu của máy đó.
+  // Mọi nhánh đều báo cho người dùng: thiếu quyền / chưa có số / hủy → thông báo; đang lưu → nút "Đang lưu…" + thông báo chờ;
+  // xong → thông báo kết quả từng máy và dòng trạng thái trong khung (giữ lại cùng biên bản).
+  async function fxoSave(A, btn) {
     const st = A.state, ov = st.fxo || {};
+    if (!(window.DB && DB.client && DB.user)) {
+      Notify.show({ type: 'error', title: 'Chưa lưu số liệu XX', msg: 'Cần đăng nhập CSDL (tài khoản có quyền ghi) rồi bấm lưu lại.' });
+      return;
+    }
+    if (!(DB.canEdit && DB.canEdit())) {
+      Notify.show({ type: 'error', title: 'Chưa lưu số liệu XX', msg: 'Tài khoản đang dùng chỉ có quyền xem — liên hệ quản trị để được cấp quyền ghi.' });
+      return;
+    }
     const serials = fxoUnits(st).map(u => u.serial).filter(s => ov[s] && Object.keys(ov[s]).some(k => k !== 'phase'));
-    if (!serials.length) { A.toast('Chưa có số liệu xuất xưởng nhập tay để lưu', true); return; }
-    if (!(window.DB && DB.canEdit && DB.canEdit())) throw new Error('Cần đăng nhập tài khoản có quyền ghi');
+    if (!serials.length) {
+      Notify.show({ type: 'info', title: 'Không có gì để lưu', msg: 'Chưa có số liệu xuất xưởng nhập / sửa tay. Nhập nhiệt độ đo XX hoặc sửa số trong bảng rồi bấm lưu.' });
+      return;
+    }
     const FXo = Factory.overlay(A.FX, ov);
     let date = FXo.data.reportDate ? (Common.isoDate(FXo.data.reportDate) || '') : '';
     if (!date) {
-      date = Common.isoDate(prompt('Test Report không ghi ngày thí nghiệm. Nhập ngày thí nghiệm xuất xưởng (dd/mm/yyyy):', '') || '') || '';
-      if (!date) { A.toast('Chưa lưu: cần ngày thí nghiệm xuất xưởng', true); return; }
+      const typed = prompt('Test Report không ghi ngày thí nghiệm. Nhập ngày thí nghiệm xuất xưởng (dd/mm/yyyy):', '');
+      if (typed === null) { Notify.show({ type: 'info', msg: 'Đã hủy lưu số liệu XX vào CSDL.' }); return; }
+      date = Common.isoDate(typed) || '';
+      if (!date) { Notify.show({ type: 'error', title: 'Chưa lưu số liệu XX', msg: `Ngày “${typed}” không hợp lệ — nhập theo dạng dd/mm/yyyy.` }); return; }
     }
-    if (!confirm(`Lưu số liệu xuất xưởng của ${serials.join(', ')} vào CSDL (ngày ${date.split('-').reverse().join('/')})?
-`
-      + 'Lần nhập Test Report đã lưu của máy này (nếu có) được thay bằng Test Report đang dùng cộng số liệu sửa / nhiệt độ nhập tay.')) return;
-    await A.track('Lưu số liệu xuất xưởng (nhập tay)', async () => {
+    if (!confirm(`Lưu số liệu xuất xưởng của ${serials.join(', ')} vào CSDL (ngày ${date.split('-').reverse().join('/')})?\n`
+      + 'Lần nhập Test Report đã lưu của máy này (nếu có) được thay bằng Test Report đang dùng cộng số liệu sửa / nhiệt độ nhập tay.')) {
+      Notify.show({ type: 'info', msg: 'Đã hủy lưu số liệu XX vào CSDL.' });
+      return;
+    }
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu…'; }
+    const id = Notify.show({ type: 'loading', msg: `Đang lưu số liệu xuất xưởng ${serials.join(', ')} vào CSDL…` });
+    const at = new Date().toISOString();
+    st.fxoSaved = st.fxoSaved || {};
+    try {
       const out = await Records.importFactory(st, FXo, null, st.cfg.bayId || null, serials, { test_date: date });
-      A.toast(`Đã lưu lên CSDL: ${out.map(o => `${o.serial} (${o.n} giá trị)`).join(', ')}`);
-    });
+      out.forEach(o => { st.fxoSaved[o.serial] = { at, n: o.n, date }; });
+      Notify.show({ id, type: 'success', title: 'Đã lưu số liệu XX vào CSDL',
+        msg: `${out.map(o => `${o.serial}: ${o.n} giá trị`).join('; ')} — ngày thí nghiệm ${date.split('-').reverse().join('/')}. Các lần thí nghiệm sau dùng số liệu này để so sánh.` });
+    } catch (err) {
+      serials.forEach(s => { st.fxoSaved[s] = { at, error: err.message || String(err) }; });
+      Notify.show({ id, type: 'error', title: 'Không lưu được số liệu XX', msg: err.message || String(err) });
+    } finally {
+      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label; }
+      A.persist(); A.renderMain();
+    }
   }
 
   // ---------------------------------------------------------------- chú thích đầu mỗi hạng mục
@@ -142,7 +186,7 @@
       + (place === 'separate' ? bctTplField(A, LS_BCT_RPT, 'Mẫu BBTN BCT rời (.docx)', 'Rpt', 'Chưa nạp — cần mẫu để xuất BBTN BCT rời')
         + '<div class="field"><label>BBTN biến dòng chân sứ</label><button class="btn primary" data-act="exportBctDocx">Xuất BBTN BCT .docx</button></div>'
         : place === 'body' ? '' : bctTplField(A, LS_BCT_TPL, 'Mẫu phụ lục BCT (.docx)', 'Tpl', 'Chưa nạp — phụ lục do app tự dựng bảng') + AppendixUI.bctFileHTML(A))
-      + '<div class="field"><label>Số liệu từ BBTN BCT đã có (.docx)</label><button class="btn" data-act="importBctDocx">Nhập BBTN / phụ lục BCT…</button></div>';
+      + '<div class="field"><label>Số liệu từ BBTN BCT đã có (.docx)</label><button class="btn" data-act="bctDocxImport">Nhập BBTN / phụ lục BCT…</button></div>';
   }
   const lsJson = (A, k) => { try { return JSON.parse(A.lsGet(k) || 'null'); } catch (e) { return null; } };
   const bctTpl = A => lsJson(A, LS_BCT_TPL);
@@ -504,8 +548,8 @@
       A.toast(`Đã chuyển ${moves.length} ô R một chiều từ nấc 9b / 9c sang 9a`);
     },
     fillBushingSN: (b, A) => fillBushingSN(A),
-    fxoSave: (b, A) => fxoSave(A).catch(err => A.toast(`Không lưu được: ${err.message}`, true)),
-    fxoClear(b, A) {
+    xxManualSave: (b, A) => fxoSave(A, b).catch(err => Notify.show({ type: 'error', title: 'Không lưu được số liệu XX', msg: err.message || String(err) })),
+    xxManualClear(b, A) {
       const units = fxoUnits(A.state).map(u => u.serial);
       if (!confirm(`Bỏ số liệu xuất xưởng nhập tay của ${units.join(', ')}? (Test Report và CSDL không đổi)`)) return;
       units.forEach(s => { if (A.state.fxo) delete A.state.fxo[s]; });
@@ -565,7 +609,7 @@
     loadBctRpt: () => { $('#fileBctRpt').click(); },
     clearBctRpt: () => { App.lsSet(LS_BCT_RPT, null); App.renderMain(); App.toast('Đã bỏ mẫu BBTN BCT rời'); },
     exportBctDocx: () => { exportBctDocx().catch(e => App.toast('Lỗi xuất BBTN BCT: ' + e.message, true)); },
-    importBctDocx: () => { $('#fileBctDocx').click(); },
+    bctDocxImport: () => { $('#fileBctDocx').click(); },
     loadDoble: () => { $('#fileDoble').click(); },
     loadIrXlsx: () => { $('#fileIrXlsx').click(); },
     loadCpc: () => { cpcTarget = null; $('#fileCpc').multiple = true; $('#fileCpc').click(); },

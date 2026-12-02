@@ -386,7 +386,7 @@
         const key = `${g.id}.${r.k}.${c.k}`;
         const aria = ` aria-label="${esc(`${g.title ? g.title + ': ' : ''}${rowName} – ${String(c.label || c.defLabel || c.k).replace(/<[^>]*>/g, '').trim()}`)}"`;
         if (g.skip && g.skip(r.k, c.k)) { h += '<td class="na"></td>'; return; }
-        if (ro || c.calc) { h += `<td class="calc"><span class="cv" data-c="${key}"></span></td>`; return; }
+        if (ro || c.calc) { h += `<td class="calc"><span class="cv" data-c="${key}"></span>${/\.c20$/.test(g.id) ? `<span class="hint" data-h="${key}"></span>` : ''}</td>`; return; }
         const val = esc(state.v[key] ?? '');
         if (c.options) {
           const cur = state.v[key] ?? '';
@@ -986,8 +986,12 @@
       const xx = res.xx && res.xx[el.dataset.k];
       if (xx) el.title = el.title ? `${el.title}\n\n${xx}` : xx;
     });
+    const hintOn = new Set($$('[data-h]', main).map(el => el.dataset.h));
     $$('[data-h]', main).forEach(el => {
-      const f = byKey[el.dataset.h];
+      let f = byKey[el.dataset.h];
+      // dòng so sánh trên giá trị quy về 20 °C: % lệch hiện ở bảng quy đổi, không lặp ở ô số đo
+      const alt = el.dataset.h.replace('.meas.', '.c20.');
+      if (f && alt !== el.dataset.h && hintOn.has(alt) && (f.keys || []).includes(alt)) f = null;
       el.className = 'hint' + (f ? ' st-' + f.status : '');
       const tok = f && f.dev ? f.dev.trim().split(' ')[0] : '';
       el.textContent = tok ? (tok.endsWith('%') ? tok : tok + '%') : '';

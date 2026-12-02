@@ -45,7 +45,7 @@ test('đánh giá dùng số đã chồng: thêm nhiệt độ XX → R60 cả h
   const run = fxo => ctx.Evaluate.evaluate({ type: 'MBA', v, cfg, sum: { tick: {}, ev: {} }, att: {}, fxo }, base(), schema)
     .findings.find(f => / so với xuất xưởng/.test(f.item) && f.sec === 'ir');
   const a = run(undefined);
-  assert.match(a.ref, /6000 MΩ \(XX, không ghi nhiệt độ đo\)/);
+  assert.match(a.ref, /6000 MΩ @20 °C \(XX, coi như đo ở 20 °C\)/);
   const b = run({ 'SN-A': { insT: '30' } });
   assert.match(b.item, /^R60@20/);
   const ref20 = QD.convIR(6000, 30, 20).val;
