@@ -25,7 +25,9 @@ test('cùng nhiệt độ, R60 giảm 20% → độ lệch -20,0, đạt; dòng 
   assert.equal(f.length, 1);
   assert.equal(f[0].dev, '-20,0');
   assert.equal(f[0].status, 'pass');
-  assert.deepEqual(JSON.parse(JSON.stringify(f[0].keys)), ['ir.A.meas.r0.r60']);
+  // gắn cả ô bảng quy đổi về 20 °C: % lệch / xu hướng hiện ở giá trị đã quy đổi
+  assert.deepEqual(JSON.parse(JSON.stringify(f[0].keys)), ['ir.A.meas.r0.r60', 'ir.A.c20.r0.r60']);
+  assert.equal(xxOf(run({ 'ir.A.meas.r0.r60': '8000' }, fx(20)))[0].keys.length, 1, 'chưa quy đổi được → chỉ ô số đo');
   const keyed = res.findings.filter(x => (x.keys || []).includes('ir.A.meas.r0.r60'));
   assert.equal(keyed[0], f[0]);
   assert.match(keyed[1].note, /xem dòng “R60 so với xuất xưởng”/);
@@ -45,17 +47,22 @@ test('nhiệt độ khác nhau: quy cả hai về 20 °C trước khi so', () =>
   assert.match(f.ref, /^10000 MΩ @20 °C \(XX 10000 MΩ @20,0 °C\)/);
 });
 
-test('Test Report không ghi nhiệt độ đo: vẫn so trực tiếp (chưa quy đổi), giảm > 30% → cảnh báo', () => {
+test('Test Report không ghi nhiệt độ đo: R60 đo quy về 20 °C, R60 XX coi như ở 20 °C; giảm > 30% → cảnh báo', () => {
+  const r20 = ctx.QD.convIR(4500, 28, 20).val; // ≈ 6204 MΩ
   const f = xxOf(run({ 'ir.A.t': '28', 'ir.A.meas.r0.r60': '4500' }, fx(null)));
   assert.equal(f.length, 1);
-  assert.equal(f[0].item.startsWith('R60 so với xuất xưởng'), true);
-  assert.equal(f[0].dev, '-55,0');
+  assert.equal(f[0].item.startsWith('R60@20 so với xuất xưởng'), true);
+  assert.equal(f[0].dev, ctx.Common.fmt(Math.round((r20 / 10000 - 1) * 1000) / 10, 1));
   assert.equal(f[0].status, 'warn');
-  assert.match(f[0].ref, /10000 MΩ \(XX, không ghi nhiệt độ đo\)/);
-  assert.match(f[0].note, /không ghi nhiệt độ đo cách điện → so trực tiếp/);
+  assert.match(f[0].meas, /MΩ @20 °C \(đo 4500 MΩ @28,0 °C\)/);
+  assert.match(f[0].ref, /10000 MΩ @20 °C \(XX, coi như đo ở 20 °C\)/);
+  assert.match(f[0].note, /coi R60 XX ở 20 °C/);
+  // 8000 MΩ @28 °C ≈ 11029 MΩ @20 °C: cao hơn XX → đạt (so trực tiếp sẽ là −20 %)
   assert.equal(xxOf(run({ 'ir.A.t': '28', 'ir.A.meas.r0.r60': '8000' }, fx(null)))[0].status, 'pass');
-  // chưa nhập nhiệt độ hiện trường: vẫn so trực tiếp
-  assert.equal(xxOf(run({ 'ir.A.meas.r0.r60': '6000' }, fx(20)))[0].status, 'warn');
+  // chưa nhập nhiệt độ hiện trường: chưa quy đổi được → so trực tiếp, ghi rõ
+  const g = xxOf(run({ 'ir.A.meas.r0.r60': '6000' }, fx(20)))[0];
+  assert.equal(g.status, 'warn');
+  assert.match(g.note, /Thiếu nhiệt độ đo hiện trường → so trực tiếp/);
 });
 
 test('không có R60 XX hoặc máy khác → không có dòng so xuất xưởng', () => {

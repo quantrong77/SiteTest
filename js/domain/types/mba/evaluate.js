@@ -4,6 +4,15 @@
   'use strict';
 
   const { RANK, worst, toNum, ok, fmt, sgn, devPct, findGrid } = Common;
+  // Ô số đo "<lưới>.meas.<hàng>.<cột>" → ô cùng hàng / cột của bảng "Quy đổi về 20 °C" (<lưới>.c20) nếu biểu mẫu có;
+  // dòng đánh giá so sánh trên giá trị đã quy đổi gắn thêm ô này để % lệch và xu hướng hiện ở bảng quy đổi.
+  const c20Of = (schema, key) => {
+    const m = /^(.*)\.meas\.([^.]+)\.([^.]+)$/.exec(String(key || ''));
+    if (!m) return null;
+    const g = findGrid(schema, `${m[1]}.c20`);
+    return g && g.rows.some(r => r.k === m[2]) && g.cols.some(c => c.k === m[3]) ? `${m[1]}.c20.${m[2]}.${m[3]}` : null;
+  };
+  const withC20 = (schema, key, on) => { const c = on ? c20Of(schema, key) : null; return c ? [key, c] : [key]; };
 
   // QĐ 1901 Điều 29 mục 3 (Điều 9 mục 4): R60@20 cuộn dây giảm quá 30% so với giá trị khởi đầu hoặc lần trước → hướng xử lý.
   // Bước có căn cứ ghi rõ điều khoản; bước còn lại là gợi ý kỹ thuật, không phải quy định.
@@ -333,8 +342,9 @@ Tiêu chí trong Test Report: R60 ${lim} MΩ` : ''}`;
 R60 xuất xưởng quy về ${fmt(tIR, 1)} °C (nhiệt độ đo): ≈ ${fmt(QD.convIR(r60, tF, tIR).val, 0)} MΩ` : '';
       measCols.forEach(c => { xx[`${base}.meas.${row.k}.${c}`] = head + atT; });
       if (c20Grid && !row.core) {
-        const at20 = ok(r60) && ok(tF) ? `
-R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} MΩ` : '';
+        const at20 = !ok(r60) ? '' : ok(tF) ? `
+R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} MΩ` : `
+R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 20 °C (${fmt(r60, 0)} MΩ)`;
         c20Grid.cols.forEach(c => { xx[`${base}.c20.${row.k}.${c.k}`] = head + at20; });
       }
     };
@@ -375,20 +385,25 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
       // R60 xuất xưởng cùng sơ đồ đo (Test Report) quy về 20 °C → độ lệch %; giảm quá IR_DROP% → cảnh báo (Điều 9 mục 4, Điều 29 mục 3).
       // Đặt trước dòng Bảng 5 để gợi ý % lệch dưới ô R60 lấy dòng này.
       const fR60 = F && row.fcfg && F.ins ? F.ins(row.fcfg, 'r60', main) : null, fT = F && F.insT ? F.insT(main) : null;
-      // Test Report không ghi nhiệt độ đo (hoặc chưa nhập nhiệt độ hiện trường): vẫn so trực tiếp R60 đo với R60 XX, ghi rõ chưa quy đổi
+      // So sánh luôn trên giá trị quy về 20 °C (Bảng 4): R60 đo quy theo nhiệt độ hiện trường; R60 XX quy theo nhiệt độ đo XX,
+      // Test Report không ghi nhiệt độ (chưa nhập ở khung XX) → coi R60 XX là giá trị ở 20 °C. Chưa có nhiệt độ hiện trường → so trực tiếp.
       const hasXX = ok(fR60) && fR60 > 0 && !row.core;
       if (hasXX) {
-        const conv = ok(fT) && ok(tIR);
-        const cur = conv ? QD.convIR(r60, tIR, 20).val : r60, ref = conv ? QD.convIR(fR60, fT, 20).val : fR60, d = devPct(cur, ref);
+        const conv = ok(tIR);
+        const cur = conv ? QD.convIR(r60, tIR, 20).val : r60;
+        const ref = conv && ok(fT) ? QD.convIR(fR60, fT, 20).val : fR60, d = devPct(cur, ref);
         const drop = ok(d) && d < -L.IR_DROP;
         add({ sec: 'ir', item: `R60${conv ? '@20' : ''} so với xuất xưởng ${row.label}`, loc: unitLabel(main),
-          meas: conv ? `${fmt(cur, 0)} MΩ @20 °C` : `${fmt(r60, 0)} MΩ${ok(tIR) ? ` @${fmt(tIR, 1)} °C` : ''}`,
-          ref: conv ? `${fmt(ref, 0)} MΩ @20 °C (XX ${fmt(fR60, 0)} MΩ @${fmt(fT, 1)} °C)` : `${fmt(fR60, 0)} MΩ (XX, không ghi nhiệt độ đo)`, dev: sgn(d, 1),
-          limit: `giảm ≤ ${L.IR_DROP}% so với xuất xưởng`, status: drop ? 'warn' : 'pass', basis: IR_DROP_BASIS,
-          note: [conv ? 'Cả hai giá trị quy về 20 °C theo Bảng 4.'
-            : `${ok(fT) ? 'Chưa nhập nhiệt độ đo hiện trường' : 'Test Report không ghi nhiệt độ đo cách điện'} → so trực tiếp, chưa quy đổi nhiệt độ (R giảm khi nhiệt độ tăng: đo nóng hơn lúc xuất xưởng thì R thấp hơn).`,
+          meas: conv ? `${fmt(cur, 0)} MΩ @20 °C (đo ${fmt(r60, 0)} MΩ @${fmt(tIR, 1)} °C)` : `${fmt(r60, 0)} MΩ`,
+          ref: !conv ? `${fmt(fR60, 0)} MΩ (XX)`
+            : ok(fT) ? `${fmt(ref, 0)} MΩ @20 °C (XX ${fmt(fR60, 0)} MΩ @${fmt(fT, 1)} °C)` : `${fmt(fR60, 0)} MΩ @20 °C (XX, coi như đo ở 20 °C)`,
+          dev: sgn(d, 1),
+          limit: `R60@20 giảm ≤ ${L.IR_DROP}% so với xuất xưởng`, status: drop ? 'warn' : 'pass', basis: IR_DROP_BASIS,
+          note: [!conv ? 'Thiếu nhiệt độ đo hiện trường → so trực tiếp, chưa quy đổi về 20 °C.'
+            : ok(fT) ? 'Cả hai giá trị quy về 20 °C theo Bảng 4.'
+            : 'R60 đo quy về 20 °C theo Bảng 4; Test Report không ghi nhiệt độ đo cách điện → coi R60 XX ở 20 °C (nhập nhiệt độ đo XX ở khung “Số liệu xuất xưởng” để quy đổi chính xác).',
           drop ? IR_DROP_ACTIONS : 'So với các lần thí nghiệm trước: xem dòng xu hướng (CSDL).'].join(' '),
-          keys: [`${p}.r60`] });
+          keys: withC20(schema, `${p}.r60`, conv) });
       }
       if (ok(tIR)) {
         const min = QD.irMin(20); // Bảng 5 tại 20 °C
@@ -400,7 +415,7 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
           note: `K1 theo Bảng 4 với ∆t = ${cv.dt} °C (${cv.expr}).`
             + (cv.dt > 30 ? ' ∆t > 30 °C: vượt Bảng 4, QĐ 1901 không quy định cách tách hệ số — kết quả quy đổi chỉ để tham khảo.' : '')
             + (tIR < 10 || tIR > 40 ? ' Khuyến cáo đo khi nhiệt độ dầu 10–40 °C (Điều 9 mục 4).' : '')
-            + (hasXX ? ' So với R60 xuất xưởng: xem dòng “R60 so với xuất xưởng”.' : INIT_NOTE.r60.text), keys: [`${p}.r60`] });
+            + (hasXX ? ' So với R60 xuất xưởng: xem dòng “R60 so với xuất xưởng”.' : INIT_NOTE.r60.text), keys: withC20(schema, `${p}.r60`, true) });
       } else {
         add({ sec: 'ir', item: `R60 ${row.label}`, meas: `${fmt(r60, 0)} MΩ`, status: 'missing', basis: R.ir, note: 'Thiếu nhiệt độ đo → chưa quy đổi/so Bảng 5', keys: [`${base}.t`] });
       }
@@ -995,7 +1010,7 @@ R60 xuất xưởng quy về 20 °C: ≈ ${fmt(QD.convIR(r60, tF, 20).val, 0)} M
           meas: `${val(cur)}${norm !== null && (rule.unit === 'MΩ' || rule.unit === '%') ? ' @20 °C' : ''}`, ref: refs.join('; '),
           dev: pc(worst), limit: j.limit, status: j.status, basis: rule.basis, trend: true, trendFail: bad || undefined,
           note: bad ? `${rule.name} vượt tiêu chí so với ${rule.both ? 'giá trị khởi đầu / lần trước' : 'giá trị khởi đầu'}. ${j.actions}`
-            : `So với ${s.history.length} lần đo trước trong CSDL.`, keys: [row.key] });
+            : `So với ${s.history.length} lần đo trước trong CSDL.`, keys: withC20(schema, row.key, norm !== null) });
         // tgδ cuộn dây > 1 % không có XX: CSDL có giá trị khởi đầu → đánh giá theo dòng xu hướng (Điều 30 mục 3), Bảng 46 chỉ tham khảo
         if (host && host.tgdNoInit && rule === TREND_RULES['WTGD:TGD']) {
           host.status = 'info';

@@ -103,10 +103,15 @@
     if (res) ctx = Object.assign({}, ctx, { res });
     const cur = currentValues();
     root.querySelectorAll('input[data-k]').forEach(input => {
-      const k = input.dataset.k, target = cells.get(k), td = input.closest('td');
-      if (!td) return;
+      const k = input.dataset.k, target = cells.get(k), here = input.closest('td');
+      if (!here) return;
+      // lịch sử so trên giá trị quy về 20 °C và biểu mẫu có bảng quy đổi → hiện xu hướng ở ô quy đổi cùng hàng / cột
+      const c = cur.get(k), cv = k.includes('.meas.') && (!c || c.cmp_basis === 'norm')
+        ? root.querySelector(`.cv[data-c="${(window.CSS && CSS.escape ? CSS.escape : String)(k.replace('.meas.', '.c20.'))}"]`) : null;
+      const td = cv ? cv.closest('td') : here;
+      if (td !== here) { const stale = here.querySelector('.trend-inline'); if (stale) stale.remove(); }
       const old = td.querySelector('.trend-inline');
-      const h = target ? html(target, cur.get(k), k) : '';
+      const h = target ? html(target, c, k) : '';
       if (!h) { if (old) old.remove(); return; }
       if (old) old.outerHTML = h; else td.insertAdjacentHTML('beforeend', h);
     });
