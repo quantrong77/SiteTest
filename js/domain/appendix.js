@@ -101,7 +101,7 @@
   function scSource(state) {
     const att = state && state.att || {};
     const ok = d => d && d.use !== false && Array.isArray(d.tables) && d.tables.length;
-    return ok(att.scDoc) ? att.scDoc : ok(att.scXls) ? att.scXls : null;
+    return ok(att.scDoc) ? att.scDoc : ok(att.scXls) && !att.scXls.cards ? att.scXls : null;
   }
   // Cặp cuộn của bảng: bảng Excel ghi sẵn (t.pair), bảng Word suy từ ô đầu
   const scTablePair = t => t.pair || scDocPair(t.title);
@@ -109,6 +109,7 @@
     const L = LIM(), d = scSource(state);
     if (!d) return { rows: [], phase: [] };
     const ps = state.cfg && state.cfg.ps || {};
+    const xlsAtt = state.att && state.att.scXls, xlsRef = xlsAtt && xlsAtt.ukRef;
     const num = t => (String(t).match(/^\d+/) || [''])[0];
     const rows = [];
     scDocEdited(d).forEach(t => {
@@ -122,10 +123,14 @@
         const ref = refs.find(x => tapOf(x.tap) === tap) || (num(tap) ? refs.find(x => num(tapOf(x.tap)) === num(tap)) : null)
           || (refs.length === 1 && (tap === '-' || tapOf(refs[0].tap) === '-') ? refs[0] : null);
         const key = scUkKey(t.phase, pair, c.tap);
-        const manual = valueOf(d.ukRef && d.ukRef[key]);
+        // ô Uk xuất xưởng sửa tay (theo đúng ô bảng|cột) ưu tiên; không có thì Uk xuất xưởng đọc từ Excel / nhập theo khóa cũ
+        const xr = xlsRef && d !== xlsAtt ? valueOf(xlsRef[key]) : null, own = valueOf(d.ukRef && d.ukRef[key]);
+        const cell = c.edited && c.edited.ukxx && c.ukxx > 0 ? c.ukxx : null, fileUk = own > 0 ? own : xr;
+        const manual = cell !== null ? cell : fileUk;
         const refUk = manual > 0 ? manual : ref ? ref.ukPct : null;
         const dev = refUk > 0 ? (c.zk - refUk) / refUk * 100 : null;
-        rows.push({ key, phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: refUk, refSrc: manual > 0 ? (d === state.att.scXls ? 'xuất xưởng, file Excel' : 'xuất xưởng, nhập tay') : ref ? 'Test Report' : '',
+        rows.push({ key, ti: t.ti, c: c.c, phase: t.phase, serial, pair, tap: c.tap || '', zk: c.zk, ref: refUk, fileUk: fileUk > 0 ? fileUk : null,
+          refSrc: cell !== null ? 'xuất xưởng, nhập tay' : manual > 0 ? (d === xlsAtt || !(own > 0) ? 'xuất xưởng, file Excel' : 'xuất xưởng, nhập tay') : ref ? 'Test Report' : '',
           trUk: ref ? ref.ukPct : null, manual: manual > 0 ? manual : null, dev, guarantee: ref && ref.ukGuarantee || '',
           status: dev === null ? 'warn' : Math.abs(dev) <= L.UK_DEV ? 'pass' : 'fail' });
       });
@@ -146,7 +151,8 @@
 
   // Số liệu phụ lục ngắn mạch Word đã sửa trong app (mục 13): d.edits["<bảng>|<cột>|u|i|z|zk"] = chữ người dùng gõ;
   // I theo đơn vị của file (mA hoặc A). Trả bản sao bảng với số đã sửa (bảng gốc giữ nguyên để so / hoàn lại)
-  const SC_EDIT_Q = ['u', 'i', 'z', 'zk'];
+  // ukxx: Uk xuất xưởng sửa tay của ô (không có hàng trong phụ lục Word → không ghi vào file)
+  const SC_EDIT_Q = ['u', 'i', 'z', 'zk', 'ukxx'];
   const scEditKey = (t, c, q) => `${t.ti}|${c.c}|${q}`;
   function scDocEdited(d) {
     const edits = (d && d.edits) || {};
@@ -258,7 +264,7 @@
   };
   const pairOf = value => String(value || '').toUpperCase().replace(/[–—−]/g, '-').replace(/\s+/g, '');
   const tapOf = value => String(value || '-').trim().replace(/^Tap\s*/i, '').toUpperCase() || '-';
-  const shortCircuitHasData = att => (att && att.rows || []).some(row => ['tempC', 'frequencyHz', 'ratedVoltageKV', 'ratedCurrentA', 'testVoltage', 'testVoltageKV', 'testCurrentA', 'powerKw', 'copperLossKw', 'nameplateUkPct', 'initialUkPct'].some(k => valueOf(row[k]) !== null));
+  const shortCircuitHasData = att => (att && att.rows || []).some(row => ['tempC', 'frequencyHz', 'ratedVoltageKV', 'ratedCurrentA', 'testVoltage', 'testVoltageKV', 'testCurrentA', 'powerKw', 'copperLossKw', 'nameplateUkPct', 'initialUkPct', 'ukPct', 'factoryUkPct'].some(k => valueOf(row[k]) !== null));
 
   // Ngưỡng theo bộ tiêu chí đang áp dụng (mặc định QĐ 1901 / QĐ 1387; Admin chỉnh được) — không viết cứng
   const LIM = () => Criteria.limits();
@@ -286,7 +292,9 @@
       const ratio = ratedCurrentA > 0 && testCurrentA > 0 ? ratedCurrentA / testCurrentA : null;
       const testCurrentPct = ratedCurrentA > 0 && testCurrentA !== null ? testCurrentA / ratedCurrentA * 100 : null;
       const currentAdequate = testCurrentPct !== null && testCurrentPct >= L.SC_CURRENT_MIN;
-      const ukPct = ratedVoltageKV > 0 && measuredVoltageKV !== null && ratio !== null ? measuredVoltageKV / ratedVoltageKV * ratio * 100 : null;
+      const ukCalcPct = ratedVoltageKV > 0 && measuredVoltageKV !== null && ratio !== null ? measuredVoltageKV / ratedVoltageKV * ratio * 100 : null;
+      // Uk thí nghiệm ghi sẵn (đọc từ file Excel đơn vị hoặc nhập tay) ưu tiên; để trống thì tính U / Un × In / I
+      const ukGiven = valueOf(row.ukPct), ukPct = ukGiven !== null ? ukGiven : ukCalcPct;
       const pkAtRatedKw = powerKw !== null && ratio !== null ? powerKw * ratio * ratio : null;
       const reportTempC = valueOf(row.reportTempC) ?? valueOf(ref && ref.pkTempC);
       let pkAtReportTempKw = null;
@@ -302,7 +310,8 @@
       // Uk xuất xưởng: số nhập tay (row.factoryUkPct) ưu tiên; không có thì Test Report cùng máy, cặp cuộn, nấc
       const factoryUkPct = valueOf(row.factoryUkPct);
       const refUkPct = factoryUkPct > 0 ? factoryUkPct : (ref && ref.ukPct > 0 ? ref.ukPct : null);
-      const refUkSrc = factoryUkPct > 0 ? 'xuất xưởng, nhập tay' : refUkPct !== null ? 'Test Report' : '';
+      const fromFile = factoryUkPct > 0 && valueOf(row.factoryUkFile) === factoryUkPct;
+      const refUkSrc = factoryUkPct > 0 ? (fromFile ? 'xuất xưởng, file Excel' : 'xuất xưởng, nhập tay') : refUkPct !== null ? 'Test Report' : '';
       const deltaUkPct = ukPct !== null && refUkPct > 0 ? (ukPct - refUkPct) / refUkPct * 100 : null;
       const deltaPkPct = pkAtReportTempKw !== null && ref && ref.pkKw > 0 ? (pkAtReportTempKw - ref.pkKw) / ref.pkKw * 100 : null;
       const nameplateUkPct = valueOf(row.nameplateUkPct) ?? valueOf(ref && ref.ukPct);
@@ -311,7 +320,8 @@
       const deltaInitialUkPct = ukPct !== null && initialUkPct > 0 ? (ukPct - initialUkPct) / initialUkPct * 100 : null;
       const sameFrequency = frequencyHz !== null && ratedFrequencyHz !== null && frequencyHz === ratedFrequencyHz;
       const conditionsReady = sameFrequency && currentAdequate;
-      const ukStatus = deltaUkPct === null || !conditionsReady ? 'warn' : Math.abs(deltaUkPct) <= L.UK_DEV ? 'pass' : 'fail';
+      // |ΔUk| vượt ngưỡng → Không đạt; trong ngưỡng nhưng điều kiện thử (f, I ≥ 25 % In) chưa đạt → Cần xem xét
+      const ukStatus = deltaUkPct === null ? 'warn' : Math.abs(deltaUkPct) > L.UK_DEV ? 'fail' : conditionsReady ? 'pass' : 'warn';
       let uk1387Status = 'warn';
       if (conditionsReady && testCase === 'new') {
         uk1387Status = tapRole !== 'main' ? 'na' : deltaUk1387Pct === null ? 'warn' : Math.abs(deltaUk1387Pct) <= L.UK1387_NEW ? 'pass' : 'fail';
@@ -319,7 +329,7 @@
       const pkStatus = deltaPkPct === null || !conditionsReady ? 'warn' : deltaPkPct <= L.PK_RISE ? 'pass' : 'fail';
       return { row, phase, serial, ref, tempC, frequencyHz, ratedFrequencyHz, sameFrequency, ratedVoltageKV, ratedCurrentA,
         testVoltageInput, testVoltageUnit, measuredVoltageKV, testCurrentA, testCurrentPct, currentAdequate, testCase, tapRole,
-        powerKw, copperLossKw, factor, ukPct, pkAtRatedKw, pkAtReportTempKw, reportTempC, refUkPct, refUkSrc, deltaUkPct,
+        powerKw, copperLossKw, factor, ukPct, ukCalcPct, ukGiven, pkAtRatedKw, pkAtReportTempKw, reportTempC, refUkPct, refUkSrc, deltaUkPct,
         deltaPkPct, nameplateUkPct, deltaUk1387Pct, initialUkPct, deltaInitialUkPct, ukStatus, uk1387Status, pkStatus };
     });
     const groups = new Map();
@@ -332,14 +342,20 @@
       let phaseStatus = 'na', phaseDeltaPct = null;
       if (is3Phase) {
         const phases = new Map();
-        (groups.get(`${pairOf(x.row.pair)}|${tapOf(x.row.tap)}`) || []).forEach(y => { if (['A', 'B', 'C'].includes(y.phase) && y.ukPct !== null && y.sameFrequency && y.currentAdequate) phases.set(y.phase, y.ukPct); });
+        let condOk = true;
+        (groups.get(`${pairOf(x.row.pair)}|${tapOf(x.row.tap)}`) || []).forEach(y => {
+          if (!['A', 'B', 'C'].includes(y.phase) || y.ukPct === null) return;
+          phases.set(y.phase, y.ukPct);
+          if (!(y.sameFrequency && y.currentAdequate)) condOk = false;
+        });
         if (phases.size === 3) {
           const mean = Array.from(phases.values()).reduce((a, b) => a + b, 0) / 3;
           const values = Array.from(phases.values());
           // Điều 35: Uk từng pha không lệch quá 3% giá trị trung bình 3 pha → độ lệch lớn nhất của một pha so với trung bình
           phaseDeltaPct = mean ? Math.max(...values.map(v => Math.abs(v - mean))) / mean * 100 : null;
-          phaseStatus = phaseDeltaPct === null ? 'warn' : phaseDeltaPct <= L.UK_PHASE ? 'pass' : 'fail';
+          phaseStatus = phaseDeltaPct === null ? 'warn' : phaseDeltaPct > L.UK_PHASE ? 'fail' : condOk ? 'pass' : 'warn';
         } else phaseStatus = 'warn';
+        x.phaseCondOk = condOk; x.phaseValues = Object.fromEntries(phases);
       }
       if (is3Phase && ['overhaul', 'operation'].includes(x.testCase) && !['pass', 'fail'].includes(phaseStatus)) x.uk1387Status = 'warn';
       const overallStatuses = [x.ukStatus, x.uk1387Status, x.pkStatus, phaseStatus];
@@ -392,12 +408,15 @@
             meas: x.phaseDeltaPct == null ? 'Chưa đủ số liệu cả ba pha' : `${fmt(x.phaseDeltaPct, 2)} %`,
             limit: `Độ lệch giữa các pha ≤${L.UK_PHASE}%`, status: x.phaseStatus,
             basis: 'QĐ 1901/QĐ-EVNNPT Điều 35; QĐ 1387/QĐ-EVNNPT Điều 27',
-            note: x.phaseDeltaPct == null ? 'Cần đủ Uk của pha A, B và C với điều kiện thử đạt' : '' });
+            note: x.phaseDeltaPct == null ? 'Cần đủ Uk của pha A, B và C'
+              : [Object.entries(x.phaseValues || {}).map(([p, v]) => `${p}: ${fmt(v, 3)} %`).join('; '),
+                x.phaseCondOk ? '' : `Điều kiện thử chưa đạt (f thử = f định mức, I thử ≥${L.SC_CURRENT_MIN}% In) — độ lệch chỉ để tham khảo, chưa kết luận Đạt.`].filter(Boolean).join('. ') });
         }
       }
     });
     // Zk trong phụ lục ngắn mạch Word (nối nguyên văn) so với Test Report và giữa các pha
-    const doc = scDocUkResults(state, factory);
+    const xlsCards = state.att && state.att.scXls && state.att.scXls.cards && ((state.att.shortCircuit || {}).rows || []).some(r => r.src === 'xls');
+    const doc = xlsCards ? { rows: [], phase: [] } : scDocUkResults(state, factory);
     doc.rows.forEach(r => add({ item: 'Uk thí nghiệm (Zk phụ lục Word) so với xuất xưởng', loc: [r.serial, r.pair, `nấc ${r.tap || '—'}`, r.phase && `pha ${r.phase}`].filter(Boolean).join(' · '),
       meas: `${fmt(r.zk, 2)} %`, ref: r.ref == null ? '' : `${fmt(r.ref, 3)} % (${r.refSrc})`, dev: r.dev == null ? '' : `${fmt(r.dev, 2)} %`,
       limit: `|ΔUk| ≤${L.UK_DEV}%`, status: r.status, basis: 'QĐ 1901/QĐ-EVNNPT Điều 35',
