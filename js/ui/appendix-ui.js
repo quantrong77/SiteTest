@@ -19,9 +19,9 @@
     const is3Phase = ['3P', '110'].includes(layout);
     const number = (row, key, label) => `<div class="field"><label>${label}</label><input type="text" inputmode="decimal" data-sc-field="${key}" data-id="${esc(row.id)}" aria-label="${label}" value="${esc(row[key] ?? '')}"></div>`;
     const text = (row, key, label) => `<div class="field"><label>${label}</label><input type="text" data-sc-field="${key}" data-id="${esc(row.id)}" aria-label="${label}" value="${esc(row[key] ?? '')}"></div>`;
-    const cards = rows.map((row, i) => {
+    const cardOf = (row, i) => {
       const result = results[i] || {};
-      return `<div class="appx-file"><div class="appx-file-head"><b>Phép đo ${i + 1} · ${esc(row.pair || 'chưa chọn cặp cuộn')} · nấc ${esc(row.tap || '—')}</b><span class="spacer"></span><button class="btn small danger" data-act="appxScDel" data-id="${esc(row.id)}" aria-label="Xóa phép đo ${i + 1}">×</button></div>
+      return `<div class="appx-file"><div class="appx-file-head"><b>Phép đo ${i + 1} · ${row.phase ? `pha ${esc(row.phase)} · ` : ''}${esc(row.pair || 'chưa chọn cặp cuộn')} · nấc ${esc(row.tap || '—')}</b>${row.src === 'xls' ? ' <span class="badge st-info">từ Excel</span>' : ''}<span class="spacer"></span><button class="btn small danger" data-act="appxScDel" data-id="${esc(row.id)}" aria-label="Xóa phép đo ${i + 1}">×</button></div>
       <div class="fields">
         <div class="field"><label>Cặp cuộn dây</label><select data-sc-field="pair" data-id="${esc(row.id)}" aria-label="Cặp cuộn dây phép đo ${i + 1}">${Appendix.shortCircuitPairs.map(x => `<option value="${x}" ${row.pair === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
         ${text(row, 'tap', 'Nấc phân áp')}
@@ -35,14 +35,20 @@
         ${number(row, 'testCurrentA', 'Dòng điện đo I (A)')}${number(row, 'powerKw', 'Công suất đo P (kW)')}${number(row, 'copperLossKw', 'Thành phần PI²R (kW)')}
         <div class="field"><label>Vật liệu dây dẫn</label><select data-sc-field="tempFactor" data-id="${esc(row.id)}" aria-label="Vật liệu dây dẫn"><option value="">Chưa xác định</option><option value="235" ${String(row.tempFactor) === '235' ? 'selected' : ''}>Đồng (K = 235)</option><option value="225" ${String(row.tempFactor) === '225' ? 'selected' : ''}>Nhôm (K = 225)</option></select></div>
         ${number(row, 'reportTempC', 'Nhiệt độ Pk Test Report (°C)')}
+        <div class="field"><label>Uk thí nghiệm (%) (để trống: tính từ U, I)</label><input type="text" inputmode="decimal" data-sc-field="ukPct" data-id="${esc(row.id)}" aria-label="Uk thí nghiệm phép đo ${i + 1}" value="${esc(row.ukPct ?? '')}" placeholder="${result.ukCalcPct != null ? esc(result.ukCalcPct.toFixed(3).replace('.', ',')) : 'nhập hoặc tính từ U, I'}"${result.ukCalcPct != null && result.ukGiven != null ? ` title="${esc(`Tính từ U, I: ${result.ukCalcPct.toFixed(3).replace('.', ',')} %`)}"` : ''}></div>
         ${number(row, 'factoryUkPct', 'Uk% xuất xưởng (để trống: theo Test Report)')}
         ${result.testCase === 'new' ? number(row, 'nameplateUkPct', 'Uk nhãn máy (%)') : number(row, 'initialUkPct', 'Uk ban đầu (%)')}
       </div></div>`;
-    }).join('');
+    };
+    const cards = rows.map(cardOf).join('');
+    const xlsN = rows.filter(r => r.src === 'xls').length;
+    const manualCards = rows.map((r, i) => (r.src === 'xls' ? '' : cardOf(r, i))).join('');
+    const xlsCards = rows.map((r, i) => (r.src === 'xls' ? cardOf(r, i) : '')).join('');
     return scDocHTML(A) + `<section class="appx-card"><div class="appx-head"><h3>Số liệu thí nghiệm ngắn mạch</h3>${rows.length ? `<span class="badge st-info">${rows.length} phép đo</span>` : '<span class="badge st-none">Chưa có số liệu</span>'}</div>
       <p>Test Report đang dùng: ${esc(A.FX && A.FX.data.fileName || 'chưa nạp')}. Nhập điện áp thử theo V hoặc kV; có thể nhập 67 V, 220 V, 380 V hoặc giá trị khác. App quy đổi kết quả về Un và In.</p>
       <div class="row-actions"><button class="btn primary" data-act="appxScAdd">Thêm phép đo</button>${rows.length ? '<button class="btn small danger" data-act="appxScClear">Xóa toàn bộ phép đo</button>' : ''}</div>
-      ${cards || '<p>Thêm phép đo để nhập cặp cuộn dây, nấc, pha và thông số đo.</p>'}
+      ${cards ? (xlsN ? `${manualCards}<details class="sc-xls-cards"><summary>${xlsN} thẻ phép đo đọc từ file Excel (U, I, Uđm, Iđm, nhiệt độ, tần số…) — bấm để xem / sửa chi tiết</summary>${xlsCards}</details>` : cards)
+        : '<p>Thêm phép đo để nhập cặp cuộn dây, nấc, pha và thông số đo.</p>'}
       <datalist id="scVoltageChoices"><option value="67"></option><option value="220"></option><option value="380"></option></datalist>
       <p class="hint-text">Ghi cặp cuộn dây, nấc, pha, nhiệt độ, tần số, U, I và P. Khai báo PI²R và vật liệu dây dẫn nếu cần quy đổi Pk theo nhiệt độ Test Report. Kết quả so sánh nằm trong tab Đánh giá.</p></section>`;
   }
@@ -94,6 +100,50 @@
   }
 
   // Sau khi vẽ: kiểm tra file báo cáo còn trong kho của trình duyệt
+  // Bảng Uk của các thẻ phép đo tạo từ Excel: mỗi pha · cặp cuộn một bảng (nấc theo hàng), Uk thí nghiệm / Uk xuất xưởng sửa
+  // được (ghi vào đúng thẻ), ΔUk và đánh giá Điều 35; cuối bảng: độ lệch Uk giữa các pha theo cặp cuộn · nấc
+  function scCardsTableHTML(A) {
+    const st = A.state, esc = A.esc, rows = ((st.att || {}).shortCircuit || {}).rows || [];
+    const res = Appendix.shortCircuitResults(st, A.FX), L = Criteria.limits();
+    const f = (x, n) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '—' : Number(x).toFixed(n).replace('.', ','));
+    const ST = { pass: 'Đạt', fail: 'Không đạt', warn: 'Cần xem xét', na: '—' };
+    const items = rows.map((row, i) => ({ row, x: res[i] || {} })).filter(o => o.row.src === 'xls');
+    if (!items.length) return '';
+    const groups = new Map();
+    items.forEach(o => { const k = `${o.row.phase || ''}|${o.row.pair || ''}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
+    const inp = (o, key, label) => {
+      const fileV = key === 'factoryUkPct' ? o.row.factoryUkFile : undefined;
+      const edited = key === 'factoryUkPct' ? String(o.row[key] ?? '') !== String(fileV ?? '') : false;
+      return `<input class="sc-ed${edited ? ' is-edited' : ''}" type="text" inputmode="decimal" data-sc-field="${key}" data-id="${esc(o.row.id)}" value="${esc(o.row[key] ?? '')}" placeholder="${key === 'ukPct' && o.x.ukCalcPct != null ? esc(f(o.x.ukCalcPct, 3)) : key === 'factoryUkPct' && o.x.refUkPct != null ? esc(f(o.x.refUkPct, 3)) : 'nhập'}" aria-label="${esc(`${label} pha ${o.row.phase || ''} ${o.row.pair || ''} nấc ${o.row.tap || '—'}`)}">`;
+    };
+    const tables = Array.from(groups.values()).map(list => {
+      const r0 = list[0].row;
+      const body = list.map(o => {
+        const x = o.x, cls = x.ukStatus === 'fail' ? ' class="num flag-fail"' : ' class="num"';
+        return `<tr><td>${esc(o.row.tap || '—')}</td><td class="num">${esc(o.row.testVoltage || '—')}</td><td class="num">${esc(o.row.testCurrentA || '—')}</td>
+          <td class="num">${inp(o, 'ukPct', 'Uk thí nghiệm')}</td><td class="num">${inp(o, 'factoryUkPct', 'Uk xuất xưởng')}</td>
+          <td${cls}>${x.deltaUkPct != null ? `${x.deltaUkPct > 0 ? '+' : ''}${f(x.deltaUkPct, 2)} %` : '—'}</td><td><span class="badge st-${x.ukStatus || 'none'}">${ST[x.ukStatus] || '—'}</span></td></tr>`;
+      }).join('');
+      return `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Pha ${esc(r0.phase || '?')}${(st.cfg.ps || {})[r0.phase] ? ` · ${esc(st.cfg.ps[r0.phase])}` : ''} · ${esc(r0.pair || '')}</caption>
+        <thead><tr><th>Nấc</th><th>U thử (V)</th><th>I thử (A)</th><th>Uk thí nghiệm (%)</th><th>Uk xuất xưởng (%)</th><th>ΔUk</th><th>Đánh giá</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    }).join('');
+    // độ lệch Uk giữa các pha theo cặp cuộn · nấc
+    const seen = new Set(), phRows = [];
+    items.forEach(o => {
+      const k = `${o.row.pair}|${o.row.tap}`;
+      if (seen.has(k) || o.x.phaseValues === undefined) return;
+      seen.add(k);
+      const v = o.x.phaseValues || {};
+      phRows.push(`<tr><td>${esc(o.row.pair || '')}</td><td>${esc(o.row.tap || '—')}</td>${['A', 'B', 'C'].map(p => `<td class="num">${f(v[p], 3)}</td>`).join('')}
+        <td class="num${o.x.phaseStatus === 'fail' ? ' flag-fail' : ''}">${o.x.phaseDeltaPct != null ? `${f(o.x.phaseDeltaPct, 2)} %` : '—'}</td><td><span class="badge st-${o.x.phaseStatus || 'none'}">${ST[o.x.phaseStatus] || '—'}</span></td></tr>`);
+    });
+    const phase = phRows.length ? `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Độ lệch Uk giữa các pha (≤ ${L.UK_PHASE} % trung bình 3 pha, Điều 35)</caption>
+      <thead><tr><th>Cặp cuộn</th><th>Nấc</th><th>Uk pha A (%)</th><th>Uk pha B (%)</th><th>Uk pha C (%)</th><th>Độ lệch</th><th>Đánh giá</th></tr></thead><tbody>${phRows.join('')}</tbody></table></div>` : '';
+    const cond = items.some(o => o.x.sameFrequency === false || o.x.currentAdequate === false)
+      ? `<p class="hint-text">Dòng thử nhỏ hơn ${L.SC_CURRENT_MIN} % In (hoặc tần số thử khác định mức): ΔUk, độ lệch pha vượt ngưỡng → Không đạt; trong ngưỡng → Cần xem xét (QĐ 1387 Điều 26).</p>` : '';
+    return `<p class="hint-text">Uk thí nghiệm và Uk xuất xưởng đọc từ file theo pha, cặp cuộn, nấc — sửa trực tiếp trong bảng (chỉ đổi đúng ô đó); để trống Uk thí nghiệm thì tính từ U, I; để trống Uk xuất xưởng thì lấy theo Test Report. ΔUk = (Uk thí nghiệm − Uk xuất xưởng) / Uk xuất xưởng × 100 (|ΔUk| ≤ ${L.UK_DEV} %, Điều 35).</p>${cond}${tables}${phase}`;
+  }
+
   // Phụ lục ngắn mạch dạng Word của đơn vị (vd mẫu 3 pha rời chung BBTN): nối nguyên văn sau BBTN
   function scDocHTML(A) {
     const st = A.state, esc = A.esc, d = st.att && st.att.scDoc, x = st.att && st.att.scXls;
@@ -111,9 +161,10 @@
     const xMism = x ? Appendix.scDocMismatch(Object.entries(x.serials || {}).map(([phase, serial]) => ({ phase, serial })), st.cfg.ps) : [];
     const xls = x ? `<div class="appx-file"><div class="appx-file-head"><b>Excel: ${esc(x.name)}</b><span>${x.tables.length} bảng · pha ${esc((x.phases || []).join(', '))} · ${Object.keys(x.ukRef || {}).length} giá trị Uk xuất xưởng · nạp lúc ${esc(when(x.importedAt))}</span>
         <span class="spacer"></span><button class="btn small danger" data-act="appxScXlsDel" aria-label="Bỏ số liệu Excel ngắn mạch">Bỏ</button></div>
-        <p class="hint-text">${d ? 'Đang có phụ lục Word: đánh giá theo số liệu phụ lục Word; Uk xuất xưởng trong Excel đã điền vào cột “Uk xuất xưởng”.' : 'Không kèm phụ lục Word: số liệu Excel dùng để đánh giá và ghi thành bảng ở mục ngắn mạch khi xuất BBTN.'}</p>
+        <p class="hint-text">${x.cards ? `Đã đọc ${((st.att.shortCircuit || {}).rows || []).filter(r => r.src === 'xls').length} phép đo (bảng dưới; chi tiết U, I, Uđm, Iđm, nhiệt độ, tần số ở các thẻ <b>Phép đo</b> mục “Số liệu thí nghiệm ngắn mạch”); đánh giá và bảng xuất BBTN theo các phép đo này.${d ? ' Phụ lục Word vẫn được nối nguyên văn; Uk xuất xưởng trong Excel đã điền vào cột “Uk xuất xưởng” của phụ lục.' : ''}`
+          : d ? 'Đang có phụ lục Word: đánh giá theo số liệu phụ lục Word; Uk xuất xưởng trong Excel đã điền vào cột “Uk xuất xưởng”.' : 'Không kèm phụ lục Word: số liệu Excel dùng để đánh giá và ghi thành bảng ở mục ngắn mạch khi xuất BBTN.'}</p>
         ${xMism.length ? `<div class="callout warn">Số chế tạo trong file Excel khác mục 0: ${xMism.map(m => `pha ${esc(m.phase)} file ghi ${esc(m.file)}, biên bản ${esc(m.form)}`).join('; ')}.</div>` : ''}
-        ${d ? '' : scCheckHTML(x, esc, A)}</div>` : '';
+        ${x.cards ? scCardsTableHTML(A) : d ? '' : scCheckHTML(x, esc, A)}</div>` : '';
     return `<section class="appx-card" id="appx-scdoc"><div class="appx-head"><h3>Số liệu / phụ lục thí nghiệm ngắn mạch (Word, Excel)</h3></div>
       <p>Nạp file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN: mỗi pha một phần, bảng U, I, tổng trở, Zk theo nấc). Khi xuất BBTN chung, file được nối nguyên văn thành phụ lục; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. BBTN tách riêng từng pha không kèm file này.</p>
       <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxScDocLoad">${d ? 'Thay file phụ lục…' : 'Nạp phụ lục ngắn mạch (.docx)…'}</button><button class="btn" data-act="appxScXlsLoad">${x ? 'Thay file Excel…' : 'Nạp số liệu Excel (.xlsx)…'}</button></div>
@@ -129,7 +180,7 @@
     let bad = 0;
     // Zk so Test Report (Điều 35) theo pha · cặp cuộn · nấc
     const uk = Appendix.scDocUkResults(A.state, A.FX);
-    const ukOf = (t, c) => uk.rows.find(r => r.phase === t.phase && r.pair === Appendix.scTablePair(t) && r.tap === (c.tap || '') && r.zk === c.zk);
+    const ukOf = (t, c) => uk.rows.find(r => r.ti === t.ti && r.c === c.c);
     const ukBad = uk.rows.filter(r => r.status === 'fail').length, ukMiss = uk.rows.filter(r => r.ref == null).length;
     const phBad = uk.phase.filter(g => g.status === 'fail');
     const html = tables.map(t => {
@@ -145,7 +196,12 @@
           return `<input class="sc-ed${raw !== undefined ? ' is-edited' : ''}" type="text" inputmode="decimal" data-scedit="${esc(key)}" data-orig="${esc(f(val, n))}" value="${esc(shown === '—' ? '' : shown)}" aria-label="${esc(`${q.toUpperCase()} pha ${t.phase || ''} ${t.title} nấc ${c.tap || '—'}`)}"${raw !== undefined ? ' title="Đã sửa — xóa ô để lấy lại số trong file"' : ''}${extra}>`;
         };
         const iShow = t.mA ? c.i * 1000 : c.i;
-        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${ed('u', c.u, 2)}</td><td class="num">${ed('i', iShow, t.mA ? 2 : 4)}</td><td${cls}>${ed('z', c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${ed('zk', c.zk, 2)}</td><td class="num"><input class="sc-uk-in" type="text" inputmode="decimal" data-sc-uk="${esc(u ? u.key : Appendix.scUkKey(t.phase, Appendix.scTablePair(t) || '', c.tap))}" value="${u && u.manual != null ? f(u.manual, 2) : ''}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng — để trống: theo Test Report">${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 2)} %` : '—'}</td></tr>`;
+        // Uk xuất xưởng của đúng ô này (bảng|cột): số đọc từ Excel / nhập trước đây là giá trị gốc; sửa chỉ đổi ô này
+        const ukxxIn = (t, c, u) => {
+          const key = Appendix.scEditKey(t, c, 'ukxx'), raw = (d.edits || {})[key], orig = u && u.fileUk != null ? f(u.fileUk, 2) : '';
+          return `<input class="sc-uk-in sc-ed${raw !== undefined ? ' is-edited' : ''}" type="text" inputmode="decimal" data-scedit="${esc(key)}" data-orig="${esc(orig)}" data-ukkey="${esc(u ? u.key : '')}" value="${esc(raw !== undefined ? raw : orig)}" placeholder="${u && u.trUk != null ? f(u.trUk, 2) : 'nhập'}" aria-label="Uk% xuất xưởng pha ${esc(t.phase || '')} ${esc(t.title)} nấc ${esc(c.tap || '—')}" title="Uk% xuất xưởng của ô này — để trống: theo ${orig ? 'file' : 'Test Report'}">`;
+        };
+        return `<tr><td>${esc(c.tap || '—')}</td><td class="num">${ed('u', c.u, 2)}</td><td class="num">${ed('i', iShow, t.mA ? 2 : 4)}</td><td${cls}>${ed('z', c.z, 2)}</td><td${cls}>${f(k.zCalc, 2)}</td><td${cls}>${Number.isFinite(k.dev) ? `${k.dev > 0 ? '+' : ''}${f(k.dev, 1)} %` : (k.flag ? 'thiếu Z' : '—')}</td><td${ucls}>${ed('zk', c.zk, 2)}</td><td class="num">${ukxxIn(t, c, u)}${u && u.guarantee ? `<br><small class="muted">bảo đảm ${esc(u.guarantee)}</small>` : ''}</td><td${ucls}>${u && u.dev != null ? `${u.dev > 0 ? '+' : ''}${f(u.dev, 2)} %` : '—'}</td></tr>`;
       }).join('');
       return `<div class="ftable-wrap"><table class="ftable sc-check"><caption>Pha ${esc(t.phase || '?')}${t.serial ? ` · ${esc(t.serial)}` : ''} · ${esc(t.title)}</caption>
         <thead><tr><th>Nấc</th><th>Utest (V)</th><th>I (${t.mA ? 'mA' : 'A'})</th><th>Z (Ω)</th><th>Z = U / I (Ω)</th><th>Lệch Z</th><th>Uk thí nghiệm = Zk (%)</th><th>Uk xuất xưởng (%)</th><th>ΔUk</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -232,13 +288,20 @@
       const manual = Object.keys(d.ukRef || {}).filter(k => p.ukRef[k] !== undefined && String(d.ukRef[k]) !== String(p.ukRef[k]));
       if (manual.length && !confirm(`${manual.length} ô Uk xuất xưởng đã nhập tay khác số trong Excel sẽ bị ghi đè. Tiếp tục?`)) return;
     }
+    const sc = st.att.shortCircuit, oldXls = ((sc && sc.rows) || []).filter(r => r.src === 'xls');
+    if (oldXls.length && !confirm(`${oldXls.length} thẻ phép đo tạo từ file Excel trước (kể cả số đã sửa trên thẻ) sẽ được thay bằng số liệu file mới. Tiếp tục?`)) return;
+    const reason = String(st.v['meta.reason'] || '').toLowerCase();
+    const testCase = /đại tu|sửa chữa/.test(reason) ? 'overhaul' : /định kỳ|bất thường|dự phòng|vận hành/.test(reason) ? 'operation' : 'new';
+    const made = MbaScXlsx.cards(p, { testCase }).map((r, i) => Object.assign({ id: `sc-x${Date.now().toString(36)}-${i}` }, r));
     await App.track('Nhập số liệu ngắn mạch từ Excel', () => {
       if (d) { d.ukRef = d.ukRef || {}; Object.entries(p.ukRef).forEach(([k, v]) => { d.ukRef[k] = String(v); filled++; }); }
-      st.att.scXls = { name: f.name, size: f.size, importedAt: new Date().toISOString(), use: true, tables: p.tables,
+      st.att.scXls = { name: f.name, size: f.size, importedAt: new Date().toISOString(), use: true, tables: p.tables, cards: true,
         ukRef: Object.fromEntries(Object.entries(p.ukRef).map(([k, v]) => [k, String(v)])), phases: p.phases, serials: p.serials };
+      const att = st.att.shortCircuit || (st.att.shortCircuit = { rows: [] });
+      att.rows = (att.rows || []).filter(r => r.src !== 'xls').concat(made);
     });
     A.recompute(); A.persist(); A.render();
-    A.toast(`Đã nạp ${f.name}: ${p.tables.length} bảng (pha ${p.phases.join(', ')}), ${Object.keys(p.ukRef).length} giá trị Uk xuất xưởng${d ? ` — đã điền ${filled} ô Uk xuất xưởng của phụ lục Word` : ''}${p.relabeled ? `; ${p.relabeled} hàng xuất xưởng ghi sai cặp cuộn đã ghép lại theo Iđm` : ''}.`);
+    A.toast(`Đã nạp ${f.name}: tạo ${made.length} phép đo (pha ${p.phases.join(', ')}; Uk thí nghiệm theo pha, nấc trong file), ${Object.keys(p.ukRef).length} giá trị Uk xuất xưởng${d ? ` — đã điền ${filled} ô Uk xuất xưởng của phụ lục Word` : ''}${p.relabeled ? `; ${p.relabeled} hàng xuất xưởng ghi sai cặp cuộn đã ghép lại theo Iđm` : ''}. Tần số đo chưa có trong file — đang ghi 50 Hz, sửa trên thẻ nếu khác.`);
   }
 
   async function afterRender(A) {
@@ -322,8 +385,13 @@
     if (act === 'appxScDocLoad') $('#fileScDoc').click();
     if (act === 'appxScXlsLoad') $('#fileScXls').click();
     if (act === 'appxScXlsDel' && st.att && st.att.scXls) {
-      if (!confirm(`Bỏ số liệu ngắn mạch từ “${st.att.scXls.name}”?`)) return;
+      const nx = ((st.att.shortCircuit || {}).rows || []).filter(r => r.src === 'xls').length;
+      if (!confirm(`Bỏ số liệu ngắn mạch từ “${st.att.scXls.name}”?${nx ? ` ${nx} thẻ phép đo tạo từ file này cũng bị xóa.` : ''}`)) return;
       delete st.att.scXls;
+      if (nx) {
+        st.att.shortCircuit.rows = st.att.shortCircuit.rows.filter(r => r.src !== 'xls');
+        if (!st.att.shortCircuit.rows.length) delete st.att.shortCircuit;
+      }
       A.recompute(); A.persist(); A.render(); A.toast('Đã bỏ số liệu Excel ngắn mạch');
     }
     if (act === 'appxBctFileLoad') $('#fileBctFile').click();
@@ -494,15 +562,8 @@
       d.edits = d.edits || {};
       const v = String(el.value || '').trim();
       if (!v || v === el.dataset.orig) delete d.edits[el.dataset.scedit]; else d.edits[el.dataset.scedit] = v;
-      A.recompute(); A.persist(); A.render();
-    });
-    // Uk% xuất xưởng nhập tay cho từng dòng của phụ lục ngắn mạch Word
-    document.addEventListener('change', e => {
-      const el = e.target, d = Appendix.scSource(A.state);
-      if (!el.matches || !el.matches('[data-sc-uk]') || !d) return;
-      d.ukRef = d.ukRef || {};
-      const v = String(el.value || '').trim();
-      if (v) d.ukRef[el.dataset.scUk] = v; else delete d.ukRef[el.dataset.scUk];
+      // Uk xuất xưởng của phụ lục Word nhập theo khóa cũ (pha|cặp|nấc): xóa ô thì bỏ luôn số cũ của đúng khóa đó
+      if (!v && el.dataset.ukkey && d.ukRef && d !== (A.state.att || {}).scXls) delete d.ukRef[el.dataset.ukkey];
       A.recompute(); A.persist(); A.render();
     });
     document.addEventListener('change', e => {

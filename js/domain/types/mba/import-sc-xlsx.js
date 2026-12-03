@@ -62,7 +62,7 @@
       const list = tests.filter(t => t.phase === phase && t.pair === pair);
       if (!list.length) return;
       tables.push({ ti: tables.length, phase, serial: list[0].serial, pair, title: pair, mA: false,
-        cols: list.map((t, c) => ({ c, tap: t.tap, u: t.u, i: t.i, z: t.z, zk: t.uk, un: t.un, in: t.in })) });
+        cols: list.map((t, c) => ({ c, tap: t.tap, u: t.u, i: t.i, z: t.z, zk: t.uk, un: t.un, in: t.in, tempC: t.tempC })) });
     }));
     factory.forEach(f => { if (f.pair) ukRef[ukKey(f.phase, f.pair, f.tap)] = f.uk; });
     const relabeled = factory.filter(f => f.pairFile && f.pair && f.pairFile !== f.pair).length;
@@ -70,5 +70,27 @@
       serials: Object.fromEntries(tests.map(t => [t.phase, t.serial])) };
   }
 
-  window.MbaScXlsx = { parse, ukKey };
+  // Thẻ "Phép đo" của mục ngắn mạch từ số liệu đã đọc: mỗi hàng "Lần đo" một thẻ (pha, cặp cuộn, nấc, Uđm, Iđm, U, I,
+  // Uk thí nghiệm, Uk xuất xưởng cùng pha · cặp · nấc). Nấc chính: nấc giữa các nấc đo của cặp cuộn (không có nấc → nấc chính).
+  // opts: { testCase, freqHz } — tần số không ghi trong file: dùng tần số lưới (mặc định 50 Hz) cho cả f đo và f định mức.
+  function cards(p, opts = {}) {
+    const fx = opts.freqHz || 50, out = [];
+    (p.tables || []).forEach(t => {
+      const taps = t.cols.map(c => c.tap).filter(Boolean);
+      const mid = taps.length ? taps[Math.floor((taps.length - 1) / 2)] : '';
+      t.cols.forEach(c => {
+        const ref = p.ukRef ? p.ukRef[ukKey(t.phase, t.pair, c.tap)] : undefined;
+        // số hiển thị trên thẻ: dấu phẩy thập phân, làm tròn hợp lý (Uk 3 chữ số, U / I 4 chữ số)
+        const s = (x, n = 4) => (Number.isFinite(x) ? String(+x.toFixed(n)).replace('.', ',') : '');
+        out.push({ src: 'xls', pair: t.pair, tap: c.tap || '', phase: t.phase, testCase: opts.testCase || 'new',
+          tapRole: !c.tap || c.tap === mid ? 'main' : 'other', tempC: s(t.tempC != null ? t.tempC : c.tempC),
+          frequencyHz: String(fx), ratedFrequencyHz: String(fx), ratedVoltageKV: s(c.un), ratedCurrentA: s(c.in),
+          testVoltage: s(c.u), testVoltageUnit: 'V', testCurrentA: s(c.i), ukPct: s(c.zk, 3),
+          factoryUkPct: ref != null ? s(+ref, 3) : '', factoryUkFile: ref != null ? s(+ref, 3) : '' });
+      });
+    });
+    return out;
+  }
+
+  window.MbaScXlsx = { parse, ukKey, cards };
 })();
