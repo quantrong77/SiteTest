@@ -121,7 +121,8 @@
     const PH3 = ['A', 'B', 'C'];
     const sectionOf = id => schema.sections.find(s => s.id === id);
     // Lịch sử đo của thiết bị trong CSDL (v_trend_delta) → tiêu chí xu hướng QĐ 1901 (cuối hàm, trendFindings)
-    const history = Array.isArray(opts.history) ? opts.history : [];
+    // R một chiều cuộn cao áp: lần đo chỉ có cuộn nối tiếp (hoặc chỉ nối tiếp + chung) → tính kiểu còn lại (TrendInline.expand)
+    const history = Array.isArray(opts.history) ? (typeof TrendInline !== 'undefined' && TrendInline.expand ? TrendInline.expand(opts.history) : opts.history) : [];
     const testDate = Common.isoDate(txt('meta.date')) || '';
     const unitLabel = s => (F && F.unit(s) && F.unit(s).phase ? `${s} (pha ${F.unit(s).phase})` : s || '—');
 
@@ -1001,8 +1002,9 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         if (!j) return;
         const pc = d => `${sgn(d, 1)} %`, val = x => `${fmt(+x, rule.digits)} ${rule.unit}`;
         const baseName = TrendInline.baseInfo(s.base, row.item).name;
-        const refs = [`${baseName} ${isoToVn(s.base.test_date)}: ${val(s.base.value_cmp)} (${pc(s.fromBase)})`]
-          .concat(s.fromPrevious !== null ? [`lần trước ${isoToVn(s.previous.test_date)}: ${val(s.previous.value_cmp)} (${pc(s.fromPrevious)})`] : []);
+        const drv = r => (r.derived ? ` [tính ${r.derived}]` : ''); // R cuộn cao áp tính từ cuộn nối tiếp / cuộn chung cùng lần đo
+        const refs = [`${baseName} ${isoToVn(s.base.test_date)}: ${val(s.base.value_cmp)}${drv(s.base)} (${pc(s.fromBase)})`]
+          .concat(s.fromPrevious !== null ? [`lần trước ${isoToVn(s.previous.test_date)}: ${val(s.previous.value_cmp)}${drv(s.previous)} (${pc(s.fromPrevious)})`] : []);
         const devs = (rule.both ? [s.fromBase, s.fromPrevious] : [s.fromBase]).filter(fin);
         const worst = devs.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), devs[0]);
         const host = hostOf.get(row.key);

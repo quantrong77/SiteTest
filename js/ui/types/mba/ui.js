@@ -385,6 +385,8 @@
   const rerenderOn = /\.(kmode|mount)$|^meta\.reason$|^bct\.\w+\.ex\.\w+\.tap\.w\d+$/;
 
   // Lưới đặc tính từ hóa: nút tải XML cho đúng phía/pha; nhãn hàng theo đầu cuộn thực đo
+  // Tỷ số biến: nút / Ctrl+D chép giá trị một pha sang 2 pha còn lại cùng nấc (rồi sửa số lẻ)
+  const phaseCopy = g => /^ratio\./.test(g.id);
   const gridTools = g => (g.ex ? `<button class="btn small" data-act="cpcSlot" data-grid="${g.id}">Tải XML CPC 100…</button>` : '');
   function rowLabel(g, r, A) {
     const tap = /^bct\.\w+\.ex\./.test(g.id) && A.state.v[`${g.id}.tap.${r.k.slice(0, -1)}`];
@@ -712,5 +714,5 @@
   }
 
   window.TypeUI = window.TypeUI || {};
-  window.TypeUI.MBA = { intro, headTools, sectionTools, sectionFooter, reportAssets, field, rerenderOn, gridTools, rowLabel, rowLabelEdit, generalFiles, generalConfig, generalTopology, unitSerialFields, reportScopeFields, factoryUnits, actions, init };
+  window.TypeUI.MBA = { intro, headTools, sectionTools, sectionFooter, reportAssets, field, rerenderOn, gridTools, phaseCopy, rowLabel, rowLabelEdit, generalFiles, generalConfig, generalTopology, unitSerialFields, reportScopeFields, factoryUnits, actions, init };
 })();

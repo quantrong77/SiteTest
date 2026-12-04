@@ -177,19 +177,33 @@
   const listLibrary = async () => chk(await need().from('library_docs').select('*').order('priority', { ascending: false }).order('code'));
   const saveLibraryDoc = async row => chk(await need().from('library_docs').upsert(row).select().single());
   async function deleteLibraryDoc(id) {
-    const row = chk(await need().from('library_docs').select('file_path').eq('id', id).maybeSingle());
+    const row = chk(await need().from('library_docs').select('*').eq('id', id).maybeSingle());
     // xóa file trước: lỗi Storage thì bản ghi còn nguyên để thử lại (không để file mồ côi)
-    if (row && row.file_path) chk(await need().storage.from('library').remove([row.file_path]));
+    const paths = Library.filesOf(row).map(f => f.path);
+    if (paths.length) chk(await need().storage.from('library').remove(paths));
     return chk(await need().from('library_docs').delete().eq('id', id).select('id'));
   }
+  // Một tài liệu giữ nhiều file (cột files, migration 20261205000100): file mới thêm vào danh sách, trùng tên thì ghi đè đúng file đó.
+  // Chưa chạy migration (bản ghi không có cột files): giữ cách cũ — một file, file mới thay file trước.
   async function uploadLibraryFile(id, file) {
-    const previous = chk(await need().from('library_docs').select('file_path').eq('id', id).maybeSingle());
+    const previous = chk(await need().from('library_docs').select('*').eq('id', id).maybeSingle());
+    const multi = !!previous && Object.prototype.hasOwnProperty.call(previous, 'files');
     const safeName = String(file.name || 'tai_lieu').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'tai_lieu';
     const path = `${id}/${safeName}`;
     chk(await need().storage.from('library').upload(path, file, { upsert: true, contentType: file.type || undefined }));
+    if (multi) return chk(await need().from('library_docs').update(Library.addFile(previous, { path, name: file.name, size: file.size })).eq('id', id).select().single());
     const saved = chk(await need().from('library_docs').update({ file_path: path, file_name: file.name, size_bytes: file.size }).eq('id', id).select().single());
     if (previous && previous.file_path && previous.file_path !== path) chk(await need().storage.from('library').remove([previous.file_path]));
     return saved;
+  }
+  // Bỏ một file khỏi tài liệu (xóa trong kho file rồi cập nhật danh sách)
+  async function removeLibraryFile(id, path) {
+    const row = chk(await need().from('library_docs').select('*').eq('id', id).maybeSingle());
+    if (!row) throw new Error('Không tìm thấy tài liệu');
+    chk(await need().storage.from('library').remove([path]));
+    const cols = Library.removeFile(row, path);
+    if (!Object.prototype.hasOwnProperty.call(row, 'files')) delete cols.files;
+    return chk(await need().from('library_docs').update(cols).eq('id', id).select().single());
   }
   const libraryFileUrl = async path => chk(await need().storage.from('library').createSignedUrl(path, 600));
   // Hướng dẫn đo do đơn vị chỉnh (Admin) — bảng workflow_guides; chưa chạy migration thì coi như chưa chỉnh
@@ -316,7 +330,7 @@
   window.DB = {
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',

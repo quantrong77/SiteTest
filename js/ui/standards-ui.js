@@ -20,6 +20,9 @@
     }
   }
   const val = (d, k) => esc(d[k] || '');
+  const size = n => (n == null || !isFinite(n) ? '' : n >= 1048576 ? ` · ${(n / 1048576).toFixed(1)} MB` : ` · ${Math.max(1, Math.round(n / 1024))} kB`);
+  // Một tài liệu có thể gồm nhiều file: mỗi file một nút Mở (nhiều file thì ghi tên file)
+  const fileBtns = d => { const fs = Library.filesOf(d); return fs.map(f => `<button class="btn small" data-lib-act="open" data-id="${esc(d.id)}" data-path="${esc(f.path)}" title="${esc(f.name)}" aria-label="Mở file ${esc(f.name)}">${fs.length > 1 ? `Mở ${esc(f.name.length > 24 ? f.name.slice(0, 21) + '…' : f.name)}` : 'Mở file'}</button>`).join(''); };
   function filtered() {
     const f = S.filter, q = f.q.toLocaleLowerCase('vi');
     return S.docs.filter(d => (!f.kind || d.kind === f.kind) && (!f.equipment_group || d.equipment_group === f.equipment_group) && (!f.status || d.status === f.status)
@@ -36,7 +39,7 @@
     h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>Số hiệu / phiên bản</th><th>Tên tài liệu</th><th>Hạng mục</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
         h += filtered().map(d => {
       const sectionNames = (d.sections || []).map(id => { const x = (App.schema.sections || []).find(s => s.id === id); return x ? `${x.no}. ${x.title}` : ''; }).filter(Boolean).join(', ') || d.equipment_group || 'Chung';
-      return `<tr><td>${val(d, 'code')}<br>${val(d, 'edition')}</td><td>${val(d, 'title')}${d.summary_md ? ` <button class="btn small" data-lib-act="summary" data-id="${esc(d.id)}" aria-label="Xem tóm tắt ${esc(d.title)}">Tóm tắt</button>` : ''}</td><td>${esc(sectionNames)}</td><td><span class="badge st-${d.status === 'have' ? 'pass' : d.status === 'old' ? 'warn' : 'missing'}">${statusName[d.status] || ''}</span></td><td class="row-actions">${d.file_path ? `<button class="btn small" data-lib-act="open" data-id="${esc(d.id)}" aria-label="Mở file ${esc(d.title)}">Mở file</button>` : ''}${DB.role === 'admin' ? `<button class="btn small" data-lib-act="edit" data-id="${esc(d.id)}" aria-label="Sửa ${esc(d.title)}">Sửa</button><button class="btn small danger" data-lib-act="delete" data-id="${esc(d.id)}" aria-label="Xóa ${esc(d.title)}">Xóa</button>` : ''}</td></tr>`;
+      return `<tr><td>${val(d, 'code')}<br>${val(d, 'edition')}</td><td>${val(d, 'title')}${d.summary_md ? ` <button class="btn small" data-lib-act="summary" data-id="${esc(d.id)}" aria-label="Xem tóm tắt ${esc(d.title)}">Tóm tắt</button>` : ''}</td><td>${esc(sectionNames)}</td><td><span class="badge st-${d.status === 'have' ? 'pass' : d.status === 'old' ? 'warn' : 'missing'}">${statusName[d.status] || ''}</span></td><td class="row-actions">${fileBtns(d)}${DB.role === 'admin' ? `<button class="btn small" data-lib-act="edit" data-id="${esc(d.id)}" aria-label="Sửa ${esc(d.title)}">Sửa</button><button class="btn small danger" data-lib-act="delete" data-id="${esc(d.id)}" aria-label="Xóa ${esc(d.title)}">Xóa</button>` : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="5">Chưa có tài liệu phù hợp.</td></tr>';    return `<section class="panel">${h}</tbody></table></div>${S.edit ? formHTML() : ''}</section>`;
   }
   function formHTML() {
@@ -53,10 +56,19 @@
       <label class="field"><span>Tóm tắt Markdown</span><textarea data-lib-field="summary_md">${val(d, 'summary_md')}</textarea></label>
       <label class="field"><span>Ghi chú</span><input data-lib-field="note" value="${val(d, 'note')}"></label></div>
       <fieldset><legend>Loại thiết bị áp dụng</legend>${codes}</fieldset><fieldset><legend>Hạng mục</legend>${sectionChecks}</fieldset>
-      <label class="field"><span>Tệp tài liệu</span><input type="file" data-lib-file accept=".pdf,.doc,.docx,.xlsx,.xls"></label>
+      ${filesHTML(d)}
+      <label class="field"><span>${Library.filesOf(d).length ? 'Thêm tệp tài liệu' : 'Tệp tài liệu'} (chọn được nhiều tệp)</span><input type="file" data-lib-file multiple accept=".pdf,.doc,.docx,.xlsx,.xls"></label>
+      <div class="hint-text">Tệp mới được thêm vào danh sách, không thay tệp đã có; tệp trùng tên thì ghi đè đúng tệp đó.</div>
       <div class="row-actions"><button class="btn primary" data-lib-act="save">Lưu tài liệu</button><button class="btn" data-lib-act="cancel">Hủy</button></div></div>`;
-  }  async function afterRender() { if (!S.loaded && DB.user) { await load(false); App.renderMain(); } }
-  async function openDoc(d) { const popup=window.open('', '_blank'); if(!popup) throw new Error('Trình duyệt đã chặn cửa sổ mở tài liệu.'); await Workflow.openLibraryFile(d,popup); }
+  }  function filesHTML(d) {
+    const fs = Library.filesOf(d);
+    if (!fs.length) return '';
+    return `<div class="field lib-files"><span>Tệp đã tải lên (${fs.length})</span><ul>${fs.map(f => `<li><span>${esc(f.name)}${esc(size(f.size))}</span>`
+      + `<button class="btn small" data-lib-act="open" data-id="${esc(d.id)}" data-path="${esc(f.path)}" aria-label="Mở ${esc(f.name)}">Mở</button>`
+      + `<button class="btn small danger" data-lib-act="rmfile" data-id="${esc(d.id)}" data-path="${esc(f.path)}" aria-label="Xóa tệp ${esc(f.name)}">Xóa tệp</button></li>`).join('')}</ul></div>`;
+  }
+  async function afterRender() { if (!S.loaded && DB.user) { await load(false); App.renderMain(); } }
+  async function openDoc(d, path) { const popup=window.open('', '_blank'); if(!popup) throw new Error('Trình duyệt đã chặn cửa sổ mở tài liệu.'); await Workflow.openLibraryFile(d,popup,path); }
   async function action(e) {
     const b=e.target.closest('[data-lib-act]'); if(!b)return; const act=b.dataset.libAct, d=S.docs.find(x=>x.id===b.dataset.id);
     try {
@@ -64,7 +76,13 @@
       else if(act==='cancel') S.edit=null;
       else if(act==='edit') S.edit=JSON.parse(JSON.stringify(d));
       else if(act==='summary') { const box=document.createElement('div'); box.className='lib-summary'; box.textContent=d.summary_md; b.after(box); b.disabled=true; }
-      else if(act==='open') await openDoc(d);
+      else if(act==='open') await openDoc(d, b.dataset.path);
+      else if(act==='rmfile') {
+        const f=Library.filesOf(d).find(x=>x.path===b.dataset.path); if(!f||!confirm(`Xóa tệp “${f.name}” khỏi tài liệu “${d.title}”? Tệp bị xóa khỏi kho file, không khôi phục được.`))return;
+        const saved=await DB.removeLibraryFile(d.id,f.path); S.docs=S.docs.map(x=>x.id===d.id?saved:x); cache();
+        if(S.edit&&S.edit.id===d.id) Object.assign(S.edit,{files:saved.files,file_path:saved.file_path,file_name:saved.file_name,size_bytes:saved.size_bytes});
+        App.toast(`Đã xóa tệp ${f.name}`);
+      }
       else if(act==='excel') { document.querySelector('[data-lib-excel]').click(); return; }
       else if(act==='delete') { if(!confirm(`Xóa “${d.title}” và file đã tải lên?`))return; await DB.deleteLibraryDoc(d.id); S.docs=S.docs.filter(x=>x.id!==d.id); cache(); }
       else if(act==='save') {
@@ -72,7 +90,10 @@
         const row=Object.assign({},S.edit); document.querySelectorAll('[data-lib-field]').forEach(x=>row[x.dataset.libField]=x.value.trim());
         row.priority=Number(row.priority)||1; row.sections=Array.from(document.querySelectorAll('[data-lib-section]:checked')).map(x=>x.dataset.libSection); row.class_codes=Array.from(document.querySelectorAll('[data-lib-class]:checked')).map(x=>x.dataset.libClass);
         if(!row.title)throw new Error('Nhập tên tài liệu trước khi lưu.');
-        const saved=await DB.saveLibraryDoc(row); const file=document.querySelector('[data-lib-file]').files[0]; if(file) await DB.uploadLibraryFile(saved.id,file);
+        const files=Array.from(document.querySelector('[data-lib-file]').files||[]); const saved=await DB.saveLibraryDoc(row);
+        // nhiều tệp: tải lần lượt, mỗi tệp thêm vào danh sách của tài liệu
+        for(const file of files) await DB.uploadLibraryFile(saved.id,file);
+        if(files.length) App.toast(`Đã lưu tài liệu và tải lên ${files.length} tệp`);
         S.edit=null; S.loaded=false; await load(true);
       }
       App.renderMain();
