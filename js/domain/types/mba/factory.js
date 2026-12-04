@@ -105,6 +105,7 @@
       if (/^Kiểu máy/i.test(label)) F.specs.type = val;
       else if (/OLTC/i.test(label)) { if (!F.specs.oltc && !/Dòng|Mức cách điện/i.test(label)) F.specs.oltc = val; }
       else if (/Dung lượng/i.test(label)) put('power');
+      else if (/Dải điều chỉnh|Tapping range/i.test(label)) put('tapRange');
       else if (/Điện áp định mức/i.test(label)) put('voltage');
       else if (/Dòng điện định mức/i.test(label)) put('current');
       else if (/Tổ đấu dây/i.test(label)) F.specs.vector = val;
@@ -116,6 +117,7 @@
       const rec = { label, unit: r[1], HV: r[2], MV: r[3], LV: r[4], note: r[5] };
       if (/^Kiểu máy/i.test(label)) F.specs.type = r[2];
       else if (/Dung lượng/i.test(label)) F.specs.power = rec;
+      else if (/Dải điều chỉnh|Tapping range/i.test(label)) F.specs.tapRange = rec;
       else if (/Điện áp định mức/i.test(label)) F.specs.voltage = rec;
       else if (/Dòng điện định mức/i.test(label)) F.specs.current = rec;
       else if (/Tổ đấu dây/i.test(label)) F.specs.vector = r[2];
@@ -431,6 +433,7 @@
         if (/^Kiểu máy/i.test(label)) F.specs.type = r[2];
         else if (/Dung lượng/i.test(label)) { if (has) F.specs.power = rec; else group = 'power'; }
         else if (/Dòng điện định mức/i.test(label)) { if (has) F.specs.current = rec; else group = 'current'; }
+        else if (/Dải điều chỉnh|Tapping range/i.test(label)) F.specs.tapRange = rec;
         else if (/Điện áp định mức/i.test(label)) F.specs.voltage = rec;
         else if (/Tổ đấu dây/i.test(label)) F.specs.vector = r[2];
         else if (/OLTC|điều áp dưới tải/i.test(label)) F.specs.oltc = r[2];

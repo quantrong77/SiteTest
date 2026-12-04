@@ -828,18 +828,27 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
 
     // ================= 8. Tỷ số biến =================
     const bank = cfg.lvMode === 'delta';
+    // Dải điều chỉnh điện áp (file XX → ô nhập ở mục 8): tỷ số định mức từng nấc HV:MV, HV:LV, MV:LV theo điện áp cuộn dây;
+    // tổ đã đấu tam giác (lvMode delta) đo tỷ số dây phía hạ áp → × √3 như cách tính cũ
+    const TR = typeof MbaTapRange !== 'undefined'
+      ? MbaTapRange.resolve({ specs: F && F.data.specs, input: cfg.tapRange, vector: txt('meta.vector'), oltcWinding: cfg.oltcWinding }) : null;
+    const trNom = (pair, tap) => (TR ? MbaTapRange.ratio(TR, pair, tap) * (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1) : NaN);
     const ratioGroups = [
-      { g: 'ratio.hm', label: 'HV:MV', nominal: tap => { const r = F && F.ratioTap(tap); return r ? (r.nominal || r.hvKV / r.mvKV) : NaN; },
+      { g: 'ratio.hm', label: 'HV:MV', nominal: tap => { const t = trNom('HV:MV', tap); if (ok(t)) return t; const r = F && F.ratioTap(tap); return r ? (r.nominal || r.hvKV / r.mvKV) : NaN; },
         ferr: (tap, s) => { const r = F && F.ratioTap(tap); return r ? toNum(r.err[s]) : NaN; } },
       // HV:LV: file XX có bảng HV-LV theo nấc (Test Report 3 pha) → tỷ số định mức, sai số, tỷ số đo của XX;
       // không có → tính từ điện áp nấc HV (bảng HV-MV) và điện áp hạ áp
       { g: 'ratio.hl', label: 'HV:LV', nominal: tap => {
+          const t = trNom('HV:LV', tap || (oltcMV ? '' : undefined));
+          if (ok(t)) return t;
           const h = F && F.ratioHl ? F.ratioHl(tap || (fixedHvTap() || {}).tap) : null;
           if (h && ok(h.nominal)) return h.nominal * (bank ? Math.sqrt(3) : 1);
           const r = F && (tap ? F.ratioTap(tap) : fixedHvTap()), lv = F && F.data.ratio.mvlv ? F.data.ratio.mvlv.lvKV : NaN; return r && ok(lv) ? r.hvKV / Math.sqrt(3) / lv * (bank ? Math.sqrt(3) : 1) : NaN; },
         ferr: (tap, s) => { const h = F && F.ratioHl ? F.ratioHl(tap || (fixedHvTap() || {}).tap) : null; return h ? toNum(h.err[s]) : NaN; },
         fk: (tap, s) => { const h = F && F.ratioHl ? F.ratioHl(tap || (fixedHvTap() || {}).tap) : null; return h ? toNum((h.meas || h.k || {})[s]) : NaN; } },
       { g: 'ratio.ml', label: 'MV:LV', nominal: tap => {
+          const t = trNom('MV:LV', tap);
+          if (ok(t)) return t;
           const m = F && F.data.ratio.mvlv;
           if (!m) return NaN;
           // OLTC ở cuộn trung áp: tỷ số MV:LV theo nấc = tỷ số định mức × U trung áp của nấc / U trung áp định mức (theo file XX)

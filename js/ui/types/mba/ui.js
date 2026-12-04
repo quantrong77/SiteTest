@@ -170,7 +170,7 @@
       }
       case 'wtgd': return `<div class="callout">${mainLine}. Quy đổi về 20 °C theo <b>Bảng 7 QĐ 1901</b>: tgδ20 = tgδ(t) ÷ K2 (đo dưới 20 °C thì nhân K2); K2 tự tra theo độ chênh nhiệt độ. Tiêu chuẩn: <b>tgδ@20 °C ≤ 1 %</b>. Số liệu xuất xưởng (đo ${fm(FX.insT(s), 1)} °C) chỉ để tham khảo xu hướng.</div>`;
       case 'dcr': return `<div class="callout">So sánh theo số chế tạo của từng cột pha (${ps}). Xuất xưởng cho R quy đổi ${D.dcr.refT} °C: cuộn SER theo nấc, COM, LV. Cuộn cao áp đo <b>${state.cfg.hvMeas === 'SER' ? 'A-Am, B-Bm, C-Cm — so với cuộn SER' : 'A-N, B-N, C-N — so với SER + COM'}</b> (chọn ở ô “Phép đo cuộn cao áp”); cuộn hạ áp: ${state.cfg.lvMode === 'delta' ? 'tam giác đã đấu (×2/3)' : 'từng máy (a–x)'} — đổi ở mục 0. ${is3P ? 'Mẫu chung 3 pha: 17 nấc, nhiệt độ đo theo từng máy, ghi BBTN đơn vị mΩ.' : 'Nấc 9a/9b/9c ứng với nấc 9A xuất xưởng.'}${state.cfg.oltcWinding === 'MV' && Schema.layoutOf(state.cfg) === Schema.LAYOUT_110 ? ' <b>OLTC ở cuộn trung áp</b>: cuộn trung áp nhập theo nấc, chỉ so xuất xưởng khi file xuất xưởng có R cuộn chung theo nấc; cuộn cao áp một giá trị. Khi xuất BBTN, bảng nấc của mẫu ghi cuộn trung áp (đổi nhãn đề mục).' : ''}</div>`;
-      case 'ratio': return `<div class="callout">Tỷ số định mức lấy từ bảng xuất xưởng theo nấc (HV:MV), HV:LV = (U<sub>HV</sub>/√3)/U<sub>LV</sub>${state.cfg.lvMode === 'delta' ? ' × √3 (tổ đã đấu tam giác)' : ''}. ΔK tự tính nếu để trống; có thể nhập ΔK đọc từ máy đo. ${ps}.</div>`;
+      case 'ratio': return `<div class="callout">Tỷ số định mức từng nấc tính từ <b>dải điều chỉnh điện áp</b> (file xuất xưởng, hoặc nhập ở khung bên dưới); không có thì lấy bảng tỷ số theo nấc của xuất xưởng${state.cfg.lvMode === 'delta' ? '; tổ đã đấu tam giác: HV:LV, MV:LV × √3' : ''}. ΔK tự tính nếu để trống; có thể nhập ΔK đọc từ máy đo. ${ps}.</div>`;
       case 'oltc': return `<div class="callout">OLTC theo hồ sơ xuất xưởng: <b>${esc(D.specs.oltc || '—')}</b>.</div>`;
       case 'moisture': return `<div class="callout">${mainLine}: độ ẩm cách điện cứng theo DFR xuất xưởng = <b>${fm(FX.moisture(s), 2)} %</b>. Phân loại theo Điều 28.</div>`;
       case 'bct': return `<div class="callout">Tra số liệu BCT theo <b>số chế tạo MBA (cột pha) + ký hiệu đầu cuộn</b> (vd 2S1-2S3). Mã lõi CT ứng với “cuộn 1..n” của từng phía đặt ở mục 0 (HV: ${esc(state.cfg.ctNo.hv)}; MV: ${esc(state.cfg.ctNo.mv)}; N: ${esc(state.cfg.ctNo.n)}; LV: ${esc(state.cfg.ctNo.lv)}). Hồ sơ có ${D.bct.length} cuộn BCT. R một chiều quy về 75 °C.${is3P ? ' <b>Mẫu chung 3 pha: số liệu mục này xuất thành Phụ lục biến dòng chân sứ</b> nối cuối BBTN.' : ''}</div>`;
@@ -238,7 +238,7 @@
     if (['dcr', 'ratio', 'oltc'].includes(id)) {
       const moves = id === 'dcr' && Schema.layoutOf(A.state.cfg) === '1P' ? Schema.dcrMidMoves(A.state.v, A.state.cfg) : [];
       const midNote = moves.length ? `<div class="callout warn">Có ${moves.length} ô R một chiều đang nằm ở hàng nấc <b>9b / 9c</b> (đã ẩn — chạy bypass, vận hành dùng 9a) trong khi hàng <b>9a</b> cùng cột trống. <button class="btn small primary" data-act="moveDcrMid">Chuyển sang nấc 9a</button></div>` : '';
-      return midNote + phaseFillHTML(id, A) + `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><button class="btn primary" data-act="load2293">Nhập file Haefely 2293…</button></div>${id === 'oltc' ? A.cfgField('oltcCharts', 'Đồ thị chụp sóng trong phụ lục BBTN', { options: [['all', 'Từng lần chuyển nấc (2 đồ thị/hàng)'], ['overlay', 'Gộp theo chiều tăng / giảm nấc']] }) : ''}</div>`
+      return midNote + (id === 'ratio' ? tapRangeHTML(A) : '') + phaseFillHTML(id, A) + `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><button class="btn primary" data-act="load2293">Nhập file Haefely 2293…</button></div>${id === 'oltc' ? A.cfgField('oltcCharts', 'Đồ thị chụp sóng trong phụ lục BBTN', { options: [['all', 'Từng lần chuyển nấc (2 đồ thị/hàng)'], ['overlay', 'Gộp theo chiều tăng / giảm nấc']] }) : ''}</div>`
         + '<div class="hint-text">Chọn cùng lúc các file <b>.csv</b> xuất từ máy (điện trở một chiều, tỷ số biến, chuyển nấc) và file <b>.bin</b> cùng tên (dạng sóng chụp OLTC); có thể chọn file của cả ba pha. Bỏ qua các file .dat, .mat.</div></div>';
     }
     // mục 5: test report sứ của hãng (tra theo S/N sứ) — nạp ngay tại mục dùng nó
@@ -250,6 +250,36 @@
     if (id === 'ir' && A.schema.layout === Schema.LAYOUT_3P) return `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ file Excel</label><button class="btn primary" data-act="loadIrXlsx">Nhập file Excel điện trở cách điện (.xlsx)…</button></div></div><div class="hint-text">File Excel của đơn vị: mỗi máy một khối “+ PHA A: (N0: số chế tạo)”, nhiệt độ đo, bảng R15″–R600″, Kht, KpI, điện áp đo. App điền nhiệt độ, R15″–R600″, điện áp đo của đủ 6 đối tượng đo cuộn dây và 3 hàng lõi từ – gông từ; Kht, PI và bảng quy đổi về 20 °C app tự tính.</div></div>`;
     if (id !== 'bct') return '';
     return `<div class="bct-tools"><div class="fields">${bctPlaceField(A)}${A.cfgField('bctCores.hv', 'Số cuộn thứ cấp TI phía HV', { options: [4, 5, 6] })}${A.cfgField('bctCores.mv', 'Số cuộn thứ cấp TI phía MV', { options: [4, 5] })}<div class="field"><label>Đặc tính từ hóa từ máy đo</label><button class="btn primary" data-act="loadCpc">Nhập XML CPC 100…</button></div><div class="field"><label>Tỷ số, điện trở, từ hóa</label><button class="btn primary" data-act="loadMrct">Nhập Megger MRCT (.pdbxml, PDF)…</button></div></div><div class="hint-text">CPC 100: chọn một hoặc nhiều file XML (mỗi file một pha/một phía); app lấy 3 điểm (U, I) theo IEC 61869-2 và điền vào bảng đặc tính từ hóa. Megger MRCT: chọn file .pdbxml của PowerDB và/hoặc báo cáo PDF "CT TEST REPORT"; tỷ số đo, sai số, góc pha, cực tính chỉ có trong báo cáo PDF. File có cuộn 5, 6 sẽ tự mở thêm cuộn. Phía LV và trung tính theo template chỉ có 4 và 3 cuộn.</div></div>`;
+  }
+
+  // ---------------------------------------------------------------- mục 8: dải điều chỉnh điện áp → tỷ số định mức từng nấc
+  // File XX có dòng "Dải điều chỉnh điện áp" (hoặc "Điện áp định mức" có ±): tóm tắt; không có: ô nhập dùng chung cho 8.1, 8.2, 8.3
+  function tapRangeHTML(A) {
+    if (!window.MbaTapRange) return '';
+    const st = A.state, esc = A.esc, T = MbaTapRange, f = (x, d) => Common.fmt(x, d);
+    const FX = A.FX, vector = String(st.v['meta.vector'] || '').trim();
+    const fromXX = FX ? T.fromSpecs(FX.data.specs) : null;
+    const R = fromXX || T.fromInput(st.cfg.tapRange, vector, st.cfg.oltcWinding);
+    const bank = st.cfg.lvMode === 'delta', k3 = pair => (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1);
+    const n = T.tapCount(R), mid = R ? R.plus + 1 : 0;
+    const kOf = (pair, tap) => T.ratio(R, pair, tap) * k3(pair);
+    const hasMV = R && Number.isFinite(R.winding_kv.MV);
+    // bảng tóm tắt: nấc đầu, giữa, cuối (đủ để đối chiếu nhanh với nameplate)
+    const preview = R ? `<div class="grid-wrap"><table class="ftable tr-prev"><thead><tr><th>Nấc</th><th>U ${R.winding} (kV)</th>${hasMV ? '<th>K HV:MV</th>' : ''}<th>K HV:LV</th>${hasMV ? '<th>K MV:LV</th>' : ''}</tr></thead><tbody>`
+      + [1, mid, n].filter((x, i, a) => a.indexOf(x) === i).map(t => `<tr><td>${t}</td><td>${f(R.kv[R.winding] * (1 + (R.plus - (t - 1)) * R.step / 100), 3)}</td>`
+        + `${hasMV ? `<td>${f(kOf('HV:MV', String(t)), 4)}</td>` : ''}<td>${f(kOf('HV:LV', String(t)), 4)}</td>${hasMV ? `<td>${f(kOf('MV:LV', String(t)), 4)}</td>` : ''}</tr>`).join('')
+      + `</tbody></table></div>` : '';
+    const how = R ? `Tổ đấu ${esc(R.vector || 'chưa rõ — coi HV, MV nối sao, LV tam giác')}: điện áp cuộn = U dây / √3 với cuộn nối sao, = U dây với cuộn tam giác (giá trị ghi "/√3" là điện áp cuộn). `
+      + `Nấc 1 ứng điện áp cao nhất (+${R.plus} × ${f(R.step, 2)} %), ${n} nấc; nhãn 9a/9b/9c tính như nấc 9.${bank ? ' Tổ đã đấu tam giác: HV:LV, MV:LV × √3.' : ''}` : '';
+    if (fromXX) {
+      const tx = R.text;
+      return `<div class="callout"><b>Tỷ số định mức tính từ dải điều chỉnh điện áp của file xuất xưởng</b> (dùng cho ΔK ở 8.1, 8.2, 8.3): `
+        + `${esc([tx.HV, tx.MV, tx.LV].filter(x => x !== null && x !== undefined && String(x).trim()).map(x => String(x).trim()).join(' / '))} kV. ${how}${preview}</div>`;
+    }
+    const cf = (k, label, ph, note) => A.cfgField(`tapRange.${k}`, label, { note }).replace('<input ', `<input placeholder="${esc(ph)}" `);
+    return `<div class="callout${R ? '' : ' warn'}"><b>Dải điều chỉnh điện áp</b> — ${FX ? 'file xuất xưởng không có dòng "Dải điều chỉnh điện áp"' : 'chưa có số liệu xuất xưởng'}; nhập để tính tỷ số định mức từng nấc (ΔK ở 8.1 HV:MV, 8.2 HV:LV, 8.3 MV:LV).`
+      + `<div class="fields">${cf('hv', 'Uđm HV (kV)', '225 hoặc 500/√3')}${cf('steps', 'Số nấc mỗi phía', '8 (= ±8) hoặc +8/-8')}${cf('step', 'Bước điều chỉnh (%)', '1,25')}${cf('mv', 'Uđm MV (kV)', '115 — để trống nếu 2 cuộn dây')}${cf('lv', 'Uđm LV (kV)', '23')}</div>`
+      + `<div class="hint-text">Bộ điều áp ở cuộn ${st.cfg.oltcWinding === 'MV' ? 'trung áp' : 'cao áp'}${Schema.layoutOf(st.cfg) === Schema.LAYOUT_110 ? ' (đổi ở cấu hình "OLTC ở cuộn")' : ''}. Tổ đấu dây lấy ở mục Thông tin chung${vector ? ` (${esc(vector)})` : ' — chưa nhập'}. ${how}</div>${preview}</div>`;
   }
 
   // ---------------------------------------------------------------- BBTN riêng từng pha: bổ sung số liệu 2 pha còn lại từ CSDL

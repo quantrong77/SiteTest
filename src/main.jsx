@@ -34,6 +34,7 @@ const legacyScripts = [
   'js/domain/types/mba/factory.js',
   'js/domain/types/mba/schema.js',
   'js/domain/types/mba/model3d-map.js',
+  'js/domain/types/mba/tap-range.js',
   'js/domain/types/mba/evaluate.js',
   'js/domain/types/mba/to-rows.js',
   'js/domain/types/mba/phase-fill.js',
@@ -134,7 +135,8 @@ const optionalScripts = new Set(['js/config.js', 'js/embedded.js']);
 await Promise.all(legacyScripts.map(path => new Promise(resolve => {
   const script = document.createElement('script');
   script.async = false;
-  script.src = new URL(`${scriptBase}${path}`, document.baseURI).href;
+  // ?v=mã bản build: mỗi lần triển khai là URL mới → trình duyệt không dùng script cũ trong cache
+  script.src = new URL(`${scriptBase}${path}?v=${__BUILD_ID__}`, document.baseURI).href;
   script.onload = resolve;
   script.onerror = () => {
     if (!optionalScripts.has(path)) console.warn(`Không nạp được script: ${path}`);

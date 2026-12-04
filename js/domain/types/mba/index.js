@@ -10,6 +10,9 @@
       ps: { A: '', B: '', C: '' }, taps: Schema.DEFAULT_TAPS.slice(), hvMeas: 'SER+COM', lvMode: 'unit',
       // mẫu 110–220 kV: bộ điều áp dưới tải đặt ở cuộn cao áp ('HV', mặc định) hay trung áp ('MV', MBA 220 kV kiểu Liên Xô cũ)
       oltcWinding: 'HV',
+      // dải điều chỉnh điện áp nhập tay ở mục 8 khi file xuất xưởng không có (MbaTapRange): điện áp định mức HV, MV, LV (kV,
+      // "500/√3" = điện áp cuộn), số nấc mỗi phía ("8" = ±8, "+8/-8"), bước (%) → tỷ số định mức từng nấc
+      tapRange: { hv: '', steps: '', step: '', mv: '', lv: '' },
       // hạng mục KHÔNG thực hiện trong lần thí nghiệm này ({ id hạng mục: true }); mặc định thực hiện tất cả
       skip: {},
       // lý do "Sau sửa chữa/đại tu": lấy lần này làm giá trị khởi đầu mới ('' | 'INSULATION' | 'ALL', Schema.BASELINE_RESETS)
@@ -43,6 +46,7 @@
       ? ['A', 'B', 'C'].filter(ph => cfg.reportPhases.includes(ph)) : ['A', 'B', 'C'];
     cfg.ps = Object.assign(defaultCfg().ps, saved.ps || {});
     cfg.ctNo = Object.assign(defaultCfg().ctNo, saved.ctNo || {});
+    cfg.tapRange = Object.assign(defaultCfg().tapRange, saved.tapRange || {});
     cfg.bctCores = Object.assign(defaultCfg().bctCores, saved.bctCores || {});
     cfg.hdr = cfg.hdr || {}; cfg.wtgdLabels = cfg.wtgdLabels || {}; cfg.wtgdRows = cfg.wtgdRows || [];
     return cfg;
