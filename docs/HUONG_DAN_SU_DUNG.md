@@ -76,6 +76,7 @@ Khung **Tài liệu tham khảo** bên phải (màn hình ≥ 1100 px): điều 
 
 - Gõ số hoặc **dán bảng từ Excel** vào ô đầu; **Enter** xuống hàng cùng cột.
 - **Tab** / **Shift+Tab** chuyển sang ô nhập kế tiếp / trước (theo hàng, rồi sang bảng sau), bỏ qua các nút công cụ; nội dung ô được chọn sẵn để gõ đè.
+- **Tỷ số định mức từng nấc (mục 8)**: app tính từ **dải điều chỉnh điện áp** — dòng "Dải điều chỉnh điện áp (Tapping range)" hoặc "Điện áp định mức" có "± N × bước %" trong file xuất xưởng (vd 225 ± 8 × 1.25% / 115 / 23). Không có file / file không có dòng này: đầu mục 8 hiện ô nhập dùng chung cho 8.1, 8.2, 8.3 — **Uđm HV, số nấc mỗi phía (8 = ±8, hoặc +8/-8), bước (%), Uđm MV, Uđm LV**. Điện áp cuộn theo tổ đấu dây (mục Thông tin chung): cuộn sao = U dây / √3, cuộn tam giác = U dây; ghi "500/√3" là điện áp cuộn. Nấc 1 ứng điện áp cao nhất; 9a/9b/9c tính như nấc 9; MV:LV không đổi theo nấc (OLTC ở cuộn cao áp). Kết quả hiện ở cột **ΔK_A, ΔK_B, ΔK_C (%)** và bảng tóm tắt nấc đầu / giữa / cuối.
 - **Tỷ số biến**: gõ giá trị một pha rồi bấm nút **⇉** ở góc ô (hoặc **Ctrl+D**) để chép sang 2 pha còn lại cùng nấc; con trỏ nằm cuối số ở pha kế tiếp để sửa số lẻ. Chỉ điền ô trống; các pha đã có số thì hỏi trước khi ghi đè. Hoàn tác được.
 - **Ô xám**: tự tính (quy đổi 20 °C, Kht, PI…), vẫn gõ đè được.
 - **Viền xanh** Đạt; **đỏ + ✕** Không đạt; **vàng + !** Cần xem xét. Rê chuột lên ô xem chi tiết và căn cứ.
