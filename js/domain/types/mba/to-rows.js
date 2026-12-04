@@ -319,6 +319,13 @@
           put(mainRef, 'RATIO', 'ERR', { config: 'HV/MV', phase: ph, tap: t.tap, value: e, unit: '%', temp: c.ratio });
           if (ok(e) && ok(t.nominal)) put(mainRef, 'RATIO', 'K', { config: 'HV/MV', phase: ph, tap: t.tap, value: +(t.nominal * (1 + e / 100)).toFixed(5), temp: c.ratio });
         });
+        // HV:LV theo nấc (Test Report 3 pha): lưu sai số và tỷ số đo để lần nạp lại từ CSDL vẫn so được tỷ số HV:LV
+        (D.ratio.hl || []).forEach(t => {
+          const e = toNum(t.err[k]), km = toNum((t.meas || {})[k]);
+          put(mainRef, 'RATIO', 'ERR', { config: 'HV/LV', phase: ph, tap: t.tap, value: e, unit: '%', temp: c.ratio });
+          const kv = ok(km) ? km : ok(e) && ok(t.nominal) ? +(t.nominal * (1 + e / 100)).toFixed(5) : NaN;
+          if (ok(kv)) put(mainRef, 'RATIO', 'K', { config: 'HV/LV', phase: ph, tap: t.tap, value: kv, temp: c.ratio });
+        });
         if (D.ratio.mvlv) {
           const e = toNum(D.ratio.mvlv.err[k]);
           put(mainRef, 'RATIO', 'ERR', { config: 'MV/LV', phase: ph, value: e, unit: '%', temp: c.ratio });

@@ -836,6 +836,8 @@
       NOLOAD_U_MATCH, NOLOAD_U_NEAR,
       shortCircuitFor,
       ratioTap: tap => matchTap(F.ratio.taps, tap),
+      // tỷ số HV:LV theo nấc của xuất xưởng (Test Report 3 pha: bảng HV-LV có tỷ số định mức, tỷ số đo, sai số từng pha)
+      ratioHl: tap => (F.ratio.hl && F.ratio.hl.length ? matchTap(F.ratio.hl, tap) : null),
       // opts.byTap: cuộn có bộ điều áp không phải cuộn nối tiếp (OLTC ở cuộn trung áp) — chỉ trả giá trị khi file XX có
       // số liệu theo nấc của cuộn đó (không so mọi nấc với một giá trị)
       dcr(winding, tap, s, opts) {
@@ -932,6 +934,12 @@
           if (r.config === 'MV/LV') {
             const m = F.ratio.mvlv = F.ratio.mvlv || { nominal: null, err: {}, k: {} };
             if (fin(v)) m[r.param === 'ERR' ? 'err' : 'k'][kOf(r)] = v;
+          } else if (r.config === 'HV/LV') {
+            const tk = String(r.tap || '').toUpperCase();
+            const hl = F.ratio.hl = F.ratio.hl || [];
+            let row = hl.find(x => x.tap === tk);
+            if (!row) { row = { tap: tk, hvKV: null, lvKV: null, nominal: null, err: {}, k: {} }; hl.push(row); }
+            if (fin(v)) row[r.param === 'ERR' ? 'err' : 'k'][kOf(r)] = v;
           } else if (r.config === 'HV/MV') {
             const tk = String(r.tap || '').toUpperCase();
             if (!tapRow.has(tk)) { const row = { tap: tk, hvKV: null, mvKV: null, nominal: null, err: {}, k: {} }; tapRow.set(tk, row); F.ratio.taps.push(row); }
@@ -974,8 +982,9 @@
     };
     F.ratio.taps.forEach(t => { t.nominal = nominalOf(t.k, t.err); });
     if (F.ratio.mvlv) F.ratio.mvlv.nominal = nominalOf(F.ratio.mvlv.k, F.ratio.mvlv.err);
+    (F.ratio.hl || []).forEach(t => { t.nominal = nominalOf(t.k, t.err); });
     F.bct.forEach(b => { if (Number.isFinite(b.k) && Number.isFinite(b.err)) b.ratio = +(b.k / (1 + b.err / 100)).toFixed(4); });
-    if (F.order.length) F.warnings.push('Số liệu dựng lại từ CSDL (không có file test report gốc): thiếu điện áp các nấc (không so được tỷ số HV:LV), thông số chịu đựng sứ, bảng tổn hao ngắn mạch.');
+    if (F.order.length) F.warnings.push(`Số liệu dựng lại từ CSDL (không có file test report gốc): thiếu điện áp các nấc${F.ratio.hl && F.ratio.hl.length ? '' : ' (không so được tỷ số HV:LV)'}, thông số chịu đựng sứ, bảng tổn hao ngắn mạch.`);
     return api(F);
   }
 
