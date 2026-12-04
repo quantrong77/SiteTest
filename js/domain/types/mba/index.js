@@ -121,7 +121,16 @@
     // nhập BBTN cũ (.docx/.pdf) → biên bản của app
     importReport: (tpl, fileName) => MbaImportReport.read(tpl, fileName),
     // nhập BBTN PDF có lớp chữ (PTC3/BM.01, MBA 110–220 kV)
-    importPdfReport: (pages, fileName, opts) => MbaPdfImportReport.read(pages, fileName, opts),
+    // BBTN scan đã OCR theo ô bảng (vd mẫu NPTS3-CA 2019–2021) → bộ đọc bảng; vẫn thử bộ đọc mẫu BM.01 và giữ kết quả nhiều ô số liệu hơn
+    importPdfReport: (pages, fileName, opts) => {
+      if (typeof MbaScanReport !== 'undefined' && MbaScanReport.detect(pages)) {
+        const scan = MbaScanReport.read(pages, fileName);
+        let bm = null;
+        try { bm = MbaPdfImportReport.read(pages, fileName, opts); } catch (e) { bm = null; }
+        return bm && bm.count > scan.count ? bm : scan;
+      }
+      return MbaPdfImportReport.read(pages, fileName, opts);
+    },
     buildSchema: cfg => Schema.build(cfg),
     // opts: { history (lịch sử đo CSDL, xu hướng R60), sessionId }
     evaluate: (state, FX, schema, opts) => Evaluate.evaluate(state, FX, schema, opts),

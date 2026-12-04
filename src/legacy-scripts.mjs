@@ -66,6 +66,7 @@ export default [
   'js/domain/types/mba/nameplate.js',
   'js/domain/types/mba/import-report.js',
   'js/domain/types/mba/import-report-pdf.js',
+  'js/domain/types/mba/import-report-scan.js',
   'js/domain/types/mba/guide.js',
   'js/domain/types/mba/index.js',
   // Biến dòng điện (C107 GĐ 1): đang phát triển (preview) — trang chính chưa mở ô TI
@@ -126,6 +127,7 @@ export default [
   'js/data/bct-docx.js',
   'js/data/file-store.js',
   'js/data/ocr.js',
+  'js/data/ocr-grid.js',
   'js/data/pdf-text.js',
   'js/data/field-sheet-xlsx.js',
   'js/data/db.js',

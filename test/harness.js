@@ -20,7 +20,8 @@ function load(files, opts = {}) {
       setItem: (k, v) => store.set(k, String(v)),
       removeItem: k => store.delete(k),
     },
-    document: { addEventListener() {} },
+    URL,
+    document: { baseURI: 'http://localhost/', addEventListener() {} },
   };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -45,7 +46,7 @@ const DOMAIN = ['js/domain/common.js', 'js/domain/qd1901.js', 'js/domain/criteri
   'js/domain/equipment-types.js', 'js/domain/report.js', 'js/domain/records.js', 'js/domain/session-save.js', 'js/domain/abnormal-stats.js', 'js/domain/dga-bridge.js', 'js/domain/oltc-wave.js', 'js/domain/edit-history.js', 'js/domain/appendix.js',
   'js/domain/vn-number.js', 'js/domain/field-entry.js', 'js/domain/field-sheet.js', 'js/domain/dfr.js', 'js/domain/dfr-winding.js', 'js/domain/library.js', 'js/domain/blocks/ct-core.js', 'js/domain/blocks/report-blocks.js', 'js/domain/blocks/import-common.js', 'js/domain/types/mba/factory.js', 'js/domain/types/mba/schema.js', 'js/domain/types/mba/model3d-map.js', 'js/domain/types/mba/tap-range.js', 'js/domain/types/mba/evaluate.js',
   'js/domain/types/mba/to-rows.js', 'js/domain/types/mba/phase-fill.js', 'js/domain/types/mba/bct-appendix.js', 'js/domain/types/mba/report.js', 'js/domain/types/mba/qltn.js', 'js/domain/types/mba/import-2293.js', 'js/domain/types/mba/import-ir-xlsx.js', 'js/domain/types/mba/import-sc-xlsx.js', 'js/domain/types/mba/nameplate.js',
-  'js/domain/types/mba/import-report.js', 'js/domain/types/mba/guide.js', 'js/domain/types/mba/index.js', 'js/domain/types/mba/import-report-pdf.js'];
+  'js/domain/types/mba/import-report.js', 'js/domain/types/mba/guide.js', 'js/domain/types/mba/index.js', 'js/domain/types/mba/import-report-pdf.js', 'js/domain/types/mba/import-report-scan.js'];
 const CORE = ['js/vendor/xlsx.full.min.js'].concat(DOMAIN, ['js/data/instruments/cpc100.js', 'js/data/instruments/wa2293.js', 'js/data/instruments/mrct.js', 'js/data/instruments/dirana.js', 'js/data/instruments/dirana-xlsx.js', 'js/data/instruments/ir-xlsx.js']);
 
 // Gói Biến dòng điện (GĐ 1): nạp riêng (load(CORE.concat(TI))) — các test lõi khác dùng loại 'TI' giả
