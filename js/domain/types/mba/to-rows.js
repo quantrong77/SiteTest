@@ -308,31 +308,38 @@
         put(mainRef, 'NOLOAD', 'I0_A', Object.assign({ value: l.i0A, unit: 'A', temp: c.noload }, o));
       });
       put(mainRef, 'MOISTURE', 'WC', { value: c.moisture, unit: '%', temp: c.dfr, note: 'DFR xuất xưởng' });
+      // MBA 3 pha chung (một số chế tạo): số liệu riêng từng pha lưu theo khóa "số chế tạo#A" → dòng CSDL pha A, B, C của cùng máy
+      const phs = u.threePhase ? (u.phases || ['A', 'B', 'C']).map(ph => ({ k: FX.phaseKey(s, ph), ph })) : [{ k: s, ph: u.phase }];
+      const mine = mba => mba === s || String(mba || '').startsWith(`${s}#`);
       put(mainRef, 'VECTOR', 'RESULT', { text: D.specs.vector });
       // Tỷ số biến: K = Kđm·(1+sai số)
-      D.ratio.taps.forEach(t => {
-        const e = toNum(t.err[s]);
-        put(mainRef, 'RATIO', 'ERR', { config: 'HV/MV', phase: u.phase, tap: t.tap, value: e, unit: '%', temp: c.ratio });
-        if (ok(e) && ok(t.nominal)) put(mainRef, 'RATIO', 'K', { config: 'HV/MV', phase: u.phase, tap: t.tap, value: +(t.nominal * (1 + e / 100)).toFixed(5), temp: c.ratio });
+      phs.forEach(({ k, ph }) => {
+        D.ratio.taps.forEach(t => {
+          const e = toNum(t.err[k]);
+          put(mainRef, 'RATIO', 'ERR', { config: 'HV/MV', phase: ph, tap: t.tap, value: e, unit: '%', temp: c.ratio });
+          if (ok(e) && ok(t.nominal)) put(mainRef, 'RATIO', 'K', { config: 'HV/MV', phase: ph, tap: t.tap, value: +(t.nominal * (1 + e / 100)).toFixed(5), temp: c.ratio });
+        });
+        if (D.ratio.mvlv) {
+          const e = toNum(D.ratio.mvlv.err[k]);
+          put(mainRef, 'RATIO', 'ERR', { config: 'MV/LV', phase: ph, value: e, unit: '%', temp: c.ratio });
+          if (ok(e) && ok(D.ratio.mvlv.nominal)) put(mainRef, 'RATIO', 'K', { config: 'MV/LV', phase: ph, value: +(D.ratio.mvlv.nominal * (1 + e / 100)).toFixed(5), temp: c.ratio });
+        }
       });
-      if (D.ratio.mvlv) {
-        const e = toNum(D.ratio.mvlv.err[s]);
-        put(mainRef, 'RATIO', 'ERR', { config: 'MV/LV', phase: u.phase, value: e, unit: '%', temp: c.ratio });
-        if (ok(e)) put(mainRef, 'RATIO', 'K', { config: 'MV/LV', phase: u.phase, value: +(D.ratio.mvlv.nominal * (1 + e / 100)).toFixed(5), temp: c.ratio });
-      }
       // Điện trở một chiều (Ω → mΩ); thêm HV = SER+COM và MV = COM để so với phép đo hiện trường A-N, Am-N
-      const byW = {};
-      D.dcr.rows.forEach(r => {
-        const m = toNum(r.meas[s]) * 1000, n = toNum(r.r75[s]) * 1000;
-        put(mainRef, 'DCR', 'R', { config: r.winding, phase: u.phase, tap: r.tap || '', value: m, unit: 'mΩ', temp: c.dcr, norm: n, normT: D.dcr.refT });
-        (byW[r.winding] = byW[r.winding] || []).push({ tap: r.tap, m, n });
+      phs.forEach(({ k, ph }) => {
+        const byW = {};
+        D.dcr.rows.forEach(r => {
+          const m = toNum(r.meas[k]) * 1000, n = toNum(r.r75[k]) * 1000;
+          put(mainRef, 'DCR', 'R', { config: r.winding, phase: ph, tap: r.tap || '', value: m, unit: 'mΩ', temp: c.dcr, norm: n, normT: D.dcr.refT });
+          (byW[r.winding] = byW[r.winding] || []).push({ tap: r.tap, m, n });
+        });
+        const com = (byW.COM || [])[0];
+        if (com) {
+          put(mainRef, 'DCR', 'R', { config: 'MV', phase: ph, value: com.m, unit: 'mΩ', temp: c.dcr, norm: com.n, normT: D.dcr.refT, note: '= COM' });
+          (byW.SER || []).forEach(r => put(mainRef, 'DCR', 'R', { config: 'HV', phase: ph, tap: r.tap, value: r.m + com.m, unit: 'mΩ', temp: c.dcr,
+            norm: r.n + com.n, normT: D.dcr.refT, note: '= SER + COM' }));
+        }
       });
-      const com = (byW.COM || [])[0];
-      if (com) {
-        put(mainRef, 'DCR', 'R', { config: 'MV', phase: u.phase, value: com.m, unit: 'mΩ', temp: c.dcr, norm: com.n, normT: D.dcr.refT, note: '= COM' });
-        (byW.SER || []).forEach(r => put(mainRef, 'DCR', 'R', { config: 'HV', phase: u.phase, tap: r.tap, value: r.m + com.m, unit: 'mΩ', temp: c.dcr,
-          norm: r.n + com.n, normT: D.dcr.refT, note: '= SER + COM' }));
-      }
       // Cách điện & tgδ cuộn dây
       Object.entries(D.ins).forEach(([cfgK, params]) => {
         Object.entries(params).forEach(([p, vals]) => {
@@ -346,22 +353,22 @@
         });
       });
       // Sứ — mỗi sứ là một thiết bị con theo số chế tạo
-      D.bushings.filter(b => b.mba === s).forEach(b => {
+      D.bushings.filter(b => mine(b.mba)).forEach(b => {
         const k = refKey('SU', b.serial);
         const spec = FX.bushingSpec(b.terminal);
-        refs.set(k, { key: k, class_code: 'SU', serial_no: b.serial, parent: mainRef, position: b.terminal, phase: u.phase,
+        refs.set(k, { key: k, class_code: 'SU', serial_no: b.serial, parent: mainRef, position: b.terminal, phase: b.phase || u.phase,
           rated: spec ? { ur: spec.ur, ac_kv: spec.ac, li_kv: spec.li, insulation: spec.type, c1_nameplate_pf: b.c1np, tgd1_nameplate_pct: b.tdnp } : { c1_nameplate_pf: b.c1np, tgd1_nameplate_pct: b.tdnp } });
         const fc = ok(b.t) ? QD.ripFc(b.t) : NaN;
-        put(k, 'BUSHING', 'C1', { config: b.terminal, value: b.c1, unit: 'pF', temp: b.t, norm: ok(fc) ? b.c1 * (1 - (b.t - 20) * 0.0004) : NaN, normT: 20 });
+        put(k, 'BUSHING', 'C1', { config: b.terminal, phase: u.threePhase ? b.phase : '', value: b.c1, unit: 'pF', temp: b.t, norm: ok(fc) ? b.c1 * (1 - (b.t - 20) * 0.0004) : NaN, normT: 20 });
         put(k, 'BUSHING', 'TGD1', { config: b.terminal, value: b.td, unit: '%', temp: b.t, norm: ok(fc) ? b.td / fc : NaN, normT: 20, note: 'Quy đổi 20 °C theo fc sứ RIP' });
         put(k, 'BUSHING', 'C1_NP', { config: b.terminal, value: b.c1np, unit: 'pF', note: 'Nhãn sứ' });
         put(k, 'BUSHING', 'TGD1_NP', { config: b.terminal, value: b.tdnp, unit: '%', note: 'Nhãn sứ' });
       });
       // Biến dòng chân sứ
-      D.bct.filter(b => b.mba === s).forEach(b => {
+      D.bct.filter(b => mine(b.mba)).forEach(b => {
         const pos = String(b.position || '');
-        const side = /HV|Cao/i.test(pos) ? 'HV' : /LV|Hạ/i.test(pos) ? 'LV' : 'MV';
-        const phase = /\(N\)|Trung tính/i.test(pos) ? 'N' : u.phase;
+        const side = b.side || (/HV|Cao/i.test(pos) ? 'HV' : /LV|Hạ/i.test(pos) ? 'LV' : 'MV');
+        const phase = /\(N\)|Trung tính/i.test(pos) ? 'N' : b.phase || u.phase;
         const cfgK = `${side}/${b.terminalLabel}`;
         put(mainRef, 'BCT_RATIO', 'ERR', { config: cfgK, phase, value: b.err, unit: '%', note: `${b.ratioText} – ${pos}` });
         if (ok(b.err) && b.ratio) put(mainRef, 'BCT_RATIO', 'RATIO', { config: cfgK, phase, value: +(b.ratio * (1 + b.err / 100)).toFixed(4) });
