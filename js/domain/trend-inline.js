@@ -70,5 +70,43 @@
     return { code: 'FIRST', short: 'Đầu', name: 'lần đo sớm nhất (chưa có test report, số liệu sau lắp đặt)' };
   }
 
-  window.TrendInline = { series, warn, pct, baseInfo, KEY, RESET_ITEMS, resetCovers };
+  // R một chiều cuộn cao áp MBA tự ngẫu: đo A-Am (cuộn nối tiếp, mã SER) hoặc A-N (nối tiếp + chung, mã HV).
+  // Lần đo (xuất xưởng hoặc hiện trường) chỉ có một kiểu → tính kiểu còn lại từ cuộn chung cùng lần đo (mã COM hoặc MV:
+  // Am-N), cùng máy, cùng pha, cùng cơ sở so sánh (quy đổi / thô) và cùng nhiệt độ: HV = SER + COM, SER = HV − COM.
+  // Nhờ vậy lần sau đo kiểu nào cũng so được với xuất xưởng / lần trước. Dòng tính thêm có derived (công thức).
+  const DCR_TOL = 0.5; // °C — cùng nhiệt độ quy đổi / nhiệt độ đo
+  const sameT = (a, b) => { const x = num(a), y = num(b); return (!Number.isFinite(x) && !Number.isFinite(y)) || Math.abs(x - y) <= DCR_TOL; };
+  const expanded = new WeakMap();
+  function expand(history) {
+    if (!Array.isArray(history)) return history || [];
+    if (expanded.has(history)) return expanded.get(history);
+    const groups = new Map();
+    history.forEach(r => {
+      if (r.item !== 'DCR' || r.param !== 'R' || !['SER', 'HV', 'COM', 'MV'].includes(r.config) || !Number.isFinite(num(r.value_cmp))) return;
+      const k = [r.session_id, serial(r.serial_no), r.phase || '', r.cmp_basis || 'raw'].join('|');
+      (groups.get(k) || groups.set(k, []).get(k)).push(r);
+    });
+    const extra = [];
+    groups.forEach(rows => {
+      const tOf = r => ((r.cmp_basis || 'raw') === 'norm' ? r.norm_temp_c : r.temp_c);
+      const by = c => rows.filter(r => r.config === c);
+      const coms = by('COM').length ? by('COM') : by('MV');
+      // cuộn chung một giá trị (không theo nấc); OLTC ở cuộn trung áp (cuộn chung theo nấc) → lấy đúng nấc
+      const comFor = tap => coms.find(r => !String(r.tap ?? '')) || coms.find(r => String(r.tap ?? '') === String(tap ?? ''));
+      const has = (c, tap) => rows.some(r => r.config === c && String(r.tap ?? '') === String(tap ?? ''));
+      const add = (src, com, config, value, formula) => {
+        if (!(value > 0) || !sameT(tOf(src), tOf(com))) return;
+        const v = Math.round(value * 1e6) / 1e6, isNorm = (src.cmp_basis || 'raw') === 'norm';
+        extra.push(Object.assign({}, src, { id: null, config, value_cmp: v, value: isNorm ? null : v, value_norm: isNorm ? v : null,
+          derived: formula, note: `Tính ${formula} (cùng lần đo)`, change_pct: null, base_value: null }));
+      };
+      by('SER').forEach(r => { const c = comFor(r.tap); if (c && !has('HV', r.tap)) add(r, c, 'HV', num(r.value_cmp) + num(c.value_cmp), 'SER + COM'); });
+      by('HV').forEach(r => { const c = comFor(r.tap); if (c && !has('SER', r.tap)) add(r, c, 'SER', num(r.value_cmp) - num(c.value_cmp), '(SER + COM) − COM'); });
+    });
+    const out = extra.length ? history.concat(extra) : history;
+    expanded.set(history, out);
+    return out;
+  }
+
+  window.TrendInline = { series, warn, pct, baseInfo, expand, KEY, RESET_ITEMS, resetCovers };
 })();

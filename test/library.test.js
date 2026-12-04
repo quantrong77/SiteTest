@@ -51,3 +51,25 @@ test('nhập Excel: dòng trùng khóa chỉ tính một lần (dòng sau thắn
     [{ kind: 'standard', code: 'A', edition: 'B|', title: 't2', status: 'missing' }], []);
   assert.equal(x.added, 1);
 });
+
+test('một tài liệu giữ nhiều file: thêm, ghi đè cùng tên, bỏ một file; bản ghi cũ chỉ có file_path', () => {
+  const { Library } = load(DOMAIN);
+  const plain = x => JSON.parse(JSON.stringify(x));
+  const old = { id: 'doc-1', file_path: 'doc-1/a.pdf', file_name: 'a.pdf', size_bytes: 10 };
+  assert.deepEqual(plain(Library.filesOf(old)), [{ path: 'doc-1/a.pdf', name: 'a.pdf', size: 10 }]);
+  assert.deepEqual(plain(Library.filesOf({ id: 'x' })), []);
+  // thêm file thứ hai: file cũ vẫn còn, cột file_path giữ file đầu
+  const two = Object.assign({}, old, Library.addFile(old, { path: 'doc-1/b.pdf', name: 'b.pdf', size: 20 }));
+  assert.deepEqual(plain(two.files).map(f => f.name), ['a.pdf', 'b.pdf']);
+  assert.equal(two.file_path, 'doc-1/a.pdf');
+  // tải lại cùng tên: thay đúng file đó, không nhân đôi
+  const re = Object.assign({}, two, Library.addFile(two, { path: 'doc-1/a.pdf', name: 'a.pdf', size: 15 }));
+  assert.equal(re.files.length, 2);
+  assert.equal(re.files.find(f => f.path === 'doc-1/a.pdf').size, 15);
+  // bỏ file đầu: file_path chuyển sang file còn lại; bỏ hết: null
+  const one = Object.assign({}, re, Library.removeFile(re, 'doc-1/b.pdf'));
+  const rest = Object.assign({}, re, Library.removeFile(re, 'doc-1/a.pdf'));
+  assert.equal(rest.file_path, 'doc-1/b.pdf');
+  const none = Library.removeFile(one, 'doc-1/a.pdf');
+  assert.equal(none.file_path, null); assert.equal(none.files.length, 0);
+});

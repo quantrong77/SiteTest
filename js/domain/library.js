@@ -26,7 +26,7 @@
       if (old && (old.sections || []).length) row.sections = old.sections;
       else row.sections = sectionsFromText(source._sectionsText, sections);
       if (!old || !old.class_codes || !old.class_codes.length) row.class_codes = classCodesOf(source.equipment_group);
-      if (old && old.file_path) row.status = old.status;
+      if (old && filesOf(old).length) row.status = old.status;
       else row.status = source.status;
       ['code', 'edition', 'tcvn', 'note', 'scope', 'equipment_group'].forEach(k => { if (row[k] === '') row[k] = null; });
       const signature = JSON.stringify(row);
@@ -70,5 +70,21 @@
     matched.sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0) || String(a.code || '').localeCompare(String(b.code || ''), 'vi'));
     return matched.reduce((groups, d) => { (groups[d.kind] || (groups[d.kind] = [])).push(d); return groups; }, {});
   }
-  window.Library = { parseCatalog, sectionsFromText, forSection, classCodesOf, mergeImport };
+  // Các file của một tài liệu (một tài liệu có thể gồm nhiều file, vd hướng dẫn máy đo tách nhiều phần): cột files (jsonb);
+  // bản ghi cũ chỉ có file_path → coi là danh sách một file
+  function filesOf(d) {
+    if (!d) return [];
+    if (Array.isArray(d.files) && d.files.length) return d.files.filter(f => f && f.path).map(f => ({ path: f.path, name: f.name || f.path.split('/').pop(), size: f.size == null ? null : Number(f.size) }));
+    return d.file_path ? [{ path: d.file_path, name: d.file_name || d.file_path.split('/').pop(), size: d.size_bytes == null ? null : Number(d.size_bytes) }] : [];
+  }
+  // Thêm / thay (cùng đường dẫn) / bỏ một file → các cột cần ghi; file_path, file_name, size_bytes giữ file đầu (tương thích bản cũ)
+  function fileColumns(files) {
+    const first = files[0];
+    return { files, file_path: first ? first.path : null, file_name: first ? first.name : null, size_bytes: first ? first.size : null };
+  }
+  function addFile(d, file) {
+    return fileColumns(filesOf(d).filter(f => f.path !== file.path).concat([{ path: file.path, name: file.name, size: file.size == null ? null : Number(file.size) }]));
+  }
+  function removeFile(d, path) { return fileColumns(filesOf(d).filter(f => f.path !== path)); }
+  window.Library = { parseCatalog, sectionsFromText, forSection, classCodesOf, mergeImport, filesOf, addFile, removeFile };
 })();

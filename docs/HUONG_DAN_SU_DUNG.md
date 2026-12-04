@@ -68,11 +68,15 @@ Khung **Tài liệu tham khảo** bên phải (màn hình ≥ 1100 px): điều 
 
 Ô có lịch sử đo trong CSDL (đã đăng nhập) hiện khung nhỏ dưới số: đường các lần đo, **XX / LĐ / KĐ ±%** (so với giá trị khởi đầu), **Trước ±%** (so với lần gần nhất), **Dự báo ⚠** khi xu hướng sắp chạm ngưỡng QĐ 1901; nền vàng khi vượt ngưỡng. Bấm **icon biểu đồ** ở góc trái khung → trang **Xu hướng** mở sẵn đúng máy (số chế tạo cột pha) và chuỗi số liệu của ô (vd R một chiều · HV · nấc 1); biểu đồ có thêm điểm **Biên bản đang nhập** (hình thoi — số đang nhập, đã quy đổi, chưa cần lưu CSDL); nút **← Về ô vừa xem** quay lại đúng ô.
 
+**R một chiều cuộn cao áp (MBA tự ngẫu):** lần đo trước (kể cả xuất xưởng) chỉ có cuộn nối tiếp A-Am mà có cuộn chung Am-N cùng lần đo → app tự tính **nối tiếp + chung** (A-N = A-Am + Am-N) làm số liệu tham chiếu; ngược lại lần trước đo A-N thì tính A-Am = A-N − Am-N. Lần này đo kiểu nào (ô "Phép đo cuộn cao áp") cũng so được với xuất xưởng / lần trước. Chỉ tính khi cùng lần đo, cùng pha, cùng nhiệt độ quy đổi; giá trị tính ghi "[tính SER + COM]" trong dòng đánh giá xu hướng.
+
 ### Nhập số, màu ô, hoàn tác
 
 ![Bảng nhập số liệu mục 3: ô xám tự tính, viền xanh Đạt, ô Không đạt viền đỏ có dấu ✕](img/04-nhap-so-lieu.webp)
 
 - Gõ số hoặc **dán bảng từ Excel** vào ô đầu; **Enter** xuống hàng cùng cột.
+- **Tab** / **Shift+Tab** chuyển sang ô nhập kế tiếp / trước (theo hàng, rồi sang bảng sau), bỏ qua các nút công cụ; nội dung ô được chọn sẵn để gõ đè.
+- **Tỷ số biến**: gõ giá trị một pha rồi bấm nút **⇉** ở góc ô (hoặc **Ctrl+D**) để chép sang 2 pha còn lại cùng nấc; con trỏ nằm cuối số ở pha kế tiếp để sửa số lẻ. Chỉ điền ô trống; các pha đã có số thì hỏi trước khi ghi đè. Hoàn tác được.
 - **Ô xám**: tự tính (quy đổi 20 °C, Kht, PI…), vẫn gõ đè được.
 - **Viền xanh** Đạt; **đỏ + ✕** Không đạt; **vàng + !** Cần xem xét. Rê chuột lên ô xem chi tiết và căn cứ.
 - **Ô tô vàng** "Tự điền từ …": giá trị app điền sẵn (CSDL, test report, BBTN cũ, máy pha khác) — kiểm tra lại; sửa ô là bỏ tô.
@@ -351,7 +355,7 @@ Chọn bảng QĐ 1901 hoặc bảng của hãng; Admin thêm / sửa / nhập t
 
 ## `TV` Thư viện tài liệu
 
-[Mở trang →](#app:standards) Tiêu chuẩn, quy trình đơn vị, hướng dẫn máy đo (file trong kho riêng tư). Lọc theo loại, hạng mục; **Mở file**. Admin thêm / sửa / nhập danh mục Excel. Tài liệu hiện ở khung **Tài liệu tham khảo** của hạng mục liên quan.
+[Mở trang →](#app:standards) Tiêu chuẩn, quy trình đơn vị, hướng dẫn máy đo (file trong kho riêng tư). Lọc theo loại, hạng mục; **Mở file**. Admin thêm / sửa / nhập danh mục Excel. Tài liệu hiện ở khung **Tài liệu tham khảo** của hạng mục liên quan. Một tài liệu gồm được **nhiều tệp** (vd hướng dẫn sử dụng máy đo tách nhiều phần): ở **Sửa**, chọn một hoặc nhiều tệp rồi **Lưu tài liệu** — tệp mới được thêm vào danh sách, không thay tệp đã có (trùng tên thì ghi đè đúng tệp đó); **Xóa tệp** bỏ từng tệp. Mỗi tệp có nút **Mở** riêng. Cần chạy migration `20261205000100_library_multi_files.sql`; chưa chạy thì vẫn chỉ giữ một tệp như trước.
 
 ## `HD` Cấu hình hướng dẫn đo
 

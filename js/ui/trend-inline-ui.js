@@ -66,7 +66,7 @@
   const tapLbl = t => (t.tap ? `nấc ${String(t.tap).toLowerCase()}` : '');
   function html(target, cur, key) {
     const st = ctx.state;
-    const s = TrendInline.series(hist, Object.assign({}, target, cur || {}), {
+    const s = TrendInline.series(history(), Object.assign({}, target, cur || {}), {
       sessionId: st.db && st.db.sessionId, testDate: Common.isoDate(st.v['meta.date']) || '',
     });
     if (!s) return '';
@@ -87,7 +87,7 @@
       : [`${s.history.length} lần trước`];
     if (fcw) lines.push(`Dự báo ⚠ ${String(fcw.date).slice(0, 7).split('-').reverse().join('/')}`);
     const title = `Xu hướng tham khảo (${s.history.length} lần đo trước${s.basis === 'norm' ? ', giá trị đã quy đổi nhiệt độ' : ''}). `
-      + `${bi.short}: so với ${bi.name}${s.base.test_date ? ` (${String(s.base.test_date).split('-').reverse().join('/')})` : ''}${s.fromPrevious !== null ? '; Trước: so với lần đo gần nhất' : ''}. `
+      + `${bi.short}: so với ${bi.name}${s.base.test_date ? ` (${String(s.base.test_date).split('-').reverse().join('/')})` : ''}${s.base.derived ? ` — giá trị tính ${s.base.derived} cùng lần đo` : ''}${s.fromPrevious !== null ? '; Trước: so với lần đo gần nhất' : ''}. `
       + `Đánh giá chính thức ở mục kết quả.${yellow ? ' Vượt ngưỡng QĐ 1901 so với giá trị khởi đầu.' : ''}`
       + (fcw ? ` Dự báo (tham khảo): xu hướng có ý nghĩa thống kê (p = ${fcw.pValue !== null && fcw.pValue !== undefined ? fcw.pValue.toFixed(3).replace('.', ',') : '?'}), chạm ngưỡng QĐ 1901 khoảng ${String(fcw.date).split('-').reverse().join('/')} (~${fcw.yearsFromLast.toFixed(1).replace('.', ',')} năm) — xem trang Xu hướng.` : '');
     const what = [target.config, tapLbl(target), target.phase ? `pha ${target.phase}` : ''].filter(Boolean).join(' · ');
@@ -145,7 +145,8 @@
     decorate(root);
   }
   function reset() { hist = []; loadedFor = ''; cells = new Map(); seq++; }
-  const history = () => hist;
+  // lịch sử kèm R một chiều cuộn cao áp tính thêm (SER ↔ SER + COM, TrendInline.expand) — dùng cho xu hướng tại ô và đánh giá
+  const history = () => TrendInline.expand(hist);
 
   const cellMap = () => cells;
 

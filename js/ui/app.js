@@ -404,7 +404,10 @@
         const hint = hasDevCol || c.auto || r.auto ? '' : `<span class="hint" data-h="${key}"></span>`;
         const fl = flagOf(key);
         const flAttr = fl && fl.src ? ` class="flag-check" title="${esc(`Tự điền từ ${fl.src}${fl.why ? ` (${fl.why})` : ''} — kiểm tra lại; sửa ô là bỏ tô nền`)}"` : '';
-        h += `<td${flAttr}><input data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}" class="${text ? 'text' : ''} ${c.auto || r.text || r.auto ? 'auto' : ''}" value="${val}" ${text ? '' : 'inputmode="decimal"'}${aria} autocomplete="off">${hint}</td>`;
+        // cột pha của bảng cho phép chép nhanh (vd tỷ số biến): nút ⇉ chép giá trị ô sang 2 pha còn lại cùng hàng
+        const phc = c.phase && TU().phaseCopy && TU().phaseCopy(g)
+          ? `<button type="button" class="ph-copy" data-phcopy="${key}" tabindex="-1" title="Chép giá trị sang các pha còn lại cùng hàng để sửa số lẻ (Ctrl+D)" aria-label="Chép sang các pha còn lại">⇉</button>` : '';
+        h += `<td${flAttr}><input data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}" class="${text ? 'text' : ''} ${c.auto || r.text || r.auto ? 'auto' : ''}" value="${val}" ${text ? '' : 'inputmode="decimal"'}${aria}${phc ? ' placeholder=" "' : ''} autocomplete="off">${phc}${hint}</td>`;
       });
       h += '</tr>';
     });
@@ -1219,8 +1222,85 @@
     scheduleEval();
   }
 
+  // Ô nhập liệu (số liệu, thông tin chung, cấu hình): Tab / Shift+Tab chuyển thẳng sang ô nhập kế tiếp / trước,
+  // bỏ qua nút công cụ và ô sửa đề mục giữa các bảng. Sửa ô làm vẽ lại trang (vd số chế tạo, cấu hình) vẫn giữ đúng ô kế tiếp.
+  const ENTRY = 'input[data-k], select[data-k], textarea[data-k], input[data-cfg], select[data-cfg], textarea[data-cfg]';
+  const entryKey = el => (el.dataset.k ? `[data-k="${CSS.escape(el.dataset.k)}"]` : el.dataset.cfg ? `[data-cfg="${CSS.escape(el.dataset.cfg)}"]` : null);
+  const entryList = () => [...$('#main').querySelectorAll(ENTRY)]
+    .filter(x => !x.disabled && !x.readOnly && !/^(hidden|file|button|submit)$/i.test(x.type || '') && x.tabIndex >= 0 && x.getClientRects().length);
+  function focusEntry(x) {
+    x.focus();
+    if (x.select && x.tagName === 'INPUT') x.select();
+  }
+  function onTab(e) {
+    const el = e.target;
+    if (!el.matches || !el.matches(ENTRY)) return false;
+    const list = entryList(), i = list.indexOf(el);
+    const next = i < 0 ? null : list[i + (e.shiftKey ? -1 : 1)];
+    if (!next) {
+      // ô đầu / cuối trang: trình duyệt chuyển sang nút kế tiếp như thường; trang vẽ lại thì tìm lại nút cạnh ô vừa sửa
+      const me = entryKey(el), back = e.shiftKey;
+      setTimeout(() => {
+        const a = document.activeElement;
+        if (!me || (a && a !== document.body && a.isConnected)) return;
+        const again = $('#main').querySelector(me);
+        if (!again) return;
+        const all = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+          .filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+        const j = all.indexOf(again), t = all[j + (back ? -1 : 1)];
+        (t || again).focus();
+      }, 0);
+      return false;
+    }
+    e.preventDefault();
+    const sel = entryKey(next);
+    focusEntry(next); // blur ô cũ → sự kiện change có thể vẽ lại trang
+    const restore = () => {
+      const a = document.activeElement;
+      if (a && a !== document.body && a.isConnected) return;
+      const again = sel && $('#main').querySelector(sel);
+      if (again) focusEntry(again);
+    };
+    restore(); setTimeout(restore, 0); setTimeout(restore, 150); // vẽ lại sau bước bất đồng bộ (nạp dữ liệu)
+    return true;
+  }
+
+  // Chép nhanh giá trị một pha sang các pha còn lại cùng hàng (ô trống; các pha đã có số thì hỏi trước khi ghi đè),
+  // rồi đưa con trỏ về cuối số ở pha kế tiếp để sửa số lẻ
+  function phaseCopy(srcKey) {
+    const src = $('#main').querySelector(`input[data-k="${CSS.escape(srcKey)}"]`);
+    if (!src) return;
+    const val = src.value.trim();
+    if (!val) { toast('Nhập giá trị ô này trước rồi chép sang các pha còn lại', true); return; }
+    const table = src.closest('table'), tr = src.closest('tr');
+    const heads = [...table.tHead.rows[0].cells];
+    const targets = [...tr.querySelectorAll('input[data-col]')]
+      .filter(x => x !== src && x.parentElement.querySelector('.ph-copy') && heads[+x.dataset.col + 1] && heads[+x.dataset.col + 1].dataset.ph);
+    if (!targets.length) return;
+    const empty = targets.filter(x => !x.value.trim());
+    let to = empty;
+    if (!empty.length) {
+      if (!confirm(`Các pha còn lại đã có số liệu. Ghi đè bằng ${val}?`)) return;
+      to = targets;
+    }
+    const before = EditHistory.snapshot(state, false);
+    to.forEach(x => { x.value = val; state.v[x.dataset.k] = val; clearFlag(x.dataset.k, x); });
+    state.v[srcKey] = src.value;
+    EditHistory.record(`Chép sang ${to.length} pha`, before, state, secOf());
+    editStart = null;
+    updateEditTools();
+    scheduleEval();
+    const first = to[0];
+    first.focus();
+    first.setSelectionRange && first.setSelectionRange(first.value.length, first.value.length);
+    editStart = { k: first.dataset.k, v: first.value };
+  }
+
   function onKey(e) {
     const el = e.target;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd' && el.dataset && el.dataset.k
+      && el.parentElement && el.parentElement.querySelector('.ph-copy')) { e.preventDefault(); phaseCopy(el.dataset.k); return; }
+    if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey && onTab(e)) return;
     if (e.key === 'Enter' && el.dataset && el.dataset.g && el.tagName === 'INPUT') {
       e.preventDefault();
       const table = el.closest('table');
@@ -1236,6 +1316,7 @@
   async function onClick(e) {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.phcopy) { phaseCopy(b.dataset.phcopy); return; }
     if (b.dataset.m3dgo) { App.go(b.dataset.m3dgo); if (b.dataset.m3danchor) document.getElementById(b.dataset.m3danchor)?.scrollIntoView({ block: 'start' }); return; }
     if (b.dataset.nav === 'help') { HelpUI.open(App); return; }
     if (b.dataset.setup) setupStep = b.dataset.setup;
