@@ -278,7 +278,7 @@
       + `title="Sửa thông tin chung & cấu hình biên bản" aria-label="Sửa thông tin chung & cấu hình biên bản">`
       + [
         `<span class="chip chip-type">${esc(T().label)}</span>`,
-        sn3 || `<span class="chip">S/N <b>${esc(serial || '—')}</b>${u ? ` · pha ${esc(u.phase)}` : ''}</span>`,
+        sn3 || `<span class="chip">S/N <b>${esc(serial || '—')}</b>${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}</span>`,
         `<span class="chip">${esc(v['meta.date'] || 'chưa có ngày')}</span>`,
         `<span class="chip">${esc(v['meta.reason'] || '')}</span>`,
       ].join('') + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>';

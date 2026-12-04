@@ -131,9 +131,10 @@
     const is3P = Schema.layoutOf(state.cfg) === Schema.LAYOUT_3P;
     // mẫu chung 3 pha: hạng mục theo máy so với số liệu xuất xưởng của từng máy A, B, C
     const mainLine = is3P ? `Mẫu chung 3 pha: mỗi pha so với xuất xưởng của máy cùng pha (${['A', 'B', 'C'].map(p => `${p}: <b>${esc(state.cfg.ps[p] || '—')}</b>`).join(', ')})`
+      : u && u.threePhase ? `MBA 3 pha <b>${esc(s)}</b> — mỗi cột pha A, B, C so với số liệu xuất xưởng của đúng pha đó`
       : u ? `Máy chính <b>${esc(s)}</b> (pha ${esc(u.phase)})` : `<b>Số chế tạo “${esc(s || '')}” không có trong file xuất xưởng</b> — kiểm tra lại mục 0`;
     const cond = (D.conditions[s] || {});
-    const ps = `Cột pha A/B/C ↔ ${['A', 'B', 'C'].map(p => esc(state.cfg.ps[p] || '—')).join(' / ')}`;
+    const ps = u && u.threePhase ? `Cột pha A/B/C ↔ pha A/B/C của MBA 3 pha ${esc(s)}` : `Cột pha A/B/C ↔ ${['A', 'B', 'C'].map(p => esc(state.cfg.ps[p] || '—')).join(' / ')}`;
     // mẫu 3 pha: giá trị xuất xưởng của từng máy A, B, C
     const perUnit = f => ['A', 'B', 'C'].map(p => { const sn = state.cfg.ps[p]; const x = sn && FX.unit(sn) ? f(sn) : NaN; return `${p}: <b>${fm(x, 2)}</b>`; }).join(', ');
     // các mức điện áp test report có số liệu không tải → lần đo cùng mức (U lệch ≤ 5 %) tự so ΔP0, ΔI0

@@ -62,6 +62,11 @@
     // --- Tổng quan: map Máy N ↔ số chế tạo ↔ pha
     const ov = findSheet(wb, /overview|tổng/i) || { rows: rowsOf(wb.Sheets[wb.SheetNames[0]]) };
     let hdrIdx = ov.rows.findIndex(r => r && r.some(c => /Máy\s*\d+\s*\(/i.test(String(c || ''))));
+    // MBA 3 pha chung một vỏ: không có cột "Máy N", một số chế tạo, số liệu theo Pha A / B / C
+    if (hdrIdx < 0 && !ov.rows.some(r => r && r.some(c => /Pha\s*\/\s*Máy/i.test(String(c || ''))))) {
+      const sn3 = serial3P(wb);
+      if (sn3) return parse3P(wb, F, sn3);
+    }
     if (hdrIdx >= 0) {
       ov.rows[hdrIdx].forEach(c => {
         const m = String(c || '').match(/Máy\s*(\d+)\s*\(([^)]*)\)/i);
@@ -351,6 +356,305 @@
     return F;
   }
 
+  // ---------- MBA 3 pha chung một vỏ (Test Report "… (3 PHA)": một số chế tạo, số liệu theo cột Pha A / B / C) ----------
+  // Số liệu chung của máy (P0, cách điện, tgδ cuộn dây, nhiệt độ, độ ẩm) lưu theo số chế tạo; số liệu riêng từng pha
+  // (tỷ số, R một chiều, sứ) theo khóa "số chế tạo#A"; BCT theo "số chế tạo#HV:A" (cùng pha có BCT ở cả phía cao, trung áp).
+  // Tra bằng api.phaseKey(số chế tạo, pha, phía) — máy 1 pha trả lại số chế tạo nên đường cũ không đổi.
+  const PH3 = ['A', 'B', 'C'];
+  const pkey = (sn, ph, side) => `${sn}#${side ? `${String(side).toUpperCase()}:` : ''}${String(ph).toUpperCase()}`;
+  function serial3P(wb) {
+    for (const n of wb.SheetNames.slice(0, 3)) {
+      const rows = rowsOf(wb.Sheets[n]);
+      for (const r of rows) for (const c of (r || [])) {
+        const m = String(c || '').match(/Serial\s*(?:No|Number)?\.?\s*[:：]\s*([A-Z0-9][A-Z0-9-]{3,})/i);
+        if (m) return m[1];
+      }
+      const row = rows.find(r => r && /Mã số chế tạo|Serial Number/i.test(String(r[0] || '')));
+      const v = row && row.slice(1).map(x => String(x || '').trim()).find(x => /^[A-Z]{0,3}\d{4,}[A-Z0-9-]*$/i.test(x));
+      if (v) return v;
+    }
+    return null;
+  }
+  // "HV/MV ~ LV, Ground" → "HV+MV+N-LV+TANK" (cùng khóa sơ đồ của biểu mẫu); cuộn cao, trung tự ngẫu luôn kèm trung tính N
+  function cfg3P(text) {
+    const parts = String(text || '').split('~');
+    if (parts.length !== 2) return null;
+    const side = t => {
+      const out = [];
+      if (/HV/i.test(t)) out.push('HV');
+      if (/MV/i.test(t)) out.push('MV');
+      if (out.length) out.push('N');
+      if (/LV/i.test(t)) out.push('LV');
+      if (/Ground|Tank|Earth|\bG\b|\bE\b/i.test(t)) out.push('TANK');
+      return out.join('+');
+    };
+    const a = side(parts[0]), b = side(parts[1]);
+    return a && b ? `${a}-${b}` : null;
+  }
+  const headIdx = (head, re, from = 0) => head.findIndex((x, i) => i >= from && re.test(String(x || '')));
+  function parse3P(wb, F, sn) {
+    F.threePhase = true;
+    F.units[sn] = { serial: sn, machine: 1, phase: '', threePhase: true, phases: PH3.slice() };
+    PH3.forEach(ph => { F.units[pkey(sn, ph)] = { serial: sn, phase: ph, parent: sn, pseudo: true }; });
+    F.order.push(sn); F.machines['1'] = sn;
+    const cond = F.conditions[sn] = {};
+    const condPh = (key, val) => { if (val == null) return; cond[key] = val; PH3.forEach(ph => { (F.conditions[pkey(sn, ph)] = F.conditions[pkey(sn, ph)] || {})[key] = val; }); };
+
+    // --- Tổng hợp: STT | Hạng mục | Đơn vị | Bảo đảm | Thực đo | Tiêu chuẩn | Kết luận
+    const ov = findSheet(wb, /overview|tổng/i);
+    if (ov) {
+      ov.rows.forEach(r => { const m = String(r && r[0] || '').match(/Nhà sản xuất\s*[:：]\s*([^|]+)/i); if (m && !F.specs.manufacturer) F.specs.manufacturer = m[1].trim(); });
+      const h = ov.rows.findIndex(r => r && r.some(c => /Thực đo|Measured/i.test(String(c || ''))));
+      if (h >= 0) {
+        const head = ov.rows[h];
+        const lc = Math.max(0, headIdx(head, /Hạng mục/i)), uc = headIdx(head, /Đơn vị|Unit/i), gc = headIdx(head, /bảo đảm|Guarant/i), mc = headIdx(head, /Thực đo|Measured/i);
+        for (let r = h + 1; r < ov.rows.length; r++) {
+          const row = ov.rows[r];
+          if (!row || !row[lc]) continue;
+          F.overview.push({ label: String(row[lc]), unit: uc >= 0 ? row[uc] : null, guarantee: gc >= 0 ? row[gc] : null, vals: { [sn]: row[mc] } });
+        }
+        const nl = F.overview.find(o => /Tổn hao không tải/i.test(o.label));
+        if (nl) F.units[sn].noLoadLoss = num(nl.vals[sn]);
+      }
+    }
+
+    // --- Thông số: cột HV / MV / LV; nhóm "Dung lượng…", "Dòng điện định mức" có dòng con theo chế độ làm mát → lấy dòng cuối (lớn nhất)
+    const sp = findSheet(wb, /spec|nameplate/i);
+    if (sp) {
+      let group = null;
+      sp.rows.forEach(r => {
+        if (!r || !r[0]) return;
+        const label = String(r[0]), sub = /^\s*-/.test(label);
+        const rec = { label: label.trim(), unit: r[1], HV: r[2], MV: r[3], LV: r[4], note: r[5] };
+        const has = [r[2], r[3], r[4]].some(x => x !== null && x !== undefined && String(x).trim() !== '');
+        if (!sub) group = null;
+        if (/^Kiểu máy/i.test(label)) F.specs.type = r[2];
+        else if (/Dung lượng/i.test(label)) { if (has) F.specs.power = rec; else group = 'power'; }
+        else if (/Dòng điện định mức/i.test(label)) { if (has) F.specs.current = rec; else group = 'current'; }
+        else if (/Điện áp định mức/i.test(label)) F.specs.voltage = rec;
+        else if (/Tổ đấu dây/i.test(label)) F.specs.vector = r[2];
+        else if (/OLTC|điều áp dưới tải/i.test(label)) F.specs.oltc = r[2];
+        else if (/Mức cách điện/i.test(label)) group = 'insLevel';
+        else if (/Mã số chế tạo|Serial Number/i.test(label)) { const j = String(r[5] || '').match(/Job\s*No\s*[:：]\s*([^|]+)/i); if (j) F.units[sn].jobNo = j[1].trim(); }
+        if (sub && has && (group === 'power' || group === 'current')) {
+          F.specs[group] = Object.assign(rec, { label: `${group === 'power' ? 'Dung lượng định mức' : 'Dòng điện định mức'} (${rec.label.replace(/^\s*-\s*/, '')})` });
+        }
+        if (sub && has && group === 'insLevel' && /AC|tần số công nghiệp/i.test(label)) F.specs.insLevel = rec;
+      });
+    }
+
+    // --- Tỷ số biến: ba bảng (1. HV-MV theo nấc, 2. HV-LV theo nấc, 3. MV-LV), mỗi pha cột "Thực đo" + "Sai số (%)"; điện áp ghi V ("247500/√3")
+    const vr = findSheet(wb, /ratio/i);
+    if (vr) {
+      let sec = '', head = null;
+      F.ratio.hl = [];
+      const kv = (x, unitV) => { const n = num(x); return n === null ? null : (unitV || n > 2000 ? n / 1000 : n); };
+      vr.rows.forEach(r => {
+        if (!r || r[0] === null || r[0] === undefined) return;
+        const a = String(r[0]), only = r.slice(1).every(x => x === null || x === undefined || String(x).trim() === '');
+        if (only) {
+          if (/HV\s*-\s*MV|CAO ÁP\s*-\s*TRUNG/i.test(a)) { sec = 'hm'; head = null; }
+          else if (/HV\s*-\s*LV|CAO ÁP\s*-\s*HẠ/i.test(a)) { sec = 'hl'; head = null; }
+          else if (/MV\s*-\s*LV|TRUNG ÁP\s*-\s*HẠ/i.test(a)) { sec = 'ml'; head = null; }
+          else if (/tổ đấu dây.*(ĐẠT|Đạt)|->\s*ĐẠT/i.test(a)) F.ratio.polarity[sn] = 'Đạt';
+          return;
+        }
+        if (/Nấc|Cuộn dây/i.test(a) && r.some(c => /Sai số/i.test(String(c || '')))) { head = r.map(x => String(x || '')); return; }
+        if (!head || !sec) return;
+        const unitV = (i) => /\(V\)/.test(head[i] || '');
+        const err = {}, meas = {};
+        head.forEach((t, i) => {
+          const m = t.match(/^Pha\s*([ABC])/i);
+          if (!m || /Sai số/i.test(t)) return;
+          const k = pkey(sn, m[1]);
+          meas[k] = num(r[i]);
+          if (/Sai số/i.test(head[i + 1] || '')) err[k] = num(r[i + 1]);
+        });
+        const tap = a.trim().replace(/^Tap\s*/i, '').toUpperCase();
+        if (sec === 'hm' && /^\d+[A-Z]?$/.test(tap)) F.ratio.taps.push({ tap, hvKV: kv(r[1], unitV(1)), mvKV: kv(r[2], unitV(2)), nominal: num(r[3]), err, meas, limit: null });
+        else if (sec === 'hl' && /^\d+[A-Z]?$/.test(tap)) F.ratio.hl.push({ tap, hvKV: kv(r[1], unitV(1)), lvKV: kv(r[2], unitV(2)), nominal: num(r[3]), err, meas });
+        else if (sec === 'ml') F.ratio.mvlv = { mvKV: kv(r[1], unitV(1)), lvKV: kv(r[2], unitV(2)), nominal: num(r[3]), err, meas };
+      });
+      // điện áp hạ áp cho tỷ số HV:LV khi không có bảng MV-LV
+      if (!F.ratio.mvlv && F.ratio.hl.length) F.ratio.mvlv = { mvKV: null, lvKV: F.ratio.hl[0].lvKV, nominal: null, err: {} };
+    } else F.warnings.push('Không có sheet tỷ số biến.');
+
+    // --- Điện trở một chiều: Cuộn dây | Vị trí nấc | Pha A | Pha B | Pha C (Ω, ở nhiệt độ thực tế); quy đổi 75 °C theo công thức ghi đầu sheet
+    const dr = findSheet(wb, /DC Resist/i);
+    if (dr) {
+      const h = dr.rows.findIndex(r => r && r.filter(c => /Pha\s*[ABC]\b/i.test(String(c || ''))).length >= 2);
+      const head = (dr.rows[h] || []).map(x => String(x || ''));
+      const title = dr.rows.slice(0, Math.max(0, h)).map(r => (r || []).join(' ')).join(' ');
+      const tm = title.match(/(?:thực tế|thực đo|đo)\s*([\d.,]+)\s*°C/i), tMeas = tm ? num(tm[1]) : null;
+      const rm = title.match(/quy đổi\s*(\d+)\s*°C/i), km = title.match(/\(\s*(2[23]5)\s*\+\s*\d+/);
+      if (rm) F.dcr.refT = +rm[1];
+      const K = km ? +km[1] : 235;
+      condPh('dcr', tMeas);
+      const cols = PH3.map(ph => headIdx(head, new RegExp(`^Pha\\s*${ph}\\b`, 'i')));
+      const tapC = head.findIndex((x, i) => i > 0 && /nấc|^Tap/i.test(x));
+      for (let r = h + 1; h >= 0 && r < dr.rows.length; r++) {
+        const row = dr.rows[r];
+        if (!row || !row[0]) continue;
+        const label = String(row[0]);
+        const w = /SER/i.test(label) ? 'SER' : /COM/i.test(label) ? 'COM' : /\bLV\b|Hạ/i.test(label) ? 'LV' : null;
+        if (!w) continue;
+        const tc = tapC >= 0 ? String(row[tapC] ?? '').trim().replace(/^Tap\s*/i, '') : '';
+        const tap = /^\d+[A-Z]?$/i.test(tc) ? tc.toUpperCase() : null;
+        const rec = { winding: w, tap, label: tap ? `${label} - Tap ${tap}` : label, meas: {}, r75: {} };
+        PH3.forEach((ph, i) => {
+          const v = cols[i] >= 0 ? num(row[cols[i]]) : null;
+          if (v === null) return;
+          const k = pkey(sn, ph);
+          rec.meas[k] = v;
+          rec.r75[k] = tMeas !== null ? +(v * (K + F.dcr.refT) / (K + tMeas)).toFixed(6) : null;
+        });
+        F.dcr.rows.push(rec);
+      }
+      if (h < 0) F.warnings.push('Sheet điện trở một chiều: không nhận được cột Pha A / B / C.');
+      if (tMeas === null) F.warnings.push('Sheet điện trở một chiều: không đọc được nhiệt độ đo — chưa quy đổi được về 75 °C.');
+    } else F.warnings.push('Không có sheet điện trở một chiều.');
+
+    // --- Cách điện, tgδ cuộn dây: bảng tgδ ("Mạch đo") cho thứ tự sơ đồ; bảng R15…R600 không có tiêu đề cột → các cột theo đúng thứ tự đó
+    const ins = findSheet(wb, /Insulation|TanDelta/i);
+    if (ins) {
+      const tl = ins.rows.slice(0, 3).map(r => (r || []).join(' ')).join(' ');
+      const tIR = tl.match(/cách điện[^:：]*[:：]\s*([\d.,]+)\s*°C/i);
+      if (tIR) condPh('ins', num(tIR[1]));
+      const put = (cfg, p, v) => { if (!cfg || v === null || v === undefined) return; const g = F.ins[cfg] = F.ins[cfg] || {}; (g[p] = g[p] || {})[sn] = v; };
+      const cfgs = [];
+      const tdH = ins.rows.findIndex(r => r && /Mạch đo|Connection/i.test(String(r[0] || '')));
+      if (tdH >= 0) {
+        const head = ins.rows[tdH], tdC = headIdx(head, /Tan|tgδ/i), cC = headIdx(head, /Điện dung|pF/i);
+        for (let r = tdH + 1; r < ins.rows.length; r++) {
+          const row = ins.rows[r];
+          if (!row || !row[0] || /^\d+\.\s/.test(String(row[0]))) break;
+          const cfg = cfg3P(row[0]);
+          cfgs.push(cfg);
+          put(cfg, 'tgd', pct(row[tdC]));
+          put(cfg, 'c', num(row[cC]));
+        }
+      }
+      const rRow = re => ins.rows.find(r => r && re.test(String(r[0] || '')));
+      const r15 = rRow(/R15|15\s*giây/i), r60 = rRow(/R60|^1\s*phút/i), r600 = rRow(/R600|^10\s*phút/i);
+      cfgs.forEach((cfg, i) => {
+        const v15 = r15 ? num(r15[i + 1]) : null, v60 = r60 ? num(r60[i + 1]) : null, v600 = r600 ? num(r600[i + 1]) : null;
+        put(cfg, 'r60', v60);
+        if (v15 && v60) put(cfg, 'kht', +(v60 / v15).toFixed(2));
+        if (v60 && v600) put(cfg, 'pi', +(v600 / v60).toFixed(2));
+      });
+      if (r60 && !cfgs.length) F.warnings.push('Sheet cách điện: không có bảng tgδ cuộn dây để xác định sơ đồ đo của các cột R15…R600.');
+      const coreH = ins.rows.findIndex(r => r && r.some(c => /Giá trị đo/i.test(String(c || ''))));
+      if (coreH >= 0) {
+        const vc = headIdx(ins.rows[coreH], /Giá trị đo/i);
+        ins.rows.slice(coreH + 1).forEach(row => {
+          const a = String(row && row[0] || '');
+          if (/Core|Mạch từ/i.test(a)) put('CORE', 'r60', num(row[vc]));
+          else if (/Clamp|Gông từ/i.test(a)) put('CLAMP', 'r60', num(row[vc]));
+        });
+      }
+    }
+
+    // --- Tổn hao, trở kháng (bảng ngắn mạch đọc ở api.shortCircuitFor) và không tải theo mức điện áp
+    const ls = findSheet(wb, /Losses|Impedance/i);
+    if (ls) {
+      F.losses = ls.rows;
+      const h = ls.rows.findIndex(r => r && r.some(c => /Điện áp RMS|RMS/i.test(String(c || ''))) && r.some(c => /Tổn hao/i.test(String(c || ''))));
+      if (h >= 0) {
+        const head = ls.rows[h], pc = headIdx(head, /hiệu chỉnh|P0/i), ic = headIdx(head, /I0\s*\(%\)/i), ac = headIdx(head, /Dòng TB/i);
+        const list = F.units[sn].noLoad = F.units[sn].noLoad || [];
+        for (let r = h + 1; r < ls.rows.length; r++) {
+          const row = ls.rows[r];
+          if (!row || !row[0] || /^\d+\.\s/.test(String(row[0]))) break;
+          const lv = levelOf(row[0]);
+          if (lv.pu == null && lv.kv == null) continue;
+          const e = Object.assign({}, lv, { p0: pc >= 0 ? num(row[pc]) : null, i0: ic >= 0 ? num(row[ic]) : null, i0A: ac >= 0 ? num(row[ac]) : null });
+          Object.keys(e).forEach(k => { if (e[k] === null || e[k] === undefined) delete e[k]; });
+          list.push(e);
+        }
+      }
+    }
+    noLoadLevels(F, null);
+
+    // --- Sứ xuyên: Vị trí sứ | Pha | Type | Nhà sản xuất | Số chế tạo | Um | C1 nhãn | C1 đo | Sai số | Tanδ đo
+    const bs = findSheet(wb, /Bushing|Sứ/i);
+    if (bs) {
+      const tl = bs.rows.slice(0, 3).map(r => (r || []).join(' ')).join(' ');
+      const tB = num((tl.match(/nhiệt độ dầu\s*([\d.,]+)\s*°C/i) || [])[1]);
+      const crit = bs.rows.map(r => String(r && r[0] || '')).find(t => /Tiêu chuẩn/i.test(t));
+      if (crit) parseBushingCriteria(crit.slice(crit.search(/Tiêu chuẩn/i)), F);
+      const termOf = (pos, ph) => (/Neutral|Trung tính/i.test(pos) || /^N$/i.test(ph) ? '2' : /HV|Cao/i.test(pos) ? '1.1' : /MV|Trung/i.test(pos) ? '2.1' : /LV|Hạ/i.test(pos) ? '3.1' : '');
+      const h = bs.rows.findIndex(r => r && r.some(c => /C1\s*đo/i.test(String(c || ''))) && r.some(c => /^Pha$/i.test(String(c || '').trim())));
+      if (h >= 0) {
+        const head = bs.rows[h];
+        const c = { pos: headIdx(head, /Vị trí/i), ph: headIdx(head, /^Pha$/i), type: headIdx(head, /Type|chủng loại/i), mf: headIdx(head, /Nhà sản xuất|Manufact/i),
+          sn: headIdx(head, /Số chế tạo|Serial/i), um: headIdx(head, /\bUm\b/i), c1np: headIdx(head, /C1\s*nhãn/i), c1: headIdx(head, /C1\s*đo/i), td: headIdx(head, /Tan\S*\s*đo/i) };
+        for (let r = h + 1; r < bs.rows.length; r++) {
+          const row = bs.rows[r];
+          if (!row || !row[0] || /^\d+\.\s/.test(String(row[0]))) break;
+          const pos = String(row[c.pos] || ''), phRaw = String(row[c.ph] || '').trim(), serial = String(row[c.sn] || '').trim();
+          if (!serial) continue;
+          const PH = phRaw.charAt(0).toUpperCase(), term = termOf(pos, phRaw);
+          const toPct = v => { const n = num(v); return n === null ? null : (n < 0.05 ? n * 100 : n); };
+          F.bushings.push({ mba: pkey(sn, PH), terminal: term, terminalLabel: `${pos} ${phRaw}`.trim(), phase: PH, serial,
+            c1np: num(row[c.c1np]), tdnp: null, c1: num(row[c.c1]), td: toPct(row[c.td]), t: tB });
+          F.bushingRatings.push({ mba: pkey(sn, PH), terminal: term, terminalLabel: `${pos} ${phRaw}`.trim(), serial,
+            type: c.type >= 0 ? String(row[c.type] || '').trim() : '', manuf: c.mf >= 0 ? String(row[c.mf] || '').trim() : '',
+            um: c.um >= 0 ? num(row[c.um]) : null, ir: null, li: '', ac: '' });
+        }
+      }
+      // thông số chịu đựng theo chứng chỉ: Cấp điện áp | Chủng loại | Um | Ir | Thử AC | Xung sét LI
+      const sh = bs.rows.findIndex(r => r && /Cấp điện áp/i.test(String(r[0] || '')));
+      if (sh >= 0) {
+        const head = bs.rows[sh];
+        const c = { type: headIdx(head, /Chủng loại|Type/i), um: headIdx(head, /\bUm\b/i), ir: headIdx(head, /\bIr\b|Dòng/i), ac: headIdx(head, /AC/i), li: headIdx(head, /\bLI\b|BIL|Xung sét/i) };
+        for (let r = sh + 1; r < bs.rows.length; r++) {
+          const row = bs.rows[r];
+          if (!row || !row[0] || /^\d+\.\s/.test(String(row[0]))) break;
+          const label = String(row[0]), type = String(row[c.type] || '').trim();
+          const term = /Trung tính|Neutral/i.test(label) ? '2' : /Cao/i.test(label) ? '1.1' : /Trung/i.test(label) ? '2.1' : /Hạ/i.test(label) ? '3.1' : '';
+          F.bushingSpecs.push({ terminal: term, label, ur: row[c.um], ac: num(row[c.ac]), li: num(row[c.li]), type });
+          F.bushingRatings.filter(b => b.type === type).forEach(b => { if (b.ir == null) b.ir = num(row[c.ir]); b.li = String(row[c.li] || '').trim(); b.ac = String(row[c.ac] || '').trim(); });
+        }
+      }
+    }
+
+    // --- Độ ẩm cách điện (DFR / FDS)
+    const tc = findSheet(wb, /Conditions|FRA/i);
+    if (tc) {
+      const all = tc.rows.map(r => (r || []).join(' ')).join(' ');
+      const mo = all.match(/Độ ẩm giấy\s*[:：]?\s*([\d.,]+)\s*%/i) || all.match(/Moisture[^\d]{0,20}([\d.,]+)\s*%/i);
+      if (mo) cond.moisture = num(mo[1]);
+    }
+
+    // --- Biến dòng chân sứ: Vị trí sứ / Pha | Số hiệu CT | Ký hiệu đầu ra ("A1S1 - A1S2") | Tỷ số định mức | Điện trở DC 75°C | Tỷ số thực đo | Cực tính
+    const bct = findSheet(wb, /BCT|Biến dòng/i);
+    if (bct) {
+      const h = bct.rows.findIndex(r => r && r.some(c => /Ký hiệu đầu ra|Terminal/i.test(String(c || ''))));
+      const head = bct.rows[h] || [];
+      const c = { ct: headIdx(head, /Số hiệu CT|^CT/i), term: headIdx(head, /Ký hiệu đầu ra|Terminal/i), nom: headIdx(head, /Tỷ số định mức/i),
+        r75: headIdx(head, /Điện trở/i), meas: headIdx(head, /Tỷ số thực đo/i), pol: headIdx(head, /Cực tính/i) };
+      for (let r = h + 1; h >= 0 && r < bct.rows.length; r++) {
+        const row = bct.rows[r];
+        if (!row || !row[0] || !row[c.term]) continue;
+        const pos = String(row[0]);
+        const side = /\bHV\b|Cao/i.test(pos) ? 'HV' : /\bLV\b|Hạ/i.test(pos) ? 'LV' : 'MV';
+        const phRaw = (pos.match(/Pha\s*([A-Za-z]+)/i) || [])[1] || (/Trung tính|\bN\b/i.test(pos) ? 'N' : '');
+        const PH = phRaw.charAt(0).toUpperCase();
+        // bỏ tên pha trước số hiệu đầu ra: "A1S1" → "1S1", "Am2S1" → "2S1", "AS1" → "S1"
+        const termLabel = String(row[c.term]).split(/\s*[-–]\s*/).map(x => x.trim().replace(/^(?:[ABCN]m?|[abc])(?=\d|S)/, '')).join('-');
+        const ratio = String(row[c.nom] || '').split('/').map(Number), meas = String(row[c.meas] || '').split('/').map(Number);
+        const nom = ratio.length === 2 && ratio[1] ? ratio[0] / ratio[1] : null, mr = meas.length === 2 && meas[1] ? meas[0] / meas[1] : null;
+        // BCT trung tính N nằm ở biểu mẫu phía trung áp
+        F.bct.push({ mba: pkey(sn, PH, PH === 'N' ? 'MV' : side), position: pos, side, phase: PH,
+          ct: String(row[c.ct] || '').replace(/\D/g, ''), terminal: norm(termLabel), terminalLabel: termLabel, ratioText: String(row[c.nom] || ''), ratio: nom,
+          r75: num(row[c.r75]), err: nom && mr ? +((mr / nom - 1) * 100).toFixed(3) : null, polarity: c.pol >= 0 ? row[c.pol] : '' });
+      }
+    }
+
+    if (!F.reportDate) F.warnings.push('File không ghi ngày thí nghiệm xuất xưởng — nhập tay khi lưu vào CSDL.');
+    return F;
+  }
+
   // Mức điện áp ghi trong nhãn: "(100% Ur)", "(90 % Un)", "(10 kV)", "(380 V)". Không ghi → null.
   // MBA 3 pha đo ở điện áp thấp theo cặp pha: "nguồn ab", "(BC)" → pair 'ab' | 'bc' | 'ca'; cuộn đặt nguồn: hạ áp → 'lv', cao / trung áp → 'hv'.
   function levelOf(label) {
@@ -461,6 +765,16 @@
           if (uk !== null) entry.ukPct = uk;
           continue;
         }
+        // MBA 3 pha chung: mỗi dòng một cặp cuộn · nấc, cột "%IZ thực đo", "Tổn hao Pk 75°C" (không có cột theo máy)
+        if (unit && unit.threePhase && directCol < 0) {
+          const izC = head.findIndex(x => /%IZ\s*thực đo/i.test(x)), pkC = head.findIndex(x => /Pk\s*75|Tổn hao Pk 75/i.test(x));
+          if (izC >= 0) entry.ukPct = num(row[izC]);
+          if (pkC >= 0) { entry.pkKw = num(row[pkC]); entry.pkTempC = 75; }
+          const baseC = head.findIndex(x => /Base|Dung lượng/i.test(x));
+          if (baseC >= 0) entry.baseMva = String(row[baseC] ?? '').trim();
+          if (guarCol >= 0 && /±/.test(String(row[guarCol] || ''))) entry.ukGuarantee = String(row[guarCol]).replace(/^.*?%IZ[^:]*:\s*/i, '').split('|')[0].trim();
+          continue;
+        }
         if (directCol < 0) continue;
         const pk = /(tổn\s*hao|loss|\bPk\b)/i.test(label) && !/(không\s*tải|no.?load)/i.test(label);
         const uk = /(trở\s*kháng|điện\s*áp|impedance|%IZ|\bUk\b)/i.test(label) && !/(không\s*tải|no.?load)/i.test(label);
@@ -488,8 +802,12 @@
       if (!n) return null;
       return list.find(x => x.tap === n[1] + 'A') || list.find(x => x.tap === n[1]) || null;
     }
+    // MBA 3 pha chung: khóa số liệu theo pha ("số chế tạo#A", BCT "số chế tạo#HV:A"); máy 1 pha → số chế tạo
+    const phaseKey = (s, ph, side) => (F.units[s] && F.units[s].threePhase && ph ? pkey(s, String(ph).charAt(0), side) : s);
     return {
       data: F,
+      phaseKey,
+      threePhase: s => !!(F.units[s] && F.units[s].threePhase),
       has: s => !!F.units[s],
       unit: s => F.units[s] || null,
       // Số liệu không tải xuất xưởng cùng mức điện áp với lần đo: { kv: U rms đo (kV), pu: %Uđm }.
@@ -559,7 +877,16 @@
       const phase = S.phase || (main.find(r => /^[ABC]$/.test(r.phase || '')) || {}).phase || '';
       const c = F.conditions[s] = {};
       const p0 = main.find(r => r.item === 'NOLOAD' && r.param === 'P0');
-      F.units[s] = { serial: s, machine: i + 1, phase, noLoadLoss: p0 ? n(p0.value) : null };
+      // MBA 3 pha chung: dòng tỷ số / R một chiều có nhiều pha A, B, C cùng số chế tạo → số liệu riêng từng pha theo khóa "số chế tạo#pha"
+      const perPhase = new Set(main.filter(r => (r.item === 'DCR' || r.item === 'RATIO') && /^[ABC]$/.test(r.phase || '')).map(r => r.phase));
+      const three = perPhase.size >= 2;
+      F.units[s] = { serial: s, machine: i + 1, phase: three ? '' : phase, noLoadLoss: p0 ? n(p0.value) : null };
+      if (three) {
+        Object.assign(F.units[s], { threePhase: true, phases: PH3.slice() });
+        PH3.forEach(ph => { F.units[pkey(s, ph)] = { serial: s, phase: ph, parent: s, pseudo: true }; F.conditions[pkey(s, ph)] = c; });
+        F.threePhase = true;
+      }
+      const kOf = r => (three && /^[ABC]$/.test(r.phase || '') ? pkey(s, r.phase) : s);
       F.order.push(s);
       if (!F.reportDate && S.testDate) F.reportDate = S.testDate;
       if (p0 && fin(n(p0.temp_c))) c.noload = n(p0.temp_c);
@@ -591,19 +918,19 @@
             dcrRow.set(key, row); F.dcr.rows.push(row);
           }
           const row = dcrRow.get(key);
-          if (fin(v)) row.meas[s] = v / 1000;
-          if (fin(n(r.value_norm))) row.r75[s] = n(r.value_norm) / 1000;
+          if (fin(v)) row.meas[kOf(r)] = v / 1000;
+          if (fin(n(r.value_norm))) row.r75[kOf(r)] = n(r.value_norm) / 1000;
           if (fin(n(r.norm_temp_c))) F.dcr.refT = n(r.norm_temp_c);
           if (fin(t)) c.dcr = t;
         } else if (r.item === 'RATIO' && (r.param === 'ERR' || r.param === 'K')) {
           if (fin(t)) c.ratio = t;
           if (r.config === 'MV/LV') {
             const m = F.ratio.mvlv = F.ratio.mvlv || { nominal: null, err: {}, k: {} };
-            if (fin(v)) m[r.param === 'ERR' ? 'err' : 'k'][s] = v;
+            if (fin(v)) m[r.param === 'ERR' ? 'err' : 'k'][kOf(r)] = v;
           } else if (r.config === 'HV/MV') {
             const tk = String(r.tap || '').toUpperCase();
             if (!tapRow.has(tk)) { const row = { tap: tk, hvKV: null, mvKV: null, nominal: null, err: {}, k: {} }; tapRow.set(tk, row); F.ratio.taps.push(row); }
-            if (fin(v)) tapRow.get(tk)[r.param === 'ERR' ? 'err' : 'k'][s] = v;
+            if (fin(v)) tapRow.get(tk)[r.param === 'ERR' ? 'err' : 'k'][kOf(r)] = v;
           }
         } else if (r.item === 'IR' && IRP[r.param]) {
           setIns(r.config, IRP[r.param], s, v);
@@ -614,8 +941,9 @@
         } else if ((r.item === 'BCT_RATIO' || r.item === 'BCT_DCR') && r.config) {
           const [side, ...rest] = String(r.config).split('/');
           const termLabel = rest.join('/'), terminal = norm(termLabel), ph = r.phase || phase;
-          let b = F.bct.find(x => x.mba === s && x.terminal === terminal && x.phase === ph);
-          if (!b) { b = { mba: s, position: side, ct: '', terminal, terminalLabel: termLabel, ratioText: '', ratio: null, r75: null, err: null, polarity: '', phase: ph }; F.bct.push(b); }
+          const mba = three && ph ? pkey(s, ph, ph === 'N' ? 'MV' : side) : s;
+          let b = F.bct.find(x => x.mba === mba && x.terminal === terminal && x.phase === ph);
+          if (!b) { b = { mba, position: side, side, ct: '', terminal, terminalLabel: termLabel, ratioText: '', ratio: null, r75: null, err: null, polarity: '', phase: ph }; F.bct.push(b); }
           if (r.item === 'BCT_RATIO' && r.param === 'ERR' && fin(v)) b.err = v;
           if (r.item === 'BCT_RATIO' && r.param === 'RATIO' && fin(v)) b.k = v;
           if (r.item === 'BCT_DCR' && fin(n(r.value_norm))) b.r75 = n(r.value_norm);
@@ -624,7 +952,7 @@
       // sứ: thiết bị con (SU) trong cùng lần nhập
       const bs = new Map();
       (S.rows || []).filter(r => r.item === 'BUSHING' && r.serial_no && r.serial_no !== s).forEach(r => {
-        if (!bs.has(r.serial_no)) bs.set(r.serial_no, { mba: s, terminal: r.config || '', terminalLabel: r.config || '', serial: r.serial_no, c1np: null, tdnp: null, c1: null, td: null, t: null });
+        if (!bs.has(r.serial_no)) bs.set(r.serial_no, { mba: three && /^[ABCN]$/.test(r.phase || '') ? pkey(s, r.phase) : s, terminal: r.config || '', terminalLabel: r.config || '', serial: r.serial_no, phase: r.phase || '', c1np: null, tdnp: null, c1: null, td: null, t: null });
         const b = bs.get(r.serial_no), v = n(r.value), t = n(r.temp_c);
         if (r.param === 'C1' && fin(v)) b.c1 = v;
         if (r.param === 'TGD1' && fin(v)) b.td = v;

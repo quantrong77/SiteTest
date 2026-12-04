@@ -113,6 +113,8 @@
     };
     // API xuất xưởng (có thể null) + số liệu XX nhập / sửa tay trong biên bản (nhiệt độ đo, R60, Kht, PI, tgδ, C)
     const F = window.Factory && Factory.overlay ? Factory.overlay(FX, state.fxo) : FX;
+    // Test Report MBA 3 pha chung (một số chế tạo, số liệu theo pha): khóa tra số liệu riêng từng pha; máy 1 pha → số chế tạo
+    const fxKey = (s, ph, side) => (F && F.phaseKey ? F.phaseKey(s, ph, side) : s);
     const add = f => findings.push(Object.assign({ status: 'info' }, f));
     // Mẫu chung 3 pha: hạng mục theo máy (không tải, cách điện, tgδ cuộn dây, ẩm) lặp cho từng pha A, B, C
     const is3P = schema.layout === Schema.LAYOUT_3P;
@@ -121,7 +123,7 @@
     // Lịch sử đo của thiết bị trong CSDL (v_trend_delta) → tiêu chí xu hướng QĐ 1901 (cuối hàm, trendFindings)
     const history = Array.isArray(opts.history) ? opts.history : [];
     const testDate = Common.isoDate(txt('meta.date')) || '';
-    const unitLabel = s => (F && F.unit(s) ? `${s} (pha ${F.unit(s).phase})` : s || '—');
+    const unitLabel = s => (F && F.unit(s) && F.unit(s).phase ? `${s} (pha ${F.unit(s).phase})` : s || '—');
 
     // ================= 1. Kiểm tra bên ngoài =================
     if (txt('visual.text') || txt('visual.eval')) {
@@ -500,7 +502,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         // Ur: test report sứ của hãng → Um theo chứng chỉ sứ trong test report MBA (theo S/N, chưa có S/N thì theo máy + vị trí) → mặc định
         // chứng chỉ ghi sứ ở vị trí khác vị trí của cột → không dùng Um đó
         const bTerm = c.term || (c.k === 'N' ? '2' : gr.term);
-        const rt0 = F && F.bushingRating ? (F.bushingRating(bs) || (!bs ? F.bushingRatingByUnit(c.own ? main : serialOf(c.k), bTerm) : null)) : null;
+        const rt0 = F && F.bushingRating ? (F.bushingRating(bs) || (!bs ? F.bushingRatingByUnit(fxKey(c.own ? main : serialOf(c.k), c.k), bTerm) : null)) : null;
         const rt = rt0 && (!rt0.terminal || rt0.terminal === bTerm) ? rt0 : null;
         const urDef = tr && ok(tr.raw.ur) ? tr.raw.ur : rt && ok(rt.um) ? rt.um : UR_DEFAULT[c.k === 'N' ? 'N' : side];
         // mẫu 3 pha ghi Ur vào BBTN: chỉ điền sẵn cho sứ đã có số liệu đo hoặc S/N
@@ -615,7 +617,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         const term = c.term || (c.k === 'N' ? '2' : gr.term);
         const unitS = c.own ? main : serialOf(c.k);
         let fb = F ? F.bushingBySerial(bs) : null, how = 'theo S/N sứ';
-        if (!fb && F) { fb = F.bushingByUnit(unitS, term); how = bs ? `S/N “${bs}” không có trong XX → so theo vị trí ${term} của MBA ${unitS}` : `chưa nhập S/N → so theo vị trí ${term} của MBA ${unitS}`; }
+        if (!fb && F) { fb = F.bushingByUnit(fxKey(unitS, c.k), term); how = bs ? `S/N “${bs}” không có trong XX → so theo vị trí ${term} của MBA ${unitS}` : `chưa nhập S/N → so theo vị trí ${term} của MBA ${unitS}`; }
         const loc = bLoc(gr, c, bs);
         const keysT = [`${p}.tgd1.${c.k}`], keysC = [`${p}.c1.${c.k}`];
         // Quy đổi giá trị XX về 20 °C cùng phương pháp để so sánh cùng nhiệt độ
@@ -795,7 +797,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
           const s = serialOf(ph);
           // nấc trung gian 9b, 9c: chạy bypass khi chuyển nấc, vận hành chỉ dùng 9a — chỉ 9a so với nấc 9A xuất xưởng
           const bypass = /^\d+[BC]$/i.test(String(row.tap || ''));
-          const parts = F && !bypass ? G.winding.map(w => F.dcr(w, row.tap, s, G.byTap ? { byTap: true } : undefined)) : [];
+          const parts = F && !bypass ? G.winding.map(w => F.dcr(w, row.tap, fxKey(s, ph), G.byTap ? { byTap: true } : undefined)) : [];
           const okRef = parts.length && parts.every(Boolean);
           let ref = okRef ? parts.reduce((a, b) => a + b.r75, 0) * 1000 : NaN; // Ω → mΩ
           if (okRef && G.delta) ref *= 2 / 3;
@@ -853,7 +855,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
           const rr = TestItems.ratio({ m, nominal: nom, manualDev: val(`${G.g}.${row.k}.d${ph}`), lim: L.RATIO_DEV });
           if (ok(rr.devAuto)) calc[`${G.g}.${row.k}.d${ph}`] = fmt(rr.devAuto, 3);
           const d = rr.dev;
-          const fe = G.ferr(row.tap, s);
+          const fe = G.ferr(row.tap, fxKey(s, ph));
           add({ sec: 'ratio', item: `Tỷ số biến ${G.label}`, loc: `${row.tap ? 'Nấc ' + row.tap + ' – ' : ''}pha ${ph} – ${s}`, meas: fmt(m, 4),
             ref: ok(nom) ? `Kđm = ${fmt(nom, 4)}${ok(fe) ? `; sai số XX ${sgn(fe, 2)} %` : ''}` : '', dev: ok(d) ? `${sgn(d, 3)} %` : '',
             limit: `±${L.RATIO_DEV}% so với nameplate`, status: rr.status, basis: R.ratio,
@@ -933,7 +935,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         if (!ok(m)) return;
         const ct = ctOf(row.w, ph), term = `${ct}S1-${ct}S${row.s}`;
         const s = unitSerial(ph);
-        const fb = F ? F.bct(s, term) : null;
+        const fb = F ? F.bct(fxKey(s, ph, side), term) : null;
         const eAuto = fb && fb.ratio ? devPct(m, fb.ratio) : NaN;
         if (ok(eAuto)) calc[`bct.${side}.ratio.${row.k}.${ph}e`] = fmt(eAuto, 3);
         const e = ok(val(`${k}e`)) ? val(`${k}e`) : eAuto;
@@ -949,7 +951,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         if (!ok(m)) return;
         const ct = ctOf(row.w, ph), term = `${ct}S1-${ct}S${row.s}`;
         const s = unitSerial(ph);
-        const fb = F ? F.bct(s, term) : null;
+        const fb = F ? F.bct(fxKey(s, ph, side), term) : null;
         const rd = TestItems.dcr({ m, t: tCT, ref: fb ? fb.r75 : NaN, refT: 75, lim: Infinity });
         const m75 = rd.atRef, d = rd.dev;
         add({ sec: 'bct', item: 'R một chiều TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${term} – ${s}`, meas: `${fmt(m)} Ω @${ok(tCT) ? fmt(tCT, 1) : '?'} °C`,
