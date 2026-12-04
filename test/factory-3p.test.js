@@ -174,6 +174,25 @@ test('lưu CSDL rồi dựng lại: số liệu từng pha giữ đúng pha', ()
   assert.equal(R.ratioTap('1').err[R.phaseKey(SN, 'B')], -0.1);
   assert.equal(R.bct(R.phaseKey(SN, 'B', 'hv'), '1S1-1S2').r75, 5.95);
   assert.equal(R.bushingBySerial('BS-B').c1, 379.6);
+  // tỷ số HV:LV theo nấc: lưu CSDL rồi dựng lại vẫn có sai số, tỷ số đo, tỷ số định mức (K / (1 + sai số))
+  const hlB = R.ratioHl('1');
+  assert.equal(hlB.err[R.phaseKey(SN, 'B')], 0.11);
+  assert.equal(hlB.k[R.phaseKey(SN, 'B')], 6.2197);
+  assert.ok(Math.abs(hlB.nominal - 6.2128) < 0.001);
+});
+
+test('tỷ số HV:LV, MV:LV hiện trường so với Test Report 3 pha: tỷ số định mức, tỷ số đo và sai số XX theo nấc, đúng pha', () => {
+  const cfg = Object.assign(T.defaultCfg(), { template: '110', layout: '110', topology: 'threePhase' });
+  const schema = T.buildSchema(cfg);
+  const hl = ctx.Common.findGrid(schema, 'ratio.hl'), ml = ctx.Common.findGrid(schema, 'ratio.ml');
+  const r1 = hl.rows.find(r => String(r.tap) === '1');
+  const v = { 'meta.serial': SN, [`ratio.hl.${r1.k}.B`]: '6.2210', [`ratio.ml.${ml.rows[0].k}.C`]: '2.8915' };
+  const res = T.evaluate({ type: 'MBA', v, cfg, sum: { tick: {}, ev: {} }, att: {} }, F, schema);
+  const fHl = res.findings.find(f => f.item === 'Tỷ số biến HV:LV' && /pha B/.test(f.loc));
+  assert.match(fHl.ref, /Kđm = 6,2128; XX đo 6,2197; sai số XX \+0,11 %/);
+  assert.equal(fHl.status, 'pass');
+  const fMl = res.findings.find(f => f.item === 'Tỷ số biến MV:LV' && /pha C/.test(f.loc));
+  assert.match(fMl.ref, /Kđm = 2,8868; XX đo 2,8909; sai số XX \+0,15 %/);
 });
 
 test('Test Report 1 pha (cột "Máy N") không đổi: phaseKey trả lại số chế tạo', () => {

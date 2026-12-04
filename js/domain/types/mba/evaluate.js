@@ -831,8 +831,14 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
     const ratioGroups = [
       { g: 'ratio.hm', label: 'HV:MV', nominal: tap => { const r = F && F.ratioTap(tap); return r ? (r.nominal || r.hvKV / r.mvKV) : NaN; },
         ferr: (tap, s) => { const r = F && F.ratioTap(tap); return r ? toNum(r.err[s]) : NaN; } },
-      { g: 'ratio.hl', label: 'HV:LV', nominal: tap => { const r = F && (tap ? F.ratioTap(tap) : fixedHvTap()), lv = F && F.data.ratio.mvlv ? F.data.ratio.mvlv.lvKV : NaN; return r && ok(lv) ? r.hvKV / Math.sqrt(3) / lv * (bank ? Math.sqrt(3) : 1) : NaN; },
-        ferr: () => NaN },
+      // HV:LV: file XX có bảng HV-LV theo nấc (Test Report 3 pha) → tỷ số định mức, sai số, tỷ số đo của XX;
+      // không có → tính từ điện áp nấc HV (bảng HV-MV) và điện áp hạ áp
+      { g: 'ratio.hl', label: 'HV:LV', nominal: tap => {
+          const h = F && F.ratioHl ? F.ratioHl(tap || (fixedHvTap() || {}).tap) : null;
+          if (h && ok(h.nominal)) return h.nominal * (bank ? Math.sqrt(3) : 1);
+          const r = F && (tap ? F.ratioTap(tap) : fixedHvTap()), lv = F && F.data.ratio.mvlv ? F.data.ratio.mvlv.lvKV : NaN; return r && ok(lv) ? r.hvKV / Math.sqrt(3) / lv * (bank ? Math.sqrt(3) : 1) : NaN; },
+        ferr: (tap, s) => { const h = F && F.ratioHl ? F.ratioHl(tap || (fixedHvTap() || {}).tap) : null; return h ? toNum(h.err[s]) : NaN; },
+        fk: (tap, s) => { const h = F && F.ratioHl ? F.ratioHl(tap || (fixedHvTap() || {}).tap) : null; return h ? toNum((h.meas || h.k || {})[s]) : NaN; } },
       { g: 'ratio.ml', label: 'MV:LV', nominal: tap => {
           const m = F && F.data.ratio.mvlv;
           if (!m) return NaN;
@@ -840,7 +846,8 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
           if (oltcMV && tap) { const r = F.ratioTap(tap); return r && ok(r.mvKV) && ok(m.mvKV) ? m.nominal * r.mvKV / m.mvKV * (bank ? Math.sqrt(3) : 1) : NaN; }
           return m.nominal * (bank ? Math.sqrt(3) : 1);
         },
-        ferr: (tap, s) => { const m = F && F.data.ratio.mvlv; return m ? toNum(m.err[s]) : NaN; } },
+        ferr: (tap, s) => { const m = F && F.data.ratio.mvlv; return m ? toNum(m.err[s]) : NaN; },
+        fk: (tap, s) => { const m = F && F.data.ratio.mvlv; return m ? toNum((m.meas || m.k || {})[s]) : NaN; } },
     ];
     ratioGroups.forEach(G => {
       const grid = findGrid(schema, G.g);
@@ -857,8 +864,10 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
           if (ok(rr.devAuto)) calc[`${G.g}.${row.k}.d${ph}`] = fmt(rr.devAuto, 3);
           const d = rr.dev;
           const fe = G.ferr(row.tap, fxKey(s, ph));
+          // tỷ số đo xuất xưởng (nếu file XX có) — hiện kèm để đối chiếu trực tiếp với số đo hiện trường
+          const fkx = G.fk ? G.fk(row.tap, fxKey(s, ph)) * (bank && G.g !== 'ratio.hm' ? Math.sqrt(3) : 1) : NaN;
           add({ sec: 'ratio', item: `Tỷ số biến ${G.label}`, loc: `${row.tap ? 'Nấc ' + row.tap + ' – ' : ''}pha ${ph} – ${s}`, meas: fmt(m, 4),
-            ref: ok(nom) ? `Kđm = ${fmt(nom, 4)}${ok(fe) ? `; sai số XX ${sgn(fe, 2)} %` : ''}` : '', dev: ok(d) ? `${sgn(d, 3)} %` : '',
+            ref: ok(nom) ? `Kđm = ${fmt(nom, 4)}${ok(fkx) ? `; XX đo ${fmt(fkx, 4)}` : ''}${ok(fe) ? `; sai số XX ${sgn(fe, 2)} %` : ''}` : '', dev: ok(d) ? `${sgn(d, 3)} %` : '',
             limit: `±${L.RATIO_DEV}% so với nameplate`, status: rr.status, basis: R.ratio,
             note: ok(fe) && ok(d) ? `Chênh với sai số xuất xưởng: ${sgn(d - fe, 3)} điểm %` : (ok(nom) ? '' : 'Không xác định được tỷ số định mức cho nấc này'),
             keys: [k, `${G.g}.${row.k}.d${ph}`] });
