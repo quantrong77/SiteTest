@@ -34,17 +34,21 @@
       if (host) host.bin = b; else entries.push({ bin: b });
     }
     errors.forEach(m => Notify.show({ type: 'error', msg: m }));
+    // File đo MBA 3 pha (A-N, B-N, C-N trong cùng một file) → mỗi pha một mục, pha theo đấu nối của từng hàng
+    entries = entries.flatMap(x => {
+      const parts = Mba2293.splitPhases(x.csv, x.bin);
+      return parts ? parts.map(q => ({ csv: q.csv, bin: q.bin, phase3: q.phase })) : [x];
+    });
     entries = entries.filter(x => (x.csv && (x.csv.rdc.length || x.csv.ratio.length || x.csv.oltc.length)) || (x.bin && x.bin.waves.length));
     if (!entries.length) { if (!errors.length) Notify.show({ type: 'warn', msg: 'Không có số liệu điện trở, tỷ số biến hay chụp sóng trong các file đã chọn (chọn file .csv và .bin cùng tên).' }); return; }
     const st = App.state, taps = App.schema.taps; // nhãn nấc của biểu mẫu (mẫu 3 pha: 17 nấc)
     entries.forEach(x => {
       const p = x.csv;
       const conn = p ? ((p.oltc[0] || p.rdc[0] || p.ratio[0] || {}).conn) : (x.bin.waves[0] || {}).conn;
-      const g = Wa2293.guessPhase((p || x.bin).file, conn);
+      const g = x.phase3 ? { phase: x.phase3, from: 'file3p' } : Wa2293.guessPhase((p || x.bin).file, conn);
       x.phase = g.phase; x.phaseFrom = g.from;
       x.rdc = p ? Mba2293.rdcGroups(p).map(gr => Object.assign(gr, { use: true })) : [];
-      x.ratioTarget = p && p.ratio.length ? Mba2293.guessRatioTarget(p, App.FX, st.cfg, taps) : 'hm';
-      x.useRatio = !!(p && p.ratio.length);
+      x.ratios = Mba2293.ratioGroups(p).map(r => Object.assign(r, { target: Mba2293.guessRatioTarget(r.sub, App.FX, st.cfg, taps), use: true }));
       x.nOltc = p && p.oltc.length ? p.oltc.length : (x.bin ? x.bin.waves.length : 0);
     });
     // Nhóm điện trở lệch xa các file khác: mặc định không điền
@@ -90,7 +94,7 @@
     entries.forEach((x, i) => {
       const p = x.csv;
       h += `<section class="cpc-file"><div class="cpc-file-head"><b>${esc(p ? p.file : x.bin.file)}</b>${x.bin && p ? `<span>+ ${esc(x.bin.file)}</span>` : ''}<span>${esc(p ? (p.exported || p.created) : '')}${p && p.dut ? ` · DUT “${esc(p.dut)}”` : ''}</span>
-        <label>Pha ${sel('phase', i, [['A', 'A'], ['B', 'B'], ['C', 'C']], x.phase)}</label>${x.phaseFrom !== 'name' ? '<span class="badge st-warn">pha theo đấu nối — kiểm tra</span>' : ''}</div>
+        <label>Pha ${sel('phase', i, [['A', 'A'], ['B', 'B'], ['C', 'C']], x.phase)}</label>${x.phaseFrom === 'file3p' ? '<span class="badge">file 3 pha — tách theo đấu nối</span>' : x.phaseFrom !== 'name' ? '<span class="badge st-warn">pha theo đấu nối — kiểm tra</span>' : ''}</div>
         <table class="ftable cpc-tbl"><thead><tr><th></th><th>Số liệu</th><th>Nội dung</th><th>Ghi vào</th></tr></thead><tbody>`;
       x.rdc.forEach((g, gi) => {
         const rs = g.rows.map(r => r.r * 1000);
@@ -99,13 +103,13 @@
           <td class="num">${g.hasTaps ? `${g.rows.length} nấc · ` : ''}${fmt(Math.min(...rs), 2)}${rs.length > 1 ? `–${fmt(Math.max(...rs), 2)}` : ''} mΩ<br><span>${fmt(g.t, 1)} °C · I = ${fmt(g.rows[0].i, 2)} A</span>${g.dev !== undefined ? `<br><span class="badge st-warn">lệch ${fmt(g.dev, 0)} % so với các file khác — kiểm tra cuộn đo</span>` : ''}</td>
           <td>${sel('rdcTarget', i, RDC_TARGETS, g.target, ` data-g="${gi}"`)}</td></tr>`;
       });
-      if (p && p.ratio.length) {
-        const rr = p.ratio.map(r => r.ratio);
-        h += `<tr><td><input type="checkbox" data-wa="ratio" data-i="${i}" ${x.useRatio ? 'checked' : ''} aria-label="Điền tỷ số biến"></td>
-          <td><b>Tỷ số biến</b><br><span>${esc(p.ratio[0].conn)}</span></td>
-          <td class="num">${p.ratio.length} nấc · ${fmt(Math.min(...rr), 4)}–${fmt(Math.max(...rr), 4)}<br><span>U thử ${fmt(p.ratio[0].u, 0)} V</span></td>
-          <td>${sel('ratioTarget', i, RATIO_TARGETS, x.ratioTarget)}</td></tr>`;
-      }
+      x.ratios.forEach((g, gi) => {
+        const rows = g.sub.ratio, rr = rows.map(r => r.ratio);
+        h += `<tr><td><input type="checkbox" data-wa="ratio" data-i="${i}" data-g="${gi}" ${g.use ? 'checked' : ''} aria-label="Điền tỷ số biến ${esc(g.pair)}"></td>
+          <td><b>Tỷ số biến</b>${x.ratios.length > 1 ? ` ${esc(g.pair)}` : ''}<br><span>${esc(rows[0].conn)}</span></td>
+          <td class="num">${rows.length} nấc · ${fmt(Math.min(...rr), 4)}–${fmt(Math.max(...rr), 4)}<br><span>U thử ${fmt(rows[0].u, 0)} V</span></td>
+          <td>${sel('ratioTarget', i, RATIO_TARGETS, g.target, ` data-g="${gi}"`)}</td></tr>`;
+      });
       if (x.nOltc) {
         const span = esc(Mba2293.spanLabel(p && p.oltc.length ? p.oltc : x.bin.waves));
         h += `<tr><td><input type="checkbox" data-wa="oltc" data-i="${i}" ${x.useOltc ? 'checked' : ''} aria-label="Lấy chụp sóng OLTC"></td>
@@ -146,7 +150,7 @@
         const tk = App.schema.layout === Schema.LAYOUT_3P ? `dcr.${x.phase}.t` : `dcr.${g.target}.t`;
         if (Number.isFinite(t) && !temps[tk]) temps[tk] = String(t);
       });
-      if (x.useRatio) { const w = Mba2293.ratioWrites(p, x.ratioTarget, x.phase, taps, opt.mid); Object.assign(writes, w); done.ratio += Object.keys(w).length; }
+      x.ratios.filter(g => g.use).forEach(g => { const w = Mba2293.ratioWrites(g.sub, g.target, x.phase, taps, opt.mid); Object.assign(writes, w); done.ratio += Object.keys(w).length; });
       if (x.useOltc) {
         const waves = x.bin ? x.bin.waves.map(w => OltcWave.compact(w)) : [];
         st.att.oltc = st.att.oltc || {};
@@ -192,8 +196,8 @@
     if (a === 'rdc') { x.rdc[+t.dataset.g].use = t.checked; render(); }
     if (a === 'rdcTarget') { x.rdc[+t.dataset.g].target = t.value; render(); }
     if (a === 'convT') { opt.convT = t.checked; render(); }
-    if (a === 'ratio') x.useRatio = t.checked;
-    if (a === 'ratioTarget') x.ratioTarget = t.value;
+    if (a === 'ratio') x.ratios[+t.dataset.g].use = t.checked;
+    if (a === 'ratioTarget') x.ratios[+t.dataset.g].target = t.value;
     if (a === 'oltc') x.useOltc = t.checked;
     if (a === 'mid') opt.mid = t.value;
     if (a === 'overwrite') opt.overwrite = t.checked;

@@ -63,7 +63,9 @@
     const parts = String(o.Description || '').split('/');
     const [w1, tap1] = (parts[0] || '').split(':');
     const [w2, tap2] = (parts[1] || '').split(':');
-    const v = pick(o, /^Ratio Volts/i) || pick(o, /^Ratio Turns/i) || pick(o, /^Ratio Raw/i);
+    // Tỷ số vòng dây (Turns) — đúng với tỷ số định mức theo điện áp cuộn dây của mục 8; cuộn tam giác đo a-c thì
+    // tỷ số điện áp (Volts) gấp √3 lần. Ô không có số ("--") thì lấy cột kế tiếp.
+    const v = [/^Ratio Turns/i, /^Ratio Volts/i, /^Ratio Raw/i].map(re => pick(o, re)).find(x => Number.isFinite(num(x))) || '';
     return {
       time: o.Time, w1: w1 || '', tap: tap1 || '', w2: w2 || '', tap2: tap2 || '', conn: o.Connection || parts[parts.length - 1] || '',
       ratio: num(v), ratioDec: decimals(v), phaseDeg: num(pick(o, /^Phase/i)), dev: num(pick(o, /^Deviation \[/i)), u: num(pick(o, /^Voltage/i)),
