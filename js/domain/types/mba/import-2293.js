@@ -164,6 +164,35 @@
     return i < 0 ? s : s.slice(0, i + 1) + phaseConn(s.slice(i + 1), phase);
   }
 
+  // Pha của một đấu nối: "A-N", "Am-Nm", "A-N:a-c", "1->2:B-N" → A / B / C; không xác định → ''
+  const connPhase = conn => {
+    const s = String(conn || ''), i = s.indexOf('->');
+    const c = (i >= 0 && s.indexOf(':', i) >= 0 ? s.slice(s.indexOf(':', i) + 1) : s).trim();
+    const m = c.match(/^([ABCabc])(?=[^A-Za-z]|m\b|$)/);
+    return m ? m[1].toUpperCase() : '';
+  };
+  // File đo MBA 3 pha (một file có A-N, B-N, C-N): tách thành từng pha để mỗi pha ghi vào đúng cột và có bộ chụp sóng
+  // riêng. csv / bin có thể thiếu một trong hai. Chỉ một pha → null (giữ cách đoán pha theo tên file).
+  function splitPhases(csv, bin) {
+    const ph = x => connPhase(x.conn);
+    const all = [...(csv ? [...csv.rdc, ...csv.ratio, ...csv.oltc] : []), ...(bin ? bin.waves : [])];
+    const phases = ['A', 'B', 'C'].filter(p => all.some(x => ph(x) === p));
+    if (phases.length < 2) return null;
+    // hàng không ghi pha (hiếm) đi theo pha đầu tiên
+    const keep = p => x => ph(x) === p || (!ph(x) && p === phases[0]);
+    return phases.map(p => ({
+      phase: p,
+      csv: csv ? Object.assign({}, csv, { rdc: csv.rdc.filter(keep(p)), ratio: csv.ratio.filter(keep(p)), oltc: csv.oltc.filter(keep(p)) }) : null,
+      bin: bin ? Object.assign({}, bin, { waves: bin.waves.filter(keep(p)) }) : null,
+    })).filter(x => (x.csv && (x.csv.rdc.length || x.csv.ratio.length || x.csv.oltc.length)) || (x.bin && x.bin.waves.length));
+  }
+  // Tỷ số biến theo cặp cuộn của máy đo (HV/LV, HV/TV …): mỗi cặp ghi vào một lưới riêng của mục 8
+  function ratioGroups(p) {
+    const by = {};
+    (p ? p.ratio : []).forEach(r => { const k = `${r.w1}/${r.w2}`; (by[k] = by[k] || []).push(r); });
+    return Object.entries(by).map(([pair, rows]) => ({ pair, sub: Object.assign({}, p, { ratio: rows }) }));
+  }
+
   // phase: pha người dùng chọn trong hộp thoại — nhãn đấu nối của bảng và dạng sóng ghi theo pha này
   function oltcRecord(p, waves, binFile, phase) {
     const fix = x => (phase ? Object.assign(x, { tr: phaseTr(x.tr, phase), conn: phaseConn(x.conn, phase) }) : x);
@@ -214,5 +243,5 @@
     return turn > 0 ? `${rows[0].from}→${rows[turn].from}→${rows[rows.length - 1].to}` : `${rows[0].from}→${rows[rows.length - 1].to}`;
   }
 
-  window.Mba2293 = { tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, phaseConn, phaseTr, oltcDirections, oltcSummary };
+  window.Mba2293 = { connPhase, splitPhases, ratioGroups, tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, phaseConn, phaseTr, oltcDirections, oltcSummary };
 })();

@@ -244,6 +244,7 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 - App tính ΔR giữa pha, so xuất xưởng (≤ 2 %).
 - Nấc trung gian **9b, 9c** chạy bypass khi chuyển nấc (vận hành dùng 9a) nên không có trong bảng R một chiều; nấc 9a so với nấc 9A xuất xưởng. Hàng 9b, 9c trong BBTN để trống.
 - **Nhập file Haefely 2293…** (CSV / BIN): chọn pha, nấc, có quy đổi nhiệt độ hay không.
+  File đo MBA 3 pha (một file có A-N, B-N, C-N) được tách thành từng pha theo đấu nối; tỷ số biến tách theo cặp cuộn (HV/LV, HV/TV).
 - **BBTN riêng máy pha A / B / C**: **Bổ sung số liệu pha … từ CSDL** lấy lần đo **cùng đợt** (≤ 30 ngày, sửa được) của 2 máy còn lại để so giữa các pha; ô bổ sung không ghi vào lần thí nghiệm này.
 
 ## `8` Mục 8: Tỷ số biến

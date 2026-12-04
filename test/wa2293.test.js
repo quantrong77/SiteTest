@@ -27,7 +27,7 @@ function csvText({ rdc = [], ratio = [], oltc = [] } = {}) {
   L.push('', '', '***** Turns Ratio Measurement *****\t');
   if (ratio.length) {
     L.push(T('Time', 'Description', 'Voltage [V]', 'Frequency [Hz]', 'Connection', 'Ratio Raw', 'Ratio Turns', 'Ratio Volts', 'Phase [°]', 'Current [mA]', 'Deviation [%]', 'Deviation Raw [%]', 'Connection Summary'));
-    ratio.forEach(([d, r]) => L.push(T('2026-03-18 14:43:52', d, '50', '50/60', 'A-N:a-n', r, r, r, '-0.01', ' 1.5', '-42.1', '-42.1', 'A-N:a-n')));
+    ratio.forEach(([d, r, volts]) => { const c = d.split('/').pop(); L.push(T('2026-03-18 14:43:52', d, '50', '50/60', c, r, r, volts || r, '-0.01', ' 1.5', '-42.1', '-42.1', c)); });
   }
   L.push('', '', '***** Tap Changer Measurement *****\t', T('Correction Temperature', '75 °C'));
   if (oltc.length) {
@@ -45,7 +45,7 @@ function csvText({ rdc = [], ratio = [], oltc = [] } = {}) {
 const utf16 = s => { const b = Buffer.from('﻿' + s, 'utf16le'); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 
 // .bin: int16 phiên bản, CR LF, rồi mỗi lần chuyển nấc 3 khối pha (tiêu đề UTF-16 + 3250 mẫu float32 U, I)
-function binBuf(transitions, iDrop = 1) {
+function binBuf(transitions, iDrop = 1, live = ['A']) {
   const parts = [];
   const i16 = n => { const b = Buffer.alloc(2); b.writeInt16LE(n); return b; };
   const str = s => Buffer.from(s, 'utf16le');
@@ -54,7 +54,7 @@ function binBuf(transitions, iDrop = 1) {
     parts.push(str(`${tr}:${ph}-N\0\r\n`));
     const d = Buffer.alloc(3250 * 8);
     for (let k = 0; k < 3250; k++) {
-      const on = ph === 'A';
+      const on = live.includes(ph);
       const bump = k > 700 && k < 1100 ? 0.02 : 0; // R tăng khi chuyển mạch qua điện trở chuyển tiếp
       const i = on ? (k === 900 ? 10 * iDrop : 10) : 0;
       d.writeFloatLE(on ? (0.19 + bump) * i : 0, k * 8);
@@ -276,4 +276,34 @@ test('chụp sóng OLTC: nhãn đấu nối theo pha chọn khi nạp (file đo 
   assert.equal(waves[0].conn, 'A-N', 'không đổi dạng sóng gốc');
   // không truyền pha (gọi cũ): giữ nhãn theo file
   assert.equal(Mba2293.oltcRecord(p, waves, 'x.bin').rows[0].tr, '1->2:A-N');
+});
+
+test('file MBA 3 pha (A-N, B-N, C-N trong một file): tách theo pha, nhãn chụp sóng giữ đúng pha', () => {
+  const { Wa2293, Mba2293, OltcWave } = load(CORE);
+  same(['A-N', 'Bm-Nm', 'C-N:c-b', 'a-c', '1->2:B-N', '1N-1S', ''].map(Mba2293.connPhase), ['A', 'B', 'C', 'A', 'B', '', '']);
+  const tr = ['1->2:A-N', '1->2:B-N', '1->2:C-N', '2->3:A-N', '2->3:B-N', '2->3:C-N'].map(t => ({ tr: t, tFall: '50', tRise: '50' }));
+  const p = Wa2293.parseCsv(csvText({
+    rdc: [['HV/1/A-N', '0.24106'], ['HV/1/B-N', '0.24080'], ['HV/1/C-N', '0.24336'], ['LV/Am-Nm', '0.10005'], ['LV/Bm-Nm', '0.10048']],
+    ratio: [['HV:1/LV/A-N:Am-Nm', '2.1518'], ['HV:1/LV/B-N:Bm-Nm', '2.1507'], ['HV:1/TV/A-N:a-c', '6.2229', '10.778'], ['HV:1/TV/C-N:c-b', '6.2207', '10.774']],
+    oltc: tr,
+  }), 'C2019-AT1.csv');
+  // tỷ số vòng dây (Turns), không lấy tỷ số điện áp của cuộn tam giác (gấp √3)
+  assert.equal(p.ratio[2].ratio, 6.2229);
+  const bin = Wa2293.parseBin(binBuf(['1->2', '2->3'], 1, ['A', 'B', 'C']), 'C2019-AT1.bin');
+  assert.equal(bin.waves.length, 6);
+  const parts = Mba2293.splitPhases(p, bin);
+  same(parts.map(x => [x.phase, x.csv.rdc.length, x.csv.ratio.length, x.csv.oltc.length, x.bin.waves.length]), [['A', 2, 2, 2, 2], ['B', 2, 1, 2, 2], ['C', 1, 1, 2, 2]]);
+  const B = parts[1];
+  const rec = Mba2293.oltcRecord(B.csv, B.bin.waves.map(w => OltcWave.compact(w)), bin.file, B.phase);
+  same(rec.rows.map(r => r.tr), ['1->2:B-N', '2->3:B-N']);
+  same(rec.waves.map(w => w.tr), ['1->2:B-N', '2->3:B-N']);
+  // điện trở pha B ghi vào cột B, không đè cột A
+  const taps = Array.from({ length: 17 }, (_, k) => String(k + 1));
+  const g = Mba2293.rdcGroups(B.csv).find(x => x.hasTaps);
+  same(Mba2293.rdcWrites(g, 'hv', 'B', taps, 17, 'a'), { 'dcr.hv.t1.B': '240.80' });
+  // tỷ số biến theo cặp cuộn: HV/LV và HV/TV tách riêng
+  const rg = Mba2293.ratioGroups(parts[0].csv);
+  same(rg.map(r => [r.pair, r.sub.ratio.map(x => x.ratio)]), [['HV/LV', [2.1518]], ['HV/TV', [6.2229]]]);
+  // file một pha: không tách
+  assert.equal(Mba2293.splitPhases(Wa2293.parseCsv(csvText({ rdc: TAP_ROWS }), 'x.csv'), null), null);
 });
