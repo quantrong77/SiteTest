@@ -80,6 +80,7 @@ function workbook() {
     ['2. THỬ NGHIỆM TRỞ KHÁNG NGẮN MẠCH'],
     ['Cặp cuộn dây', 'Nấc (Tap)', 'Dung lượng Base (MVA)', 'Dòng thử (A)', 'Điện áp trở kháng TB (V)', '%IZ thực đo (%)', 'Tổn hao đo Pk (kW)', 'Nhiệt độ đo (°C)', '%IZ ở 75°C (%)', 'Tổn hao Pk 75°C (kW)', 'Giá trị bảo đảm'],
     ['HV - MV', '9A', 250, 642, 24440, 10.86, 339.6, 28.5, 10.86, 372.5, '%IZ: 11.0 (±5%) | Pk ≤ 380 kW'],
+    ['HV - LV', '9A', '50 (250)', 128, 16000, 7.11, 61.9, 28.5, '7.11 (35.56%)', 69.6, '%IZ quy đổi: 35.0 (±10%)'],
   ]);
   add('10. Bushings (Sứ xuyên)', [
     ['SỨ XUYÊN'], ['Điện áp thử nghiệm: 10 kV, nhiệt độ dầu 29.0°C | Tiêu chuẩn: Tanδ ≤ 0.7%, sai số C1 ≤ ±3.0%'],
@@ -140,6 +141,9 @@ test('đọc Test Report 3 pha: một số chế tạo, số liệu riêng từn
   assert.equal(F.noLoadAt(SN, { kv: 23.0 }).p0, 50.5);
   const sc = F.shortCircuitFor(SN)[0];
   assert.deepEqual([sc.pair, sc.tap, sc.ukPct, sc.pkKw, sc.ukGuarantee], ['HV-MV', '9A', 10.86, 372.5, '11.0 (±5%)']);
+  // HV-LV đo ở 50 MVA: Uk lấy giá trị quy đổi 250 MVA ghi trong ngoặc
+  const hl = F.shortCircuitFor(SN).find(x => x.pair === 'HV-LV');
+  assert.deepEqual([hl.ukPct, hl.ukMeasPct, hl.ukConverted, hl.ukGuarantee], [35.56, 7.11, true, '35.0 (±10%)']);
 });
 
 test('đánh giá mẫu 110–220 kV: R một chiều, sai số tỷ số so đúng pha của Test Report 3 pha', () => {
