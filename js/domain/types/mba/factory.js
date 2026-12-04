@@ -769,6 +769,11 @@
         if (unit && unit.threePhase && directCol < 0) {
           const izC = head.findIndex(x => /%IZ\s*thực đo/i.test(x)), pkC = head.findIndex(x => /Pk\s*75|Tổn hao Pk 75/i.test(x));
           if (izC >= 0) entry.ukPct = num(row[izC]);
+          // cặp cuộn đo ở công suất nhỏ (HV-LV, MV-LV 50 MVA): Uk quy đổi về công suất định mức (250 MVA) ghi trong ngoặc
+          // ở cột "%IZ ở 75°C", vd "7.12 (35.60%)" → dùng giá trị quy đổi (chủ dự án chọn 04/12/2026)
+          const iz75C = head.findIndex(x => /%IZ\s*ở\s*75/i.test(x));
+          const conv = iz75C >= 0 ? String(row[iz75C] ?? '').match(/\(\s*([\d.,]+)\s*%\s*\)/) : null;
+          if (conv) { entry.ukPct = num(conv[1]); entry.ukMeasPct = num(row[izC >= 0 ? izC : iz75C]); entry.ukConverted = true; }
           if (pkC >= 0) { entry.pkKw = num(row[pkC]); entry.pkTempC = 75; }
           const baseC = head.findIndex(x => /Base|Dung lượng/i.test(x));
           if (baseC >= 0) entry.baseMva = String(row[baseC] ?? '').trim();
