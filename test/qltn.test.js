@@ -138,6 +138,17 @@ test('QLTN: mã dấu trang ghi ô trong khung con (số đổi dấu thập ph�
   assert.deepEqual(Array.from(r.bad), ['N2']);
   assert.equal(r.filled, 6);
   // chạy lại: ô đã đúng không ghi lại, ô đánh dấu không bị bỏ chọn
+  // ô giới hạn chữ số thập phân (ng-pattern của QLTN): làm tròn và báo; ô trang không nhận (Angular $invalid) → không ghi được
+  const pat = p => k => (k === 'ng-pattern' ? p : null);
+  const intEl = fakeEl({ name: 'I1', type: 'number', getAttribute: pat('/^[+-]?[0-9]+([0-9]{0})?$/') });
+  const d3 = fakeEl({ name: 'D3', type: 'number', getAttribute: pat('/^[+-]?[0-9]+(.[0-9]{1,3})?$/') });
+  const ok3 = fakeEl({ name: 'D4', type: 'number', getAttribute: pat('/^[+-]?[0-9]+(.[0-9]{1,3})?$/') });
+  const rej = fakeEl({ name: 'R1' });
+  const W2 = fakeWin([intEl, d3, ok3, rej]);
+  W2.angular = { element: el => ({ controller: () => ({ $invalid: el === rej }) }) };
+  const r3 = fillPage({ mark: 'SITETEST-QLTN', values: { I1: '32,5', D3: '0,123456', D4: '1,25', R1: 'x' } }, W2);
+  assert.equal(intEl.value, '33'); assert.equal(d3.value, '0.123'); assert.equal(ok3.value, '1.25');
+  assert.equal(r3.rounded.length, 2); assert.deepEqual(Array.from(r3.bad), ['R1']); assert.equal(r3.filled, 3);
   const r2 = fillPage({ mark: 'SITETEST-QLTN', values: { C1: true, N1: '1,5' } }, top);
   assert.equal(r2.same, 2); assert.equal(chk.checked, true);
   assert.ok(fillPage({ values: {} }, top).error, 'gói không có dấu nhận dạng → không điền');

@@ -12,7 +12,7 @@
   // data: gói từ app; win: cửa sổ trang QLTN. Duyệt khung con cùng nguồn (hộp thoại phiếu, từng mục nhập), tìm ô theo
   // name (hoặc id với tên bắt đầu "#"), ghi giá trị và phát sự kiện input/change để trang nhận như người dùng gõ.
   function fillPage(data, win) {
-    var out = { filled: 0, same: 0, missing: [], bad: [], frames: 0 };
+    var out = { filled: 0, same: 0, missing: [], bad: [], rounded: [], frames: 0 };
     if (!data || data.mark !== 'SITETEST-QLTN' || !data.values) { out.error = 'Không phải dữ liệu SiteTest (bấm "Chép dữ liệu" trong app rồi dán lại).'; return out; }
     var docs = [];
     (function walk(w, depth) {
@@ -33,6 +33,7 @@
       var proto = Object.getPrototypeOf(el), desc = proto && Object.getOwnPropertyDescriptor(proto, 'value');
       if (desc && desc.set) desc.set.call(el, v); else el.value = v;
     };
+    var rounded = null;
     var mark = function (el) { if (el.style) el.style.outline = '2px solid #16a34a'; };
     var setEl = function (el, val) {
       var tag = String(el.tagName || '').toLowerCase(), type = String(el.type || '').toLowerCase();
@@ -52,6 +53,12 @@
       }
       var v = String(val);
       if (type === 'number') { v = v.replace(',', '.'); if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v)) return 'bad'; }
+      // ô giới hạn số chữ số thập phân (ng-pattern của QLTN: …[0-9]{0} / {1,3} / {1,4}): làm tròn và báo lại
+      var pat = el.getAttribute && el.getAttribute('ng-pattern'), dm = pat && pat.match(/\{(?:0|1,(\d+))\}/);
+      if (dm && /^[-+]?\d*\.?\d+$/.test(v)) {
+        var nd = dm[1] ? +dm[1] : 0, dec = (v.split('.')[1] || '').length;
+        if (dec > nd) { var r0 = String(+(+v).toFixed(nd)); rounded = [v, r0]; v = r0; }
+      }
       if (String(el.value) === v) return 'same';
       setValue(el, v);
       fire(el, 'input'); fire(el, 'change');
@@ -61,6 +68,11 @@
         if (h) setValue(h, v.replace(',', '.'));
       }
       fire(el, 'blur');
+      // trang dùng AngularJS: ô không qua kiểm tra của trang (giá trị không được nhận) → báo không ghi được
+      try {
+        var A = el.ownerDocument.defaultView.angular, c = A && A.element(el).controller('ngModel');
+        if (c && c.$invalid) return 'bad';
+      } catch (e) { c = null; }
       mark(el); return 'ok';
     };
     Object.keys(data.values).forEach(function (name) {
@@ -70,7 +82,9 @@
         for (var i = 0; i < list.length; i++) if (list[i]) els.push(list[i]);
       });
       if (!els.length) { out.missing.push(name); return; }
+      rounded = null;
       var r = els.map(function (el) { try { return setEl(el, data.values[name]); } catch (e) { return 'bad'; } });
+      if (rounded && r.indexOf('bad') < 0) out.rounded.push(name + ': ' + rounded[0] + ' → ' + rounded[1]);
       if (r.indexOf('ok') >= 0) out.filled++;
       else if (r.indexOf('same') >= 0) out.same++;
       else out.bad.push(name);
@@ -101,13 +115,13 @@
       var info = (data.serial ? 'Máy ' + data.serial + (data.date ? ' · ' + data.date : '') + '. ' : '');
       outEl.innerHTML = '';
       var p = document.createElement('div');
-      p.textContent = info + 'Đã điền ' + r.filled + ' ô' + (r.same ? ', ' + r.same + ' ô đã đúng sẵn' : '') + '. Không tìm thấy ' + r.missing.length + ' ô, không ghi được ' + r.bad.length + ' ô.';
+      p.textContent = info + 'Đã điền ' + r.filled + ' ô' + (r.same ? ', ' + r.same + ' ô đã đúng sẵn' : '') + (r.rounded.length ? ', làm tròn ' + r.rounded.length + ' ô theo số chữ số thập phân QLTN cho phép' : '') + '. Không tìm thấy ' + r.missing.length + ' ô, không ghi được ' + r.bad.length + ' ô.';
       outEl.appendChild(p);
-      if (r.missing.length + r.bad.length) {
+      if (r.missing.length + r.bad.length + r.rounded.length) {
         var d = document.createElement('details'), s = document.createElement('summary'), pre = document.createElement('pre');
-        s.textContent = 'Danh sách ô chưa điền';
+        s.textContent = 'Danh sách ô cần xem lại';
         pre.setAttribute('style', 'white-space:pre-wrap;font-size:11px;margin:4px 0');
-        pre.textContent = r.missing.map(function (n) { return 'không có: ' + n; }).concat(r.bad.map(function (n) { return 'không ghi được: ' + n + ' = ' + data.values[n]; })).join('\n');
+        pre.textContent = r.missing.map(function (n) { return 'không có: ' + n; }).concat(r.bad.map(function (n) { return 'không ghi được: ' + n + ' = ' + data.values[n]; })).concat(r.rounded.map(function (n) { return 'làm tròn: ' + n; })).join('\n');
         d.appendChild(s); d.appendChild(pre); outEl.appendChild(d);
       }
     };
