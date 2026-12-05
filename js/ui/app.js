@@ -688,6 +688,7 @@
     h += noFactoryHTML();
     h += U.reportScopeFields ? U.reportScopeFields(App) : '';
     if (D && D.warnings.length) h += `<div class="callout warn"><b>${esc(D.fileName)}:</b><br>${D.warnings.map(esc).join('<br>')}</div>`;
+    h += fileTempsHTML(FXS.find(x => x.api === FX));
     h += U.generalConfig ? U.generalConfig(App) : '';
     // "Các máy trong file xuất xưởng": xem ở mục XX (khối File .xlsx trên máy này)
     if (D) h += '<div class="hint-text">Các máy trong file xuất xưởng (Job No., P0, nhiệt độ đo, độ ẩm DFR): xem ở <button class="btn small" data-nav="factory">XX Số liệu xuất xưởng</button>.</div>';
@@ -780,6 +781,7 @@
         + `<td>${esc(d.order.map(sn => `${sn} – ${d.units[sn].phase || '?'}`).join(', '))}</td><td>${d.warnings.length ? `<span title="${esc(d.warnings.join('\n'))}">${d.warnings.length}</span>` : '—'}</td>`
         + `<td class="row-actions">${x.api === FX ? '' : `<button class="btn small" data-act="useFx" data-name="${esc(x.name)}">Dùng file này</button>`}${x.emb ? '' : `<button class="btn small danger" data-act="delFx" data-name="${esc(x.name)}">Bỏ</button>`}</td></tr>`; }).join('')
       + '</tbody></table></div>';
+    h += FXS.map(fileTempsHTML).join('');
     h += TU().factoryUnits ? TU().factoryUnits(App) : '';
     // số liệu dựng lại từ CSDL (không có file gốc): không có sheet để xem
     if (!sh || !sh.length) return h + `<p class="muted">Số liệu xuất xưởng đang dùng (${esc(FX.data.fileName)}) dựng lại từ CSDL — không có file .xlsx gốc để xem sheet.</p>`;
@@ -792,16 +794,56 @@
 
   // Thêm một file xuất xưởng (.xlsx) vào danh sách trên máy và dùng ngay (nút "Thêm file .xlsx", "Dùng cho biên bản" ở trang XX)
   function addFactoryFile(name, buf, quiet) {
-    const entry = { name, api: factoryReader().fromArrayBuffer(buf, name), emb: false };
+    const raw = factoryReader().fromArrayBuffer(buf, name);
+    const prev = factoryFiles().find(x => x.name === name), temps = prev && prev.temps;
+    const entry = { name, raw, api: withFileTemps(raw, temps), emb: false };
     if (!entry.api.data.order.length) throw new Error('không xác định được số chế tạo các máy trong file');
-    const list = factoryFiles().filter(x => x.name !== name).concat([{ name, b64: abToB64(buf) }]);
+    const list = factoryFiles().filter(x => x.name !== name).concat([Object.assign({ name, b64: abToB64(buf) }, temps ? { temps } : {})]);
     if (!lsSet(LS_FACS, JSON.stringify(list))) toast('File lớn — chỉ dùng trong phiên này', true);
     FXS = FXS.filter(x => x.name !== name).concat([entry]);
     setFactory(entry, true);
     recompute(); renderNav(); renderMain(); persist();
     const D = entry.api.data;
-    if (!quiet) toast(`Đã thêm ${name}: ${D.order.length} máy (${D.order.join(', ')})${D.warnings.length ? ' — có cảnh báo, xem mục 0' : ''}`, D.warnings.length > 0);
+    const miss = factoryReader().missingTemps ? factoryReader().missingTemps(entry.api) : [];
+    if (!quiet) toast(`Đã thêm ${name}: ${D.order.length} máy (${D.order.join(', ')})${miss.length ? ' — file thiếu nhiệt độ đo, nhập bổ sung ở trang XX (khung "Nhiệt độ đo xuất xưởng")'
+      : D.warnings.length ? ' — có cảnh báo, xem mục 0' : ''}`, D.warnings.length > 0 || miss.length > 0);
     return entry;
+  }
+  // Nhiệt độ đo nhập bổ sung cho file xuất xưởng (lưu cùng file trên máy: { [số chế tạo]: { dcr, ins, tgd } })
+  const withFileTemps = (raw, temps) => (temps && factoryReader().withTemps ? factoryReader().withTemps(raw, temps) : raw);
+  const TEMP_LABEL = { dcr: 'Nhiệt độ đo R một chiều (°C) — quy đổi về 75 °C', ins: 'Nhiệt độ đo điện trở cách điện (°C) — quy đổi về 20 °C', tgd: 'Nhiệt độ đo tgδ cuộn dây (°C)' };
+  function fileTempsHTML(entry) {
+    const R = factoryReader();
+    if (!entry || !entry.raw || entry.emb || !R.missingTemps) return '';
+    const o = (factoryFiles().find(x => x.name === entry.name) || {}).temps || {};
+    const miss = R.missingTemps(entry.raw);
+    const sns = [...new Set(miss.map(m => m.serial).concat(Object.keys(o)))].filter(sn => entry.raw.data.order.includes(sn));
+    if (!sns.length) return '';
+    const vn = x => (x === undefined || x === null ? '' : String(x));
+    const rows = sns.map(sn => {
+      const m = miss.find(x => x.serial === sn) || {}, t = o[sn] || {};
+      const keys = ['dcr', 'ins'].filter(k => m[k] || vn(t[k]) !== '');
+      return keys.map(k => `<div class="field"><label>${esc(sn)} · ${esc(TEMP_LABEL[k])}</label><input inputmode="decimal" class="${vn(t[k]) !== '' ? 'is-edited' : ''}" data-fxtemp="${esc(entry.name)}|${esc(sn)}|${k}" value="${esc(vn(t[k]))}" placeholder="file không ghi — nhập °C" aria-label="${esc(`${TEMP_LABEL[k]} máy ${sn}`)}"></div>`).join('');
+    }).join('');
+    const need = miss.length ? '<span class="badge st-warn">file thiếu nhiệt độ đo</span>' : '<span class="badge st-info">đã nhập bổ sung</span>';
+    return `<div class="callout fx-temps"><b>Nhiệt độ đo xuất xưởng — ${esc(entry.name)}</b> ${need}<p class="hint-text">Test Report không ghi nhiệt độ đo thì R một chiều xuất xưởng chưa quy về 75 °C, điện trở cách điện chưa quy về 20 °C — không so được với lần đo hiện trường. Nhập nhiệt độ ghi trong biên bản xuất xưởng gốc; lưu cùng file trên máy này, mọi biên bản dùng file đều áp dụng. Xóa ô để bỏ.</p><div class="fields">${rows}</div></div>`;
+  }
+  function setFileTemp(name, sn, key, value) {
+    const list = factoryFiles(), o = list.find(x => x.name === name);
+    const entry = FXS.find(x => x.name === name);
+    if (!o || !entry || !entry.raw) return;
+    const v = String(value || '').trim();
+    if (v && !Number.isFinite(Number(v.replace(',', '.')))) { toast(`“${v}” không phải số nhiệt độ`, true); renderMain(); return; }
+    const t = o.temps = o.temps || {}, u = t[sn] = t[sn] || {};
+    if (v) u[key] = v; else delete u[key];
+    if (!Object.keys(u).length) delete t[sn];
+    if (!Object.keys(t).length) delete o.temps;
+    lsSet(LS_FACS, JSON.stringify(list));
+    const wasActive = entry.api === FX;
+    entry.api = withFileTemps(entry.raw, o.temps);
+    if (wasActive) setFactory(entry, true);
+    recompute(); renderNav(); renderMain(); persist();
+    toast(v ? `Đã lưu nhiệt độ đo xuất xưởng ${sn}: ${v} °C (${key === 'dcr' ? 'R một chiều' : 'cách điện'})` : `Đã bỏ nhiệt độ nhập bổ sung của ${sn}`);
   }
   // Số liệu xuất xưởng dựng lại từ CSDL (không có file gốc): chỉ dùng trong phiên, không lưu vào máy
   function addFactoryApi(name, api, quiet) {
@@ -1157,6 +1199,9 @@
       schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist();
       toast(el.checked ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản');
       if (!el.checked) loadInlineTrend();
+    } else if (el.dataset.fxtemp !== undefined && e.type === 'change') {
+      const [name, sn, key] = el.dataset.fxtemp.split('|');
+      setFileTemp(name, sn, key, el.value);
     } else if (el.dataset.fxsel !== undefined && e.type === 'change') {
       const entry = FXS[+el.value];
       if (entry) { setFactory(entry); recompute(); renderNav(); renderMain(); persist(); }
@@ -1450,7 +1495,7 @@
   function loadFactoryDefault() {
     FXS = [];
     const add = (o, emb) => {
-      try { FXS = FXS.filter(x => x.name !== o.name).concat([{ name: o.name, api: factoryReader().fromBase64(o.b64, o.name), emb }]); }
+      try { const raw = factoryReader().fromBase64(o.b64, o.name); FXS = FXS.filter(x => x.name !== o.name).concat([{ name: o.name, raw, api: withFileTemps(raw, o.temps), emb }]); }
       catch (e) { console.warn('factory', o.name, e); toast(`Không đọc được file xuất xưởng ${o.name}: ${e.message}`, true); }
     };
     if (EMB.factory) add(EMB.factory, true);
