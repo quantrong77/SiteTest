@@ -1547,7 +1547,15 @@
     const data = templateData();
     if (!data) {
       const need = schema.layout === Schema.LAYOUT_3P ? 'mẫu chung 3 pha' : schema.layout === Schema.LAYOUT_110 ? 'mẫu MBA 3 pha 110–220 kV' : 'mẫu theo pha';
-      toast(`Chưa có template BBTN ${need} trên máy này — vào mục 0 “Thông tin chung & cấu hình” → Mẫu & cấu hình, bấm “Chọn file template…” và nạp file .docx ${need}`, true);
+      // mở thẳng trang Mẫu & cấu hình và làm nổi nút nạp template (trang này không có trên thanh bên)
+      setupGo('config');
+      const btn = document.querySelector('#main [data-act="loadDocx"]') || document.querySelector('[data-act="loadDocx"]');
+      if (btn) {
+        btn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        btn.classList.add('m3d-target'); btn.focus({ preventScroll: true });
+        setTimeout(() => btn.classList.remove('m3d-target'), 4000);
+      }
+      toast(`Chưa có template BBTN ${need} trên máy này. Đã mở trang “Mẫu & cấu hình”: bấm nút “Chọn file template…” (đang viền xanh) và chọn file .docx ${need}, rồi bấm “Xuất BBTN .docx” lại. Lần sau mở trang này bằng cách bấm thanh thông tin biên bản ở đầu trang (Máy biến áp · S/N …).`, true);
       return;
     }
     const tpl = await DocxTemplate.load(data), R = T().report;
