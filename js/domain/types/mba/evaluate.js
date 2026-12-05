@@ -692,7 +692,8 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
     const wtgdBlock = (base, rows, unit) => {
     const main = unit;
     const tW = val(`${base}.t`);
-    const tF = F ? F.insT(main) : null;
+    // nhiệt độ đo tgδ xuất xưởng: bảng tgδ của Test Report có nhiệt độ riêng thì theo đó (F.tgdT), không thì như cách điện
+    const tF = F ? (F.tgdT ? F.tgdT(main) : F.insT(main)) : null;
     let k2info = null;
     rows.forEach(row => {
       const p = `${base}.meas.${row.k}`, q = is3P ? null : `${base}.c20.${row.k}`;

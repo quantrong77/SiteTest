@@ -488,10 +488,12 @@
       const h = dr.rows.findIndex(r => r && r.filter(c => /Pha\s*[ABC]\b/i.test(String(c || ''))).length >= 2);
       const head = (dr.rows[h] || []).map(x => String(x || ''));
       const title = dr.rows.slice(0, Math.max(0, h)).map(r => (r || []).join(' ')).join(' ');
-      const tm = title.match(/(?:thực tế|thực đo|đo)\s*([\d.,]+)\s*°C/i), tMeas = tm ? num(tm[1]) : null;
+      const tm = title.match(/(?:thực tế|thực đo|đo)\s*[:：]?\s*([\d.,]+)\s*°C/i), tMeas = tm ? num(tm[1]) : null;
       const rm = title.match(/quy đổi\s*(\d+)\s*°C/i), km = title.match(/\(\s*(2[23]5)\s*\+\s*\d+/);
       if (rm) F.dcr.refT = +rm[1];
       const K = km ? +km[1] : 235;
+      // hằng số vật liệu và cờ "R75 do app tính từ số đo" — nhập bổ sung nhiệt độ đo (Factory.withTemps) thì tính lại
+      F.dcr.k = K; F.dcr.fromMeas = true;
       condPh('dcr', tMeas);
       const cols = PH3.map(ph => headIdx(head, new RegExp(`^Pha\\s*${ph}\\b`, 'i')));
       const tapC = head.findIndex((x, i) => i > 0 && /nấc|^Tap/i.test(x));
@@ -525,9 +527,9 @@
       if (tIR) condPh('ins', num(tIR[1]));
       const put = (cfg, p, v) => { if (!cfg || v === null || v === undefined) return; const g = F.ins[cfg] = F.ins[cfg] || {}; (g[p] = g[p] || {})[sn] = v; };
       const cfgs = [];
-      const tdH = ins.rows.findIndex(r => r && /Mạch đo|Connection/i.test(String(r[0] || '')));
+      const tdH = ins.rows.findIndex(r => r && /Mạch đo|Sơ đồ đo|Connection/i.test(String(r[0] || '')));
       if (tdH >= 0) {
-        const head = ins.rows[tdH], tdC = headIdx(head, /Tan|tgδ/i), cC = headIdx(head, /Điện dung|pF/i);
+        const head = ins.rows[tdH], tdC = headIdx(head, /Tan|tgδ/i), cC = headIdx(head, /Điện dung|pF/i), tC = headIdx(head, /Nhiệt độ/i, 1);
         for (let r = tdH + 1; r < ins.rows.length; r++) {
           const row = ins.rows[r];
           if (!row || !row[0] || /^\d+\.\s/.test(String(row[0]))) break;
@@ -535,20 +537,31 @@
           cfgs.push(cfg);
           put(cfg, 'tgd', pct(row[tdC]));
           put(cfg, 'c', num(row[cC]));
+          // tgδ đo ở nhiệt độ khác điện trở cách điện (cột "Nhiệt độ dầu" của bảng tgδ)
+          if (tC >= 0 && num(row[tC]) !== null && cond.tgd === undefined) condPh('tgd', num(row[tC]));
         }
       }
-      const rRow = re => ins.rows.find(r => r && re.test(String(r[0] || '')));
+      // dòng số đo (có số ở các cột sau) — bỏ dòng ghi chú tiêu chuẩn như "Tiêu chuẩn: R60 > 600 MΩ"
+      const rRow = re => ins.rows.find(r => r && re.test(String(r[0] || '')) && r.slice(1).some(x => typeof x === 'number'));
       const r15 = rRow(/R15|15\s*giây/i), r60 = rRow(/R60|^1\s*phút/i), r600 = rRow(/R600|^10\s*phút/i);
-      cfgs.forEach((cfg, i) => {
-        const v15 = r15 ? num(r15[i + 1]) : null, v60 = r60 ? num(r60[i + 1]) : null, v600 = r600 ? num(r600[i + 1]) : null;
+      // bảng R15…R600 có tiêu đề cột là sơ đồ đo ("HV/MV ~ LV, G") → theo tiêu đề; không có → theo thứ tự bảng tgδ
+      const irH = ins.rows.findIndex(r => r && r.filter((c, i) => i > 0 && cfg3P(c)).length >= 2 && !/Mạch đo|Sơ đồ đo|Connection/i.test(String(r[0] || '')));
+      const colCfg = irH >= 0 ? ins.rows[irH].map((c, i) => ({ cfg: i > 0 ? cfg3P(c) : null, i })).filter(x => x.cfg)
+        : cfgs.map((cfg, i) => ({ cfg, i: i + 1 }));
+      if (irH >= 0 && r60 && cond.ins === undefined) {
+        const tC = headIdx(ins.rows[irH], /Nhiệt độ/i, 1);
+        if (tC >= 0 && num(r60[tC]) !== null) condPh('ins', num(r60[tC]));
+      }
+      colCfg.forEach(({ cfg, i }) => {
+        const v15 = r15 ? num(r15[i]) : null, v60 = r60 ? num(r60[i]) : null, v600 = r600 ? num(r600[i]) : null;
         put(cfg, 'r60', v60);
         if (v15 && v60) put(cfg, 'kht', +(v60 / v15).toFixed(2));
         if (v60 && v600) put(cfg, 'pi', +(v600 / v60).toFixed(2));
       });
-      if (r60 && !cfgs.length) F.warnings.push('Sheet cách điện: không có bảng tgδ cuộn dây để xác định sơ đồ đo của các cột R15…R600.');
-      const coreH = ins.rows.findIndex(r => r && r.some(c => /Giá trị đo/i.test(String(c || ''))));
+      if (r60 && !colCfg.length) F.warnings.push('Sheet cách điện: không xác định được sơ đồ đo của các cột R15…R600 (không có tiêu đề sơ đồ đo, không có bảng tgδ cuộn dây).');
+      const coreH = ins.rows.findIndex(r => r && r.some((c, i) => /Giá trị đo/i.test(String(c || '')) || (i > 0 && /^Điện trở cách điện/i.test(String(c || '')))));
       if (coreH >= 0) {
-        const vc = headIdx(ins.rows[coreH], /Giá trị đo/i);
+        const vc = headIdx(ins.rows[coreH], /Giá trị đo|^Điện trở cách điện/i, 1);
         ins.rows.slice(coreH + 1).forEach(row => {
           const a = String(row && row[0] || '');
           if (/Core|Mạch từ/i.test(a)) put('CORE', 'r60', num(row[vc]));
@@ -582,15 +595,16 @@
     const bs = findSheet(wb, /Bushing|Sứ/i);
     if (bs) {
       const tl = bs.rows.slice(0, 3).map(r => (r || []).join(' ')).join(' ');
-      const tB = num((tl.match(/nhiệt độ dầu\s*([\d.,]+)\s*°C/i) || [])[1]);
+      const tB = num((tl.match(/(?:nhiệt độ dầu|dầu khi đo)\s*[:：]?\s*([\d.,]+)\s*°C/i) || [])[1]);
       const crit = bs.rows.map(r => String(r && r[0] || '')).find(t => /Tiêu chuẩn/i.test(t));
       if (crit) parseBushingCriteria(crit.slice(crit.search(/Tiêu chuẩn/i)), F);
       const termOf = (pos, ph) => (/Neutral|Trung tính/i.test(pos) || /^N$/i.test(ph) ? '2' : /HV|Cao/i.test(pos) ? '1.1' : /MV|Trung/i.test(pos) ? '2.1' : /LV|Hạ/i.test(pos) ? '3.1' : '');
-      const h = bs.rows.findIndex(r => r && r.some(c => /C1\s*đo/i.test(String(c || ''))) && r.some(c => /^Pha$/i.test(String(c || '').trim())));
+      const h = bs.rows.findIndex(r => r && r.some(c => /C1\s*(thực\s*)?đo/i.test(String(c || ''))) && r.some(c => /^Pha$/i.test(String(c || '').trim())));
       if (h >= 0) {
         const head = bs.rows[h];
         const c = { pos: headIdx(head, /Vị trí/i), ph: headIdx(head, /^Pha$/i), type: headIdx(head, /Type|chủng loại/i), mf: headIdx(head, /Nhà sản xuất|Manufact/i),
-          sn: headIdx(head, /Số chế tạo|Serial/i), um: headIdx(head, /\bUm\b/i), c1np: headIdx(head, /C1\s*nhãn/i), c1: headIdx(head, /C1\s*đo/i), td: headIdx(head, /Tan\S*\s*đo/i) };
+          sn: headIdx(head, /Số chế tạo|Serial|S\/N|sê-ri/i), um: headIdx(head, /\bUm\b/i), c1np: headIdx(head, /C1\s*nhãn/i), c1: headIdx(head, /C1\s*(thực\s*)?đo/i),
+          td: headIdx(head, /Tan\S*\s*đo/i) >= 0 ? headIdx(head, /Tan\S*\s*đo/i) : headIdx(head, /Tan\S*|tgδ/i) };
         for (let r = h + 1; r < bs.rows.length; r++) {
           const row = bs.rows[r];
           if (!row || !row[0] || /^\d+\.\s/.test(String(row[0]))) break;
@@ -853,6 +867,8 @@
       },
       ins(cfg, param, s) { const v = F.ins[cfg] && F.ins[cfg][param]; return v && v[s] != null ? v[s] : null; },
       insT: s => (F.conditions[s] || {}).ins ?? null,
+      // nhiệt độ đo tgδ, C cuộn dây xuất xưởng: bảng tgδ có nhiệt độ riêng thì theo đó, không thì như cách điện
+      tgdT: s => (F.conditions[s] || {}).tgd ?? (F.conditions[s] || {}).ins ?? null,
       bushingBySerial(bs) { const k = norm(bs); return k ? F.bushings.find(b => norm(b.serial) === k) || null : null; },
       bushingByUnit: (s, term) => F.bushings.find(b => b.mba === s && b.terminal === term) || null,
       bushingSpec: term => F.bushingSpecs.find(b => b.terminal === term) || null,
@@ -1026,8 +1042,51 @@
     return out;
   }
 
+  // Nhiệt độ đo xuất xưởng nhập bổ sung cho FILE (file không ghi / ghi sai): temps = { [số chế tạo]: { dcr, ins, tgd } }
+  // (chữ số kiểu VN được). dcr: quy R một chiều đo về nhiệt độ quy đổi (R75 = R·(K+75)/(K+t), K theo vật liệu ghi trong file,
+  // mặc định 235 đồng) — chỉ ô app tự tính từ số đo (file 3 pha) hoặc ô file không có giá trị quy đổi; ins / tgd: nhiệt độ
+  // đo cách điện / tgδ cuộn dây để quy về 20 °C khi so. Không có giá trị nào → trả nguyên base.
+  const TEMP_KEYS = ['dcr', 'ins', 'tgd'];
+  const ownKey = (k, s) => k === s || k.startsWith(`${s}#`);
+  function withTemps(base, temps) {
+    const list = Object.entries(temps || {}).filter(([s, o]) => s && o && TEMP_KEYS.some(k => ovNum(o[k]) !== null));
+    if (!base || !list.length) return base;
+    const F = JSON.parse(JSON.stringify(base.data));
+    const K = F.dcr.k || 235;
+    list.forEach(([s, o]) => {
+      const keys = Object.keys(F.conditions).filter(k => ownKey(k, s));
+      if (!keys.includes(s)) keys.push(s);
+      TEMP_KEYS.forEach(k => { const t = ovNum(o[k]); if (t !== null) keys.forEach(x => { (F.conditions[x] = F.conditions[x] || {})[k] = t; }); });
+      const td = ovNum(o.dcr);
+      if (td === null) return;
+      F.dcr.rows.forEach(r => Object.keys(r.meas || {}).forEach(x => {
+        if (!ownKey(x, s) || r.meas[x] === null || r.meas[x] === undefined) return;
+        if (F.dcr.fromMeas || r.r75[x] === null || r.r75[x] === undefined) r.r75[x] = +(r.meas[x] * (K + F.dcr.refT) / (K + td)).toFixed(6);
+      }));
+    });
+    // cảnh báo thiếu nhiệt độ đã được bổ sung → bỏ khỏi danh sách cảnh báo của file
+    const filled = k => list.every(([, o]) => ovNum(o[k]) !== null);
+    F.warnings = F.warnings.filter(w => !(filled('dcr') && /một chiều: không đọc được nhiệt độ đo/i.test(w)));
+    F.tempsManual = Object.fromEntries(list);
+    return api(F);
+  }
+  // Nhiệt độ đo còn thiếu theo từng máy của file: [{ serial, dcr: true|false, ins: true|false }] (chỉ máy có thiếu)
+  function missingTemps(fx) {
+    if (!fx) return [];
+    const F = fx.data, out = [];
+    F.order.forEach(s => {
+      const c = F.conditions[s] || {};
+      const hasDcr = F.dcr.rows.some(r => Object.keys(r.meas || {}).some(x => ownKey(x, s) && r.meas[x] !== null && r.meas[x] !== undefined
+        && (r.r75[x] === null || r.r75[x] === undefined || F.dcr.fromMeas)));
+      const hasIns = Object.values(F.ins).some(g => Object.values(g || {}).some(v => v && typeof v === 'object' && Object.keys(v).some(x => ownKey(x, s) && v[x] !== null)));
+      const m = { serial: s, dcr: hasDcr && !Number.isFinite(c.dcr), ins: hasIns && !Number.isFinite(c.ins) };
+      if (m.dcr || m.ins) out.push(m);
+    });
+    return out;
+  }
+
   window.Factory = {
-    fromRows, overlay,
+    fromRows, overlay, withTemps, missingTemps,
     fromArrayBuffer(buf, fileName) { return api(parse(XLSX.read(buf, { type: 'array' }), fileName)); },
     fromBase64(b64, fileName) { return api(parse(XLSX.read(b64, { type: 'base64' }), fileName)); },
     norm, num, cfgKey,
