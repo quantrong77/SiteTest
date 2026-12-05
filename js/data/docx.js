@@ -100,7 +100,32 @@
       ps.slice(1).forEach(x => tc.removeChild(x));
       Array.from(p.childNodes).forEach(n => { if (!(n.nodeType === 1 && n.localName === 'pPr')) p.removeChild(n); });
       p.appendChild(this.makeRun(rPrSrc, text));
+      if (String(text ?? '').trim()) this.centerCell(tc, p);
       return true;
+    }
+
+    // Số liệu điền vào ô: canh giữa theo chiều dọc (template để mặc định canh trên, ô có nhãn hai dòng thì số nằm
+    // sát mép trên); số, dấu "/", "✓", "Đạt" mà đoạn chưa canh lề thì canh giữa ngang. Ô template đã canh lề giữ nguyên.
+    centerCell(tc, p) {
+      let tcPr = kids(tc, 'tcPr')[0];
+      if (!tcPr) { tcPr = this.doc.createElementNS(W, 'w:tcPr'); tc.insertBefore(tcPr, tc.firstChild); }
+      if (!kids(tcPr, 'vAlign').length) {
+        const va = this.doc.createElementNS(W, 'w:vAlign');
+        va.setAttributeNS(W, 'w:val', 'center');
+        // thứ tự phần tử trong tcPr: vAlign đứng trước hideMark, headers, cellIns/Del/Merge, tcPrChange
+        const after = Array.from(tcPr.childNodes).find(n => n.nodeType === 1 && /^(hideMark|headers|cellIns|cellDel|cellMerge|tcPrChange)$/.test(n.localName));
+        tcPr.insertBefore(va, after || null);
+      }
+      const txt = this.paraText(p).trim();
+      if (!/^([-+−–]?[\d.,]+\s*%?|\/|✓|Đạt|Không đạt|[-—–])$/i.test(txt)) return;
+      let pPr = kids(p, 'pPr')[0];
+      if (pPr && kids(pPr, 'jc').length) return;
+      if (!pPr) { pPr = this.doc.createElementNS(W, 'w:pPr'); p.insertBefore(pPr, p.firstChild); }
+      const jc = this.doc.createElementNS(W, 'w:jc');
+      jc.setAttributeNS(W, 'w:val', 'center');
+      // jc đứng sau spacing/ind/contextualSpacing…, trước textDirection, textAlignment, outlineLvl, rPr, sectPr, pPrChange
+      const before = Array.from(pPr.childNodes).find(n => n.nodeType === 1 && /^(textDirection|textAlignment|textboxTightWrap|outlineLvl|divId|cnfStyle|rPr|sectPr|pPrChange)$/.test(n.localName));
+      pPr.insertBefore(jc, before || null);
     }
 
     // Thêm cột vào các bảng số liệu đơn giản (giữ độ rộng tổng: cột đầu giữ nguyên, các cột còn lại chia đều)

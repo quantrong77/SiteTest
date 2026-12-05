@@ -178,7 +178,8 @@ test('chụp sóng: chiều chuyển nấc, tóm tắt, đánh giá và phụ l�
   // Phụ lục: trang mới, bảng 2 lần chuyển nấc, đồ thị chia theo chiều tăng/giảm
   const img = { png: new Uint8Array([1]), w: 900, h: 540, perRow: 2 };
   const blocks = MbaReport.oltcAppendix(state, att, { oltcCharts: { A: [Object.assign({ dir: 'up' }, img), Object.assign({ dir: 'down' }, img)] } }, x => String(x).replace('.', ','));
-  same(blocks.map(b => b.type), ['page', 'p', 'p', 'p', 'p', 'table', 'p', 'p', 'images', 'p', 'images', 'p']);
+  same(blocks.map(b => b.type), ['page', 'p', 'p', 'p', 'p', 'table', 'p', 'p', 'images', 'p', 'images']);
+  assert.ok(!blocks.some(b => /Người thí nghiệm/.test(b.text || '')), 'không có dòng ký cuối phụ lục');
   const tbl = blocks.find(b => b.type === 'table');
   same(tbl.rows[0], ['1->2:A-N', '39', '1,98', '10', '1,97', '10,1', '41,23', '11,38', '0,4']);
   assert.equal(tbl.widths.reduce((a, b) => a + b, 0), 9040, 'vừa khổ chữ A4 của template (16 cm)');

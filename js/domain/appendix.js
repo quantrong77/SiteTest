@@ -461,7 +461,6 @@
     blocks.push({ type: 'p', text: `Số chế tạo: ${v['meta.serial'] || '—'} · Test Report: ${factoryName || 'chưa nạp'}`, italic: true, size: 10, align: 'center', after: 160 });
     blocks.push({ type: 'p', text: 'Quy trình tham khảo: QĐ 1387/QĐ-EVNNPT (25/04/2015), Điều 25–27; Tài liệu đào tạo thí nghiệm MBA (2026), I.11.', italic: true, size: 9, align: 'center', after: 140 });
     blocks.push(...shortCircuitBlocks(results, out, n => `${n}.`));
-    blocks.push({ type: 'p', text: 'Người thí nghiệm', bold: true, size: 12, align: 'right', after: 1200 });
     return blocks;
   }
 
