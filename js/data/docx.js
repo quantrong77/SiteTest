@@ -386,6 +386,33 @@
       this.appendBlocks(blocks[0] && blocks[0].type === 'page' ? blocks.slice(1) : blocks);
     }
 
+    // Tệp chỉ có phụ lục (vd phụ lục chụp sóng OLTC đính kèm riêng lên trang QLTN): bỏ toàn bộ thân biên bản, giữ khổ giấy,
+    // lề, đầu trang của template; chân trang như chân trang phụ lục ("Trang x/y" đếm theo tệp này)
+    appendixOnly(blocks) {
+      const last = kids(this.body, 'sectPr')[0] || null;
+      const defOf = s => kids(s, 'footerReference').find(f => wAttr(f, 'type') === 'default');
+      const hdrOf = s => kids(s, 'headerReference').find(f => wAttr(f, 'type') === 'default');
+      const all = desc(this.body, 'sectPr').reverse();
+      const fOwner = all.find(defOf), hOwner = all.find(hdrOf);
+      Array.from(this.body.childNodes).forEach(n => { if (n !== last) this.body.removeChild(n); });
+      this.children = []; this.tables = [];
+      if (!last) { this.appendBlocks(blocks); return; }
+      ['titlePg', 'type', 'pgNumType'].forEach(name => kids(last, name).forEach(n => last.removeChild(n)));
+      // đầu trang mặc định kế thừa từ section đã bỏ → gắn vào section còn lại
+      kids(last, 'headerReference').filter(h => wAttr(h, 'type') !== 'default').forEach(h => last.removeChild(h));
+      if (hOwner && hOwner !== last) last.insertBefore(hdrOf(hOwner).cloneNode(true), last.firstChild);
+      kids(last, 'footerReference').forEach(f => last.removeChild(f));
+      if (fOwner) {
+        this.appxFooter = { from: defOf(fOwner).getAttributeNS(R_NS, 'id') };
+        const ref = this.doc.createElementNS(W, 'w:footerReference');
+        ref.setAttributeNS(W, 'w:type', 'default');
+        ref.setAttributeNS(R_NS, 'r:id', 'rIdAppxFtr');
+        const hdrs = kids(last, 'headerReference');
+        last.insertBefore(ref, hdrs.length ? hdrs[hdrs.length - 1].nextSibling : last.firstChild);
+      }
+      this.appendBlocks(blocks[0] && blocks[0].type === 'page' ? blocks.slice(1) : blocks);
+    }
+
     // Mọi đoạn văn theo thứ tự trong văn bản, kể cả trong ô bảng: { style, text } (vd BBTN dầu của app DGA đặt
     // tiêu đề, số chế tạo, kết luận trong bảng)
     lines() {

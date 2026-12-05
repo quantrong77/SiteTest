@@ -167,8 +167,9 @@
         <li>Trên QLTN, mở phiếu cần nhập (Thực hiện thí nghiệm), bấm dấu trang <b>Điền từ SiteTest</b>, dán (Ctrl+V) vào khung hiện ra.</li>
         <li>Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm <b>Ghi phiếu</b> trên QLTN.</li>
       </ol>
+      <p class="hint-text">Phụ lục chụp sóng OLTC: bấm <b>Xuất phụ lục chụp sóng</b> rồi tự đính kèm tệp trên phiếu QLTN (khung <b>Tài liệu đính kèm</b> → Chọn file → Tải lên).</p>
       <p class="hint-text">Dấu trang chỉ ghi giá trị vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu hay ký phiếu. Giai đoạn này điền đầu phiếu, bảng hạng mục và mục 1–10; mục 11 (biến dòng chân sứ) nhập tay.</p>
-      <div class="row-actions"><button class="btn primary" data-qltn="copy">Chép dữ liệu</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button></div>
+      <div class="row-actions"><button class="btn primary" data-qltn="copy">Chép dữ liệu</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button>${state.att && state.att.oltc && Object.keys(state.att.oltc).length && App.exportOltcAppendix ? '<button class="btn" data-qltn="oltc" title="Tệp .docx riêng để đính kèm ở khung Tài liệu đính kèm trên phiếu QLTN">Xuất phụ lục chụp sóng</button>' : ''}</div>
       <div style="max-height:45vh;overflow:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Mục</th><th>Giá trị</th><th>Ô QLTN</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
     dialog().showModal();
   }
@@ -188,6 +189,7 @@
     if (act === 'close') dialog().close();
     else if (act === 'bm') { e.preventDefault(); last.App.toast('Kéo nút này lên thanh dấu trang (không bấm ở đây), rồi dùng trên trang QLTN.'); }
     else if (act === 'copy') copy(JSON.stringify(last.payload), 'Đã chép dữ liệu — sang QLTN bấm dấu trang "Điền từ SiteTest" rồi dán.');
+    else if (act === 'oltc') last.App.exportOltcAppendix();
     else if (act === 'copybm') copy(bookmarklet(), 'Đã chép mã dấu trang — tạo dấu trang mới, dán vào ô URL.');
   }
 

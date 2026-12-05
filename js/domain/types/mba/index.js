@@ -124,7 +124,7 @@
     autoConclusion: (res, schema, state) => Evaluate.autoConclusion(res, schema, state),
     factory: Factory,
     toRows: MbaRows,
-    report: { fill: MbaReport.fill, phaseState: MbaReport.phaseState, filePrefix: 'MBA', minTables: MbaReport.minTables, stdTables: MbaReport.stdTables, defaultReason: 'Sau lắp đặt' },
+    report: { fill: MbaReport.fill, oltcFile: MbaReport.oltcFile, phaseState: MbaReport.phaseState, filePrefix: 'MBA', minTables: MbaReport.minTables, stdTables: MbaReport.stdTables, defaultReason: 'Sau lắp đặt' },
     references,
     // Số liệu đính kèm biên bản (state.att) thuộc hạng mục nào — để xóa / hoàn tác theo hạng mục
     attSections: Schema.ATT_SECTIONS,
