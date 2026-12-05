@@ -459,7 +459,6 @@
         });
       }
     });
-    blocks.push({ type: 'p', text: 'Người thí nghiệm', bold: true, size: 12, align: 'right', after: 1200 });
     return blocks;
   }
 
@@ -474,7 +473,6 @@
     blocks.push({ type: 'p', text: '(Bushing type current transformer test results)', italic: true, size: 11, align: 'center' });
     if (v['meta.project'] || v['meta.site']) blocks.push({ type: 'p', text: [v['meta.project'], v['meta.site']].filter(Boolean).join(' – '), align: 'center', size: 12, after: 160 });
     blocks.push(...bctBlocks(state, schema, res, out, n => `${n}.`));
-    blocks.push({ type: 'p', text: 'Người thí nghiệm', bold: true, size: 12, align: 'right', after: 1200 });
     return blocks;
   }
 

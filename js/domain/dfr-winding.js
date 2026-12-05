@@ -158,7 +158,6 @@
       }
       blocks.push({ type: 'images', perRow: 2, widthCm: 8, items: set.individual });
     });
-    blocks.push({ type: 'p', text: 'Người thí nghiệm', bold: true, size: 12, align: 'right', after: 1200 });
     return blocks;
   }
 

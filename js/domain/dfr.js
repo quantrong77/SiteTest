@@ -61,7 +61,6 @@
       blocks.push({ type: 'p', text: 'Đồ thị xếp chồng 3 pha để so sánh', italic: true, size: 11, keepNext: true });
       if (charts.overlay) blocks.push({ type: 'images', perRow: 1, widthCm: 16, items: [charts.overlay] });
     });
-    blocks.push({ type: 'p', text: 'Người thí nghiệm', bold: true, size: 12, align: 'right', after: 1200 });
     return blocks;
   }
   window.Dfr = { at, chosen, table, appendix, SIDES, PHASES, dateKey };
