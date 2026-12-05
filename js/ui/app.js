@@ -760,7 +760,7 @@
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button>${window.MbaQltn && MbaQltn.supports(schema) ? '<button class="btn" data-act="qltn" title="Chép số liệu để điền vào phiếu nhập trên trang QLTN của đơn vị">Gửi sang QLTN</button>' : ''}<button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button>${T().report.oltcFile && state.att && state.att.oltc && Object.keys(state.att.oltc).length ? '<button class="btn" data-act="oltcDocx" title="Tệp .docx riêng chỉ có phụ lục chụp sóng OLTC, để đính kèm (vd lên trang QLTN)">Xuất phụ lục chụp sóng</button>' : ''}${window.MbaQltn && MbaQltn.supports(schema) ? '<button class="btn" data-act="qltn" title="Chép số liệu để điền vào phiếu nhập trên trang QLTN của đơn vị">Gửi sang QLTN</button>' : ''}<button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
     h += findingsHTML('*');
     return `<section class="panel">${h}</section>`;
@@ -1352,6 +1352,7 @@
       else if (act === 'delFx') removeFactory(b.dataset.name);
       else if (act === 'docx') await exportDocx();
       else if (act === 'xlsx') exportXlsx();
+      else if (act === 'oltcDocx') await exportOltcAppendix();
       else if (act === 'qltn') { recompute(); QltnUI.open(App); }
       else if (act === 'flagsDone') { if (state.att) delete state.att.ocr; renderMain(); persist(); toast('Đã bỏ tô nền các ô đọc từ ảnh'); }
       else if (act === 'autoConclusion') {
@@ -1483,6 +1484,23 @@
   // Bộ đọc Test report xuất xưởng của loại thiết bị (trước khi có biên bản: loại mặc định)
   const factoryReader = () => EquipmentTypes.get(EquipmentTypes.codeOf(state)).factory;
   // ---------------------------------------------------------------- export
+  // Phụ lục chụp sóng OLTC thành tệp .docx riêng (khổ giấy, đầu / chân trang theo template BBTN đang dùng)
+  async function exportOltcAppendix() {
+    recompute();
+    const R = T().report;
+    if (!R.oltcFile || !state.att || !state.att.oltc || !Object.keys(state.att.oltc).length) { toast('Chưa có số liệu chụp sóng OLTC (mục OLTC → Nhập file Haefely 2293…).', true); return; }
+    const data = templateData();
+    if (!data) { toast('Chưa có template BBTN trên máy này — vào Mẫu & cấu hình, bấm “Chọn file template…” rồi xuất lại (tệp phụ lục dùng khổ giấy, chân trang của template).', true); return; }
+    const tpl = await DocxTemplate.load(data);
+    const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
+    const n = R.oltcFile(tpl, { state, res, schema, assets });
+    if (!n) { toast('Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.', true); return; }
+    const v = state.v;
+    const name = `Phu_luc_chup_song_OLTC_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`;
+    download(await tpl.toBlob(), name);
+    toast(`Đã xuất ${name} (${n} pha). Đính kèm lên QLTN: khung “Tài liệu đính kèm” → Chọn file → Tải lên.`);
+  }
+
   async function exportDocx() {
     recompute();
     if (state.cfg.topology === 'bank1p' && schema.layout !== Schema.LAYOUT_3P) {
@@ -1702,7 +1720,7 @@
     get factories() { return FXS; }, addFactoryFile, addFactoryApi, factoryFileB64, factoryBlob, pickXlsx, removeFactory, localFactoryHTML,
     applyTemplate, applyHeadFills, cellLabel, setupGo, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
-    exportDocx, exportXlsx, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
+    exportDocx, exportOltcAppendix, exportXlsx, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(),
     rebuild(schemaChanged) { if (schemaChanged) schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist(); },
     render() { renderNav(); renderMain(); },

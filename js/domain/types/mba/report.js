@@ -462,6 +462,17 @@
     return blocks;
   }
 
+  // Tệp riêng chỉ có phụ lục chụp sóng OLTC (đính kèm lên trang QLTN): cùng nội dung, cùng nhãn "PHỤ LỤC …" như trong BBTN.
+  // Trả số pha có số liệu (0 = không có gì để xuất).
+  function oltcFile(tpl, { state, schema, assets }) {
+    state = Report.performed(state, schema, Schema.ATT_SECTIONS);
+    const osc = state.att && state.att.oltc;
+    if (!osc || !Object.keys(osc).length) return 0;
+    const a = Appendix.list(state, {}).find(x => x.kind === 'oltc');
+    tpl.appendixOnly(oltcAppendix(state, osc, assets || {}, Report.decimal(state.cfg.decSep), a ? a.label : 'PHỤ LỤC'));
+    return Object.keys(osc).length;
+  }
+
   // ---------------------------------------------------------------- phụ lục biến dòng chân sứ (mẫu 3 pha)
   const BCT_DATA = /^bct\.\w+\.(ir|ratio|dcr|ex)\./;
   const hasBct = state => Object.keys(state.v).some(k => BCT_DATA.test(k) && !/\.(src|tap)\./.test(k) && String(state.v[k] ?? '').trim());
@@ -598,5 +609,5 @@
   }
 
   // Template chuẩn MBA 500 kV có 73 bảng; ít hơn 72 thì vị trí điền có thể lệch (mẫu chung 3 pha: 28 bảng, schema.tables)
-  window.MbaReport = { DCR_REF_RE, fill, shortCircuitToBody, swapHeadings, phaseState, oltcAppendix, bctAppendix, bctBlocks, bctToBody, hasBct, minTables: 72, stdTables: 73 };
+  window.MbaReport = { DCR_REF_RE, fill, oltcFile, shortCircuitToBody, swapHeadings, phaseState, oltcAppendix, bctAppendix, bctBlocks, bctToBody, hasBct, minTables: 72, stdTables: 73 };
 })();

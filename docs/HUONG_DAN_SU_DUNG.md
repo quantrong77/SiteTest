@@ -333,6 +333,8 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 
 Điền: đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận), bảng hạng mục trang 1 và mục 1–10. R một chiều ghi giá trị đã quy đổi nhiệt độ như BBTN. Ô số trên QLTN giới hạn số chữ số thập phân (nhiệt độ: số nguyên; số đo: tối đa 3 hoặc 4 chữ số): dấu trang làm tròn theo giới hạn đó và liệt kê các ô đã làm tròn. Mục 11 (biến dòng chân sứ) và ô đánh giá khác Đạt / Không đạt nhập tay.
 
+**Phụ lục chụp sóng OLTC đính kèm lên QLTN:** bấm **Xuất phụ lục chụp sóng** (trang Σ hoặc hộp thoại Gửi sang QLTN) → được tệp `.docx` riêng chỉ có phụ lục chụp sóng 3 pha, cùng khổ giấy, đầu trang của template BBTN, đánh số "Trang x/y" theo tệp. Trên phiếu QLTN: khung **Tài liệu đính kèm** → **Chọn file** → **Tải lên**. Cần PDF thì mở tệp bằng Word → Lưu thành PDF.
+
 > **Lưu ý:** dấu trang chỉ ghi vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu, chuyển hoàn thành hay ký phiếu.
 
 ## `DB` Cơ sở dữ liệu (CSDL)

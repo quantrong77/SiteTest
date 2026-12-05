@@ -183,6 +183,22 @@ test('chụp sóng: chiều chuyển nấc, tóm tắt, đánh giá và phụ l�
   const tbl = blocks.find(b => b.type === 'table');
   same(tbl.rows[0], ['1->2:A-N', '39', '1,98', '10', '1,97', '10,1', '41,23', '11,38', '0,4']);
   assert.equal(tbl.widths.reduce((a, b) => a + b, 0), 9040, 'vừa khổ chữ A4 của template (16 cm)');
+
+  // Tệp riêng chỉ có phụ lục chụp sóng (đính kèm QLTN): cùng khối như trong BBTN, nhãn theo danh sách phụ lục của biên bản
+  const got = [];
+  const tpl = { appendixOnly: b => got.push(b) };
+  const assets = { oltcCharts: { A: [Object.assign({ dir: 'up' }, img)] } };
+  assert.equal(MbaReport.oltcFile(tpl, { state, schema, assets }), 1);
+  assert.equal(got.length, 1);
+  assert.equal(got[0][1].text, 'PHỤ LỤC');
+  assert.ok(got[0].some(b => b.type === 'images') && got[0].some(b => b.type === 'table'));
+  state.cfg.stdAppendix = 'on';
+  MbaReport.oltcFile(tpl, { state, schema, assets });
+  assert.equal(got[1][1].text, 'PHỤ LỤC 1', 'nhiều phụ lục: giữ số thứ tự như trong BBTN');
+  // hạng mục OLTC không thực hiện / chưa có số liệu → không xuất
+  assert.equal(MbaReport.oltcFile(tpl, { state: Object.assign({}, state, { cfg: Object.assign({}, state.cfg, { skip: { oltc: true } }) }), schema, assets }), 0);
+  assert.equal(MbaReport.oltcFile(tpl, { state: Object.assign({}, state, { att: {} }), schema, assets }), 0);
+  assert.equal(got.length, 2);
 });
 
 // ---------------------------------------------------------------- file thật trên máy (bỏ qua khi không có)
