@@ -1,0 +1,165 @@
+// MBA: ánh xạ số liệu biên bản sang phiếu nhập trên trang Quản lý thí nghiệm (QLTN) của đơn vị — mẫu
+// "Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)" (mã ô LAB_MBA220_500_…), bố cục như mẫu BBTN 110–220 kV của app.
+// Hàm thuần: trả danh sách { name, value, key, label } — giá trị đúng như ghi vào BBTN (R một chiều quy về nhiệt độ quy đổi,
+// cột tính ΔR/ΔK lấy từ kết quả đánh giá). Phần điền vào trang QLTN do nút dấu trang (js/ui/qltn-fill.js) làm trong trình
+// duyệt của người dùng; app không gửi gì tới QLTN.
+// Giai đoạn 1: thông tin đầu phiếu, bảng hạng mục trang 1, mục 1–10. Mục 11 (biến dòng chân sứ) chưa ánh xạ.
+(function () {
+  'use strict';
+  const FORM = 'LAB_MBA220_500';
+  const P = s => `${FORM}_${s}`;
+  const range = n => Array.from({ length: n }, (_, i) => i + 1);
+
+  // Ô của phiếu → khóa số liệu của app. Mỗi phần tử: [tên ô QLTN (không tiền tố), khóa app, nhãn hiển thị]
+  function rules() {
+    const R = [];
+    const add = (name, key, label) => R.push({ name: P(name), key, label });
+    // Bảng hạng mục trang 1: ô đánh dấu đã thực hiện và đánh giá (mục 3, 8 trên QLTN đổi chỗ hai ô)
+    [['1', 'visual'], ['2', 'noload'], ['4', 'vector'], ['5', 'bushing'], ['6', 'wtgd'], ['7', 'dcr'], ['9', 'oltc'], ['10', 'moisture'], ['11', 'bct']]
+      .forEach(([n, id]) => { add(`${n}_1`, `@tick.${id}`, `Hạng mục ${n}: đã thực hiện`); add(`${n}_2`, `@ev.${id}`, `Hạng mục ${n}: đánh giá`); });
+    [['12', 'ir', 3], ['13', 'ratio', 8]].forEach(([n, id, no]) => { add(`${n}_2`, `@tick.${id}`, `Hạng mục ${no}: đã thực hiện`); add(`${n}_1`, `@ev.${id}`, `Hạng mục ${no}: đánh giá`); });
+    // 1. Kiểm tra bên ngoài
+    add('01_kiemtrabenngoai', 'visual.text', '1. Kiểm tra bên ngoài');
+    // 2. Không tải
+    const NL = [['Uo', 'u'], ['Io', 'i'], ['Po', 'p'], ['Noitat', 's']];
+    ['ab', 'bc', 'ca'].forEach((r, i) => NL.forEach(([q, c]) => add(`02_1_Dienapthap_${q}_${i + 1}`, `nl.lv.${r}.${c}`, `2.1 ${r} ${q}`)));
+    ['AB', 'BC', 'CA'].forEach((r, i) => NL.forEach(([q, c]) => add(`02_2_Dienapthap_110kv_${q}_${i + 1}`, `nl.hv.${r}.${c}`, `2.2 ${r} ${q}`)));
+    const RATED = [['Umean', 'um'], ['Urms', 'ur'], ['I1', 'ia'], ['I2', 'ib'], ['I3', 'ic'], ['Io', 'i0'], ['Pm', 'pm'], ['Po', 'p0']];
+    ['r0', 'r1'].forEach((r, i) => RATED.forEach(([q, c]) => add(`02_3_Dodienapdm_${q}_${i + 1}`, `nl.rated.${r}.${c}`, `2.3 lần ${i + 1} ${q}`)));
+    // 3. Cách điện
+    add('03_1_dienapdo_Nhietdo', 'ir.t', '3. Nhiệt độ đo');
+    const IR = [['R15', 'r15'], ['R60', 'r60'], ['R600', 'r600'], ['Kht', 'kht'], ['PI', 'pi'], ['dienapdo', 'u']];
+    range(6).forEach(i => IR.forEach(([q, c]) => {
+      add(`03_1_cacsodochinh_${q}_${i}`, `ir.meas.r${i - 1}.${c}`, `3. Sơ đồ ${i} ${q}`);
+      add(`03_2_cacsodochinh_sdphantich_${q}_${i}`, `ir.c20.r${i - 1}.${c}`, `3. Quy đổi 20 °C sơ đồ ${i} ${q}`);
+    }));
+    [['loitu_vo', 'r6'], ['gongtu_vo', 'r7'], ['loitu_gongtu', 'r8']].forEach(([q, r]) => add(`03_1_cacsodochinh_R60_${q}`, `ir.meas.${r}.r60`, `3. ${q} R60`));
+    [['loitu_vo', 'r6'], ['gongtu_vo', 'r7'], ['gongtu', 'r8']].forEach(([q, r]) => add(`03_1_cacsodochinh_dienapdo_${q}`, `ir.meas.${r}.u`, `3. ${q} điện áp đo`));
+    add('03_2_QuydoiK', '@num.notes.ir.k1', '3. Hệ số quy đổi K1');
+    // 4. Tổ đấu dây
+    add('04_Todauday', 'vector.result', '4. Tổ đấu dây');
+    // 5. Sứ: [mục QLTN, tiền tố ô, phía app, cột pha app theo thứ tự Pha1..n, ô nhiệt độ, ô loại sứ]
+    const BUSH = [
+      ['5.1', '05_1_Suphia110kv_trungtinh_', 'hv', ['A', 'B', 'C'], '05_1_Nhietdo', '05_1_luachon', '05_1_QuydoiK'],
+      ['5.2', '05_2_Suphia22kv_', 'mv', ['A', 'B', 'C', 'N'], '05_2_Nhietdo', '05_2_luachon', '05_2_QuydoiK'],
+      ['5.3', '05_4_Suphia110kv_trungtinh_', 'lv', ['a', 'b', 'c'], '05_4_Nhietdo', '05_4_loaisu', '05_4_QuydoiK'],
+    ];
+    const B_INFO = [['kieuloai', 'type'], ['mahieu', 'manuf'], ['sochetao', 'serial']];
+    const B_MEAS = [['loi_tgd', 'tgd1'], ['loi_C1', 'c1'], ['loi_Rcd', 'r1'], ['su_tgd', 'tgd2'], ['su_C2', 'c2'], ['su_Rcd', 'r2']];
+    const B_C20 = [['loi_tgd', 'tgd1'], ['loi_C1', 'c1'], ['su_tgd', 'tgd2'], ['su_C2', 'c2']];
+    BUSH.forEach(([no, pre, side, phs, tName, typeName, kName]) => {
+      add(tName, `b.${side}.t`, `${no} Nhiệt độ`);
+      add(typeName, `b.${side}.btype`, `${no} Loại sứ`);
+      add(kName, `@num.notes.b.${side}.k`, `${no} Hệ số K`);
+      phs.forEach((ph, i) => {
+        const n = i + 1;
+        B_INFO.concat(B_MEAS).forEach(([q, r]) => add(`${pre}Pha${n}_${q}`, `b.${side}.meas.${r}.${ph}`, `${no} Pha ${ph} ${q}`));
+        B_INFO.concat(B_C20).forEach(([q, r]) => add(`${pre}K_Pha${n}_${q}`, `b.${side}.c20.${r}.${ph}`, `${no} quy đổi 20 °C Pha ${ph} ${q}`));
+      });
+      [['loi_tgd', 'tgd1'], ['loi_Rcd', 'r1'], ['su_tgd', 'tgd2'], ['su_Rcd', 'r2']].forEach(([q, r]) => add(`${pre}dienapdo_${q}`, `b.${side}.meas.${r}.u`, `${no} Điện áp đo ${q}`));
+      [['loi_tgd', 'tgd1'], ['su_tgd', 'tgd2']].forEach(([q, r]) => add(`${pre}sododo_${q}`, `b.${side}.meas.${r}.d`, `${no} Sơ đồ đo ${q}`));
+      [['loi_tgd', 'tgd1'], ['su_tgd', 'tgd2']].forEach(([q, r]) => {
+        add(`${pre}K_dienapdo_${q}`, `b.${side}.c20.${r}.u`, `${no} quy đổi 20 °C điện áp đo ${q}`);
+        add(`${pre}K_sododo_${q}`, `b.${side}.c20.${r}.d`, `${no} quy đổi 20 °C sơ đồ đo ${q}`);
+      });
+    });
+    // 5.4 Thử điện áp xoay chiều tăng cao (QLTN mã 05_3)
+    ['a', 'b', 'c', 'N'].forEach((ph, i) => [['kieuloai', 'type'], ['mahieu', 'manuf'], ['sochetao', 'serial'], ['dienapthu', 'u'], ['tgthu', 'dur'], ['danhgia', 'eval']]
+      .forEach(([q, r]) => add(`05_3_Suphia22kv_Pha${i + 1}_${q}`, `b.ac.${r}.${ph}`, `5.4 Pha ${ph} ${q}`)));
+    // 6. Tgδ cuộn dây
+    add('06_1_Nhietdo', 'wtgd.t', '6. Nhiệt độ');
+    add('06_1_QuydoiK', '@num.notes.wtgd.k2', '6. Hệ số quy đổi K2');
+    const WT = [['tgd', 'tgd'], ['C', 'c'], ['dienapdo', 'u'], ['sododo', 'd']];
+    range(6).forEach(i => WT.forEach(([q, c]) => {
+      add(`06_1_cacsododochinh_tgd_${q}_dt${i}`, `wtgd.meas.r${i - 1}.${c}`, `6. Sơ đồ ${i} ${q}`);
+      add(`06_1_cacsododochinh_tgd_K2_${q}_dt${i}`, `wtgd.c20.r${i - 1}.${c}`, `6. Quy đổi 20 °C sơ đồ ${i} ${q}`);
+    }));
+    // 7. Điện trở một chiều (giá trị đã quy đổi nhiệt độ như BBTN)
+    const DCR = (names, g, r, no) => names.forEach(([q, c]) => add(q, `${g}.${r}.${c}`, `${no} ${c}`));
+    add('07_1_Nhietdo', '@raw.dcr.hv.t', '7.1 Nhiệt độ');
+    range(19).forEach(t => DCR([['AN', 'A'], ['DeltaRAN', 'dA'], ['BN', 'B'], ['DeltaRBN', 'dB'], ['CN', 'C'], ['DeltaRCN', 'dC'], ['DeltaRabc', 'dP']]
+      .map(([q, c]) => [`07_1_cuoncaothe110kv_${q}_nac${t}`, c]), 'dcr.hv', `t${t}`, `7.1 nấc ${t}`));
+    add('07_2_Nhietdo', '@raw.dcr.mv.t', '7.2 Nhiệt độ');
+    DCR([['AmN', 'A'], ['DeltaRAmN', 'dA'], ['BmN', 'B'], ['DeltaRBmN', 'dB'], ['CmN', 'C'], ['DeltaRCmN', 'dC'], ['DeltaRabc', 'dP']]
+      .map(([q, c]) => [`07_2_cuoncaothe22kv_${q}_nac1`, c]), 'dcr.mv', 'r', '7.2');
+    add('07_3_Nhietdo', '@raw.dcr.lv.t', '7.3 Nhiệt độ');
+    DCR([['Phaab', 'A'], ['DeltaRab', 'dA'], ['Phabc', 'B'], ['DeltaRbc', 'dB'], ['Phaca', 'C'], ['DeltaRca', 'dC'], ['DeltaRabbcca', 'dP']]
+      .map(([q, c]) => [`07_3_cuonday10kv_${q}_giatri`, c]), 'dcr.lv', 'r', '7.3');
+    // 8. Tỷ số biến (8.2 trên QLTN dùng cùng tên cột "cuonHV_MV")
+    const RT = [['Uab_Uambm', 'A'], ['DeltaKab', 'dA'], ['Ubc_Ubmcm', 'B'], ['DeltaKbc', 'dB'], ['Uca_Ucmam', 'C'], ['DeltaKca', 'dC'], ['DeltaKabc', 'dP']];
+    [['08_1', 'ratio.hm', '8.1'], ['08_2', 'ratio.hl', '8.2']].forEach(([pre, g, no]) => range(19).forEach(t =>
+      RT.forEach(([q, c]) => add(`${pre}_cuonHV_MV_${q}_nac${t}`, `${g}.t${t}.${c}`, `${no} nấc ${t} ${c}`))));
+    [['Uambm_Uab', 'A'], ['DeltaKambm', 'dA'], ['Ubmcm_Ubc', 'B'], ['DeltaKbmcm', 'dB'], ['Ucmam_Uca', 'C'], ['DeltaKcmam', 'dC'], ['DeltaKabc', 'dP']]
+      .forEach(([q, c]) => add(`08_3_cuonMV_LV_${q}_giatri`, `ratio.ml.r.${c}`, `8.3 ${c}`));
+    // 9. OLTC
+    [['Kieuloai', 'oltc.type'], ['Sochetao', 'oltc.serial'], ['hangsanxuat', 'oltc.manuf'], ['Namsanxuat', 'oltc.year'], ['Ketqua', 'oltc.osc'],
+      ['nac1_batdau', 'oltc.d1from'], ['nac1_ketthuc', 'oltc.d1to'], ['nac2_batdau', 'oltc.d2from'], ['nac2_ketthuc', 'oltc.d2to'],
+      ['nac1_sovongKtacdong', 'oltc.rounds.d1.k'], ['nac1_sovongketthuc', 'oltc.rounds.d1.cyc'], ['nac2_sovongKtacdong', 'oltc.rounds.d2.k'], ['nac2_sovongketthuc', 'oltc.rounds.d2.cyc']]
+      .forEach(([q, k]) => add(`09_${q}`, k, `9. ${q}`));
+    // 10. Độ ẩm cách điện cứng
+    add('10_Dohamluongam', 'moist.val', '10. Hàm lượng ẩm');
+    return R;
+  }
+
+  // Ô đầu phiếu (PrimeFaces, theo id): nhiệt độ, độ ẩm môi trường, ghi chú, kết luận
+  const HEADER = [['#formDlg:txtWt_input', 'meta.ambT', 'Nhiệt độ môi trường'], ['#formDlg:txtWh_input', 'meta.hum', 'Độ ẩm'],
+    ['#formDlg:txtNote', 'meta.remark', 'Ghi chú'], ['#formDlg:txtResult', '@conclusion', 'Kết luận']];
+
+  const firstNum = s => { const m = String(s ?? '').match(/[-+]?\d+(?:[.,]\d+)?/); return m ? m[0] : ''; };
+  const str = x => (x === undefined || x === null ? '' : String(x).trim());
+
+  // Giá trị của một khóa app như ghi vào BBTN
+  function valueOf(key, ctx) {
+    const { state, res, schema, cells } = ctx;
+    const v = state.v || {};
+    if (key === '@conclusion') return str(v['meta.conclusion']) || str(window.Evaluate && Evaluate.autoConclusion ? Evaluate.autoConclusion(res, schema, state) : '');
+    let m = key.match(/^@tick\.(\w+)$/);
+    if (m) { const S = res.sec[m[1]] || {}; const t = (state.sum && state.sum.tick && state.sum.tick[m[1]]) ?? !!S.status; return t ? true : ''; }
+    m = key.match(/^@ev\.(\w+)$/);
+    if (m) {
+      const S = res.sec[m[1]] || {}, tick = (state.sum && state.sum.tick && state.sum.tick[m[1]]) ?? !!S.status, ev = state.sum && state.sum.ev && state.sum.ev[m[1]];
+      // ô chọn của QLTN chỉ có Đạt / Không đạt: chữ khác (Thiếu dữ liệu, Cần xem xét) để người dùng tự chọn
+      const t = ev === '—' ? '' : str(ev || (tick ? S.text : ''));
+      return /^(Đạt|Không đạt)$/.test(t) ? t : '';
+    }
+    m = key.match(/^@num\.notes\.(.+)$/);
+    if (m) return firstNum(res.notes && res.notes[m[1]]);
+    m = key.match(/^@raw\.(.+)$/);
+    if (m) return str(v[m[1]]);
+    const cell = cells[key];
+    if (cell) {
+      const { g, c } = cell;
+      let val = (g.readonly || c.calc) ? res.calc[key] : (str(v[key]) || res.calc[key]);
+      // R một chiều: giá trị quy về nhiệt độ quy đổi theo nhiệt độ đo của pha (như BBTN)
+      if (/^dcr\.(hv|mv|lv)$/.test(g.id) && c.phase) val = res.calc[key.replace(/\.([ABC])$/, '.r75$1')];
+      return str(val);
+    }
+    if (/\.btype$/.test(key)) return str(v[key]) || 'RIP';
+    return str(v[key]);
+  }
+
+  // Danh sách giá trị cần điền (bỏ ô trống). Hạng mục không thực hiện (cfg.skip) không có số liệu.
+  function values(state, res, schema) {
+    const st = window.Report && Report.performed ? Report.performed(state, schema, Schema.ATT_SECTIONS) : state;
+    const cells = {};
+    Common.eachGrid(schema, g => g.rows.forEach(r => g.cols.forEach(c => { cells[`${g.id}.${r.k}.${c.k}`] = { g, r, c }; })));
+    const ctx = { state: st, res, schema, cells };
+    const out = [];
+    HEADER.forEach(([name, key, label]) => { const value = valueOf(key, ctx); if (value !== '') out.push({ name, key, label, value }); });
+    rules().forEach(x => { const value = valueOf(x.key, ctx); if (value !== '' && value !== undefined) out.push(Object.assign({ value }, x)); });
+    return out;
+  }
+
+  // Gói dữ liệu dán sang QLTN (bộ nhớ tạm): đầu "SITETEST-QLTN" để nút điền nhận ra
+  const MARK = 'SITETEST-QLTN';
+  function payload(state, res, schema) {
+    const list = values(state, res, schema);
+    const v = state.v || {};
+    return { mark: MARK, ver: 1, form: FORM, serial: str(v['meta.serial']), site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '),
+      date: str(v['meta.date']), created: new Date().toISOString(), values: Object.fromEntries(list.map(x => [x.name, x.value])) };
+  }
+  // Mẫu biên bản dùng được: chỉ mẫu MBA 3 pha 110–220 kV (bố cục trùng phiếu QLTN 220kV/500kV)
+  const supports = schema => !!schema && schema.layout === Schema.LAYOUT_110;
+
+  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, HEADER };
+})();

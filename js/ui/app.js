@@ -760,7 +760,7 @@
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button>${window.MbaQltn && MbaQltn.supports(schema) ? '<button class="btn" data-act="qltn" title="Chép số liệu để điền vào phiếu nhập trên trang QLTN của đơn vị">Gửi sang QLTN</button>' : ''}<button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
     h += findingsHTML('*');
     return `<section class="panel">${h}</section>`;
@@ -1352,6 +1352,7 @@
       else if (act === 'delFx') removeFactory(b.dataset.name);
       else if (act === 'docx') await exportDocx();
       else if (act === 'xlsx') exportXlsx();
+      else if (act === 'qltn') { recompute(); QltnUI.open(App); }
       else if (act === 'flagsDone') { if (state.att) delete state.att.ocr; renderMain(); persist(); toast('Đã bỏ tô nền các ô đọc từ ảnh'); }
       else if (act === 'autoConclusion') {
         state.v['meta.conclusion'] = T().autoConclusion(res, schema, state);

@@ -322,6 +322,19 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 
 > **Lưu ý:** không để kết luận tự động thay phán đoán kỹ thuật; xuất DOCX xong chưa có nghĩa đã lưu CSDL.
 
+### Gửi sang QLTN (mẫu MBA 3 pha 110–220 kV)
+
+Điền số liệu vào phiếu "Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)" trên trang QLTN của đơn vị, không phải gõ lại.
+
+1. Lần đầu: bấm **Gửi sang QLTN**, kéo nút **Điền từ SiteTest** lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh). Kéo không được thì bấm **Chép mã dấu trang**, tạo dấu trang mới và dán vào ô URL.
+2. Bấm **Chép dữ liệu**.
+3. Trên QLTN, mở phiếu cần nhập, bấm dấu trang **Điền từ SiteTest**, dán (Ctrl+V) vào khung hiện ra góc dưới phải. Khung báo số ô đã điền và liệt kê ô chưa điền được.
+4. Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm **Ghi phiếu**.
+
+Điền: đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận), bảng hạng mục trang 1 và mục 1–10. R một chiều ghi giá trị đã quy đổi nhiệt độ như BBTN. Ô số trên QLTN giới hạn số chữ số thập phân (nhiệt độ: số nguyên; số đo: tối đa 3 hoặc 4 chữ số): dấu trang làm tròn theo giới hạn đó và liệt kê các ô đã làm tròn. Mục 11 (biến dòng chân sứ) và ô đánh giá khác Đạt / Không đạt nhập tay.
+
+> **Lưu ý:** dấu trang chỉ ghi vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu, chuyển hoàn thành hay ký phiếu.
+
 ## `DB` Cơ sở dữ liệu (CSDL)
 
 [Mở trang →](#app:db)
