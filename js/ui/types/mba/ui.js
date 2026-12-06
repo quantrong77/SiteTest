@@ -169,8 +169,8 @@
           <div class="row-actions"><button class="btn small" data-nav="kconf">Xem bảng hệ số K</button><button class="btn small" data-act="fillBushingSN">Điền S/N sứ theo hồ sơ xuất xưởng (cần đối chiếu thực tế)</button></div></div>`;
       }
       case 'wtgd': return `<div class="callout">${mainLine}. Quy đổi về 20 °C theo <b>Bảng 7 QĐ 1901</b>: tgδ20 = tgδ(t) ÷ K2 (đo dưới 20 °C thì nhân K2); K2 tự tra theo độ chênh nhiệt độ. Tiêu chuẩn: <b>tgδ@20 °C ≤ 1 %</b>. Số liệu xuất xưởng (đo ${fm(FX.tgdT ? FX.tgdT(s) : FX.insT(s), 1)} °C) chỉ để tham khảo xu hướng.</div>`;
-      case 'dcr': return `<div class="callout">So sánh theo số chế tạo của từng cột pha (${ps}). Xuất xưởng cho R quy đổi ${D.dcr.refT} °C: cuộn SER theo nấc, COM, LV. Cuộn cao áp đo <b>${state.cfg.hvMeas === 'SER' ? 'A-Am, B-Bm, C-Cm — so với cuộn SER' : 'A-N, B-N, C-N — so với SER + COM'}</b> (chọn ở ô “Phép đo cuộn cao áp”); cuộn hạ áp: ${state.cfg.lvMode === 'delta' ? 'tam giác đã đấu (×2/3)' : 'từng máy (a–x)'} — đổi ở mục 0. ${is3P ? 'Mẫu chung 3 pha: 17 nấc, nhiệt độ đo theo từng máy, ghi BBTN đơn vị mΩ.' : 'Nấc 9a/9b/9c ứng với nấc 9A xuất xưởng.'}${state.cfg.oltcWinding === 'MV' && Schema.layoutOf(state.cfg) === Schema.LAYOUT_110 ? ' <b>OLTC ở cuộn trung áp</b>: cuộn trung áp nhập theo nấc, chỉ so xuất xưởng khi file xuất xưởng có R cuộn chung theo nấc; cuộn cao áp một giá trị. Khi xuất BBTN, bảng nấc của mẫu ghi cuộn trung áp (đổi nhãn đề mục).' : ''}</div>`;
-      case 'ratio': return `<div class="callout">Tỷ số định mức từng nấc tính từ <b>dải điều chỉnh điện áp</b> (file xuất xưởng, hoặc nhập ở khung bên dưới); không có thì lấy bảng tỷ số theo nấc của xuất xưởng${state.cfg.lvMode === 'delta' ? '; tổ đã đấu tam giác: HV:LV, MV:LV × √3' : ''}. ΔK tự tính nếu để trống; có thể nhập ΔK đọc từ máy đo. ${ps}.</div>`;
+      case 'dcr': return `<div class="callout">So sánh theo số chế tạo của từng cột pha (${ps}). Xuất xưởng cho R quy đổi ${D.dcr.refT} °C: cuộn SER theo nấc, COM, LV. Cuộn cao áp đo <b>${state.cfg.hvMeas === 'SER' ? 'A-Am, B-Bm, C-Cm — so với cuộn SER' : 'A-N, B-N, C-N — so với SER + COM'}</b> (chọn ở ô “Phép đo cuộn cao áp”); cuộn hạ áp: ${Schema.lvBankDelta(state.cfg) ? 'tam giác đã đấu (×2/3) — đổi ở mục 0' : state.cfg.topology === 'threePhase' || Schema.layoutOf(state.cfg) === Schema.LAYOUT_110 ? 'MBA 3 pha, so trực tiếp với xuất xưởng (không quy đổi ×2/3)' : 'từng máy (a–x) — đổi ở mục 0'}. ${is3P ? 'Mẫu chung 3 pha: 17 nấc, nhiệt độ đo theo từng máy, ghi BBTN đơn vị mΩ.' : 'Nấc 9a/9b/9c ứng với nấc 9A xuất xưởng.'}${state.cfg.oltcWinding === 'MV' && Schema.layoutOf(state.cfg) === Schema.LAYOUT_110 ? ' <b>OLTC ở cuộn trung áp</b>: cuộn trung áp nhập theo nấc, chỉ so xuất xưởng khi file xuất xưởng có R cuộn chung theo nấc; cuộn cao áp một giá trị. Khi xuất BBTN, bảng nấc của mẫu ghi cuộn trung áp (đổi nhãn đề mục).' : ''}</div>`;
+      case 'ratio': return `<div class="callout">Tỷ số định mức từng nấc tính từ <b>dải điều chỉnh điện áp</b> (file xuất xưởng, hoặc nhập ở khung bên dưới); không có thì lấy bảng tỷ số theo nấc của xuất xưởng${Schema.lvBankDelta(state.cfg) ? '; tổ đã đấu tam giác: HV:LV, MV:LV × √3' : ''}. ΔK tự tính nếu để trống; có thể nhập ΔK đọc từ máy đo. ${ps}.</div>`;
       case 'oltc': return `<div class="callout">OLTC theo hồ sơ xuất xưởng: <b>${esc(D.specs.oltc || '—')}</b>.</div>`;
       case 'moisture': return `<div class="callout">${mainLine}: độ ẩm cách điện cứng theo DFR xuất xưởng = <b>${fm(FX.moisture(s), 2)} %</b>. Phân loại theo Điều 28.</div>`;
       case 'bct': return `<div class="callout">Tra số liệu BCT theo <b>số chế tạo MBA (cột pha) + ký hiệu đầu cuộn</b> (vd 2S1-2S3). Mã lõi CT ứng với “cuộn 1..n” của từng phía đặt ở mục 0 (HV: ${esc(state.cfg.ctNo.hv)}; MV: ${esc(state.cfg.ctNo.mv)}; N: ${esc(state.cfg.ctNo.n)}; LV: ${esc(state.cfg.ctNo.lv)}). Hồ sơ có ${D.bct.length} cuộn BCT. R một chiều quy về 75 °C.${is3P ? ' <b>Mẫu chung 3 pha: số liệu mục này xuất thành Phụ lục biến dòng chân sứ</b> nối cuối BBTN.' : ''}</div>`;
@@ -260,7 +260,7 @@
     const FX = A.FX, vector = String(st.v['meta.vector'] || '').trim();
     const fromXX = FX ? T.fromSpecs(FX.data.specs) : null;
     const R = fromXX || T.fromInput(st.cfg.tapRange, vector, st.cfg.oltcWinding);
-    const bank = st.cfg.lvMode === 'delta', k3 = pair => (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1);
+    const bank = Schema.lvBankDelta(st.cfg), k3 = pair => (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1);
     const n = T.tapCount(R), mid = R ? R.plus + 1 : 0;
     const kOf = (pair, tap) => T.ratio(R, pair, tap) * k3(pair);
     const hasMV = R && Number.isFinite(R.winding_kv.MV);
@@ -490,7 +490,7 @@
       h += cfgField('oltcWinding', 'Bộ điều áp dưới tải (OLTC) đặt ở cuộn', { options: Schema.OLTC_WINDINGS,
         note: 'Trung áp: R một chiều cuộn trung áp và tỷ số MV:LV nhập theo nấc; cuộn cao áp, tỷ số HV:LV một giá trị' });
     }
-    h += cfgField('lvMode', 'Cuộn hạ áp khi đo', { options: [['unit', 'Từng máy 1 pha (chưa đấu tam giác)'], ['delta', 'Tổ 3 pha đã đấu tam giác']] });
+    if (A.state.cfg.topology !== 'threePhase' && Schema.layoutOf(A.state.cfg) !== Schema.LAYOUT_110) h += cfgField('lvMode', 'Cuộn hạ áp khi đo', { options: [['unit', 'Từng máy 1 pha (chưa đấu tam giác)'], ['delta', 'Tổ 3 pha đã đấu tam giác']] });
     h += cfgField('iLV', 'Dòng định mức cuộn hạ áp I_LV (A)', { num: true });
     h += cfgField('sLV', 'Công suất cuộn hạ áp S_LV (MVA)', { num: true });
     h += cfgField('sR', 'Công suất định mức S_r (MVA)', { num: true });
