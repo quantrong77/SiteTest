@@ -776,7 +776,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
     const dcrGroups = [
       { g: 'dcr.hv', t: 'dcr.hv.t', winding: cfg.hvMeas === 'SER' ? ['SER'] : ['SER', 'COM'], label: 'Cuộn cao áp', dec: 2 },
       { g: 'dcr.mv', t: 'dcr.mv.t', winding: ['COM'], label: oltcMV ? 'Cuộn trung áp (OLTC)' : 'Cuộn trung áp (chung)', byTap: oltcMV, dec: 2 },
-      { g: 'dcr.lv', t: 'dcr.lv.t', winding: ['LV'], label: 'Cuộn hạ áp', delta: cfg.lvMode === 'delta', dec: 3 },
+      { g: 'dcr.lv', t: 'dcr.lv.t', winding: ['LV'], label: 'Cuộn hạ áp', delta: Schema.lvBankDelta(cfg), dec: 3 },
     ];
     // R quy về nhiệt độ quy đổi: cuộn cao, trung áp 2 chữ số thập phân, cuộn hạ áp 3 (giá trị nhỏ)
     const dcrRef = Schema.dcrRefOf(cfg);
@@ -828,9 +828,9 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
     });
 
     // ================= 8. Tỷ số biến =================
-    const bank = cfg.lvMode === 'delta';
+    const bank = Schema.lvBankDelta(cfg);
     // Dải điều chỉnh điện áp (file XX → ô nhập ở mục 8): tỷ số định mức từng nấc HV:MV, HV:LV, MV:LV theo điện áp cuộn dây;
-    // tổ đã đấu tam giác (lvMode delta) đo tỷ số dây phía hạ áp → × √3 như cách tính cũ
+    // tổ 3 máy 1 pha đã đấu tam giác (lvMode delta; MBA 3 pha không áp dụng) đo tỷ số dây phía hạ áp → × √3 như cách tính cũ
     const TR = typeof MbaTapRange !== 'undefined'
       ? MbaTapRange.resolve({ specs: F && F.data.specs, input: cfg.tapRange, vector: txt('meta.vector'), oltcWinding: cfg.oltcWinding }) : null;
     const trNom = (pair, tap) => (TR ? MbaTapRange.ratio(TR, pair, tap) * (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1) : NaN);

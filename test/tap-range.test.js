@@ -54,3 +54,21 @@ test('đánh giá: không có file XX, nhập dải điều chỉnh ở mục 8 
   near(dev(`ratio.hl.${h1.k}.dA`), (6.2190 / (247.5 / Math.sqrt(3) / 23) - 1) * 100, 1e-3);
   near(dev(`ratio.ml.${ml.rows[0].k}.dA`), (2.89 / (115 / Math.sqrt(3) / 23) - 1) * 100, 1e-3);
 });
+
+test('MBA 3 pha: cấu hình cũ "Tổ 3 pha đã đấu tam giác" (lvMode delta) không nhân √3 tỷ số HV:LV, MV:LV; tổ 3 máy 1 pha vẫn nhân', () => {
+  const ctx = load(CORE);
+  const T = ctx.EquipmentTypes.get('MBA');
+  const cfg = Object.assign(T.defaultCfg(), { template: 'custom', layout: '110', topology: 'threePhase', lvMode: 'delta', tapRange: { hv: '225', steps: '8', step: '1.25', mv: '115', lv: '23' } });
+  const schema = T.buildSchema(cfg);
+  const hl = ctx.Common.findGrid(schema, 'ratio.hl'), ml = ctx.Common.findGrid(schema, 'ratio.ml');
+  const h1 = hl.rows.find(r => String(r.tap) === '1');
+  const v = { 'meta.serial': 'SN-GIA', 'meta.vector': 'YNaOd11', [`ratio.hl.${h1.k}.A`]: '6.2190', [`ratio.ml.${ml.rows[0].k}.A`]: '2.8900' };
+  const res = T.evaluate({ type: 'MBA', v, cfg, sum: { tick: {}, ev: {} }, att: {} }, null, schema);
+  const dev = k => Number(String(res.calc[k]).replace(',', '.'));
+  near(dev(`ratio.hl.${h1.k}.dA`), (6.2190 / (247.5 / Math.sqrt(3) / 23) - 1) * 100, 1e-3);
+  near(dev(`ratio.ml.${ml.rows[0].k}.dA`), (2.89 / (115 / Math.sqrt(3) / 23) - 1) * 100, 1e-3);
+  const S = ctx.Schema;
+  assert.equal(S.lvBankDelta(cfg), false);
+  assert.equal(S.lvBankDelta({ template: '3P', topology: 'bank1p', lvMode: 'delta' }), true);
+  assert.equal(S.lvBankDelta({ template: '3P', topology: 'bank1p', lvMode: 'unit' }), false);
+});

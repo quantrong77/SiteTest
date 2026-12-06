@@ -206,6 +206,9 @@
     const k = cfg && (cfg.template === 'custom' ? cfg.layout : cfg.template);
     return k === LAYOUT_3P ? LAYOUT_3P : k === LAYOUT_110 ? LAYOUT_110 : '1P';
   };
+  // Cuộn hạ áp đo khi tổ 3 máy 1 pha đã đấu tam giác (cfg.lvMode 'delta'): tỷ số HV:LV, MV:LV × √3, R hạ áp XX × 2/3.
+  // MBA 3 pha chung một vỏ: xuất xưởng cũng đo trên cuộn tam giác đã đấu → không quy đổi, bỏ qua lvMode.
+  const lvBankDelta = cfg => !!cfg && cfg.lvMode === 'delta' && cfg.topology !== 'threePhase' && layoutOf(cfg) !== LAYOUT_110;
   const PH3 = ['A', 'B', 'C'];
   const TAPS_17 = range(17, i => String(i + 1));
   // Hàng tổng hợp hạng mục ở bảng 0 của từng mẫu: cột ✓ và Đánh giá theo mẫu.
@@ -944,5 +947,5 @@
   // Duyệt biểu mẫu: hàm chung ở js/domain/common.js (trường đầu/cuối biên bản lấy từ schema.head/tail)
   const { eachGrid, eachField } = Common;
 
-  window.Schema = { unitPhaseOf, LV_UNIT, dcrTemp, dcrRefOf, dcrMidMoves, HV_MEAS, OLTC_WINDINGS, BASELINE_RESETS, ATT_SECTIONS, REASONS, LAYOUT_3P, LAYOUT_110, MAP_110, TAPS_19, layoutOf, TAPS_17, build, eachGrid, eachField, META, CLOSING, SUMMARY_ROWS, DEFAULT_TAPS, BCT_SIDES, BCT_TABLES, bctNeutral, bctPhases, bctUnit, bctPhaseText, bctSides, BCT_SIDE_TXT, BCT_N_CORES };
+  window.Schema = { unitPhaseOf, LV_UNIT, dcrTemp, dcrRefOf, dcrMidMoves, HV_MEAS, OLTC_WINDINGS, BASELINE_RESETS, ATT_SECTIONS, REASONS, LAYOUT_3P, LAYOUT_110, MAP_110, TAPS_19, layoutOf, lvBankDelta, TAPS_17, build, eachGrid, eachField, META, CLOSING, SUMMARY_ROWS, DEFAULT_TAPS, BCT_SIDES, BCT_TABLES, bctNeutral, bctPhases, bctUnit, bctPhaseText, bctSides, BCT_SIDE_TXT, BCT_N_CORES };
 })();

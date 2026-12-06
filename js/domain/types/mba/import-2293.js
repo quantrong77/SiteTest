@@ -115,7 +115,7 @@
   // Tỷ số định mức theo số liệu xuất xưởng (giống mục 8 của Evaluate) để đoán cặp cuộn của phép đo
   function nominals(FX, cfg, tapLabel) {
     if (!FX) return {};
-    const bank = cfg.lvMode === 'delta';
+    const bank = Schema.lvBankDelta(cfg);
     const r = FX.ratioTap(tapLabel), m = FX.data.ratio.mvlv;
     return {
       hm: r ? (r.nominal || r.hvKV / r.mvKV) : NaN,
