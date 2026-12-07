@@ -5,18 +5,21 @@
 import { createRoot, type Root } from 'react-dom/client';
 import type { ComponentType } from 'react';
 import { HistoryPage, type HistoryPageProps } from './pages/history-page';
+import { ComparePage, type ComparePageProps } from './pages/compare-page';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyPage = ComponentType<any>;
 
 export interface ReactPagesApi {
   mount(name: 'history', el: Element | null, props: HistoryPageProps): boolean;
+  mount(name: 'compare', el: Element | null, props: ComparePageProps): boolean;
   mount(name: string, el: Element | null, props: object): boolean;
   names(): string[];
 }
 
 const PAGES: Record<string, AnyPage> = {
   history: HistoryPage,
+  compare: ComparePage,
 };
 
 const roots = new Map<Element, Root>();

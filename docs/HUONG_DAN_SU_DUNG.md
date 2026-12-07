@@ -14,14 +14,19 @@ Thanh điều hướng bên trái xếp theo **luồng công việc** của mộ
 | **2 · Lịch sử thí nghiệm** | `LS` Các lần thí nghiệm trước, `NB` Nhập BBTN cũ, `DB` Biên bản đã lưu |
 | **3 · Khởi tạo lần thí nghiệm** | `KT` Thông tin chung & cấu hình (trình khởi tạo 4 bước) |
 | **4 · Nhập số liệu** | `HT` Nhập hiện trường, `0` Mô hình 3D, các hạng mục `1`…`13` |
+| **5 · Đối chiếu số liệu** | `ĐC` Bảng đối chiếu |
 | **6 · Đánh giá theo tiêu chuẩn** | `Σ` Tổng hợp & kết luận |
 | **7 · Đánh giá xu hướng** | `↗` Xu hướng |
 | **8 · Báo cáo & xuất** | `PL` Phụ lục BBTN |
 
-Bước 5 (Đối chiếu số liệu) và trang Báo cáo hiện trường ở bước 8 đang làm.
+Trang Báo cáo hiện trường ở bước 8 đang làm.
 
 - **`XX` (bước 1):** đầu trang ghi thiết bị của biên bản đang lập đã có số liệu xuất xưởng chưa. Nếu biên bản đang chọn "Chưa có số liệu xuất xưởng" thì có nút **Bỏ chọn, so với XX**.
 - **`LS` Các lần thí nghiệm trước (bước 2):** bảng các lần thí nghiệm trước của máy trong CSDL: ngày, loại, hạng mục có số liệu, số giá trị. Bảng đánh dấu lần nào là **Khởi đầu**, lần nào là **Lần trước** khi so xu hướng. Lần sau ngày thí nghiệm của biên bản không được tính. Cần đăng nhập CSDL.
+- **`ĐC` Bảng đối chiếu (bước 5):** mỗi giá trị đo lần này cạnh **xuất xưởng**, **mốc khởi đầu** và **lần trước**, kèm % lệch so với từng mốc.
+  - Giá trị đã quy đổi như khi lưu CSDL. Ghép chuỗi giống ô xu hướng: cùng máy, hạng mục, đại lượng, sơ đồ, pha, nấc.
+  - Cột xuất xưởng lấy lần FAT trong CSDL. Chưa có thì lấy file test report trên máy, ghi "(file)".
+  - Lọc theo hạng mục, **Có số liệu so sánh**, **Cần chú ý** (không đạt / cần xem xét / vượt ngưỡng xu hướng).
 - **`Σ` (bước 6) và `↗` (bước 7) tách hai loại đánh giá:**
   - `Σ` chỉ liệt kê dòng theo **ngưỡng cứng**: QĐ 1901, nhà chế tạo, so với xuất xưởng. Bảng hạng mục có thêm cột **Xu hướng** (số dòng đạt / vượt ngưỡng).
   - `↗` liệt kê đầu trang các dòng **xu hướng** của biên bản đang lập (so với giá trị khởi đầu / lần trước, vd R60@20 giảm > 30 %). Đồ thị CSDL nằm bên dưới.

@@ -217,6 +217,7 @@
       // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
       .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
       .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }, { id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('f4')))
+      .concat([{ id: 'compare', no: 'ĐC', title: 'Bảng đối chiếu' }].map(g('f5')))
       .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
       .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
       .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }].map(g('f8')))
@@ -974,6 +975,7 @@
     else if (current === 'standards') html = StandardsUI.render();
     else if (current === 'importReport') html = ImportReportUI.render(App);
     else if (current === 'history') html = '<section class="panel" data-react-page="history"></section>';
+    else if (current === 'compare') html = '<section class="panel" data-react-page="compare"></section>';
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (activePdfReview) html = pdfReviewHTML(html);
@@ -992,6 +994,7 @@
     if (window.MoistDfrUI && main.querySelector('[data-mdfr-preview]')) MoistDfrUI.afterRender(App);
     if (current === 'field') FieldUI.afterRender();
     if (current === 'history') mountHistory(main);
+    if (current === 'compare') mountCompare(main);
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
   }
 
@@ -1003,6 +1006,33 @@
       serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
       rows: TrendInlineUI.history(), loggedIn: !!(window.DB && DB.user),
     });
+  }
+
+  // Nhãn ô bảng nhập "hàng · cột" (không thẻ HTML), vd "Cao, Trung - Hạ, Vỏ · R60"
+  function gridCellLabel(k) {
+    let out = '';
+    if (k) Common.eachGrid(schema, g => {
+      if (out || !k.startsWith(g.id + '.')) return;
+      const [rk, ck] = k.slice(g.id.length + 1).split('.');
+      const r = g.rows.find(x => x.k === rk), c = g.cols.find(x => x.k === ck);
+      if (r && c) out = [r.label || r.defLabel || r.k, c.label || c.defLabel || c.k].map(x => String(x).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()).join(' · ');
+    });
+    return out;
+  }
+  // Bước 5 (C105): bảng đối chiếu — Compare.table ở lớp nghiệp vụ, trang React src/pages/compare-page.tsx
+  function mountCompare(main) {
+    const el = main.querySelector('[data-react-page="compare"]');
+    if (!window.ReactPages || !el) return;
+    let rows = [], error = '';
+    try {
+      const pack = T().toRows.fieldRows(state, res, schema, { withKey: true });
+      const ser = new Map(pack.refs.map(r => [r.key, r.serial_no]));
+      const factory = FX && T().toRows.factorySessions ? T().toRows.factorySessions(FX) : [];
+      rows = Compare.table({ rows: pack.rows, serialOf: eq => ser.get(eq), history: TrendInlineUI.history(), factory,
+        testDate: Common.isoDate(state.v['meta.date']) || '', sessionId: state.db && state.db.sessionId, limits: Criteria.limits() })
+        .map(r => Object.assign(r, { label: gridCellLabel(r.key) }));
+    } catch (e) { error = `Chưa dựng được bảng đối chiếu: ${e.message}. Chọn thiết bị ở bước 3 (KT).`; }
+    ReactPages.mount('compare', el, { rows, error, noFactory: !!state.cfg.noFactory });
   }
 
   function clearPdfReview() {

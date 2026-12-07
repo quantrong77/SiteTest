@@ -902,3 +902,10 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .ready-warn .ready-ic { background: var(--warn); color: #fff; }
 .ready-todo .ready-ic { border: 1.5px solid var(--muted); color: var(--muted); }
 .t-fail { color: var(--fail); }
+/* Bảng đối chiếu (bước 5, C105) */
+.cmp-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 8px 0 10px; }
+.cmp-tools .field { min-width: 220px; }
+.cmp-table td.num { white-space: nowrap; }
+.cmp-src { font-size: 11px; color: var(--muted); }
+.cmp-pct { font-weight: 600; }
+.cmp-table td.muted { color: var(--muted); }

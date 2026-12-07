@@ -19,6 +19,7 @@ const legacyScripts = [
   'js/domain/trend-forecast.js',
   'js/domain/readiness.js',
   'js/domain/finding-kind.js',
+  'js/domain/compare.js',
   'js/domain/bushing-hitachi.js',
   'js/domain/bushing-k.js',
   'js/domain/equipment-types.js',
