@@ -738,7 +738,20 @@
   }
 
   // ---------- API tra cứu ----------
+  // Sơ đồ đo hai cực không nối vỏ (UST): "HV/MV ~ LV" của test report = "Hạ ~ Cao, Trung" của biểu mẫu (cùng khoảng cách điện
+  // giữa cuộn cao-trung và cuộn hạ, vỏ nối bảo vệ) → một khóa chung 'LV-HV+MV' như mã lưu CSDL của hàng biểu mẫu (to-rows IR_CFG r3)
+  const INS_ALIAS = { 'HV+MV+N-LV': 'LV-HV+MV', 'HV+MV-LV': 'LV-HV+MV', 'LV-HV+MV+N': 'LV-HV+MV' };
+  function canonIns(ins) {
+    Object.keys(INS_ALIAS).forEach(a => {
+      if (!ins[a]) return;
+      const c = INS_ALIAS[a], dst = ins[c] = ins[c] || {};
+      Object.entries(ins[a]).forEach(([p, vals]) => { dst[p] = Object.assign({}, vals, dst[p] || {}); });
+      delete ins[a];
+    });
+    return ins;
+  }
   function api(F) {
+    if (F.ins) canonIns(F.ins);
     const tapKey = t => String(t || '').trim().toUpperCase();
     const pairKey = value => {
       const s = String(value || '').toUpperCase().replace(/[–—−]/g, '-').replace(/\s+/g, ' ');
@@ -865,7 +878,7 @@
         if (!r || r.r75[s] == null) return null;
         return { r75: r.r75[s], meas: r.meas[s], tap: r.tap, refT: F.dcr.refT, measT: (F.conditions[s] || {}).dcr };
       },
-      ins(cfg, param, s) { const v = F.ins[cfg] && F.ins[cfg][param]; return v && v[s] != null ? v[s] : null; },
+      ins(cfg, param, s) { cfg = INS_ALIAS[cfg] || cfg; const v = F.ins[cfg] && F.ins[cfg][param]; return v && v[s] != null ? v[s] : null; },
       insT: s => (F.conditions[s] || {}).ins ?? null,
       // nhiệt độ đo tgδ, C cuộn dây xuất xưởng: bảng tgδ có nhiệt độ riêng thì theo đó, không thì như cách điện
       tgdT: s => (F.conditions[s] || {}).tgd ?? (F.conditions[s] || {}).ins ?? null,

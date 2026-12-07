@@ -116,7 +116,7 @@ test('sau sửa chữa có lọc dầu, sấy chân không: lần đó là giá 
     s.hist(ki, 1.1, '2023-06-01', 'PERIODIC')];
   const f = s.trendOf(s.run(hist), ki);
   assert.equal(f.status, 'pass');
-  assert.match(f.ref, /^giá trị khởi đầu sau sửa chữa 01\/06\/2021/);
+  assert.match(f.ref, /^xuất xưởng 01\/01\/2015: .*\(-66,7 %\); giá trị khởi đầu sau sửa chữa 01\/06\/2021: .*\(-4,8 %, khởi đầu\); định kỳ 01\/06\/2023: .*lần trước\)$/);
   // không có cờ → vẫn so với xuất xưởng
   const plain = hist.map(h => Object.assign({}, h, { baseline_reset: null }));
   assert.equal(s.trendOf(s.run(plain), ki).status, 'fail');
