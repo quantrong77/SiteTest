@@ -54,7 +54,7 @@
     { k: 'r0', label: 'Cao, Trung ~ Hạ, Vỏ (HV,MV~LV&E)', fcfg: 'HV+MV+N-LV+TANK' },
     { k: 'r1', label: 'Hạ ~ Cao, Trung, Vỏ (LV~HV,MV&E)', fcfg: 'LV-HV+MV+N+TANK' },
     { k: 'r2', label: 'Cao, Trung, Hạ ~ Vỏ (HV,MV,LV~E)', fcfg: 'HV+MV+N+LV-TANK' },
-    { k: 'r3', label: 'Hạ ~ Cao, Trung (LV~HV,MV)' },
+    { k: 'r3', label: 'Hạ ~ Cao, Trung (LV~HV,MV)', fcfg: 'LV-HV+MV' }, // test report: "HV/MV ~ LV" (Factory INS_ALIAS)
     { k: 'r4', label: 'Cao, Trung ~ Vỏ (HV,MV~E)' },
     { k: 'r5', label: 'Hạ ~ Vỏ (LV~E)' },
   ];

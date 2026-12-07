@@ -9,7 +9,12 @@
   //  'ALL' — thay cuộn dây / thay đổi kết cấu cách điện: mọi số liệu (QĐ 1901 Điều 2, định nghĩa giá trị khởi đầu).
   const RESET_ITEMS = { INSULATION: ['IR', 'WTGD'] };
   const resetCovers = (r, item) => r.baseline_reset === 'ALL' || (RESET_ITEMS[r.baseline_reset] || []).includes(item);
-  const same = (a, b) => KEY.every(k => String(a[k] ?? '') === String(b[k] ?? ''));
+  // Sơ đồ đo cùng nghĩa ghi khác mã (test report "HV/MV ~ LV" ↔ biểu mẫu "Hạ ~ Cao, Trung") → so chung một dãy
+  const CFG_ALIAS = { 'HV+MV+N-LV': 'LV-HV+MV', 'HV+MV-LV': 'LV-HV+MV', 'LV-HV+MV+N': 'LV-HV+MV' };
+  const canonCfg = c => { const s = String(c ?? ''); return CFG_ALIAS[s] || s; };
+  const keyPart = (r, k) => (k === 'config' ? canonCfg(r[k]) : String(r[k] ?? ''));
+  const keyOf = r => KEY.map(k => keyPart(r, k)).join('|');
+  const same = (a, b) => KEY.every(k => keyPart(a, k) === keyPart(b, k));
   // Nấc trung gian 9b, 9c chạy bypass khi chuyển nấc (vận hành dùng 9a): không so với 9A xuất xưởng — khớp đúng nấc
   const num = x => (x === null || x === undefined || x === '' ? NaN : Number(x));
   const pct = (value, base) => (Number.isFinite(value) && Number.isFinite(base) && base !== 0
@@ -36,9 +41,11 @@
     const base = resets[resets.length - 1] || old.find(r => r.kind === 'FAT') || old.find(r => r.kind === 'SAT') || old[0];
     const previous = old[old.length - 1];
     const points = old.map(r => num(r.value_cmp));
+    // so với từng lần đo trước (cũ → mới): % thay đổi của giá trị đang nhập
+    const each = old.map(r => ({ row: r, pct: pct(cur, num(r.value_cmp)), base: r === base, previous: r === previous }));
     if (Number.isFinite(cur)) points.push(cur);
     return {
-      history: old, base, previous, basis, points, hasCurrent: Number.isFinite(cur),
+      history: old, base, previous, basis, points, each, hasCurrent: Number.isFinite(cur),
       fromBase: pct(cur, num(base.value_cmp)),
       fromPrevious: previous === base && base.kind === 'FAT' ? null : pct(cur, num(previous.value_cmp)),
     };
@@ -67,7 +74,7 @@
     if (resetCovers(base, item)) return { code: 'RESET', short: 'KĐ', name: 'giá trị khởi đầu sau sửa chữa' };
     if (base.kind === 'FAT') return { code: 'FAT', short: 'XX', name: 'xuất xưởng' };
     if (base.kind === 'SAT') return { code: 'SAT', short: 'LĐ', name: 'sau lắp đặt' };
-    return { code: 'FIRST', short: 'Đầu', name: 'lần đo sớm nhất (chưa có test report, số liệu sau lắp đặt)' };
+    return { code: 'FIRST', short: 'Đầu', name: 'lần đo sớm nhất cùng sơ đồ đo (chưa có xuất xưởng / sau lắp đặt cho đại lượng này)' };
   }
 
   // R một chiều cuộn cao áp MBA tự ngẫu: đo A-Am (cuộn nối tiếp, mã SER) hoặc A-N (nối tiếp + chung, mã HV).
@@ -108,5 +115,9 @@
     return out;
   }
 
-  window.TrendInline = { series, warn, pct, baseInfo, expand, KEY, RESET_ITEMS, resetCovers };
+  // Tên loại lần thí nghiệm trong dòng so sánh
+  const KIND_TEXT = { FAT: 'xuất xưởng', SAT: 'sau lắp đặt', PERIODIC: 'định kỳ', AFTER_REPAIR: 'sau sửa chữa', ABNORMAL: 'bất thường', SPARE: 'dự phòng' };
+  const kindText = r => KIND_TEXT[r && r.kind] || 'lần đo';
+
+  window.TrendInline = { series, warn, pct, baseInfo, expand, kindText, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
 })();

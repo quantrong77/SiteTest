@@ -1001,7 +1001,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
       findings.forEach(fd => (fd.keys || []).forEach(k => { if (!hostOf.has(k)) hostOf.set(k, fd); }));
       const c1Lim = ok(toNum(cfg.bC1Dev)) ? toNum(cfg.bC1Dev) : L.BUSHING_C1_DEV;
       // nhóm lịch sử theo khóa so khớp của TrendInline (item, param, config, phase, tap) — mỗi dòng chỉ quét nhóm của nó
-      const keyOf = r => TrendInline.KEY.map(k => String(r[k] ?? '')).join('|');
+      const keyOf = r => TrendInline.keyOf(r); // sơ đồ đo cùng nghĩa khác mã → cùng nhóm
       const byKey = new Map();
       history.forEach(h => { if (!TREND_RULES[`${h.item}:${h.param}`]) return; const k = keyOf(h); (byKey.get(k) || byKey.set(k, []).get(k)).push(h); });
       pack.rows.forEach(row => {
@@ -1022,8 +1022,13 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         const pc = d => `${sgn(d, 1)} %`, val = x => `${fmt(+x, rule.digits)} ${rule.unit}`;
         const baseName = TrendInline.baseInfo(s.base, row.item).name;
         const drv = r => (r.derived ? ` [tính ${r.derived}]` : ''); // R cuộn cao áp tính từ cuộn nối tiếp / cuộn chung cùng lần đo
-        const refs = [`${baseName} ${isoToVn(s.base.test_date)}: ${val(s.base.value_cmp)}${drv(s.base)} (${pc(s.fromBase)})`]
-          .concat(s.fromPrevious !== null ? [`lần trước ${isoToVn(s.previous.test_date)}: ${val(s.previous.value_cmp)}${drv(s.previous)} (${pc(s.fromPrevious)})`] : []);
+        // so với từng lần đo trước có cùng đại lượng, sơ đồ (cũ → mới): loại lần đo, ngày, giá trị, % thay đổi; đánh dấu mốc khởi đầu, lần trước
+        const refs = s.each.map(e => {
+          const tags = (e.base ? [`khởi đầu${TrendInline.baseInfo(s.base, row.item).code === 'FIRST' ? ' — lần sớm nhất cùng sơ đồ' : ''}`] : [])
+            .concat(e.previous ? ['lần trước'] : []);
+          const who = e.base && TrendInline.baseInfo(s.base, row.item).code === 'RESET' ? baseName : TrendInline.kindText(e.row);
+          return `${who} ${isoToVn(e.row.test_date)}: ${val(e.row.value_cmp)}${drv(e.row)} (${pc(e.pct)}${tags.length ? ', ' + tags.join(', ') : ''})`;
+        });
         const devs = (rule.both ? [s.fromBase, s.fromPrevious] : [s.fromBase]).filter(fin);
         const worst = devs.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), devs[0]);
         const host = hostOf.get(row.key);
