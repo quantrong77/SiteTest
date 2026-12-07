@@ -16,6 +16,7 @@
    * @property {boolean} factoryAvail có số liệu xuất xưởng của đúng số chế tạo (file / CSDL), kể cả khi đang tắt
    * @property {boolean} historyKnown đã tải được lịch sử (đã đăng nhập hoặc có bản lưu tạm)
    * @property {Array<{ session_id?: string, test_date?: string, kind?: string }>} history các dòng đo của lần trước
+   * @property {string | null} [sessionId] phiên CSDL của biên bản đang mở (đã lưu) — không tính là lần trước
    */
   /** @typedef {{ label: string, nav?: string, setup?: string, act?: string }} Fix */
   /** @typedef {{ id: string, title: string, level: 'ok' | 'warn' | 'todo', text: string, fix?: Fix }} Check */
@@ -28,15 +29,16 @@
   };
   const vn = (/** @type {string} */ d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
 
-  /** Các lần thí nghiệm trước (theo phiên), cũ → mới; bỏ lần sau ngày thí nghiệm của biên bản
-   * @param {ReadyInput['history']} rows @param {string} date */
-  function sessions(rows, date) {
+  /** Các lần thí nghiệm trước (theo phiên), cũ → mới. Cùng điều kiện với TrendInline.series: bỏ phiên đang mở và lần đo
+   * không trước ngày thí nghiệm của biên bản
+   * @param {ReadyInput['history']} rows @param {string} date @param {string | null} [sessionId] */
+  function sessions(rows, date, sessionId) {
     const until = iso(date);
     /** @type {Map<string, { date: string, kind: string }>} */
     const by = new Map();
     (rows || []).forEach(r => {
       const k = r.session_id || r.test_date || '';
-      if (!k || (until && r.test_date && String(r.test_date) > until)) return;
+      if (!k || (sessionId && r.session_id === sessionId) || (until && r.test_date && String(r.test_date) >= until)) return;
       if (!by.has(k)) by.set(k, { date: String(r.test_date || ''), kind: String(r.kind || '') });
     });
     return [...by.values()].sort((a, b) => a.date.localeCompare(b.date));
@@ -63,7 +65,7 @@
         : { id: 'factory', title: 'Số liệu xuất xưởng', level: 'todo', text: 'Chưa có số liệu xuất xưởng của máy (không dùng test report của máy khác).', fix: { label: 'Nạp test report', nav: 'factory' } });
     }
 
-    const ss = sessions(x.history, x.date);
+    const ss = sessions(x.history, x.date, x.sessionId);
     if (ss.length) {
       const last = ss[ss.length - 1];
       out.push({ id: 'history', title: 'Lịch sử thí nghiệm', level: 'ok', text: `${ss.length} lần trước; gần nhất: ${KIND[last.kind] || 'lần đo'} ${vn(last.date)}.`, fix: { label: 'Xem lịch sử', nav: 'history' } });

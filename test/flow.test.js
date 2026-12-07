@@ -32,10 +32,8 @@ test('Luồng: gợi ý trạng thái từng bước', () => {
   assert.equal(hint('f7', ctx({ trendFail: 1, trendCount: 5 })).tone, 'fail');
 });
 
-test('Luồng: đếm lần thí nghiệm trước theo phiên; nút Trước / Tiếp chỉ trong 8 bước', () => {
-  const { sessions, pager } = F();
-  assert.equal(sessions([{ session_id: 'a' }, { session_id: 'a' }, { session_id: 'b' }]), 2);
-  assert.equal(sessions([]), 0);
+test('Luồng: nút Trước / Tiếp chỉ trong 8 bước', () => {
+  const { pager } = F();
   const items = [
     { id: 'factory', groupId: 'f1' }, { id: 'general', groupId: 'f3' }, { id: 'ir', groupId: 'f4' }, { id: 'appendix', groupId: 'f4' },
     { id: 'summary', groupId: 'f6' }, { id: 'appendix', groupId: 'f8' }, { id: 'catalog', groupId: 'db' },

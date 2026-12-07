@@ -2,7 +2,8 @@
 // Bảng đối chiếu số liệu (C105, bước 5): mỗi đại lượng đo lần này cạnh giá trị xuất xưởng (XX), mốc khởi đầu và lần trước,
 // kèm % lệch. Dùng cùng cách ghép chuỗi với xu hướng (TrendInline.series: cùng thiết bị, hạng mục, đại lượng, sơ đồ, pha, nấc;
 // cùng cơ sở quy đổi) để số trên bảng khớp ô xu hướng. Chỉ hiển thị: trạng thái Đạt / Không đạt lấy từ dòng đánh giá (row.status).
-// Số liệu xuất xưởng trong file trên máy (chưa lưu CSDL) được thêm như một lần FAT khi CSDL chưa có lần FAT của máy đó.
+// Số liệu xuất xưởng trong file trên máy (chưa lưu CSDL) chỉ điền cột Xuất xưởng khi CSDL chưa có lần FAT của máy đó — không đưa vào
+// chuỗi tính mốc khởi đầu / lần trước / cờ xu hướng, để khớp dòng xu hướng của bước 6–7 (Evaluate chỉ dùng lịch sử CSDL).
 (function () {
   'use strict';
 
@@ -48,7 +49,7 @@
     const TI = window.TrendInline;
     const hist = (x.history || []).slice();
     const fatIn = new Set(hist.filter(r => r.kind === 'FAT').map(r => String(r.serial_no || '').trim()));
-    factoryHistory((x.factory || []).filter(f => !fatIn.has(String(f.serial || '').trim()))).forEach(r => hist.push(r));
+    const fileFat = factoryHistory((x.factory || []).filter(f => !fatIn.has(String(f.serial || '').trim())));
     /** @type {CompareRow[]} */
     const out = [];
     (x.rows || []).forEach(r => {
@@ -58,7 +59,8 @@
       const target = { item: r.item, param: r.param, config: r.config || '', phase: r.phase || '', tap: r.tap || '', serial_no: serial,
         value_cmp: cur, cmp_basis: norm ? 'norm' : 'raw' };
       const s = TI.series(hist, target, { sessionId: x.sessionId, testDate: x.testDate });
-      const fat = s ? s.history.filter((/** @type {HistRow} */ h) => h.kind === 'FAT').pop() : null;
+      const fs = fileFat.length ? TI.series(fileFat, target, { testDate: x.testDate }) : null;
+      const fat = (s ? s.history.filter((/** @type {HistRow} */ h) => h.kind === 'FAT').pop() : null) || (fs ? fs.history.filter((/** @type {HistRow} */ h) => h.kind === 'FAT').pop() : null);
       const fromXX = fat ? TI.pct(cur, num(fat.value_cmp)) : null;
       out.push({
         key: r.key || '', serial, item: r.item, param: r.param, config: target.config, phase: target.phase, tap: target.tap, unit: String(r.unit || ''),

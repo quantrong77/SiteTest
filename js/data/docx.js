@@ -382,6 +382,15 @@
       // chân trang mặc định: của section cuối, không khai thì kế thừa từ section gần nhất phía trước có khai
       const defOf = s => kids(s, 'footerReference').find(f => wAttr(f, 'type') === 'default');
       const owner = desc(this.body, 'sectPr').reverse().find(defOf);
+      // template không có chân trang mặc định: vẫn đánh dấu trang cuối biên bản (báo cáo hiện trường đặt trước BBTN cần dấu này
+      // để đổi NUMPAGES ở đầu trang); phụ lục thứ hai trở đi đã có dấu
+      if (!owner && !this.hasBookmark('_BBTN_END')) {
+        const bs = this.doc.createElementNS(W, 'w:bookmarkStart');
+        bs.setAttributeNS(W, 'w:id', '90001'); bs.setAttributeNS(W, 'w:name', '_BBTN_END');
+        const be = this.doc.createElementNS(W, 'w:bookmarkEnd');
+        be.setAttributeNS(W, 'w:id', '90001');
+        p.appendChild(bs); p.appendChild(be);
+      }
       // phụ lục thứ hai trở đi: section cuối đã trỏ chân trang phụ lục, chỉ cần đánh số trang lại
       if (owner && !this.appxFooter) {
         // đánh dấu trang cuối biên bản: chân trang biên bản dùng NUMPAGES (vd mẫu chung 3 pha) đổi thành PAGEREF tới dấu này
@@ -402,9 +411,12 @@
       this.appendBlocks(blocks[0] && blocks[0].type === 'page' ? blocks.slice(1) : blocks);
     }
 
+    hasBookmark(name) { return Array.from(this.body.getElementsByTagNameNS(W, 'bookmarkStart')).some(b => b.getAttributeNS(W, 'name') === name); }
+
     // Đánh số trang của section lại từ 1
     restartPages(sect) {
-      kids(sect, 'pgNumType').forEach(n => sect.removeChild(n));
+      const had = kids(sect, 'pgNumType')[0];
+      if (had) { had.setAttributeNS(W, 'w:start', '1'); return; } // giữ định dạng số trang của template (fmt, chapStyle)
       const pg = this.doc.createElementNS(W, 'w:pgNumType');
       pg.setAttributeNS(W, 'w:start', '1');
       sect.insertBefore(pg, Array.from(sect.childNodes).find(n => n.nodeType === 1 && SECT_AFTER_PGNUM.includes(n.localName)) || null);
@@ -429,9 +441,9 @@
         br.setAttributeNS(W, 'w:type', 'page'); r.appendChild(br); p.appendChild(r);
       }
       const bs = this.doc.createElementNS(W, 'w:bookmarkStart');
-      bs.setAttributeNS(W, 'w:id', '90002'); bs.setAttributeNS(W, 'w:name', SR_END);
+      bs.setAttributeNS(W, 'w:id', '90003'); bs.setAttributeNS(W, 'w:name', SR_END);
       const be = this.doc.createElementNS(W, 'w:bookmarkEnd');
-      be.setAttributeNS(W, 'w:id', '90002');
+      be.setAttributeNS(W, 'w:id', '90003');
       p.appendChild(bs); p.appendChild(be);
       this.body.insertBefore(p, ref);
       this.children = Array.from(this.body.childNodes).filter(n => n.nodeType === 1);
@@ -441,8 +453,7 @@
     // Có báo cáo đặt trước: tổng số trang trong đầu / chân trang BBTN (NUMPAGES) → số trang của dấu cuối biên bản (_BBTN_END)
     async fixPrefixPageCount() {
       if (!this.siteReport) return;
-      const has = Array.from(this.body.getElementsByTagNameNS(W, 'bookmarkStart')).some(b => b.getAttributeNS(W, 'name') === '_BBTN_END');
-      if (!has) {
+      if (!this.hasBookmark('_BBTN_END')) {
         const sect = kids(this.body, 'sectPr')[0] || null;
         const p = this.doc.createElementNS(W, 'w:p');
         const bs = this.doc.createElementNS(W, 'w:bookmarkStart');

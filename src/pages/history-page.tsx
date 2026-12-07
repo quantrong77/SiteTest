@@ -17,6 +17,8 @@ export interface HistoryPageProps {
   date: string;
   rows: HistoryRow[];
   loggedIn: boolean;
+  /** phiên CSDL của biên bản đang mở (đã lưu) — không tính là lần trước */
+  sessionId?: string | null;
 }
 
 const KIND: Record<string, string> = {
@@ -50,10 +52,11 @@ const iso = (d: string) => {
 };
 const vn = (d: string) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
 
-export function HistoryPage({ serial, date, rows, loggedIn }: HistoryPageProps) {
+export function HistoryPage({ serial, date, rows, loggedIn, sessionId }: HistoryPageProps) {
   const until = iso(date);
-  const all = groupSessions(rows);
-  const before = all.filter(s => !until || s.date <= until);
+  // cùng điều kiện với TrendInline.series: bỏ phiên đang mở, chỉ lần đo trước ngày thí nghiệm
+  const all = groupSessions(rows).filter(s => !sessionId || s.key !== sessionId);
+  const before = all.filter(s => !until || !s.date || s.date < until);
   const after = all.length - before.length;
   // mốc khởi đầu cùng thứ tự với xu hướng (TrendInline.series): lần sau sửa chữa lấy làm khởi đầu mới → xuất xưởng → sau lắp đặt → lần sớm nhất.
   // Mốc thực tế từng đại lượng có thể khác nếu lần đó không đo đại lượng ấy (xem ô xu hướng).

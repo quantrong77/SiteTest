@@ -50,3 +50,19 @@ test('Sẵn sàng: tổ đấu dây có chữ O → cảnh báo, sửa thành s�
   assert.equal(v.fix.act, 'vectorZero');
   assert.match(v.text, /YNa0d11/);
 });
+
+test('Sẵn sàng: lần trước bỏ phiên đang mở (đã lưu CSDL) và lần đo không trước ngày thí nghiệm — như TrendInline.series', () => {
+  const ctx = load(['js/domain/readiness.js']);
+  const rows = [
+    { session_id: 's1', test_date: '2019-01-10', kind: 'FAT' },
+    { session_id: 's2', test_date: '2023-03-02', kind: 'PERIODIC' },
+    { session_id: 'cur', test_date: '2026-12-05', kind: 'PERIODIC' },
+    { session_id: 's3', test_date: '2026-12-05', kind: 'PERIODIC' },
+    { session_id: 's4', test_date: '2027-01-01', kind: 'PERIODIC' },
+  ];
+  const ss = ctx.Readiness.sessions(rows, '05/12/2026', 'cur');
+  assert.deepEqual(Array.from(ss, s => s.date), ['2019-01-10', '2023-03-02']);
+  const h = ctx.Readiness.check({ serial: 'SN-TEST', date: '05/12/2026', reason: 'Định kỳ', vector: '', noFactory: false, factoryAvail: true,
+    historyKnown: true, history: [{ session_id: 'cur', test_date: '2026-12-05', kind: 'PERIODIC' }], sessionId: 'cur' }).find(c => c.id === 'history');
+  assert.equal(h.level, 'todo');
+});

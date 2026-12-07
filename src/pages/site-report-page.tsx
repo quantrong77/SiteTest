@@ -1,7 +1,7 @@
 // Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất.
 // Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng chung danh sách khối.
 // Xuất: nút data-act="siteReport" (app.js dựng BBTN như Xuất BBTN rồi chèn báo cáo vào đầu tệp).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Block =
   | { type: 'p'; text: string; bold?: boolean; italic?: boolean; size?: number; align?: string }
@@ -53,8 +53,16 @@ function Preview({ blocks }: { blocks: Block[] }) {
 
 export function SiteReportPage({ input, separate, usingAuto, onField }: SiteReportPageProps) {
   const [f, setF] = useState({ recommend: input.recommend || '', preparer: input.preparer || '', approver: input.approver || '' });
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
-  const save = (k: keyof typeof f) => () => onField(k, f[k]);
+  // lưu vào biên bản sau khi ngừng gõ (trang có thể được vẽ lại khi lịch sử CSDL tải xong) và khi rời ô
+  const timers = useRef<Record<string, number>>({});
+  useEffect(() => () => Object.values(timers.current).forEach(t => window.clearTimeout(t)), []);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    const val = e.target.value;
+    setF(x => ({ ...x, [k]: val }));
+    window.clearTimeout(timers.current[k]);
+    timers.current[k] = window.setTimeout(() => onField(k, val), 400);
+  };
+  const save = (k: keyof typeof f) => () => { window.clearTimeout(timers.current[k]); onField(k, f[k]); };
   const built = useMemo(() => { const A = api(); return A ? A.build({ ...input, ...f }) : null; }, [input, f]);
 
   return (

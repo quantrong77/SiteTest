@@ -45,6 +45,10 @@ test('Đối chiếu: XX từ file trên máy khi CSDL chưa có lần FAT; có 
   const r = ctx.Compare.table({ rows: pack.rows, serialOf: eq => ser.get(eq), history: [], factory }).find(x => x.key === 'ir.meas.r0.r60');
   assert.equal(r.xx.src, 'file');
   assert.equal(Math.round(r.fromXX), -75);
+  // XX từ file chỉ ở cột Xuất xưởng: không làm mốc khởi đầu, không bật cờ xu hướng (khớp dòng xu hướng bước 6–7)
+  assert.equal(r.base, null);
+  assert.equal(r.fromBase, null);
+  assert.equal(r.trendWarn, false);
   const r2 = ctx.Compare.table({ rows: pack.rows, serialOf: eq => ser.get(eq), history: [h(ir, sn, ir.value_norm * 2, 'FAT', '2019-01-10')], factory })
     .find(x => x.key === 'ir.meas.r0.r60');
   assert.equal(r2.xx.src, 'db');

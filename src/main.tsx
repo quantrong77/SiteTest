@@ -100,6 +100,7 @@ const legacyScripts = [
   'js/ui/help-ui.js',
   'js/ui/back-to-top.js',
   'js/ui/guide-ui.js',
+  'js/ui/react-bridge.js',
   'js/ui/app.js',
 ];
 

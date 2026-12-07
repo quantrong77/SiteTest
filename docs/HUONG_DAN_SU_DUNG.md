@@ -67,7 +67,7 @@ Ký hiệu ở cột đầu bảng dưới giống ký hiệu trên thanh điề
 
 ### Bố cục
 
-![Thanh điều hướng: các bước của luồng công việc; ký hiệu máy cắt cho trạng thái từng hạng mục (ảnh chụp bố cục cũ)](img/17-menu.webp)
+![Thanh điều hướng: các bước của luồng công việc; ký hiệu máy cắt cho trạng thái từng hạng mục](img/17-menu.webp)
 
 - **Thanh điều hướng** vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, **ký hiệu máy cắt** cho trạng thái — hở: chưa nhập; xanh: Đạt; vàng: Cần xem xét; đỏ gạch chéo: Không đạt.
 - **«** hoặc **Ctrl+B** thu gọn thanh; kéo mép phải để đổi độ rộng. Hai nhóm cuối bấm tên nhóm để đóng / mở.

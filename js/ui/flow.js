@@ -49,10 +49,6 @@
     }
   }
 
-  /** Số lần thí nghiệm trước (phiên khác nhau) trong lịch sử đã tải
-   * @param {Array<{ session_id?: string, test_date?: string }>} rows @returns {number} */
-  const sessions = rows => new Set((rows || []).map(r => r.session_id || r.test_date).filter(Boolean)).size;
-
   /** Trang trước / sau theo thứ tự luồng (chỉ các mục thuộc 8 bước)
    * @template {{ id: string, groupId: string }} T
    * @param {T[]} items @param {string} current @returns {{ prev: T | null, next: T | null }} */
@@ -66,5 +62,5 @@
     return { prev: i > 0 ? flow[i - 1] : null, next: j < flow.length ? flow[j] : null };
   }
 
-  window.Flow = { STEPS, isFlowGroup, hint, sessions, pager };
+  window.Flow = { STEPS, isFlowGroup, hint, pager };
 })();

@@ -240,7 +240,7 @@
     return {
       noFactory: !!state.cfg.noFactory, hasFactory: !!fxOn(),
       hasSerial: !!String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim(), hasDate: !!String(state.v['meta.date'] || '').trim(),
-      historyCount: Flow.sessions(hist), historyLoaded: hist.length > 0 || !!(window.DB && DB.user), // chưa đăng nhập: không biết có lịch sử hay không
+      historyCount: Readiness.sessions(hist, String(state.v['meta.date'] || ''), state.db && state.db.sessionId).length, historyLoaded: hist.length > 0 || !!(window.DB && DB.user), // chưa đăng nhập: không biết có lịch sử hay không
       items: { n: secs.length, done: secs.filter(s => st(s.id) && st(s.id) !== 'missing').length, fail: secs.filter(s => st(s.id) === 'fail').length, warn: secs.filter(s => st(s.id) === 'warn').length },
       trendFail: trend.filter(f => f.trendFail).length, trendCount: trend.length,
     };
@@ -704,7 +704,7 @@
     const checks = Readiness.check({
       serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
       reason: String(state.v['meta.reason'] || ''), vector: String(state.v['meta.vector'] || ''), noFactory: !!state.cfg.noFactory,
-      factoryAvail: factoryAvail(), historyKnown: TrendInlineUI.history().length > 0 || !!(window.DB && DB.user), history: TrendInlineUI.history(),
+      factoryAvail: factoryAvail(), historyKnown: TrendInlineUI.history().length > 0 || !!(window.DB && DB.user), history: TrendInlineUI.history(), sessionId: state.db && state.db.sessionId,
     });
     const ICON = { ok: '✓', warn: '!', todo: '○' };
     const nBad = checks.filter(c => c.level !== 'ok').length;
@@ -994,47 +994,8 @@
     if (window.GuideUI && main.querySelector('[data-gimg]')) GuideUI.afterRender();
     if (window.MoistDfrUI && main.querySelector('[data-mdfr-preview]')) MoistDfrUI.afterRender(App);
     if (current === 'field') FieldUI.afterRender();
-    if (current === 'history') mountHistory(main);
-    if (current === 'compare') mountCompare(main);
-    if (current === 'siteReport') mountSiteReport(main);
+    ReactBridge.mount(current, main); // trang React: LS, ĐC, BC (js/ui/react-bridge.js)
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
-  }
-
-  // Trang React (src/pages/history-page.tsx) — lịch sử đã tải cho xu hướng tại ô
-  function mountHistory(main) {
-    const el = main.querySelector('[data-react-page="history"]');
-    if (!window.ReactPages || !el) return;
-    ReactPages.mount('history', el, {
-      serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
-      rows: TrendInlineUI.history(), loggedIn: !!(window.DB && DB.user),
-    });
-  }
-
-  // Nhãn ô bảng nhập "hàng · cột" (không thẻ HTML), vd "Cao, Trung - Hạ, Vỏ · R60"
-  function gridCellLabel(k) {
-    let out = '';
-    if (k) Common.eachGrid(schema, g => {
-      if (out || !k.startsWith(g.id + '.')) return;
-      const [rk, ck] = k.slice(g.id.length + 1).split('.');
-      const r = g.rows.find(x => x.k === rk), c = g.cols.find(x => x.k === ck);
-      if (r && c) out = [r.label || r.defLabel || r.k, c.label || c.defLabel || c.k].map(x => String(x).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()).join(' · ');
-    });
-    return out;
-  }
-  // Bước 5 (C105): bảng đối chiếu — Compare.table ở lớp nghiệp vụ, trang React src/pages/compare-page.tsx
-  function mountCompare(main) {
-    const el = main.querySelector('[data-react-page="compare"]');
-    if (!window.ReactPages || !el) return;
-    let rows = [], error = '';
-    try {
-      const pack = T().toRows.fieldRows(state, res, schema, { withKey: true });
-      const ser = new Map(pack.refs.map(r => [r.key, r.serial_no]));
-      const factory = FX && T().toRows.factorySessions ? T().toRows.factorySessions(FX) : [];
-      rows = Compare.table({ rows: pack.rows, serialOf: eq => ser.get(eq), history: TrendInlineUI.history(), factory,
-        testDate: Common.isoDate(state.v['meta.date']) || '', sessionId: state.db && state.db.sessionId, limits: Criteria.limits() })
-        .map(r => Object.assign(r, { label: gridCellLabel(r.key) }));
-    } catch (e) { error = `Chưa dựng được bảng đối chiếu: ${e.message}. Chọn thiết bị ở bước 3 (KT).`; }
-    ReactPages.mount('compare', el, { rows, error, noFactory: !!state.cfg.noFactory });
   }
 
   function clearPdfReview() {
@@ -1519,7 +1480,7 @@
       else if (act === 'useFx') { const e = FXS.find(x => x.name === b.dataset.name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } }
       else if (act === 'delFx') removeFactory(b.dataset.name);
       else if (act === 'docx') await exportDocx();
-      else if (act === 'siteReport') await exportSiteReport();
+      else if (act === 'siteReport') await ReactBridge.exportSiteReport();
       else if (act === 'xlsx') exportXlsx();
       else if (act === 'oltcDocx') await exportOltcAppendix();
       else if (act === 'qltn') { recompute(); QltnUI.open(App); }
@@ -1743,6 +1704,9 @@
 
   // BBTN một tệp (MBA / tổ 3 pha chung) đã điền số liệu và phụ lục: dùng cho Xuất BBTN và báo cáo hiện trường. null = đã báo lỗi.
   async function buildBbtn() {
+    if (state.cfg.topology === 'bank1p' && schema.layout !== Schema.LAYOUT_3P) {
+      toast('Cấu hình tổ 3 MBA một pha cần mẫu chung 3P trước khi xuất BBTN.', true); return null;
+    }
     if (state.cfg.topology === 'bank1p' && ['A', 'B', 'C'].some(ph => !String(state.cfg.ps[ph] || '').trim())) {
       toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return null;
     }
@@ -1775,56 +1739,6 @@
     return { tpl, cells, miss, name };
   }
 
-  // ---------------------------------------------------------------- bước 8 · báo cáo đánh giá tại hiện trường (C105)
-  const LS_SIGN = 'bbtn-mba.siteReportSign';
-  // Nội dung báo cáo lấy từ biên bản đang lập; người lập / duyệt, kiến nghị lưu trong biên bản (site.*), tên người lần trước làm mặc định
-  function siteReportInput() {
-    const v = state.v, last = LocalStore.getJSON(LS_SIGN, {}) || {};
-    const meta = {};
-    ['site', 'project', 'serial', 'type', 'manuf', 'year', 'power', 'voltage', 'vector', 'date', 'reason', 'ambT', 'hum'].forEach(k => { meta[k] = String(v[`meta.${k}`] ?? ''); });
-    const sec = (res && res.sec) || {};
-    const att = [];
-    if (state.att && state.att.oltc && Object.keys(state.att.oltc).length) att.push('Phụ lục chụp sóng OLTC (trong BBTN).');
-    if (state.att && Object.keys(state.att).some(k => k !== 'oltc' && state.att[k] && Object.keys(state.att[k]).length)) att.push('Báo cáo / tệp đo đính kèm BBTN (phụ lục).');
-    return {
-      device: T().label || 'Thiết bị', meta,
-      sections: schema.sections.map(s => ({ id: s.id, no: s.no, title: s.title, status: sec[s.id] && sec[s.id].status, text: sec[s.id] && sec[s.id].text, skipped: !!(sec[s.id] && sec[s.id].skipped) })),
-      findings: (res && res.findings) || [],
-      conditions: { noFactory: !!state.cfg.noFactory, factoryAvail: factoryAvail(), factoryName: fxOn() ? FX.data.fileName : '', sessions: Readiness.sessions(TrendInlineUI.history(), v['meta.date']) },
-      conclusion: String(v['meta.conclusion'] || '').trim() || T().autoConclusion(res, schema, state) || '',
-      recommend: String(v['site.recommend'] || ''), preparer: String(v['site.preparer'] ?? last.preparer ?? ''), approver: String(v['site.approver'] ?? last.approver ?? ''),
-      bbtnName: `BBTN_${T().report.filePrefix}_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`,
-      attachments: att, criteriaNote: Criteria.changed().length ? Criteria.changedText() : '',
-    };
-  }
-  function mountSiteReport(main) {
-    const el = main.querySelector('[data-react-page="siteReport"]');
-    if (!window.ReactPages || !el) return;
-    const input = siteReportInput();
-    const separate = state.cfg.topology === 'bank1p' && state.cfg.reportScope === 'separate';
-    ReactPages.mount('siteReport', el, {
-      input, separate, usingAuto: !String(state.v['meta.conclusion'] || '').trim(),
-      onField: (k, val) => {
-        state.v[`site.${k}`] = val;
-        if (k === 'preparer' || k === 'approver') LocalStore.setJSON(LS_SIGN, Object.assign(LocalStore.getJSON(LS_SIGN, {}) || {}, { [k]: val }));
-        persist();
-      },
-    });
-  }
-  async function exportSiteReport() {
-    recompute();
-    if (state.cfg.topology === 'bank1p' && state.cfg.reportScope === 'separate') {
-      toast('Báo cáo hiện trường xuất một tệp kèm BBTN chung — chọn “BBTN chung 3 pha” ở bước 3 (KT) rồi xuất lại.', true); return;
-    }
-    const built = await buildBbtn();
-    if (!built) return;
-    const input = siteReportInput();
-    input.bbtnName = built.name;
-    built.tpl.prependSection(SiteReport.build(input).blocks);
-    const name = `Bao_cao_hien_truong_${safeName(state.v['meta.serial'])}_${safeName(state.v['meta.date'])}.docx`;
-    download(await built.tpl.toBlob(), name);
-    toast(`Đã xuất ${name}: báo cáo đánh giá + BBTN (${built.cells} ô số liệu) trong một tệp${built.miss.length ? ` — BBTN không định vị được: ${built.miss.slice(0, 4).join(', ')}` : ''}`, built.miss.length > 0);
-  }
 
   function exportXlsx() {
     recompute();
@@ -1949,7 +1863,7 @@
     get factories() { return FXS; }, addFactoryFile, addFactoryApi, factoryFileB64, factoryBlob, pickXlsx, removeFactory, localFactoryHTML,
     applyTemplate, applyHeadFills, cellLabel, setupGo, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
-    exportDocx, exportOltcAppendix, exportXlsx, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
+    exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(),
     rebuild(schemaChanged) { if (schemaChanged) schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist(); },
     render() { renderNav(); renderMain(); },
