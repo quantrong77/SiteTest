@@ -871,3 +871,10 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .fxo-status li.st-pass { color: var(--pass); }
 .fxo-status li.st-fail { color: var(--fail); }
 .osc-data tr.muted { opacity: .45; }
+/* Gửi sang QLTN: chọn hạng mục / ô cần điền */
+.qltn-grp { border-bottom: 1px solid var(--line, #e2e8f0); padding: 4px 0; }
+.qltn-grp > summary { cursor: pointer; padding: 4px 2px; }
+.qltn-grp > summary label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.qltn-grp table { margin: 4px 0 8px 22px; width: calc(100% - 22px); }
+.qltn-grp td, .qltn-grp th { padding: 3px 10px 3px 4px; text-align: left; vertical-align: top; }
+.qltn-grp td.num { text-align: right; white-space: nowrap; }

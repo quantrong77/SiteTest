@@ -147,13 +147,51 @@
     const out = [];
     HEADER.forEach(([name, key, label]) => { const value = valueOf(key, ctx); if (value !== '') out.push({ name, key, label, value }); });
     rules().forEach(x => { const value = valueOf(x.key, ctx); if (value !== '' && value !== undefined) out.push(Object.assign({ value }, x)); });
+    out.forEach(x => { x.group = groupOf(x.name, x.key); });
+    return out;
+  }
+
+  // Nhóm theo hạng mục để người dùng tích chọn phần cần điền (nạp QLTN nhiều lần). Ô đánh dấu / đánh giá ở bảng hạng mục
+  // trang 1 đi cùng hạng mục của nó; đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận) là nhóm riêng.
+  const SEC_OF = { '01': 'visual', '02': 'noload', '03': 'ir', '04': 'vector', '05': 'bushing', '06': 'wtgd', '07': 'dcr', '08': 'ratio', '09': 'oltc', '10': 'moisture' };
+  const GROUP_ORDER = ['head', 'visual', 'noload', 'ir', 'vector', 'bushing', 'wtgd', 'dcr', 'ratio', 'oltc', 'moisture', 'bct'];
+  function groupOf(name, key) {
+    const m = String(key || '').match(/^@(?:tick|ev)\.(\w+)$/);
+    if (m) return m[1];
+    const n = String(name || '').slice(FORM.length).match(/^_(\d\d)_/);
+    return n && SEC_OF[n[1]] ? SEC_OF[n[1]] : 'head';
+  }
+  // → [{ id, label, n }] theo thứ tự phiếu, chỉ nhóm có ô
+  function groups(list, schema) {
+    const secs = (schema && schema.sections) || [];
+    return GROUP_ORDER.map(id => {
+      const n = list.filter(x => x.group === id).length;
+      const s = secs.find(x => x.id === id);
+      const label = id === 'head' ? 'Đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận)' : s ? `${s.no}. ${s.title}` : id;
+      return { id, label, n };
+    }).filter(g => g.n);
+  }
+  // So với lần chép trước (sent: { tên ô: { v, at } }): 'new' chưa chép, 'changed' giá trị đã đổi, 'sent' đã chép đúng giá trị này
+  const sentText = v => (v === true ? 'true' : String(v));
+  function statusOf(x, sent) {
+    const s = sent && sent[x.name];
+    return !s ? 'new' : s.v === sentText(x.value) ? 'sent' : 'changed';
+  }
+  // Mặc định chọn ô chưa chép hoặc đã đổi; lần đầu (chưa chép gì) chọn tất cả
+  const defaultPick = (list, sent) => list.filter(x => statusOf(x, sent) !== 'sent').map(x => x.name);
+  // Ghi nhận các ô vừa chép
+  function markSent(sent, list, names, at) {
+    const out = Object.assign({}, sent || {}), pick = new Set(names);
+    list.forEach(x => { if (pick.has(x.name)) out[x.name] = { v: sentText(x.value), at }; });
     return out;
   }
 
   // Gói dữ liệu dán sang QLTN (bộ nhớ tạm): đầu "SITETEST-QLTN" để nút điền nhận ra
   const MARK = 'SITETEST-QLTN';
-  function payload(state, res, schema) {
-    const list = values(state, res, schema);
+  // pick: danh sách tên ô cần điền (bỏ trống = tất cả)
+  function payload(state, res, schema, pick) {
+    const only = pick ? new Set(pick) : null;
+    const list = values(state, res, schema).filter(x => !only || only.has(x.name));
     const v = state.v || {};
     return { mark: MARK, ver: 1, form: FORM, serial: str(v['meta.serial']), site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '),
       date: str(v['meta.date']), created: new Date().toISOString(), values: Object.fromEntries(list.map(x => [x.name, x.value])) };
@@ -161,5 +199,5 @@
   // Mẫu biên bản dùng được: chỉ mẫu MBA 3 pha 110–220 kV (bố cục trùng phiếu QLTN 220kV/500kV)
   const supports = schema => !!schema && schema.layout === Schema.LAYOUT_110;
 
-  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, HEADER };
+  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, HEADER, groupOf, groups, statusOf, defaultPick, markSent };
 })();

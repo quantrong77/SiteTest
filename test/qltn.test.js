@@ -157,3 +157,37 @@ test('QLTN: mã dấu trang ghi ô trong khung con (số đổi dấu thập ph�
   assert.ok(!/fetch\(|XMLHttpRequest|<script|\.src\s*=|sendBeacon|submit\(|Ghi phiếu.*click/i.test(src));
   assert.doesNotThrow(() => new Function(src));
 });
+
+test('QLTN: nhóm theo hạng mục, chép một phần, lần sau mặc định chỉ chọn ô chưa chép / đã đổi', () => {
+  const ctx = load(CORE.concat(['js/domain/types/mba/qltn.js']));
+  const Q = ctx.MbaQltn;
+  const { state, res, schema } = make(ctx);
+  const list = Q.values(state, res, schema);
+  // mỗi ô có nhóm; ô đánh dấu / đánh giá trang 1 đi cùng hạng mục; đầu phiếu là nhóm riêng
+  assert.ok(list.every(x => x.group));
+  assert.equal(list.find(x => x.key === 'ir.t').group, 'ir');
+  assert.equal(list.find(x => x.key === 'meta.ambT').group, 'head');
+  assert.equal(list.find(x => x.key === '@tick.ir').group, 'ir');
+  assert.equal(list.find(x => x.key === 'moist.val').group, 'moisture');
+  const G = Q.groups(list, schema);
+  assert.equal(G[0].id, 'head');
+  assert.equal(G.reduce((a, g) => a + g.n, 0), list.length);
+  assert.match(G.find(g => g.id === 'ir').label, /^3\. /);
+  // lần đầu: chọn tất cả
+  assert.equal(Q.defaultPick(list, {}).length, list.length);
+  // chép riêng hạng mục 3 → gói chỉ có ô của hạng mục 3
+  const ir = list.filter(x => x.group === 'ir').map(x => x.name);
+  const p = Q.payload(state, res, schema, ir);
+  assert.deepEqual(Array.from(Object.keys(p.values)).sort(), Array.from(ir).sort());
+  assert.equal(Object.keys(Q.payload(state, res, schema).values).length, list.length);
+  // lần sau: ô đã chép không chọn lại; đổi giá trị → chọn lại
+  const sent = Q.markSent({}, list, ir, 1);
+  const pick = Q.defaultPick(list, sent);
+  assert.ok(ir.every(n => !pick.includes(n)));
+  assert.equal(pick.length, list.length - ir.length);
+  state.v['ir.meas.r0.r60'] = '13000';
+  const list2 = Q.values(state, ctx.Evaluate.evaluate(state, null, schema), schema);
+  const x = list2.find(y => y.key === 'ir.meas.r0.r60');
+  assert.equal(Q.statusOf(x, sent), 'changed');
+  assert.ok(Q.defaultPick(list2, sent).includes(x.name));
+});
