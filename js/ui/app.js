@@ -208,6 +208,9 @@
     }
     return items;
   }
+  // Bước 8: gửi số liệu sang QLTN (mẫu có phiếu QLTN) và tệp phụ lục chụp sóng OLTC riêng (mẫu có phụ lục này)
+  const qltnOn = () => !!(window.MbaQltn && MbaQltn.supports(schema));
+  const oltcAppxOn = () => !!(T().report && T().report.oltcFile) && schema.sections.some(s => s.id === 'oltc');
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
     return [
@@ -220,7 +223,10 @@
       .concat([{ id: 'compare', no: 'ĐC', title: 'Bảng đối chiếu' }].map(g('f5')))
       .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
       .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
-      .concat([{ id: 'siteReport', no: 'BC', title: 'Báo cáo hiện trường' }, { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }].map(g('f8')))
+      .concat([{ id: 'siteReport', no: 'BC', title: 'Báo cáo hiện trường' }]
+        .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
+        .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
+        .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }]).map(g('f8')))
       .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
@@ -249,7 +255,8 @@
   function pagerHTML() {
     const { prev, next } = Flow.pager(navItems(), current);
     if (!prev && !next) return '';
-    const lbl = it => `${(NAV_GROUPS[it.groupId] || {}).step ? `Bước ${NAV_GROUPS[it.groupId].step} · ` : ''}${it.no} ${it.title}`;
+    // mục trang (có icon trên thanh bên) không ghi mã ngắn; hạng mục thí nghiệm giữ số
+    const lbl = it => `${(NAV_GROUPS[it.groupId] || {}).step ? `Bước ${NAV_GROUPS[it.groupId].step} · ` : ''}${/^\d+$/.test(String(it.no)) ? `${it.no}. ` : ''}${it.title}`;
     return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">‹ ${esc(lbl(prev))}</button>` : '<span></span>'}`
       + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))} ›</button>` : '<span></span>'}</nav>`;
   }
@@ -820,11 +827,34 @@
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button>${T().report.oltcFile && state.att && state.att.oltc && Object.keys(state.att.oltc).length ? '<button class="btn" data-act="oltcDocx" title="Tệp .docx riêng chỉ có phụ lục chụp sóng OLTC, để đính kèm (vd lên trang QLTN)">Xuất phụ lục chụp sóng</button>' : ''}${window.MbaQltn && MbaQltn.supports(schema) ? '<button class="btn" data-act="qltn" title="Chép số liệu để điền vào phiếu nhập trên trang QLTN của đơn vị">Gửi sang QLTN</button>' : ''}<button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">Bước 8 · Báo cáo &amp; xuất ›</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
     h += findingsHTML('*', 'standard');
     const nt = FindingKind.split(res.findings).trend.length;
     if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">Bước 7 · Xu hướng ›</button></div>`;
+    return `<section class="panel">${h}</section>`;
+  }
+  // Bước 8 (C105): Gửi sang QLTN — hộp chọn hạng mục / chép dữ liệu (QltnUI), dấu trang điền phiếu
+  function renderQltnPage() {
+    let h = headHTML('QL', 'Gửi sang QLTN', 'Bước 8 · điền phiếu QLTN không phải gõ lại');
+    if (!qltnOn()) return `<section class="panel">${h}<div class="callout warn">Gửi sang QLTN hiện chỉ có cho mẫu MBA 3 pha 110–220 kV (phiếu QLTN “máy biến áp lực 220kV/500kV”).</div></section>`;
+    const n = schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status && !res.sec[s.id].skipped).length;
+    h += `<div class="hint-text">Chép số liệu của biên bản đang lập để điền vào phiếu “Kiểm định và thí nghiệm máy biến áp lực” trên trang QLTN của đơn vị. Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.</div>`;
+    h += `<ol class="steps-list"><li>Lần đầu: mở hộp thoại, kéo nút <b>Điền từ SiteTest</b> lên thanh dấu trang (Ctrl+Shift+B).</li><li>Chọn hạng mục / ô, bấm <b>Chép dữ liệu</b>.</li><li>Trên phiếu QLTN: bấm dấu trang, dán (Ctrl+V), kiểm tra ô viền xanh, tự bấm <b>Ghi phiếu</b>.</li></ol>`;
+    h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC ›</button>' : ''}</div>`;
+    if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở bước 4 trước khi chép.</div>';
+    return `<section class="panel">${h}</section>`;
+  }
+  // Bước 8 (C105): tệp .docx riêng chỉ có phụ lục chụp sóng OLTC (đính kèm lên QLTN)
+  function renderOltcAppxPage() {
+    let h = headHTML('SO', 'Phụ lục chụp sóng OLTC', 'Bước 8 · tệp .docx riêng để đính kèm');
+    const att = state.att && state.att.oltc ? Object.keys(state.att.oltc) : [];
+    const skipped = !!(res.sec.oltc && res.sec.oltc.skipped);
+    h += '<div class="hint-text">Tệp .docx chỉ có phụ lục chụp sóng OLTC (dạng sóng và bảng số liệu các lần chuyển nấc đã chọn), cùng khổ giấy, đầu trang của template BBTN, đánh số “Trang x/y” theo tệp. Đính kèm lên phiếu QLTN: khung <b>Tài liệu đính kèm</b> → <b>Chọn file</b> → <b>Tải lên</b>. Phụ lục này cũng nằm trong BBTN khi xuất BBTN.</div>';
+    if (skipped) h += '<div class="callout warn">Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.</div>';
+    else if (!att.length) h += '<div class="callout warn">Chưa có số liệu chụp sóng OLTC. Nạp file Haefely 2293 ở hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC ›</button></div>';
+    else h += `<div class="callout">Đã có số liệu chụp sóng ${att.length} pha (${att.map(esc).join(', ')}). Nấc đưa vào phụ lục chọn ở ô <b>Nấc chụp sóng đưa vào phụ lục</b> của hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC ›</button></div>`;
+    h += `<div class="row-actions"><button class="btn primary" data-act="oltcDocx" ${skipped || !att.length ? 'disabled' : ''}>Xuất phụ lục chụp sóng .docx</button>${qltnOn() ? '<button class="btn" data-nav="qltn">Gửi sang QLTN ›</button>' : ''}</div>`;
     return `<section class="panel">${h}</section>`;
   }
   // Bước 7 (C105): các dòng đánh giá xu hướng của biên bản đang lập, trước đồ thị CSDL
@@ -977,6 +1007,8 @@
     else if (current === 'history') html = '<section class="panel" data-react-page="history"></section>';
     else if (current === 'compare') html = '<section class="panel" data-react-page="compare"></section>';
     else if (current === 'siteReport') html = '<section class="panel" data-react-page="siteReport"></section>';
+    else if (current === 'qltn') html = renderQltnPage();
+    else if (current === 'oltcAppx') html = renderOltcAppxPage();
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (activePdfReview) html = pdfReviewHTML(html);

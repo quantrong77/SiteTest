@@ -17,7 +17,7 @@ Thanh điều hướng bên trái xếp theo **luồng công việc** của mộ
 | **5 · Đối chiếu số liệu** | `ĐC` Bảng đối chiếu |
 | **6 · Đánh giá theo tiêu chuẩn** | `Σ` Tổng hợp & kết luận |
 | **7 · Đánh giá xu hướng** | `↗` Xu hướng |
-| **8 · Báo cáo & xuất** | `BC` Báo cáo hiện trường, `PL` Phụ lục BBTN |
+| **8 · Báo cáo & xuất** | `BC` Báo cáo hiện trường, `QL` Gửi sang QLTN (mẫu 110–220 kV), `SO` Phụ lục chụp sóng OLTC, `PL` Phụ lục BBTN |
 
 - **`XX` (bước 1):** đầu trang ghi thiết bị của biên bản đang lập đã có số liệu xuất xưởng chưa. Nếu biên bản đang chọn "Chưa có số liệu xuất xưởng" thì có nút **Bỏ chọn, so với XX**.
 - **`LS` Các lần thí nghiệm trước (bước 2):** bảng các lần thí nghiệm trước của máy trong CSDL: ngày, loại, hạng mục có số liệu, số giá trị. Bảng đánh dấu lần nào là **Khởi đầu**, lần nào là **Lần trước** khi so xu hướng. Lần sau ngày thí nghiệm của biên bản không được tính. Cần đăng nhập CSDL.
@@ -337,6 +337,38 @@ Bước 8: xuất **một tệp .docx** gồm báo cáo đánh giá tại hiện
 - Tổ 3 MBA một pha đang xuất BBTN tách từng pha: chọn BBTN chung 3 pha ở `KT` để xuất báo cáo.
 - Mở lại tệp báo cáo ở `NB` Nhập BBTN cũ: app bỏ qua phần báo cáo, chỉ đọc phần BBTN.
 
+## `QL` Gửi sang QLTN
+
+[Mở trang →](#app:qltn)
+
+Bước 8, chỉ có với mẫu MBA 3 pha 110–220 kV (mẫu khác không hiện mục này).
+
+Điền số liệu vào phiếu "Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)" trên trang QLTN của đơn vị, không phải gõ lại.
+
+1. Lần đầu: mở mục **Gửi sang QLTN**, bấm **Chọn hạng mục & chép dữ liệu…**, kéo nút **Điền từ SiteTest** lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh). Kéo không được thì bấm **Chép mã dấu trang**, tạo dấu trang mới và dán vào ô URL.
+2. Bấm **Chép dữ liệu**.
+3. Trên QLTN, mở phiếu cần nhập, bấm dấu trang **Điền từ SiteTest**, dán (Ctrl+V) vào khung hiện ra góc dưới phải. Khung báo số ô đã điền và liệt kê ô chưa điền được.
+4. Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm **Ghi phiếu**.
+
+Điền: đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận), bảng hạng mục trang 1 và mục 1–10. R một chiều ghi giá trị đã quy đổi nhiệt độ như BBTN. Ô số trên QLTN giới hạn số chữ số thập phân (nhiệt độ: số nguyên; số đo: tối đa 3 hoặc 4 chữ số): dấu trang làm tròn theo giới hạn đó và liệt kê các ô đã làm tròn. Mục 11 (biến dòng chân sứ) và ô đánh giá khác Đạt / Không đạt nhập tay.
+
+**Nạp nhiều lần, chọn phần cần điền:** trong hộp thoại, số liệu chia theo hạng mục (đầu phiếu, 1. Kiểm tra bên ngoài, 2. Không tải, …). Tích ô của hạng mục để chọn cả mục, hoặc mở mục và tích từng ô; nút **Chép dữ liệu** chỉ chép các ô đã chọn. App nhớ trên máy này các ô đã chép của từng biên bản: lần mở sau, ô đã chép đúng giá trị hiện ghi "Đã chép dd/mm hh:mm" và **không được chọn sẵn**; ô chưa chép hoặc đã sửa giá trị (ghi "Đã đổi (trước: …)") được chọn sẵn. Nút **Chọn ô chưa chép / đã đổi**, **Chọn tất cả**, **Bỏ chọn tất cả**, **Quên lần chép trước**. "Đã chép" chỉ là đã chép vào bộ nhớ tạm; app không biết phiếu QLTN đã ghi hay chưa.
+
+**Phụ lục chụp sóng OLTC đính kèm lên QLTN:** xem mục [`SO` Phụ lục chụp sóng OLTC](#so-phụ-lục-chụp-sóng-oltc).
+
+> **Lưu ý:** dấu trang chỉ ghi vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu, chuyển hoàn thành hay ký phiếu.
+
+## `SO` Phụ lục chụp sóng OLTC
+
+[Mở trang →](#app:oltcAppx)
+
+Bước 8: tệp `.docx` riêng chỉ có phụ lục chụp sóng OLTC, để đính kèm lên phiếu QLTN.
+
+- Tệp gồm dạng sóng và bảng số liệu các lần chuyển nấc đã chọn ở ô **Nấc chụp sóng đưa vào phụ lục** của hạng mục OLTC. Cùng khổ giấy, đầu trang của template BBTN, đánh số "Trang x/y" theo tệp.
+- Trang báo đã có số liệu chụp sóng của những pha nào. Chưa nạp file Haefely 2293 hoặc hạng mục OLTC không thực hiện thì nút xuất bị khóa.
+- Trên phiếu QLTN: khung **Tài liệu đính kèm** → **Chọn file** → **Tải lên**. Cần PDF thì mở tệp bằng Word → Lưu thành PDF.
+- Phụ lục này vẫn nằm trong BBTN khi xuất BBTN.
+
 ## `PL` Phụ lục BBTN
 
 [Mở trang →](#app:appendix)
@@ -368,26 +400,9 @@ Bước 8: xuất **một tệp .docx** gồm báo cáo đánh giá tại hiện
 
 1. Rà bảng hạng mục (Đạt / Không đạt / Cần xem xét / Thiếu dữ liệu) và bảng so sánh chi tiết.
 2. **Điền kết luận tự động** → đọc lại, sửa theo thực tế. Kết luận nêu cả ngưỡng đơn vị đã chỉnh khác QĐ 1901.
-3. **Xuất BBTN .docx** / **Xuất so sánh .xlsx** (có cột tiêu chuẩn dẫn chiếu).
+3. **Xuất BBTN .docx** / **Xuất so sánh .xlsx** (có cột tiêu chuẩn dẫn chiếu). Gửi sang QLTN, phụ lục chụp sóng OLTC và báo cáo hiện trường ở bước 8 (nút **Bước 8 · Báo cáo & xuất**).
 
 > **Lưu ý:** không để kết luận tự động thay phán đoán kỹ thuật; xuất DOCX xong chưa có nghĩa đã lưu CSDL.
-
-### Gửi sang QLTN (mẫu MBA 3 pha 110–220 kV)
-
-Điền số liệu vào phiếu "Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)" trên trang QLTN của đơn vị, không phải gõ lại.
-
-1. Lần đầu: bấm **Gửi sang QLTN**, kéo nút **Điền từ SiteTest** lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh). Kéo không được thì bấm **Chép mã dấu trang**, tạo dấu trang mới và dán vào ô URL.
-2. Bấm **Chép dữ liệu**.
-3. Trên QLTN, mở phiếu cần nhập, bấm dấu trang **Điền từ SiteTest**, dán (Ctrl+V) vào khung hiện ra góc dưới phải. Khung báo số ô đã điền và liệt kê ô chưa điền được.
-4. Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm **Ghi phiếu**.
-
-Điền: đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận), bảng hạng mục trang 1 và mục 1–10. R một chiều ghi giá trị đã quy đổi nhiệt độ như BBTN. Ô số trên QLTN giới hạn số chữ số thập phân (nhiệt độ: số nguyên; số đo: tối đa 3 hoặc 4 chữ số): dấu trang làm tròn theo giới hạn đó và liệt kê các ô đã làm tròn. Mục 11 (biến dòng chân sứ) và ô đánh giá khác Đạt / Không đạt nhập tay.
-
-**Nạp nhiều lần, chọn phần cần điền:** trong hộp thoại, số liệu chia theo hạng mục (đầu phiếu, 1. Kiểm tra bên ngoài, 2. Không tải, …). Tích ô của hạng mục để chọn cả mục, hoặc mở mục và tích từng ô; nút **Chép dữ liệu** chỉ chép các ô đã chọn. App nhớ trên máy này các ô đã chép của từng biên bản: lần mở sau, ô đã chép đúng giá trị hiện ghi "Đã chép dd/mm hh:mm" và **không được chọn sẵn**; ô chưa chép hoặc đã sửa giá trị (ghi "Đã đổi (trước: …)") được chọn sẵn. Nút **Chọn ô chưa chép / đã đổi**, **Chọn tất cả**, **Bỏ chọn tất cả**, **Quên lần chép trước**. "Đã chép" chỉ là đã chép vào bộ nhớ tạm; app không biết phiếu QLTN đã ghi hay chưa.
-
-**Phụ lục chụp sóng OLTC đính kèm lên QLTN:** bấm **Xuất phụ lục chụp sóng** (trang Σ hoặc hộp thoại Gửi sang QLTN) → được tệp `.docx` riêng chỉ có phụ lục chụp sóng 3 pha, cùng khổ giấy, đầu trang của template BBTN, đánh số "Trang x/y" theo tệp. Trên phiếu QLTN: khung **Tài liệu đính kèm** → **Chọn file** → **Tải lên**. Cần PDF thì mở tệp bằng Word → Lưu thành PDF.
-
-> **Lưu ý:** dấu trang chỉ ghi vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu, chuyển hoàn thành hay ký phiếu.
 
 ## `DB` Cơ sở dữ liệu (CSDL)
 
