@@ -89,3 +89,26 @@ test('sơ đồ "Hạ ~ Cao, Trung": XX ghi "HV/MV ~ LV" (HV+MV+N-LV) so cùng d
   const D = F.fakeFactory();
   assert.ok(D.ins('LV-HV+MV', 'r60', 'SN-A') !== null || D.ins('HV+MV+N-LV', 'r60', 'SN-A') !== null);
 });
+
+test('Kht, PI: có số XX cùng sơ đồ → so % lệch; không có → ghi rõ không có số liệu XX; ô xu hướng không lặp cùng % ở khởi đầu và lần trước', () => {
+  const { ctx, state, schema } = setup('Định kỳ 3 năm');
+  const base = F.fakeFactory();
+  const FX = Object.assign({}, base, { ins: (cfg, p, s) => (cfg === 'HV+MV+N-LV+TANK' && p === 'kht' ? 1.5 : cfg === 'HV+MV+N-LV+TANK' && p === 'pi' ? 2 : base.ins(cfg, p, s)) });
+  const res = ctx.Evaluate.evaluate(state, FX, schema, {});
+  const kht0 = res.findings.find(f => /^Kht/.test(f.item) && f.keys[0] === 'ir.meas.r0.kht');
+  assert.equal(kht0.ref, '1,50 (XX)');
+  assert.match(kht0.note, /So với XX 1,50: [+-]?\d+,\d %/);
+  const kht4 = res.findings.find(f => /^Kht/.test(f.item) && f.keys[0] === 'ir.meas.r4.kht');
+  assert.equal(kht4.ref, 'XX không có số liệu sơ đồ này');
+  const none = ctx.Evaluate.evaluate(state, null, schema, {}).findings.find(f => /^PI/.test(f.item) && f.keys[0] === 'ir.meas.r0.pi');
+  assert.equal(none.ref, 'Không có số liệu XX');
+  const nf = Object.assign({}, state, { cfg: Object.assign({}, state.cfg, { noFactory: true }) });
+  assert.match(ctx.Evaluate.evaluate(nf, null, schema, {}).findings.find(f => /^Kht/.test(f.item)).ref, /Chưa có số liệu xuất xưởng/);
+  // chỉ một lần đo trước: khởi đầu = lần trước → chỉ một %; nhãn ngắn "ĐK 2023"
+  const T = ctx.TrendInline;
+  const h = { serial_no: 'SN-A', item: 'IR', param: 'KHT', config: 'HV+MV-TANK', phase: '', tap: '', value_cmp: 1.2, cmp_basis: 'raw', kind: 'PERIODIC', test_date: '2023-11-27', session_id: 's1' };
+  const s = T.series([h], { item: 'IR', param: 'KHT', config: 'HV+MV-TANK', phase: '', tap: '', serial_no: 'SN-A', value_cmp: 1.26, cmp_basis: 'raw' });
+  assert.equal(s.fromPrevious, null);
+  assert.equal(s.fromBase, 5);
+  assert.equal(T.shortOf(s.base), 'ĐK 2023');
+});

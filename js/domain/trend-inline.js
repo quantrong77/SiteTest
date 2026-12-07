@@ -47,7 +47,8 @@
     return {
       history: old, base, previous, basis, points, each, hasCurrent: Number.isFinite(cur),
       fromBase: pct(cur, num(base.value_cmp)),
-      fromPrevious: previous === base && base.kind === 'FAT' ? null : pct(cur, num(previous.value_cmp)),
+      // lần trước cũng là mốc khởi đầu (chỉ một lần đo trước, hoặc khởi đầu là lần gần nhất) → không lặp lại cùng một %
+      fromPrevious: previous === base ? null : pct(cur, num(previous.value_cmp)),
     };
   }
 
@@ -118,6 +119,9 @@
   // Tên loại lần thí nghiệm trong dòng so sánh
   const KIND_TEXT = { FAT: 'xuất xưởng', SAT: 'sau lắp đặt', PERIODIC: 'định kỳ', AFTER_REPAIR: 'sau sửa chữa', ABNORMAL: 'bất thường', SPARE: 'dự phòng' };
   const kindText = r => KIND_TEXT[r && r.kind] || 'lần đo';
+  // Nhãn ngắn ở ô xu hướng: loại lần đo + năm, vd "ĐK 2023"
+  const KIND_SHORT = { FAT: 'XX', SAT: 'LĐ', PERIODIC: 'ĐK', AFTER_REPAIR: 'SC', ABNORMAL: 'BT', SPARE: 'DP' };
+  const shortOf = r => `${KIND_SHORT[r && r.kind] || 'Lần'} ${String((r && r.test_date) || '').slice(0, 4)}`.trim();
 
-  window.TrendInline = { series, warn, pct, baseInfo, expand, kindText, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
+  window.TrendInline = { series, warn, pct, baseInfo, expand, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
 })();

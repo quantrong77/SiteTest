@@ -81,7 +81,8 @@
       fcw = TrendForecast.warning(TrendForecast.forecast(pts, 3, TrendForecast.limitsFor(target.item, target.param, s.base.value_cmp, L)));
       if (fcw && fcw.status !== 'predicted') fcw = null; // đã vượt: cảnh báo tô vàng / mục đánh giá đã báo
     }
-    const bi = TrendInline.baseInfo(s.base, target.item), baseLbl = bi.short;
+    // mốc khởi đầu là XX / sau lắp đặt / sau sửa chữa: nhãn XX, LĐ, KĐ; không có thì ghi loại lần đo + năm (vd "ĐK 2023")
+    const bi = TrendInline.baseInfo(s.base, target.item), baseLbl = bi.code === 'FIRST' ? TrendInline.shortOf(s.base) : bi.short;
     const lines = s.hasCurrent
       ? [`${baseLbl} ${fmt(s.fromBase)}`].concat(s.fromPrevious !== null ? [`Trước ${fmt(s.fromPrevious)}`] : [])
       : [`${s.history.length} lần trước`];
