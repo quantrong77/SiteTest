@@ -799,6 +799,8 @@ button.bg-primary { font-weight: 600; }
 .record .chip-sn[data-ph="C"] { box-shadow: inset 3px 0 0 var(--ph-c); }
 
 /* Icon thay chữ viết tắt đầu mục (src/nav-icons.tsx) */
-.workspace-sidebar .nav-no.nav-no-ic { display: inline-flex; align-items: center; justify-content: center; }
-.workspace-sidebar .nav-no.nav-no-ic svg { width: 16px; height: 16px; stroke-width: 1.9; }
-.workspace-sidebar .nav-item.active .nav-no.nav-no-ic { color: var(--brand-800); }
+.workspace-sidebar .nav-no.nav-no-ic { display: inline-flex; align-items: center; justify-content: center; color: var(--evn-navy); }
+.workspace-sidebar .nav-no.nav-no-ic svg { width: 17px; height: 17px; stroke-width: 2; transition: color .15s; }
+/* mục đang mở / rê chuột: đỏ EVN */
+.workspace-sidebar .nav-item:hover .nav-no.nav-no-ic,
+.workspace-sidebar .nav-item.active .nav-no.nav-no-ic { color: var(--evn-red); }
