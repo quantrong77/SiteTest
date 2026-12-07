@@ -66,3 +66,15 @@ test('Sẵn sàng: lần trước bỏ phiên đang mở (đã lưu CSDL) và l�
     historyKnown: true, history: [{ session_id: 'cur', test_date: '2026-12-05', kind: 'PERIODIC' }], sessionId: 'cur' }).find(c => c.id === 'history');
   assert.equal(h.level, 'todo');
 });
+
+test('Phiên khác: gom theo phiên, bỏ phiên đang mở, mới → cũ, đếm số giá trị', () => {
+  const rows = [
+    { session_id: 's1', test_date: '2019-01-10', kind: 'FAT' }, { session_id: 's1', test_date: '2019-01-10', kind: 'FAT' },
+    { session_id: 's2', test_date: '2023-03-02', kind: 'PERIODIC' },
+    { session_id: 'cur', test_date: '2026-12-05', kind: 'PERIODIC' },
+    { test_date: '2020-01-01', kind: 'PERIODIC' },
+  ];
+  const list = R().sessionList(rows, 'cur');
+  assert.deepEqual(Array.from(list, s => `${s.id}:${s.n}`), ['s2:1', 's1:2']);
+  assert.equal(R().sessionList([], null).length, 0);
+});

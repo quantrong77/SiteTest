@@ -300,23 +300,45 @@
       },
     }));
   }
-  // Thanh thông tin BBTN: bấm để mở lại trình khởi tạo (thông tin chung & cấu hình)
+  // Thanh "Phiên hiện tại" (C105): thiết bị, S/N · pha, ngày, loại thí nghiệm, tình trạng lưu CSDL — bấm để sửa (trình khởi tạo);
+  // "Phiên khác" mở một phiên trong lịch sử của thiết bị (CSDL) thay cho biên bản đang lập
   function renderRecordChip() {
     const v = state.v, u = fxOn() && FX.unit(v['meta.serial']);
     const serial = v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '';
-    // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
     const ps = state.cfg.ps || {};
-    const sn3 = schema && schema.layout === Schema.LAYOUT_3P
-      ? ['A', 'B', 'C'].map(p => `<span class="chip chip-sn" data-ph="${p}">S/N ${p} <b>${esc(ps[p] || (p === 'A' ? serial : '') || '—')}</b></span>`).join('')
-      : '';
-    $('#recordChip').innerHTML = `<button type="button" class="record-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
-      + `title="Sửa thông tin chung & cấu hình biên bản" aria-label="Sửa thông tin chung & cấu hình biên bản">`
-      + [
-        `<span class="chip chip-type">${esc(T().label)}</span>`,
-        sn3 || `<span class="chip">S/N <b>${esc(serial || '—')}</b>${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}</span>`,
-        `<span class="chip">${esc(v['meta.date'] || 'chưa có ngày')}</span>`,
-        `<span class="chip">${esc(v['meta.reason'] || '')}</span>`,
-      ].join('') + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>';
+    const f = (lbl, val, cls = '') => `<span class="sess-f${cls}"><small>${lbl}</small><b>${val}</b></span>`;
+    // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
+    const sn = schema && schema.layout === Schema.LAYOUT_3P
+      ? ['A', 'B', 'C'].map(p => `<span class="sess-f chip-sn" data-ph="${p}"><small>S/N pha ${p}</small><b>${esc(ps[p] || (p === 'A' ? serial : '') || '—')}</b></span>`).join('')
+      : f(`S/N${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, esc(serial || '—'));
+    const saved = !!(state.db && state.db.sessionId);
+    const wrap = $('#recordChip');
+    const wasOpen = !!(wrap.querySelector('details.sess-menu') || {}).open;
+    wrap.innerHTML = '<div class="sess-bar">'
+      + '<span class="sess-now" title="Biên bản đang lập / đang mở trong app">Phiên hiện tại</span>'
+      + `<button type="button" class="record-edit sess-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
+      + 'title="Sửa thông tin chung & cấu hình biên bản" aria-label="Phiên hiện tại — sửa thông tin chung & cấu hình biên bản">'
+      + `<span class="sess-dev">${esc(T().label)}</span>${sn}`
+      + f('Ngày', esc(v['meta.date'] || 'chưa có'))
+      + f('Loại', esc(v['meta.reason'] || 'chưa chọn'))
+      + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
+      + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>'
+      + `<details class="sess-menu"${wasOpen ? ' open' : ''}><summary title="Mở một phiên thí nghiệm khác của thiết bị">Phiên khác</summary><div class="sess-list" role="menu">${sessionMenuHTML(serial)}</div></details>`
+      + '</div>';
+  }
+  // Danh sách phiên trong lịch sử của thiết bị (đã tải cho xu hướng) để mở lại
+  function sessionMenuHTML(serial) {
+    const KL = Common.KIND_LABEL;
+    const head = '<div class="sess-list-head">Các phiên của thiết bị trong CSDL</div>';
+    const all = '<button type="button" class="sess-item sess-all" data-nav="db" role="menuitem">Tất cả biên bản đã lưu ›</button>';
+    if (!serial) return head + '<div class="sess-empty">Chọn thiết bị ở bước 3 để xem các phiên của thiết bị.</div>' + all;
+    if (!(window.DB && DB.user) && !TrendInlineUI.history().length) return head + '<div class="sess-empty">Đăng nhập CSDL để xem và mở các phiên thí nghiệm khác.</div>' + all;
+    const list = Readiness.sessionList(TrendInlineUI.history(), state.db && state.db.sessionId);
+    if (!list.length) return head + '<div class="sess-empty">Chưa có phiên nào khác của thiết bị trong CSDL.</div>' + all;
+    const vn = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
+    return head + list.map(x => x.kind === 'FAT'
+      ? `<div class="sess-item off" title="Lần xuất xưởng nhập từ Test report: chỉ có số liệu, không có biểu mẫu BBTN"><b>${esc(vn(x.date))}</b> ${esc(KL[x.kind] || x.kind)}<span class="note">${x.n} giá trị · chỉ số liệu</span></div>`
+      : `<button type="button" class="sess-item" role="menuitem" data-act="sessOpen" data-id="${esc(x.id)}" data-label="${esc(`${vn(x.date)} · ${KL[x.kind] || x.kind}`)}"><b>${esc(vn(x.date))}</b> ${esc(KL[x.kind] || x.kind)}<span class="note">${x.n} giá trị</span></button>`).join('') + all;
   }
 
   // ---------------------------------------------------------------- ô đọc tự động cần kiểm tra (vd từ ảnh nameplate)
@@ -1469,6 +1491,7 @@
   }
 
   async function onClick(e) {
+    document.querySelectorAll('details.sess-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.sess-item')) d.open = false; });
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.phcopy) { phaseCopy(b.dataset.phcopy); return; }
@@ -1522,6 +1545,13 @@
         state.v['meta.conclusion'] = T().autoConclusion(res, schema, state);
         renderMain(); persist();
       } else if (act && act.startsWith('fx')) await FactoryUI.action(act, b, App);
+      else if (act === 'sessOpen') {
+        // mở phiên lịch sử thay cho biên bản đang lập
+        const saved = !!(state.db && state.db.sessionId);
+        const warn = saved ? '' : '\n\nPhiên hiện tại CHƯA lưu CSDL — số liệu chưa lưu sẽ mất. Bấm Hủy rồi Lưu (CSDL hoặc file .json) trước nếu cần giữ.';
+        if (!confirm(`Mở phiên ${b.dataset.label || ''} thay cho phiên hiện tại?${warn}`)) return;
+        await DbUI.action('dbOpen', b);
+      }
       else if (act && act.startsWith('db')) await DbUI.action(act, b);
       else if (act && /^(appx|dfr)/.test(act)) await AppendixUI.action(act, b, App);
       else if (act && act.startsWith('imp')) await ImportReportUI.action(act, b, App);

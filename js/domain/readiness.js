@@ -44,6 +44,22 @@
     return [...by.values()].sort((a, b) => a.date.localeCompare(b.date));
   }
 
+  /** Danh sách phiên trong lịch sử của thiết bị để mở lại (thanh Phiên hiện tại): mọi phiên trừ phiên đang mở, mới → cũ
+   * @param {Array<{ session_id?: string, test_date?: string, kind?: string }>} rows @param {string | null} [sessionId]
+   * @returns {Array<{ id: string, date: string, kind: string, n: number }>} */
+  function sessionList(rows, sessionId) {
+    /** @type {Map<string, { id: string, date: string, kind: string, n: number }>} */
+    const by = new Map();
+    (rows || []).forEach(r => {
+      const id = String(r.session_id || '');
+      if (!id || id === sessionId) return;
+      const s = by.get(id) || { id, date: String(r.test_date || ''), kind: String(r.kind || ''), n: 0 };
+      s.n++;
+      by.set(id, s);
+    });
+    return [...by.values()].sort((a, b) => b.date.localeCompare(a.date));
+  }
+
   /** @param {ReadyInput} x @returns {Check[]} */
   function check(x) {
     /** @type {Check[]} */
@@ -81,5 +97,5 @@
     return out;
   }
 
-  window.Readiness = { check, sessions };
+  window.Readiness = { check, sessions, sessionList };
 })();

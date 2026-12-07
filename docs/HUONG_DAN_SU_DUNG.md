@@ -72,7 +72,8 @@ Ký hiệu ở cột đầu bảng dưới giống ký hiệu trên thanh điề
 - **Thanh điều hướng** vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, **ký hiệu máy cắt** cho trạng thái — hở: chưa nhập; xanh: Đạt; vàng: Cần xem xét; đỏ gạch chéo: Không đạt.
 - **«** hoặc **Ctrl+B** thu gọn thanh; kéo mép phải để đổi độ rộng. Hai nhóm cuối bấm tên nhóm để đóng / mở.
 - **Thanh công cụ:** **Mới**, **Mở ▾** (CSDL / .json), **Lưu ▾** (CSDL / .json), **Xuất BBTN .docx**, **Xuất khác ▾** (bảng so sánh .xlsx).
-- Muốn sửa thông tin chung: bấm **thanh thông tin biên bản** (S/N · ngày · lý do ✎) ở đầu trang.
+- **Thanh phiên** ở đầu trang ghi rõ **Phiên hiện tại**: máy biến áp, S/N (từng pha với tổ 3 MBA một pha), ngày, loại thí nghiệm và đã lưu CSDL hay chưa. Bấm vào thanh để sửa thông tin chung (bước 3 · KT).
+- **Phiên khác ▾** liệt kê các phiên của cùng thiết bị trong CSDL (mới nhất trước; cần đăng nhập). Bấm một phiên để mở nó thay biên bản đang lập — nếu biên bản hiện tại chưa lưu CSDL, ứng dụng hỏi lại trước. Phiên xuất xưởng chỉ có số liệu tham chiếu nên không mở được. **Tất cả biên bản đã lưu ›** mở trang CSDL.
 - Trang dài: cuộn xuống hơn nửa màn hình thì góc phải dưới hiện nút tròn **↑** — bấm để về đầu trang.
 
 ### Bốn bước của mỗi hạng mục
