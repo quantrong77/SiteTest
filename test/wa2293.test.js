@@ -201,6 +201,29 @@ test('chụp sóng: chiều chuyển nấc, tóm tắt, đánh giá và phụ l�
   assert.equal(got.length, 2);
 });
 
+test('chụp sóng OLTC: chọn nấc đưa vào phụ lục "1-2, 8-9, 16-17" — cả tăng và giảm nấc, 9a/9b/9c tính là nấc 9', () => {
+  const ctx = load(CORE);
+  const { OltcWave, MbaReport } = ctx;
+  const P = OltcWave.tapPick('1-2, 8–9; 16-17, 5, abc');
+  same(P.bad, ['abc']);
+  assert.equal(P.text, '1-2, 8-9, 16-17, 5');
+  const tr = [['1', '2'], ['2', '3'], ['8', '9a'], ['9a', '9b'], ['9c', '10'], ['9a', '8'], ['17', '16'], ['2', '1'], ['4', '5'], ['6', '7']];
+  same(tr.filter(([from, to]) => P.test({ from, to })).map(x => x.join('>')), ['1>2', '8>9a', '9a>9b', '9a>8', '17>16', '2>1', '4>5']);
+  const all = OltcWave.tapPick('  ');
+  assert.ok(all.all && all.test({ from: '3', to: '4' }));
+  // phụ lục: bảng số liệu chỉ còn các lần chuyển nấc đã chọn, dòng ghi chú nấc đã chọn
+  const F = require('./mba-fixture');
+  const { state } = F.emptyState(ctx.Schema);
+  const row = (from, to) => ({ tr: `${from}->${to}:A-N`, from, to, t: 30, ub: 2, ib: 10, ua: 2, ia: 10, tFall: 40, tRise: 11, delta: 0.4 });
+  const osc = { A: { device: '2293', file: 'a.csv', rows: [row('1', '2'), row('2', '3'), row('3', '2'), row('2', '1')], waves: [] } };
+  state.cfg.oltcTaps = '1-2';
+  const blocks = MbaReport.oltcAppendix(state, osc, {}, String);
+  same(blocks.find(b => b.type === 'table').rows.map(r => r[0]), ['1->2:A-N', '2->1:A-N']);
+  assert.ok(blocks.some(b => /Các lần chuyển nấc 1-2 \(tăng và giảm nấc\)/.test(b.text || '')));
+  state.cfg.oltcTaps = '';
+  assert.equal(MbaReport.oltcAppendix(state, osc, {}, String).find(b => b.type === 'table').rows.length, 4);
+});
+
 // ---------------------------------------------------------------- file thật trên máy (bỏ qua khi không có)
 const REAL = path.join(ROOT, '..', 'MBA', 'Rdc', 'Chup song');
 test('file 2293 thật (nếu có trên máy)', { skip: !fs.existsSync(REAL) && 'không có thư mục số liệu thật' }, () => {

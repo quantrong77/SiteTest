@@ -255,7 +255,7 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 
 ## `9` Mục 9: OLTC
 
-[Mở →](#app:oltc) Nhập kiểu, dải nấc; **nạp file chụp sóng Haefely 2293** để vẽ dạng sóng (đưa vào phụ lục). Đánh giá theo hướng dẫn nhà sản xuất (Điều 37).
+[Mở →](#app:oltc) Nhập kiểu, dải nấc; **nạp file chụp sóng Haefely 2293** để vẽ dạng sóng (đưa vào phụ lục). Đánh giá theo hướng dẫn nhà sản xuất (Điều 37). Ô **Nấc chụp sóng đưa vào phụ lục** chọn lần chuyển nấc in vào phụ lục BBTN và tệp phụ lục riêng: ghi các khoảng như `1-2, 8-9, 16-17` → lấy cả tăng (1→2) và giảm nấc (2→1) trong mỗi khoảng; nấc 9a / 9b / 9c tính là nấc 9 (khoảng 8-9 gồm 8→9a, 9a→9b, 9b→9c và chiều ngược lại); một số như `5` lấy các lần chuyển nấc đi hoặc đến nấc 5. Để trống: in tất cả. Bảng số liệu trong phụ lục cũng chỉ còn các lần đã chọn; trên màn hình vẫn hiện đủ (dòng không chọn tô mờ), cảnh báo bất thường vẫn xét mọi lần chuyển nấc.
 
 ## `10` Mục 10: Độ ẩm cách điện cứng
 

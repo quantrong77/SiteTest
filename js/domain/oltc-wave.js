@@ -99,5 +99,27 @@
     return out;
   }
 
-  window.OltcWave = { compact, expand, anomalies, dir, b64enc, b64dec };
+  // Chọn lần chuyển nấc đưa vào phụ lục BBTN (cfg.oltcTaps): "1-2, 8-9, 16-17" — mỗi khoảng lấy các lần chuyển nấc có cả
+  // nấc đi và nấc đến nằm trong khoảng, cả chiều tăng và giảm (9a / 9b / 9c tính là nấc 9); một số "5" lấy các lần chuyển nấc
+  // đi hoặc đến nấc 5. Trống → tất cả. Mục không hiểu được trả trong `bad` (bỏ qua khi lọc).
+  function tapPick(text) {
+    const parts = String(text == null ? '' : text).split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+    const bad = [], items = [];
+    parts.forEach(s => {
+      const m = s.match(/^(\d+)\s*(?:[-–—]|->|→|\.\.)\s*(\d+)$/), n = s.match(/^(\d+)$/);
+      if (m) items.push({ lo: Math.min(+m[1], +m[2]), hi: Math.max(+m[1], +m[2]) });
+      else if (n) items.push({ one: +n[1] });
+      else bad.push(s);
+    });
+    const all = !items.length;
+    const test = row => {
+      if (all) return true;
+      const a = parseInt(row.from, 10), b = parseInt(row.to, 10);
+      if (!finite(a) || !finite(b)) return false;
+      return items.some(it => (it.one !== undefined ? a === it.one || b === it.one : a >= it.lo && a <= it.hi && b >= it.lo && b <= it.hi));
+    };
+    return { all, bad, test, text: items.map(it => (it.one !== undefined ? String(it.one) : `${it.lo}-${it.hi}`)).join(', ') };
+  }
+
+  window.OltcWave = { compact, expand, anomalies, dir, tapPick, b64enc, b64dec };
 })();
