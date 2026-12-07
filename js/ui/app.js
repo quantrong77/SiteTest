@@ -193,7 +193,8 @@
   // 6 Đánh giá tiêu chuẩn · 7 Xu hướng · 8 Báo cáo; sau đó CSDL · Tiêu chuẩn & tra cứu · Trợ giúp.
   // collapsible: nhóm đóng / mở được trên sidebar (vỏ React, src/app-shell.tsx)
   const NAV_GROUPS = {
-    ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no }])),
+    // bước 4 (nhiều hạng mục): thu gọn được, mặc định gọn — bấm tiêu đề nhóm để xổ ra
+    ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no, collapsible: st.id === 'f4' }])),
     db: { label: 'Cơ sở dữ liệu', collapsible: true },
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
     help: { label: 'Trợ giúp' },

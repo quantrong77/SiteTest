@@ -65,7 +65,8 @@ function BrandMark() {
   );
 }
 
-// Menu điều hướng: mục nhóm theo item.groupId (app.js navItems). Nhóm collapsible đóng / mở được, tự mở khi chứa mục đang xem.
+// Menu điều hướng: mục nhóm theo item.groupId (app.js navItems). Nhóm collapsible đóng / mở được (nhớ lựa chọn); chưa chọn thì
+// mở khi chứa mục đang xem; chuyển sang mục của nhóm đang đóng (vd nút Tiếp) thì tự mở để thấy mục đang xem.
 function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
   const [navigation, setNavigation] = useState<Navigation>({ items: [], progressHTML: '' });
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => readJson<Record<string, boolean>>(LS_GROUPS, {}));
@@ -76,11 +77,18 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
     return () => window.removeEventListener('legacy:navigation', update);
   }, []);
 
-  const toggleGroup = (id: string) => setOpenGroups(prev => {
-    const next = { ...prev, [id]: !prev[id] };
+  const setGroup = (id: string, open: boolean) => setOpenGroups(prev => {
+    if (prev[id] === open) return prev;
+    const next = { ...prev, [id]: open };
     writeJson(LS_GROUPS, next);
     return next;
   });
+  const currentItem = navigation.items.find(item => item.current);
+  const currentKey = currentItem ? `${currentItem.groupId}:${currentItem.id}` : '';
+  useLayoutEffect(() => {
+    if (currentItem && currentItem.collapsible && openGroups[currentItem.groupId] === false) setGroup(currentItem.groupId, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentKey]);
 
   const groups: NavGroup[] = [];
   navigation.items.forEach(item => {
@@ -94,14 +102,16 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
       {navigation.progressHTML && !collapsed && <div className="sidebar-progress" dangerouslySetInnerHTML={{ __html: navigation.progressHTML }} />}
       {groups.map(group => {
         const hasCurrent = group.items.some(item => item.current);
-        const open = !group.collapsible || collapsed || hasCurrent || !!openGroups[group.id];
+        const pref = openGroups[group.id];
+        const open = !group.collapsible || collapsed || (pref === undefined ? hasCurrent : pref);
         const listId = `nav-group-${group.id}`;
         return (
           <Fragment key={group.id}>
             {group.label && (group.collapsible && !collapsed ? (
               <button type="button" className="nav-group nav-group-toggle" aria-expanded={open} aria-controls={listId}
-                disabled={hasCurrent} onClick={() => toggleGroup(group.id)}>
+                title={open ? 'Thu gọn' : 'Mở rộng'} onClick={() => setGroup(group.id, !open)}>
                 <span>{group.label}</span>
+                {group.hint && <span className={`nav-group-hint tone-${group.tone || 'none'}`}>{group.hint}</span>}
                 <ChevronDown className={`nav-group-chevron${open ? ' open' : ''}`} aria-hidden="true" />
               </button>
             ) : (

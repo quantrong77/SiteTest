@@ -804,3 +804,7 @@ button.bg-primary { font-weight: 600; }
 /* mục đang mở / rê chuột: đỏ EVN */
 .workspace-sidebar .nav-item:hover .nav-no.nav-no-ic,
 .workspace-sidebar .nav-item.active .nav-no.nav-no-ic { color: var(--evn-red); }
+
+/* nhóm thu gọn được có nhãn trạng thái (bước 4): nhãn sát mũi tên */
+.workspace-sidebar .nav-group-toggle .nav-group-hint { margin-left: auto; }
+.workspace-sidebar .nav-group-toggle > span:first-child { flex: 0 1 auto; }

@@ -6,7 +6,7 @@ Lập biên bản thí nghiệm (BBTN) máy biến áp theo QĐ 1901/QĐ-EVNNPT:
 
 ## Bản đồ chức năng
 
-Thanh điều hướng bên trái xếp theo **luồng công việc** của một lần thí nghiệm. Mỗi bước có nhãn trạng thái nhỏ cạnh tên, ví dụ "chưa có XX", "4/12", "2 không đạt". Mỗi trang có **icon** riêng trên thanh bên và ở tiêu đề trang; hạng mục thí nghiệm giữ số thứ tự như BBTN. Tài liệu này ghi kèm mã ngắn (vd `XX`, `LS`) chỉ để dẫn chiếu:
+Thanh điều hướng bên trái xếp theo **luồng công việc** của một lần thí nghiệm. Mỗi bước có nhãn trạng thái nhỏ cạnh tên, ví dụ "chưa có XX", "4/12", "2 không đạt". Mỗi trang có **icon** riêng trên thanh bên và ở tiêu đề trang; hạng mục thí nghiệm giữ số thứ tự như BBTN. Nhóm **4 · Nhập số liệu** mặc định thu gọn: bấm tiêu đề nhóm để xổ danh sách hạng mục, bấm lần nữa để gọn lại; mở một hạng mục (hoặc bấm Tiếp tới hạng mục) thì nhóm tự mở. Tài liệu này ghi kèm mã ngắn (vd `XX`, `LS`) chỉ để dẫn chiếu:
 
 | Bước | Trang trên thanh bên |
 |---|---|
