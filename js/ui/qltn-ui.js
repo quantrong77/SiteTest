@@ -148,7 +148,7 @@
     const v = state.v || {};
     return (state.db && state.db.sessionId) || [v['meta.serial'], v['meta.date']].map(x => String(x || '').trim()).join('|');
   };
-  function sentAll() { try { return JSON.parse(localStorage.getItem(LS_SENT) || '{}') || {}; } catch (e) { return {}; } }
+  const sentAll = () => LocalStore.getJSON(LS_SENT, {});
   function sentOf(key) { const r = sentAll()[key]; return (r && r.cells) || {}; }
   function saveSent(key, cells) {
     const all = sentAll();
@@ -156,7 +156,7 @@
     // giữ các biên bản gần nhất
     const keys = Object.keys(all).sort((x, y) => (all[y].at || 0) - (all[x].at || 0));
     keys.slice(MAX_REC).forEach(k => delete all[k]);
-    try { localStorage.setItem(LS_SENT, JSON.stringify(all)); } catch (e) { /* bỏ qua */ }
+    LocalStore.setJSON(LS_SENT, all);
   }
   const when = t => { const d = new Date(t); const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   const shown = v => (v === true ? '✓' : v);

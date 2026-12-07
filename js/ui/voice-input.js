@@ -39,7 +39,7 @@
   // dòng "Nghe: … → giá trị" ở trang đầy đủ, tùy chọn đọc lại "tên ô: số" (micro tạm dừng khi máy nói)
   const LS_READ = 'bbtn-mba.voiceReadback';
   let readback = false, speaking = false, audio = null;
-  try { readback = localStorage.getItem(LS_READ) === '1'; } catch (_) { /* bỏ qua */ }
+  readback = LocalStore.get(LS_READ) === '1';
   function beep(ok) {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -162,7 +162,7 @@
   document.addEventListener('change', e => {
     if (!e.target.matches || !e.target.matches('[data-voice-readback]')) return;
     readback = e.target.checked;
-    try { localStorage.setItem(LS_READ, readback ? '1' : '0'); } catch (_) { /* bỏ qua */ }
+    LocalStore.set(LS_READ, readback ? '1' : '0');
     document.querySelectorAll('[data-voice-readback]').forEach(x => { x.checked = readback; });
   });
   document.addEventListener('click', e => {

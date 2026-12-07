@@ -6,10 +6,36 @@ Lập biên bản thí nghiệm (BBTN) máy biến áp theo QĐ 1901/QĐ-EVNNPT:
 
 ## Bản đồ chức năng
 
-Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên trái.
+Thanh điều hướng bên trái xếp theo **luồng công việc** của một lần thí nghiệm. Mỗi bước có nhãn trạng thái nhỏ cạnh tên, ví dụ "chưa có XX", "4/12", "2 không đạt". Mỗi trang có **icon** riêng trên thanh bên và ở tiêu đề trang; hạng mục thí nghiệm giữ số thứ tự như BBTN. Nhóm **4 · Nhập số liệu** mặc định thu gọn: bấm tiêu đề nhóm để xổ danh sách hạng mục, bấm lần nữa để gọn lại; mở một hạng mục (hoặc bấm Tiếp tới hạng mục) thì nhóm tự mở. Tài liệu này ghi kèm mã ngắn (vd `XX`, `LS`) chỉ để dẫn chiếu:
+
+| Bước | Trang trên thanh bên |
+|---|---|
+| **1 · Xuất xưởng** | `XX` Số liệu xuất xưởng |
+| **2 · Lịch sử thí nghiệm** | `LS` Các lần thí nghiệm trước, `NB` Nhập BBTN cũ, `DB` Biên bản đã lưu |
+| **3 · Khởi tạo lần thí nghiệm** | `KT` Thông tin chung & cấu hình (trình khởi tạo 4 bước) |
+| **4 · Nhập số liệu** | `HT` Nhập hiện trường, `0` Mô hình 3D, các hạng mục `1`…`13` |
+| **5 · Đối chiếu số liệu** | `ĐC` Bảng đối chiếu |
+| **6 · Đánh giá theo tiêu chuẩn** | `Σ` Tổng hợp & kết luận |
+| **7 · Đánh giá xu hướng** | `↗` Xu hướng |
+| **8 · Báo cáo & xuất** | `BC` Báo cáo hiện trường, `QL` Gửi sang QLTN (mẫu 110–220 kV), `SO` Phụ lục chụp sóng OLTC, `PL` Phụ lục BBTN |
+
+- **`XX` (bước 1):** đầu trang ghi thiết bị của biên bản đang lập đã có số liệu xuất xưởng chưa. Nếu biên bản đang chọn "Chưa có số liệu xuất xưởng" thì có nút **Bỏ chọn, so với XX**.
+- **`LS` Các lần thí nghiệm trước (bước 2):** bảng các lần thí nghiệm trước của máy trong CSDL: ngày, loại, hạng mục có số liệu, số giá trị. Bảng đánh dấu lần nào là **Khởi đầu**, lần nào là **Lần trước** khi so xu hướng. Lần sau ngày thí nghiệm của biên bản không được tính. Cần đăng nhập CSDL.
+- **`ĐC` Bảng đối chiếu (bước 5):** mỗi giá trị đo lần này cạnh **xuất xưởng**, **mốc khởi đầu** và **lần trước**, kèm % lệch so với từng mốc.
+  - Giá trị đã quy đổi như khi lưu CSDL. Ghép chuỗi giống ô xu hướng: cùng máy, hạng mục, đại lượng, sơ đồ, pha, nấc.
+  - Cột xuất xưởng lấy lần FAT trong CSDL. Chưa có thì lấy file test report trên máy, ghi "(file)".
+  - Lọc theo hạng mục, **Có số liệu so sánh**, **Cần chú ý** (không đạt / cần xem xét / vượt ngưỡng xu hướng).
+- **`Σ` (bước 6) và `↗` (bước 7) tách hai loại đánh giá:**
+  - `Σ` chỉ liệt kê dòng theo **ngưỡng cứng**: QĐ 1901, nhà chế tạo, so với xuất xưởng. Bảng hạng mục có thêm cột **Xu hướng** (số dòng đạt / vượt ngưỡng).
+  - `↗` liệt kê đầu trang các dòng **xu hướng** của biên bản đang lập (so với giá trị khởi đầu / lần trước, vd R60@20 giảm > 30 %). Đồ thị CSDL nằm bên dưới.
+  - Đánh giá tự động của từng hạng mục và kết luận vẫn gộp cả hai loại như BBTN.
+- **`KT` (bước 3):** đầu trang có khung **Sẵn sàng so sánh**: thiết bị, lần thí nghiệm, số liệu xuất xưởng, lịch sử, tổ đấu dây. Mỗi dòng ✓ đủ, ! cần xem, ○ còn thiếu, kèm nút sửa nhanh hoặc mở đúng trang, ví dụ **Bỏ chọn, so với XX** hay **Sửa thành YNa0d11** khi tổ đấu dây gõ chữ O thay số 0. Cuối mỗi trang trong luồng có nút **‹ trang trước** và **trang tiếp ›**.
+
+Ký hiệu ở cột đầu bảng dưới giống ký hiệu trên thanh điều hướng.
 
 | | Trang | Dùng để | |
 |---|---|---|---|
+| `KT` | [Thông tin chung và cấu hình](#0-muc-0-thong-tin-chung-va-cau-hinh) | Trình khởi tạo: thiết bị, thông số, lần thí nghiệm, mẫu & cấu hình | [Mở →](#app:general) |
 | `HT` | [Nhập hiện trường](#ht-nhap-hien-truong) | Nhập từng ô cỡ lớn trên điện thoại, có giọng nói | [Mở →](#app:field) |
 | `XX` | [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Cây Trạm → Ngăn → Thiết bị; nhập test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | `NB` | [Nhập BBTN cũ](#nb-nhap-bbtn-cu) | Đưa BBTN .docx / .pdf cũ vào CSDL cho xu hướng | [Mở →](#app:importReport) |
@@ -29,10 +55,10 @@ Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên
 
 ![Màn hình chính: thanh điều hướng, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
 
-1. Bấm **Mới** → chọn **Máy biến áp** → trình khởi tạo 4 bước ([Mục 0](#0-muc-0-thong-tin-chung-va-cau-hinh)): chọn thiết bị, kiểm tra thông số, lý do – ngày – nhiệt độ, mẫu BBTN.
-2. Mở từng hạng mục `1`…`12`: đọc **Hướng dẫn đo**, nhập ở **Nhập số liệu** (bàn phím, dán Excel, giọng nói, nạp file máy đo).
-3. Xem **Đánh giá** của hạng mục: Đạt / ✕ Không đạt / ! Cần xem xét, kèm căn cứ QĐ 1901.
-4. Nhóm **Kết quả**: `PL` đính kèm phụ lục → `↗` xem xu hướng → `Σ` **Điền kết luận tự động** rồi đọc, sửa.
+1. **Bước 1–2** (khi thiết bị chưa có dữ liệu): nạp test report xuất xưởng ở `XX`; đưa BBTN cũ vào CSDL ở `NB` để có lịch sử so sánh.
+2. **Bước 3:** bấm **Mới** → chọn **Máy biến áp** → trình khởi tạo 4 bước ([Mục 0](#0-muc-0-thong-tin-chung-va-cau-hinh)): chọn thiết bị, kiểm tra thông số, lý do – ngày – nhiệt độ, mẫu BBTN. Mở lại bất cứ lúc nào ở `KT` trên thanh bên.
+3. **Bước 4:** mở từng hạng mục `1`…`13`: đọc **Hướng dẫn đo**, nhập ở **Nhập số liệu** (bàn phím, dán Excel, giọng nói, nạp file máy đo). Xem **Đánh giá** của hạng mục: Đạt / ✕ Không đạt / ! Cần xem xét, kèm căn cứ QĐ 1901.
+4. **Bước 6–8:** `Σ` **Điền kết luận tự động** rồi đọc, sửa → `↗` xem xu hướng → `PL` đính kèm phụ lục.
 5. **Xuất BBTN .docx**; **Lưu ▾** → *Lưu lên CSDL* (cần đăng nhập) hoặc *Lưu file .json*.
 
 > **Lưu ý:** app tự lưu bản đang nhập trên trình duyệt của máy này. Muốn dùng trên máy khác: lưu CSDL hoặc file .json.
@@ -41,12 +67,13 @@ Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên
 
 ### Bố cục
 
-![Thanh điều hướng: nhóm Biên bản, Hạng mục thí nghiệm, Kết quả; ký hiệu máy cắt cho trạng thái từng hạng mục](img/17-menu.webp)
+![Thanh điều hướng: các bước của luồng công việc; ký hiệu máy cắt cho trạng thái từng hạng mục](img/17-menu.webp)
 
 - **Thanh điều hướng** vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, **ký hiệu máy cắt** cho trạng thái — hở: chưa nhập; xanh: Đạt; vàng: Cần xem xét; đỏ gạch chéo: Không đạt.
 - **«** hoặc **Ctrl+B** thu gọn thanh; kéo mép phải để đổi độ rộng. Hai nhóm cuối bấm tên nhóm để đóng / mở.
 - **Thanh công cụ:** **Mới**, **Mở ▾** (CSDL / .json), **Lưu ▾** (CSDL / .json), **Xuất BBTN .docx**, **Xuất khác ▾** (bảng so sánh .xlsx).
-- Muốn sửa thông tin chung: bấm **thanh thông tin biên bản** (S/N · ngày · lý do ✎) ở đầu trang.
+- **Thanh phiên** ở đầu trang ghi rõ **Phiên hiện tại**: máy biến áp, S/N (từng pha với tổ 3 MBA một pha), ngày, loại thí nghiệm và đã lưu CSDL hay chưa. Bấm vào thanh để sửa thông tin chung (bước 3 · KT).
+- **Phiên khác ▾** liệt kê các phiên của cùng thiết bị trong CSDL (mới nhất trước; cần đăng nhập). Bấm một phiên để mở nó thay biên bản đang lập — nếu biên bản hiện tại chưa lưu CSDL, ứng dụng hỏi lại trước. Phiên xuất xưởng chỉ có số liệu tham chiếu nên không mở được. **Tất cả biên bản đã lưu ›** mở trang CSDL.
 - Trang dài: cuộn xuống hơn nửa màn hình thì góc phải dưới hiện nút tròn **↑** — bấm để về đầu trang.
 
 ### Bốn bước của mỗi hạng mục
@@ -102,15 +129,15 @@ Khung **Tài liệu tham khảo** bên phải (màn hình ≥ 1100 px): điều 
 
 Một ô lớn mỗi lần, dùng một tay ngoài hiện trường. Mở từ menu hoặc nút **📱 Nhập từng ô** ở đầu hạng mục (màn hình nhỏ).
 
-1. Chọn **Hạng mục**, **Bảng**. Chỉ có ô số cần nhập (ô tự tính, ô chữ nhập ở trang đầy đủ).
-2. Gõ số → phím **Tiếp** / **Enter** sang ô kế; **◀ Trước** để lùi.
+1. Bấm nút hạng mục ở dải nút đầu trang. Mỗi nút ghi số ô đã nhập / tổng (xanh khi đủ). Hạng mục không có ô số (ngoại quan, tổ đấu dây, OLTC, ngắn mạch) hiện mờ, ghi **trang đầy đủ ›**, bấm là mở trang của hạng mục đó. Chọn **Bảng** để nhập riêng một bảng. Trang này chỉ có ô số cần nhập (ô tự tính, ô chữ nhập ở trang đầy đủ).
+2. Gõ số → phím **Tiếp** / **Enter** sang ô kế; **◀ Trước** để lùi. Nhập đủ hạng mục (đang xem tất cả bảng) thì **Tiếp** tự sang hạng mục kế.
 3. Dưới ô: đánh giá ngay (Đạt / ✕ / !, giá trị quy đổi, giới hạn) và tiến độ *x/y ô*.
 4. **🎙 Đọc số**: đọc liên tục, tự sang ô kế, bàn phím ảo tự ẩn.
 5. **Ô trống kế tiếp**; **Bản đồ ô** — chạm số để nhảy; **Thứ tự** theo hàng / theo cột (bảng theo pha: hết pha A rồi pha B).
 
 ## `0` Mục 0: Thông tin chung và cấu hình
 
-Trình khởi tạo 4 bước, mở bằng **Mới** hoặc bấm thanh thông tin biên bản (dòng “Máy biến áp · S/N … · ngày …” trên cùng) — không nằm trên thanh bên; mục `0` ở thanh bên là Mô hình 3D MBA.
+Trình khởi tạo 4 bước, mở bằng `KT` ở bước **3 · Khởi tạo lần thí nghiệm** trên thanh bên, nút **Mới**, hoặc bấm thanh thông tin biên bản (dòng “Máy biến áp · S/N … · ngày …” trên cùng). Mục `0` ở thanh bên là Mô hình 3D MBA.
 
 ![Bước ① Thiết bị: chọn Trạm → Ngăn → Thiết bị, cấu hình MBA, số chế tạo, test report](img/02-khoi-tao.webp)
 
@@ -291,6 +318,58 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 - **Nạp phụ lục ngắn mạch (.docx)…**: file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN, mỗi pha một phần U, I, tổng trở, Zk theo nấc) được nối nguyên văn thành phụ lục BBTN chung; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. App đọc số chế tạo từng pha trong file (dòng “PHA A …”) và báo nếu khác mục 0. App kiểm tra **Impedance (Ω) = Utest (V) / Itest (A)** cho từng nấc của mỗi bảng: lệch quá 1 % (hoặc thiếu Z) thì **tô vàng** để kiểm tra lại số liệu trong file trước khi xuất (chỉ kiểm tra số liệu, không phải tiêu chí đánh giá). Cột **Zk (%)** được so với Uk đo xuất xưởng trong Test Report cùng máy, cặp cuộn, nấc (nấc 9a ↔ 9A): lệch quá 3 % là **Không đạt** theo Điều 35 (ô đỏ, có trong tab Đánh giá); Uk từng pha so với trung bình 3 pha ≤ 3 %. Giá trị bảo đảm của NSX (vd 13,65 ± 5 %) hiện kèm để tham khảo — dung sai chế tạo không thay ngưỡng 3 %. Nấc Test Report không đo thì để Cần xem xét. BBTN tách riêng từng pha không kèm file này.
 - **Nạp số liệu Excel (.xlsx)…**: file Excel của đơn vị (vd “Rcđ, Po, Un% MBA … .xlsx”, sheet *Ngắn mạch*: Pha, Số chế tạo, Đối tượng đo, Nguồn *Lần đo* / *Xuất xưởng*, Vị trí nấc, Iđm, UN measured, Imeasured, Zmeas, Uk(%)). App lấy Uk thí nghiệm (hàng *Lần đo*) và Uk xuất xưởng (hàng *Xuất xưởng*, ghép theo pha + nấc + Iđm nên nhãn cặp cuộn ghi nhầm vẫn đúng), và tự tạo mỗi hàng *Lần đo* một thẻ **Phép đo** (pha, cặp cuộn, nấc, Uđm, Iđm, U, I, nhiệt độ, **Uk thí nghiệm** và **Uk xuất xưởng** đọc từ file; tần số không có trong file → ghi 50 Hz). Sửa trực tiếp trên từng thẻ — chỉ thẻ đó đổi; ô Uk thí nghiệm để trống thì app tính từ U, I. Đánh giá Điều 35 và bảng xuất BBTN theo các thẻ. Nạp lại file Excel thay các thẻ tạo từ file trước (hỏi trước); **Bỏ** file Excel xóa luôn các thẻ đó. Có phụ lục Word: phụ lục vẫn nối nguyên văn, Uk xuất xưởng trong Excel tự điền vào cột *Uk xuất xưởng* của phụ lục; ô Uk xuất xưởng trong bảng phụ lục sửa theo từng ô.
 
+## `BC` Báo cáo hiện trường
+
+[Mở trang →](#app:siteReport)
+
+Bước 8: xuất **một tệp .docx** gồm báo cáo đánh giá tại hiện trường và BBTN đầy đủ làm phụ lục.
+
+- **Nội dung báo cáo**, lấy từ biên bản đang lập:
+  1. Thông tin thiết bị và lần thí nghiệm.
+  2. Điều kiện so sánh: có số liệu xuất xưởng không, các lần thí nghiệm trước.
+  3. Đánh giá theo tiêu chuẩn: bảng hạng mục và các chỉ tiêu không đạt / cần xem xét kèm căn cứ.
+  4. Đánh giá xu hướng: chỉ tiêu so với mốc khởi đầu / lần trước.
+  5. Kết luận và kiến nghị.
+  6. Tài liệu đính kèm.
+- **Khung ký** cuối báo cáo: **Người duyệt** bên trái, **Người lập** bên phải. Nhập họ tên trên trang; tên lưu theo biên bản, lần sau điền sẵn tên đã dùng.
+- **Kết luận** lấy ô Kết luận ở `Σ`. Ô trống thì dùng kết luận tự động. **Kiến nghị** nhập trên trang này.
+- **Xem trước** trên trang đúng nội dung sẽ xuất.
+- **Xuất báo cáo + BBTN .docx**: app dựng BBTN như nút Xuất BBTN rồi đặt báo cáo lên đầu tệp. BBTN bắt đầu trang mới, đánh số trang lại từ 1 và giữ đầu / chân trang của mẫu.
+- Tổ 3 MBA một pha đang xuất BBTN tách từng pha: chọn BBTN chung 3 pha ở `KT` để xuất báo cáo.
+- Mở lại tệp báo cáo ở `NB` Nhập BBTN cũ: app bỏ qua phần báo cáo, chỉ đọc phần BBTN.
+
+## `QL` Gửi sang QLTN
+
+[Mở trang →](#app:qltn)
+
+Bước 8, chỉ có với mẫu MBA 3 pha 110–220 kV (mẫu khác không hiện mục này).
+
+Điền số liệu vào phiếu "Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)" trên trang QLTN của đơn vị, không phải gõ lại.
+
+1. Lần đầu: mở mục **Gửi sang QLTN**, bấm **Chọn hạng mục & chép dữ liệu…**, kéo nút **Điền từ SiteTest** lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh). Kéo không được thì bấm **Chép mã dấu trang**, tạo dấu trang mới và dán vào ô URL.
+2. Bấm **Chép dữ liệu**.
+3. Trên QLTN, mở phiếu cần nhập, bấm dấu trang **Điền từ SiteTest**, dán (Ctrl+V) vào khung hiện ra góc dưới phải. Khung báo số ô đã điền và liệt kê ô chưa điền được.
+4. Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm **Ghi phiếu**.
+
+Điền: đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận), bảng hạng mục trang 1 và mục 1–10. R một chiều ghi giá trị đã quy đổi nhiệt độ như BBTN. Ô số trên QLTN giới hạn số chữ số thập phân (nhiệt độ: số nguyên; số đo: tối đa 3 hoặc 4 chữ số): dấu trang làm tròn theo giới hạn đó và liệt kê các ô đã làm tròn. Mục 11 (biến dòng chân sứ) và ô đánh giá khác Đạt / Không đạt nhập tay.
+
+**Nạp nhiều lần, chọn phần cần điền:** trong hộp thoại, số liệu chia theo hạng mục (đầu phiếu, 1. Kiểm tra bên ngoài, 2. Không tải, …). Tích ô của hạng mục để chọn cả mục, hoặc mở mục và tích từng ô; nút **Chép dữ liệu** chỉ chép các ô đã chọn. App nhớ trên máy này các ô đã chép của từng biên bản: lần mở sau, ô đã chép đúng giá trị hiện ghi "Đã chép dd/mm hh:mm" và **không được chọn sẵn**; ô chưa chép hoặc đã sửa giá trị (ghi "Đã đổi (trước: …)") được chọn sẵn. Nút **Chọn ô chưa chép / đã đổi**, **Chọn tất cả**, **Bỏ chọn tất cả**, **Quên lần chép trước**. "Đã chép" chỉ là đã chép vào bộ nhớ tạm; app không biết phiếu QLTN đã ghi hay chưa.
+
+**Phụ lục chụp sóng OLTC đính kèm lên QLTN:** xem mục [`SO` Phụ lục chụp sóng OLTC](#so-phụ-lục-chụp-sóng-oltc).
+
+> **Lưu ý:** dấu trang chỉ ghi vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu, chuyển hoàn thành hay ký phiếu.
+
+## `SO` Phụ lục chụp sóng OLTC
+
+[Mở trang →](#app:oltcAppx)
+
+Bước 8: tệp `.docx` riêng chỉ có phụ lục chụp sóng OLTC, để đính kèm lên phiếu QLTN.
+
+- Tệp gồm dạng sóng và bảng số liệu các lần chuyển nấc đã chọn ở ô **Nấc chụp sóng đưa vào phụ lục** của hạng mục OLTC. Cùng khổ giấy, đầu trang của template BBTN, đánh số "Trang x/y" theo tệp.
+- Trang báo đã có số liệu chụp sóng của những pha nào. Chưa nạp file Haefely 2293 hoặc hạng mục OLTC không thực hiện thì nút xuất bị khóa.
+- Trên phiếu QLTN: khung **Tài liệu đính kèm** → **Chọn file** → **Tải lên**. Cần PDF thì mở tệp bằng Word → Lưu thành PDF.
+- Phụ lục này vẫn nằm trong BBTN khi xuất BBTN.
+
 ## `PL` Phụ lục BBTN
 
 [Mở trang →](#app:appendix)
@@ -322,26 +401,9 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 
 1. Rà bảng hạng mục (Đạt / Không đạt / Cần xem xét / Thiếu dữ liệu) và bảng so sánh chi tiết.
 2. **Điền kết luận tự động** → đọc lại, sửa theo thực tế. Kết luận nêu cả ngưỡng đơn vị đã chỉnh khác QĐ 1901.
-3. **Xuất BBTN .docx** / **Xuất so sánh .xlsx** (có cột tiêu chuẩn dẫn chiếu).
+3. **Xuất BBTN .docx** / **Xuất so sánh .xlsx** (có cột tiêu chuẩn dẫn chiếu). Gửi sang QLTN, phụ lục chụp sóng OLTC và báo cáo hiện trường ở bước 8 (nút **Bước 8 · Báo cáo & xuất**).
 
 > **Lưu ý:** không để kết luận tự động thay phán đoán kỹ thuật; xuất DOCX xong chưa có nghĩa đã lưu CSDL.
-
-### Gửi sang QLTN (mẫu MBA 3 pha 110–220 kV)
-
-Điền số liệu vào phiếu "Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)" trên trang QLTN của đơn vị, không phải gõ lại.
-
-1. Lần đầu: bấm **Gửi sang QLTN**, kéo nút **Điền từ SiteTest** lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh). Kéo không được thì bấm **Chép mã dấu trang**, tạo dấu trang mới và dán vào ô URL.
-2. Bấm **Chép dữ liệu**.
-3. Trên QLTN, mở phiếu cần nhập, bấm dấu trang **Điền từ SiteTest**, dán (Ctrl+V) vào khung hiện ra góc dưới phải. Khung báo số ô đã điền và liệt kê ô chưa điền được.
-4. Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm **Ghi phiếu**.
-
-Điền: đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận), bảng hạng mục trang 1 và mục 1–10. R một chiều ghi giá trị đã quy đổi nhiệt độ như BBTN. Ô số trên QLTN giới hạn số chữ số thập phân (nhiệt độ: số nguyên; số đo: tối đa 3 hoặc 4 chữ số): dấu trang làm tròn theo giới hạn đó và liệt kê các ô đã làm tròn. Mục 11 (biến dòng chân sứ) và ô đánh giá khác Đạt / Không đạt nhập tay.
-
-**Nạp nhiều lần, chọn phần cần điền:** trong hộp thoại, số liệu chia theo hạng mục (đầu phiếu, 1. Kiểm tra bên ngoài, 2. Không tải, …). Tích ô của hạng mục để chọn cả mục, hoặc mở mục và tích từng ô; nút **Chép dữ liệu** chỉ chép các ô đã chọn. App nhớ trên máy này các ô đã chép của từng biên bản: lần mở sau, ô đã chép đúng giá trị hiện ghi "Đã chép dd/mm hh:mm" và **không được chọn sẵn**; ô chưa chép hoặc đã sửa giá trị (ghi "Đã đổi (trước: …)") được chọn sẵn. Nút **Chọn ô chưa chép / đã đổi**, **Chọn tất cả**, **Bỏ chọn tất cả**, **Quên lần chép trước**. "Đã chép" chỉ là đã chép vào bộ nhớ tạm; app không biết phiếu QLTN đã ghi hay chưa.
-
-**Phụ lục chụp sóng OLTC đính kèm lên QLTN:** bấm **Xuất phụ lục chụp sóng** (trang Σ hoặc hộp thoại Gửi sang QLTN) → được tệp `.docx` riêng chỉ có phụ lục chụp sóng 3 pha, cùng khổ giấy, đầu trang của template BBTN, đánh số "Trang x/y" theo tệp. Trên phiếu QLTN: khung **Tài liệu đính kèm** → **Chọn file** → **Tải lên**. Cần PDF thì mở tệp bằng Word → Lưu thành PDF.
-
-> **Lưu ý:** dấu trang chỉ ghi vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu, chuyển hoàn thành hay ký phiếu.
 
 ## `DB` Cơ sở dữ liệu (CSDL)
 

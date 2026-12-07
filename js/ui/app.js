@@ -17,8 +17,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  const lsGet = k => LocalStore.get(k);
+  const lsSet = (k, v) => LocalStore.set(k, v);
 
   let FX = null, state = null, schema = null, res = null, current = 'general';
   let activePdfReview = null;
@@ -189,12 +189,12 @@
   }
 
   // ---------------------------------------------------------------- nav
-  // Nhóm điều hướng: Biên bản (dữ liệu đầu vào của biên bản đang lập) · Hạng mục · Kết quả · CSDL · Tiêu chuẩn & tra cứu · Trợ giúp.
-  // collapsible: nhóm đóng / mở được trên sidebar (vỏ React, src/app-shell.jsx)
+  // Nhóm điều hướng theo luồng công việc (Flow.STEPS, C105): 1 Xuất xưởng · 2 Lịch sử · 3 Khởi tạo · 4 Nhập số liệu · 5 Đối chiếu ·
+  // 6 Đánh giá tiêu chuẩn · 7 Xu hướng · 8 Báo cáo; sau đó CSDL · Tiêu chuẩn & tra cứu · Trợ giúp.
+  // collapsible: nhóm đóng / mở được trên sidebar (vỏ React, src/app-shell.tsx)
   const NAV_GROUPS = {
-    record: { label: 'Biên bản' },
-    items: { label: 'Hạng mục thí nghiệm' },
-    result: { label: 'Kết quả' },
+    // bước 4 (nhiều hạng mục): thu gọn được, mặc định gọn — bấm tiêu đề nhóm để xổ ra
+    ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no, collapsible: st.id === 'f4' }])),
     db: { label: 'Cơ sở dữ liệu', collapsible: true },
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
     help: { label: 'Trợ giúp' },
@@ -209,18 +209,26 @@
     }
     return items;
   }
+  // Bước 8: gửi số liệu sang QLTN (mẫu có phiếu QLTN) và tệp phụ lục chụp sóng OLTC riêng (mẫu có phụ lục này)
+  const qltnOn = () => !!(window.MbaQltn && MbaQltn.supports(schema));
+  const oltcAppxOn = () => !!(T().report && T().report.oltcFile) && schema.sections.some(s => s.id === 'oltc');
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
     return [
-      // "Thông tin chung & cấu hình" (trang general) không nằm trên sidebar: mở bằng nút Mới (trình khởi tạo) hoặc bấm thanh thông tin BBTN
-      { id: 'field', no: 'HT', title: 'Nhập hiện trường' },
       { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' },
-      { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' },
-    ].map(g('record'))
-      .concat([{ id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('items')))
-      // Kết quả: Phụ lục BBTN → Xu hướng → Tổng hợp & kết luận (kết luận sau cùng, khi đã xem phụ lục và xu hướng)
-      .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }, { id: 'trend', no: '↗', title: 'Xu hướng' }, { id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('result')))
-      .concat([{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }, { id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
+    ].map(g('f1'))
+      .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }, { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu' }].map(g('f2')))
+      // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
+      .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
+      .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }, { id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('f4')))
+      .concat([{ id: 'compare', no: 'ĐC', title: 'Bảng đối chiếu' }].map(g('f5')))
+      .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
+      .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
+      .concat([{ id: 'siteReport', no: 'BC', title: 'Báo cáo hiện trường' }]
+        .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
+        .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
+        .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }]).map(g('f8')))
+      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
@@ -229,8 +237,33 @@
   const BRK_LABEL = { pass: 'Đạt — máy cắt đóng', warn: 'Cần xem xét', fail: 'Không đạt — máy cắt cắt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
   let navPrev = null;
   const navChangedAt = {};
+  // Gợi ý trạng thái từng bước của luồng (cạnh tên nhóm trên thanh bên)
+  function flowCtx() {
+    const sec = (res && res.sec) || {};
+    const secs = schema.sections.filter(s => !(sec[s.id] && sec[s.id].skipped));
+    const st = id => sec[id] && sec[id].status;
+    const hist = TrendInlineUI.history();
+    const trend = (res && res.findings || []).filter(f => f.trend);
+    return {
+      noFactory: !!state.cfg.noFactory, hasFactory: !!fxOn(),
+      hasSerial: !!String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim(), hasDate: !!String(state.v['meta.date'] || '').trim(),
+      historyCount: Readiness.sessions(hist, String(state.v['meta.date'] || ''), state.db && state.db.sessionId).length, historyLoaded: hist.length > 0 || !!(window.DB && DB.user), // chưa đăng nhập: không biết có lịch sử hay không
+      items: { n: secs.length, done: secs.filter(s => st(s.id) && st(s.id) !== 'missing').length, fail: secs.filter(s => st(s.id) === 'fail').length, warn: secs.filter(s => st(s.id) === 'warn').length },
+      trendFail: trend.filter(f => f.trendFail).length, trendCount: trend.length,
+    };
+  }
+  // Nút Trước / Tiếp theo thứ tự luồng ở cuối trang
+  function pagerHTML() {
+    const { prev, next } = Flow.pager(navItems(), current);
+    if (!prev && !next) return '';
+    // mục trang (có icon trên thanh bên) không ghi mã ngắn; hạng mục thí nghiệm giữ số
+    const lbl = it => `${(NAV_GROUPS[it.groupId] || {}).step ? `Bước ${NAV_GROUPS[it.groupId].step} · ` : ''}${/^\d+$/.test(String(it.no)) ? `${it.no}. ` : ''}${it.title}`;
+    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">‹ ${esc(lbl(prev))}</button>` : '<span></span>'}`
+      + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))} ›</button>` : '<span></span>'}</nav>`;
+  }
   function renderNav() {
     const items = navItems();
+    const fctx = flowCtx();
     const first = !navPrev;
     navPrev = navPrev || {};
     const renderedItems = items.map(it => {
@@ -248,6 +281,8 @@
         title: it.title,
         groupId: it.groupId,
         group: G.label || '',
+        groupHint: Flow.isFlowGroup(it.groupId) ? Flow.hint(it.groupId, fctx).text : '',
+        groupTone: Flow.isFlowGroup(it.groupId) ? Flow.hint(it.groupId, fctx).tone : '',
         collapsible: !!G.collapsible,
         status,
         flip: !!flip,
@@ -265,23 +300,45 @@
       },
     }));
   }
-  // Thanh thông tin BBTN: bấm để mở lại trình khởi tạo (thông tin chung & cấu hình)
+  // Thanh "Phiên hiện tại" (C105): thiết bị, S/N · pha, ngày, loại thí nghiệm, tình trạng lưu CSDL — bấm để sửa (trình khởi tạo);
+  // "Phiên khác" mở một phiên trong lịch sử của thiết bị (CSDL) thay cho biên bản đang lập
   function renderRecordChip() {
     const v = state.v, u = fxOn() && FX.unit(v['meta.serial']);
     const serial = v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '';
-    // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
     const ps = state.cfg.ps || {};
-    const sn3 = schema && schema.layout === Schema.LAYOUT_3P
-      ? ['A', 'B', 'C'].map(p => `<span class="chip chip-sn" data-ph="${p}">S/N ${p} <b>${esc(ps[p] || (p === 'A' ? serial : '') || '—')}</b></span>`).join('')
-      : '';
-    $('#recordChip').innerHTML = `<button type="button" class="record-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
-      + `title="Sửa thông tin chung & cấu hình biên bản" aria-label="Sửa thông tin chung & cấu hình biên bản">`
-      + [
-        `<span class="chip chip-type">${esc(T().label)}</span>`,
-        sn3 || `<span class="chip">S/N <b>${esc(serial || '—')}</b>${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}</span>`,
-        `<span class="chip">${esc(v['meta.date'] || 'chưa có ngày')}</span>`,
-        `<span class="chip">${esc(v['meta.reason'] || '')}</span>`,
-      ].join('') + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>';
+    const f = (lbl, val, cls = '') => `<span class="sess-f${cls}"><small>${lbl}</small><b>${val}</b></span>`;
+    // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
+    const sn = schema && schema.layout === Schema.LAYOUT_3P
+      ? ['A', 'B', 'C'].map(p => `<span class="sess-f chip-sn" data-ph="${p}"><small>S/N pha ${p}</small><b>${esc(ps[p] || (p === 'A' ? serial : '') || '—')}</b></span>`).join('')
+      : f(`S/N${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, esc(serial || '—'));
+    const saved = !!(state.db && state.db.sessionId);
+    const wrap = $('#recordChip');
+    const wasOpen = !!(wrap.querySelector('details.sess-menu') || {}).open;
+    wrap.innerHTML = '<div class="sess-bar">'
+      + '<span class="sess-now" title="Biên bản đang lập / đang mở trong app">Phiên hiện tại</span>'
+      + `<button type="button" class="record-edit sess-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
+      + 'title="Sửa thông tin chung & cấu hình biên bản" aria-label="Phiên hiện tại — sửa thông tin chung & cấu hình biên bản">'
+      + `<span class="sess-dev">${esc(T().label)}</span>${sn}`
+      + f('Ngày', esc(v['meta.date'] || 'chưa có'))
+      + f('Loại', esc(v['meta.reason'] || 'chưa chọn'))
+      + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
+      + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>'
+      + `<details class="sess-menu"${wasOpen ? ' open' : ''}><summary title="Mở một phiên thí nghiệm khác của thiết bị">Phiên khác</summary><div class="sess-list" role="menu">${sessionMenuHTML(serial)}</div></details>`
+      + '</div>';
+  }
+  // Danh sách phiên trong lịch sử của thiết bị (đã tải cho xu hướng) để mở lại
+  function sessionMenuHTML(serial) {
+    const KL = Common.KIND_LABEL;
+    const head = '<div class="sess-list-head">Các phiên của thiết bị trong CSDL</div>';
+    const all = '<button type="button" class="sess-item sess-all" data-nav="db" role="menuitem">Tất cả biên bản đã lưu ›</button>';
+    if (!serial) return head + '<div class="sess-empty">Chọn thiết bị ở bước 3 để xem các phiên của thiết bị.</div>' + all;
+    if (!(window.DB && DB.user) && !TrendInlineUI.history().length) return head + '<div class="sess-empty">Đăng nhập CSDL để xem và mở các phiên thí nghiệm khác.</div>' + all;
+    const list = Readiness.sessionList(TrendInlineUI.history(), state.db && state.db.sessionId);
+    if (!list.length) return head + '<div class="sess-empty">Chưa có phiên nào khác của thiết bị trong CSDL.</div>' + all;
+    const vn = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
+    return head + list.map(x => x.kind === 'FAT'
+      ? `<div class="sess-item off" title="Lần xuất xưởng nhập từ Test report: chỉ có số liệu, không có biểu mẫu BBTN"><b>${esc(vn(x.date))}</b> ${esc(KL[x.kind] || x.kind)}<span class="note">${x.n} giá trị · chỉ số liệu</span></div>`
+      : `<button type="button" class="sess-item" role="menuitem" data-act="sessOpen" data-id="${esc(x.id)}" data-label="${esc(`${vn(x.date)} · ${KL[x.kind] || x.kind}`)}"><b>${esc(vn(x.date))}</b> ${esc(KL[x.kind] || x.kind)}<span class="note">${x.n} giá trị</span></button>`).join('') + all;
   }
 
   // ---------------------------------------------------------------- ô đọc tự động cần kiểm tra (vd từ ảnh nameplate)
@@ -416,20 +473,24 @@
     return h + '</div>';
   }
 
-  function findingsHTML(secId) {
-    const list = res.findings.filter(f => secId === '*' || f.sec === secId);
-    const fk = filters[secId] || 'all';
+  // kind (C105): 'standard' — chỉ dòng theo ngưỡng cứng (bước 6); 'trend' — chỉ dòng xu hướng (bước 7); bỏ trống — tất cả
+  function findingsHTML(secId, kind) {
+    const list = res.findings.filter(f => (secId === '*' || f.sec === secId) && (!kind || FindingKind.kindOf(f) === kind));
+    const fkey = kind ? `${secId}:${kind}` : secId;
+    const fk = filters[fkey] || 'all';
     const counts = { all: list.length };
     ['fail', 'warn', 'missing', 'pass', 'info'].forEach(s => { counts[s] = list.filter(f => f.status === s).length; });
     const shown = list.filter(f => fk === 'all' || f.status === fk);
     const secTitle = id => { const s = schema.sections.find(x => x.id === id); return s ? `${s.no}. ${s.title}` : id; };
-    let h = `<div class="findings" data-findings="${secId}">${criteriaNote()}<div class="findings-head"><h3>So sánh với số liệu xuất xưởng & đánh giá</h3><div class="filters">`;
+    const title = kind === 'trend' ? 'Đánh giá xu hướng (so với giá trị khởi đầu / lần trước)' : kind === 'standard' ? 'Đánh giá theo tiêu chuẩn (ngưỡng QĐ 1901, nhà chế tạo, so với xuất xưởng)' : 'So sánh với số liệu xuất xưởng & đánh giá';
+    let h = `<div class="findings" data-findings="${fkey}">${kind === 'trend' ? '' : criteriaNote()}<div class="findings-head"><h3>${title}</h3><div class="filters">`;
     [['all', 'Tất cả'], ['fail', 'Không đạt'], ['warn', 'Cần xem xét'], ['missing', 'Thiếu dữ liệu'], ['pass', 'Đạt'], ['info', 'Tham khảo']].forEach(([k, t]) => {
       if (k !== 'all' && !counts[k]) return;
-      h += `<button data-filter="${k}" data-fsec="${secId}" class="${fk === k ? 'on' : ''}">${t} · ${counts[k]}</button>`;
+      h += `<button data-filter="${k}" data-fsec="${fkey}" class="${fk === k ? 'on' : ''}">${t} · ${counts[k]}</button>`;
     });
     h += '</div></div>';
-    if (!shown.length) return h + `<div class="empty">${list.length ? 'Không có mục nào theo bộ lọc.' : 'Chưa có số liệu để đánh giá — nhập số liệu ở các bảng phía trên.'}</div></div>`;
+    const none = kind === 'trend' ? 'Chưa có dòng xu hướng: cần lịch sử thí nghiệm của máy trong CSDL (bước 2) và số liệu đo lần này.' : 'Chưa có số liệu để đánh giá — nhập số liệu ở các bảng phía trên.';
+    if (!shown.length) return h + `<div class="empty">${list.length ? 'Không có mục nào theo bộ lọc.' : none}</div></div>`;
     h += `<div style="overflow-x:auto"><table class="ftable"><thead><tr>${secId === '*' ? '<th>Hạng mục</th>' : ''}<th>Nội dung</th><th>Vị trí / pha / nấc</th><th>Giá trị đo</th><th>Quy đổi</th><th>Tham chiếu</th><th>Độ lệch</th><th>Giới hạn</th><th>Đánh giá</th><th>Căn cứ</th><th>Ghi chú</th></tr></thead><tbody>`;
     shown.forEach(f => {
       h += `<tr class="st-${f.status}">${secId === '*' ? `<td>${esc(secTitle(f.sec))}</td>` : ''}<td>${esc(f.item)}</td><td>${esc(f.loc || '')}</td><td class="num">${esc(f.meas || '')}</td><td class="num">${esc(f.conv || '')}</td><td class="num">${esc(f.ref || '')}</td><td class="num">${esc(f.dev || '')}</td><td>${esc(f.limit || '')}</td><td><span class="badge st-${f.status}">${ST_TEXT[f.status]}</span></td><td>${esc(f.basis || '')}${QD.stdOf(f) ? `<div class="std-ref" title="Tiêu chuẩn QĐ 1901 dẫn chiếu (tra cứu; ngưỡng đánh giá vẫn theo QĐ 1901)">${esc(QD.stdOf(f))}</div>` : ''}</td><td class="note">${esc(f.note || '')}</td></tr>`;
@@ -456,10 +517,10 @@
   const LS_REFS = 'bbtn-ui.refs', REFS_MIN = 200, REFS_MAX = 560, REFS_DEFAULT = 280;
   const clampRefs = w => Math.min(REFS_MAX, Math.max(REFS_MIN, Math.round(w)));
   const refsUi = (() => {
-    try { const o = JSON.parse(localStorage.getItem(LS_REFS) || '{}') || {}; return { w: clampRefs(+o.w || REFS_DEFAULT), hidden: !!o.hidden }; }
+    try { const o = LocalStore.getJSON(LS_REFS, {}); return { w: clampRefs(+o.w || REFS_DEFAULT), hidden: !!o.hidden }; }
     catch (e) { return { w: REFS_DEFAULT, hidden: false }; }
   })();
-  const saveRefs = () => { try { localStorage.setItem(LS_REFS, JSON.stringify(refsUi)); } catch (e) { /* trình duyệt chặn lưu trữ */ } };
+  const saveRefs = () => LocalStore.setJSON(LS_REFS, refsUi);
   const refsLayoutClass = () => `wf-layout${refsUi.hidden ? ' refs-hidden' : ''}`;
   function applyRefs() {
     $$('.wf-layout').forEach(el => { el.className = refsLayoutClass(); el.style.setProperty('--refs-w', refsUi.w + 'px'); });
@@ -634,7 +695,8 @@
 
   function renderGeneral() {
     const U = TU();
-    let h = headHTML('0', 'Thông tin chung & cấu hình', 'Khởi tạo biên bản');
+    let h = headHTML('KT', 'Thông tin chung & cấu hình', 'Khởi tạo biên bản');
+    h += readinessHTML();
     h += setupStepsHTML();
     if (setupStep === 'device') {
       const topology = state.cfg.topology || 'single1p';
@@ -656,6 +718,31 @@
       h += renderConfigStep();
     }
     return `<section class="panel setup-panel">${h}${setupFootHTML()}</section>`;
+  }
+
+  function setNoFactory(on) {
+    if (on) state.cfg.noFactory = true; else delete state.cfg.noFactory;
+    schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist();
+    toast(on ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản');
+    if (!on) loadInlineTrend();
+  }
+  // có số liệu xuất xưởng của đúng số chế tạo (kể cả khi biên bản đang tắt so XX)
+  const factoryAvail = () => { const sns = fxSerials(); return !!sns.length && FXS.some(x => sns.some(sn => x.api.has(sn))); };
+
+  // Bảng kiểm "sẵn sàng so sánh" (bước 3, C105): Readiness.check ở lớp nghiệp vụ; nút sửa nhanh / mở đúng trang
+  function readinessHTML() {
+    const checks = Readiness.check({
+      serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
+      reason: String(state.v['meta.reason'] || ''), vector: String(state.v['meta.vector'] || ''), noFactory: !!state.cfg.noFactory,
+      factoryAvail: factoryAvail(), historyKnown: TrendInlineUI.history().length > 0 || !!(window.DB && DB.user), history: TrendInlineUI.history(), sessionId: state.db && state.db.sessionId,
+    });
+    const ICON = { ok: '✓', warn: '!', todo: '○' };
+    const nBad = checks.filter(c => c.level !== 'ok').length;
+    const fix = f => !f ? '' : f.act ? `<button type="button" class="btn small" data-act="readyFix" data-fix="${esc(f.act)}">${esc(f.label)}</button>`
+      : f.setup ? `<button type="button" class="btn small" data-act="setupStep" data-step="${esc(f.setup)}">${esc(f.label)}</button>`
+        : `<button type="button" class="btn small" data-nav="${esc(f.nav)}">${esc(f.label)} ›</button>`;
+    return `<details class="ready-box${nBad ? ' has-todo' : ''}" ${nBad ? 'open' : ''}><summary><b>Sẵn sàng so sánh</b> <span class="hint-text">${nBad ? `— còn ${nBad} điểm cần xem` : '— đủ điều kiện so với xuất xưởng và lịch sử'}</span></summary>`
+      + `<ul class="ready-list">${checks.map(c => `<li class="ready-${c.level}"><span class="ready-ic" aria-hidden="true">${ICON[c.level]}</span><b>${esc(c.title)}:</b> <span>${esc(c.text)}</span> ${fix(c.fix)}</li>`).join('')}</ul></details>`;
   }
 
   // Tùy chọn "Chưa có số liệu xuất xưởng": biên bản (vd BBTN cũ) của máy chưa có test report — không tìm / không áp XX
@@ -745,9 +832,10 @@
   }
 
   function renderSummary() {
-    let h = headHTML('Σ', 'Tổng hợp & kết luận', 'Summary');
-    h += '<div class="hint-text">Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản. Để “Tự động” nếu muốn dùng kết quả đánh giá của app.</div>';
-    h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Số mục (đạt / xem xét / không đạt / thiếu)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
+    let h = headHTML('Σ', 'Tổng hợp & kết luận', 'Bước 6 · Đánh giá theo tiêu chuẩn');
+    h += '<div class="hint-text">Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản. Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.</div>';
+    h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Tiêu chuẩn (đạt / xem xét / không đạt / thiếu)</th><th>Xu hướng (đạt / vượt ngưỡng)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
+    const byKind = FindingKind.split(res.findings);
     schema.sections.forEach(s => {
       const S = res.sec[s.id];
       const autoTick = !!S.status;
@@ -756,21 +844,62 @@
       h += `<tr class="${S.skipped ? 'sec-skipped' : S.status ? 'st-' + S.status : ''}"><td>${s.no}</td><td>${esc(s.title)}</td>
         <td><input type="checkbox" data-sumtick="${s.id}" ${tick ? 'checked' : ''} ${S.skipped ? 'disabled aria-label="Hạng mục không thực hiện"' : ''}></td>
         <td><span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span></td>
-        <td class="num">${S.counts.pass} / ${S.counts.warn} / ${S.counts.fail} / ${S.counts.missing}</td>
+        ${(() => { const c = FindingKind.counts(byKind.standard.filter(f => f.sec === s.id)), tl = byKind.trend.filter(f => f.sec === s.id), tb = tl.filter(f => f.trendFail).length;
+          return `<td class="num">${c.pass} / ${c.warn} / ${c.fail} / ${c.missing}</td><td class="num">${tl.length ? `${tl.length - tb} / ${tb ? `<b class="t-fail">${tb}</b>` : 0}` : '—'}</td>`; })()}
         <td><select data-sumev="${s.id}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`;
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button>${T().report.oltcFile && state.att && state.att.oltc && Object.keys(state.att.oltc).length ? '<button class="btn" data-act="oltcDocx" title="Tệp .docx riêng chỉ có phụ lục chụp sóng OLTC, để đính kèm (vd lên trang QLTN)">Xuất phụ lục chụp sóng</button>' : ''}${window.MbaQltn && MbaQltn.supports(schema) ? '<button class="btn" data-act="qltn" title="Chép số liệu để điền vào phiếu nhập trên trang QLTN của đơn vị">Gửi sang QLTN</button>' : ''}<button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">Bước 8 · Báo cáo &amp; xuất ›</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
-    h += findingsHTML('*');
+    h += findingsHTML('*', 'standard');
+    const nt = FindingKind.split(res.findings).trend.length;
+    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">Bước 7 · Xu hướng ›</button></div>`;
     return `<section class="panel">${h}</section>`;
+  }
+  // Bước 8 (C105): Gửi sang QLTN — hộp chọn hạng mục / chép dữ liệu (QltnUI), dấu trang điền phiếu
+  function renderQltnPage() {
+    let h = headHTML('QL', 'Gửi sang QLTN', 'Bước 8 · điền phiếu QLTN không phải gõ lại');
+    if (!qltnOn()) return `<section class="panel">${h}<div class="callout warn">Gửi sang QLTN hiện chỉ có cho mẫu MBA 3 pha 110–220 kV (phiếu QLTN “máy biến áp lực 220kV/500kV”).</div></section>`;
+    const n = schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status && !res.sec[s.id].skipped).length;
+    h += `<div class="hint-text">Chép số liệu của biên bản đang lập để điền vào phiếu “Kiểm định và thí nghiệm máy biến áp lực” trên trang QLTN của đơn vị. Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.</div>`;
+    h += `<ol class="steps-list"><li>Lần đầu: mở hộp thoại, kéo nút <b>Điền từ SiteTest</b> lên thanh dấu trang (Ctrl+Shift+B).</li><li>Chọn hạng mục / ô, bấm <b>Chép dữ liệu</b>.</li><li>Trên phiếu QLTN: bấm dấu trang, dán (Ctrl+V), kiểm tra ô viền xanh, tự bấm <b>Ghi phiếu</b>.</li></ol>`;
+    h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC ›</button>' : ''}</div>`;
+    if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở bước 4 trước khi chép.</div>';
+    return `<section class="panel">${h}</section>`;
+  }
+  // Bước 8 (C105): tệp .docx riêng chỉ có phụ lục chụp sóng OLTC (đính kèm lên QLTN)
+  function renderOltcAppxPage() {
+    let h = headHTML('SO', 'Phụ lục chụp sóng OLTC', 'Bước 8 · tệp .docx riêng để đính kèm');
+    const att = state.att && state.att.oltc ? Object.keys(state.att.oltc) : [];
+    const skipped = !!(res.sec.oltc && res.sec.oltc.skipped);
+    h += '<div class="hint-text">Tệp .docx chỉ có phụ lục chụp sóng OLTC (dạng sóng và bảng số liệu các lần chuyển nấc đã chọn), cùng khổ giấy, đầu trang của template BBTN, đánh số “Trang x/y” theo tệp. Đính kèm lên phiếu QLTN: khung <b>Tài liệu đính kèm</b> → <b>Chọn file</b> → <b>Tải lên</b>. Phụ lục này cũng nằm trong BBTN khi xuất BBTN.</div>';
+    if (skipped) h += '<div class="callout warn">Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.</div>';
+    else if (!att.length) h += '<div class="callout warn">Chưa có số liệu chụp sóng OLTC. Nạp file Haefely 2293 ở hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC ›</button></div>';
+    else h += `<div class="callout">Đã có số liệu chụp sóng ${att.length} pha (${att.map(esc).join(', ')}). Nấc đưa vào phụ lục chọn ở ô <b>Nấc chụp sóng đưa vào phụ lục</b> của hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC ›</button></div>`;
+    h += `<div class="row-actions"><button class="btn primary" data-act="oltcDocx" ${skipped || !att.length ? 'disabled' : ''}>Xuất phụ lục chụp sóng .docx</button>${qltnOn() ? '<button class="btn" data-nav="qltn">Gửi sang QLTN ›</button>' : ''}</div>`;
+    return `<section class="panel">${h}</section>`;
+  }
+  // Bước 7 (C105): các dòng đánh giá xu hướng của biên bản đang lập, trước đồ thị CSDL
+  function trendEvalHTML() {
+    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text">So với giá trị khởi đầu (xuất xưởng / sau lắp đặt / sau sửa chữa) và lần thí nghiệm trước; ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29). Các lần đã có xem ở <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước ›</button></div>${findingsHTML('*', 'trend')}</section>`;
   }
 
   let factoryTab = 0;
   // Trang XX: cây / danh sách / xem / sửa số liệu xuất xưởng (FactoryUI); bảng file .xlsx trên máy + sheet thô ở khối thu gọn
   function renderFactory() {
-    return `<section class="panel">${headHTML('XX', 'Số liệu xuất xưởng', FX ? `Đang dùng: ${FX.data.fileName}` : '')}${FactoryUI.render(App)}</section>`;
+    return `<section class="panel">${headHTML('XX', 'Số liệu xuất xưởng', FX ? `Đang dùng: ${FX.data.fileName}` : '')}${recordFactoryHTML()}${FactoryUI.render(App)}</section>`;
+  }
+  // Bước 1 (C105): tình trạng số liệu xuất xưởng của thiết bị trong biên bản đang lập, ngay đầu trang XX
+  function recordFactoryHTML() {
+    const sns = fxSerials();
+    if (!sns.length) return '<div class="callout">Biên bản chưa có số chế tạo — chọn thiết bị ở bước 3 để biết máy đã có số liệu xuất xưởng chưa. <button type="button" class="btn small" data-act="setupStep" data-step="device">Chọn thiết bị</button></div>';
+    const has = sns.filter(sn => FXS.some(x => x.api.has(sn))), miss = sns.filter(sn => !has.includes(sn));
+    const off = state.cfg.noFactory ? ' Biên bản đang chọn <b>Chưa có số liệu xuất xưởng</b> nên không so với XX. <button type="button" class="btn small" data-act="readyFix" data-fix="noFactoryOff">Bỏ chọn, so với XX</button>' : '';
+    return `<div class="callout${miss.length ? ' warn' : ''}"><b>Thiết bị của biên bản đang lập:</b> `
+      + (has.length ? `có số liệu xuất xưởng của ${esc(has.join(', '))}. ` : '')
+      + (miss.length ? `chưa có số liệu xuất xưởng của ${esc(miss.join(', '))} — nạp test report (.xlsx) bên dưới hoặc tìm trên cây CSDL.` : '')
+      + off + '</div>';
   }
   function localFactoryHTML() {
     let h = '';
@@ -889,7 +1018,7 @@
     else if (current === 'summary') html = renderSummary();
     else if (current === 'factory') html = renderFactory();
     else if (current === 'db') html = DbUI.renderDb();
-    else if (current === 'trend') html = DbUI.renderTrend();
+    else if (current === 'trend') html = trendEvalHTML() + DbUI.renderTrend();
     else if (current === 'catalog') html = Catalog.render();
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
@@ -898,10 +1027,15 @@
     else if (current === 'guidecfg') html = GuideUI.renderConfig();
     else if (current === 'standards') html = StandardsUI.render();
     else if (current === 'importReport') html = ImportReportUI.render(App);
+    else if (current === 'history') html = '<section class="panel" data-react-page="history"></section>';
+    else if (current === 'compare') html = '<section class="panel" data-react-page="compare"></section>';
+    else if (current === 'siteReport') html = '<section class="panel" data-react-page="siteReport"></section>';
+    else if (current === 'qltn') html = renderQltnPage();
+    else if (current === 'oltcAppx') html = renderOltcAppxPage();
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (activePdfReview) html = pdfReviewHTML(html);
-    main.innerHTML = html + dl;
+    main.innerHTML = html + pagerHTML() + dl;
     updateComputed();
     DbUI.afterRender(current); // trang khác: chỉ bỏ điểm “biên bản đang nhập” đã gửi sang trang Xu hướng
     if (current === 'model3d') MbaModel3DUI.init(main);
@@ -915,6 +1049,7 @@
     if (window.GuideUI && main.querySelector('[data-gimg]')) GuideUI.afterRender();
     if (window.MoistDfrUI && main.querySelector('[data-mdfr-preview]')) MoistDfrUI.afterRender(App);
     if (current === 'field') FieldUI.afterRender();
+    ReactBridge.mount(current, main); // trang React: LS, ĐC, BC (js/ui/react-bridge.js)
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
   }
 
@@ -972,7 +1107,7 @@
     if (autoFxFor === key) return;
     autoFxFor = key;
     let cache = {};
-    try { cache = JSON.parse(localStorage.getItem(LS_FXDB) || '{}') || {}; } catch (e) { cache = {}; }
+    cache = LocalStore.getJSON(LS_FXDB, {});
     const missing = sns.filter(sn => !covered(sn));
     const sessions = [];
     let files = 0;
@@ -995,7 +1130,7 @@
         sessions.push(S);
         cache[sn] = S;
       }
-      try { localStorage.setItem(LS_FXDB, JSON.stringify(cache)); } catch (e) { /* đầy bộ nhớ: chỉ dùng trong phiên */ }
+      LocalStore.setJSON(LS_FXDB, cache); // đầy bộ nhớ: chỉ dùng trong phiên
     } else {
       missing.forEach(sn => { if (cache[sn] && !covered(sn)) sessions.push(cache[sn]); });
     }
@@ -1049,7 +1184,7 @@
       const xx = res.xx && res.xx[el.dataset.c];
       el.parentElement.title = xx || '';
     });
-    $$('[data-findings]', main).forEach(el => { el.outerHTML = findingsHTML(el.dataset.findings); });
+    $$('[data-findings]', main).forEach(el => { const [sid, kind] = el.dataset.findings.split(':'); el.outerHTML = findingsHTML(sid, kind); });
     const ac = $('[data-autoconc]', main);
     TrendInlineUI.decorate(main, res);
     if (ac) ac.textContent = T().autoConclusion(res, schema, state) || '(chưa có dữ liệu)';
@@ -1195,10 +1330,7 @@
       state.cfg.reportPhases = ['A', 'B', 'C'].filter(ph => selected.has(ph));
       persist();
     } else if (el.dataset.nofx !== undefined && e.type === 'change') {
-      if (el.checked) state.cfg.noFactory = true; else delete state.cfg.noFactory;
-      schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist();
-      toast(el.checked ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản');
-      if (!el.checked) loadInlineTrend();
+      setNoFactory(el.checked);
     } else if (el.dataset.fxtemp !== undefined && e.type === 'change') {
       const [name, sn, key] = el.dataset.fxtemp.split('|');
       setFileTemp(name, sn, key, el.value);
@@ -1359,6 +1491,7 @@
   }
 
   async function onClick(e) {
+    document.querySelectorAll('details.sess-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.sess-item')) d.open = false; });
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.phcopy) { phaseCopy(b.dataset.phcopy); return; }
@@ -1386,6 +1519,13 @@
       else if (act === 'closePdfReview') closePdfReview();
       else if (act === 'refsToggle') toggleRefs();
       else if (act === 'setupStep') setupGo(b.dataset.step);
+      else if (act === 'readyFix') {
+        if (b.dataset.fix === 'noFactoryOff') setNoFactory(false);
+        else if (b.dataset.fix === 'vectorZero') {
+          state.v['meta.vector'] = String(state.v['meta.vector'] || '').replace(/O/g, '0');
+          recompute(); renderNav(); renderMain(); persist(); toast(`Tổ đấu dây: ${state.v['meta.vector']}`);
+        }
+      }
       else if (act === 'setupDone') { const first = schema.sections.find(s => !(res.sec[s.id] && res.sec[s.id].skipped)) || schema.sections[0]; App.go(first.id); }
       else if (act && act.startsWith('su')) await track(b.textContent.trim() || act, () => SetupUI.action(act, b));
       else if (act === 'help') HelpUI.open(App);
@@ -1396,6 +1536,7 @@
       else if (act === 'useFx') { const e = FXS.find(x => x.name === b.dataset.name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } }
       else if (act === 'delFx') removeFactory(b.dataset.name);
       else if (act === 'docx') await exportDocx();
+      else if (act === 'siteReport') await ReactBridge.exportSiteReport();
       else if (act === 'xlsx') exportXlsx();
       else if (act === 'oltcDocx') await exportOltcAppendix();
       else if (act === 'qltn') { recompute(); QltnUI.open(App); }
@@ -1404,6 +1545,13 @@
         state.v['meta.conclusion'] = T().autoConclusion(res, schema, state);
         renderMain(); persist();
       } else if (act && act.startsWith('fx')) await FactoryUI.action(act, b, App);
+      else if (act === 'sessOpen') {
+        // mở phiên lịch sử thay cho biên bản đang lập
+        const saved = !!(state.db && state.db.sessionId);
+        const warn = saved ? '' : '\n\nPhiên hiện tại CHƯA lưu CSDL — số liệu chưa lưu sẽ mất. Bấm Hủy rồi Lưu (CSDL hoặc file .json) trước nếu cần giữ.';
+        if (!confirm(`Mở phiên ${b.dataset.label || ''} thay cho phiên hiện tại?${warn}`)) return;
+        await DbUI.action('dbOpen', b);
+      }
       else if (act && act.startsWith('db')) await DbUI.action(act, b);
       else if (act && /^(appx|dfr)/.test(act)) await AppendixUI.action(act, b, App);
       else if (act && act.startsWith('imp')) await ImportReportUI.action(act, b, App);
@@ -1601,11 +1749,32 @@
       }
       return;
     }
+    const built = await buildBbtn();
+    if (!built) return;
+    const { tpl, cells, miss, name } = built;
+    const v = state.v;
+    const blob = await tpl.toBlob();
+    download(blob, name);
+    toast(`Đã xuất ${name} (${cells} ô số liệu)${miss.length ? ` — không định vị được: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : ''}`, miss.length > 0);
+    // Biên bản đã lưu CSDL → lưu kèm file BBTN vào Storage
+    if (state.db && state.db.sessionId && DB.user && DB.canEdit()) {
+      try {
+        await DB.uploadDoc(state.db.sessionId, state.db.equipmentId || null, 'BBTN_DOCX', `${v['meta.serial']}/${state.db.sessionId}/${name}`, name, blob);
+        toast(`Đã xuất ${name} và lưu bản .docx vào CSDL`);
+      } catch (err) { toast('Đã tải file nhưng chưa lưu được vào CSDL: ' + err.message, true); }
+    }
+  }
+
+  // BBTN một tệp (MBA / tổ 3 pha chung) đã điền số liệu và phụ lục: dùng cho Xuất BBTN và báo cáo hiện trường. null = đã báo lỗi.
+  async function buildBbtn() {
+    if (state.cfg.topology === 'bank1p' && schema.layout !== Schema.LAYOUT_3P) {
+      toast('Cấu hình tổ 3 MBA một pha cần mẫu chung 3P trước khi xuất BBTN.', true); return null;
+    }
     if (state.cfg.topology === 'bank1p' && ['A', 'B', 'C'].some(ph => !String(state.cfg.ps[ph] || '').trim())) {
-      toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return;
+      toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return null;
     }
     if (state.cfg.topology !== 'bank1p' && !String(state.v['meta.serial'] || '').trim()) {
-      toast('Nhập số chế tạo MBA trước khi xuất BBTN.', true); return;
+      toast('Nhập số chế tạo MBA trước khi xuất BBTN.', true); return null;
     }
     await tagCustomLayout();
     const data = templateData();
@@ -1620,7 +1789,7 @@
         setTimeout(() => btn.classList.remove('m3d-target'), 4000);
       }
       toast(`Chưa có template BBTN ${need} trên máy này. Đã mở trang “Mẫu & cấu hình”: bấm nút “Chọn file template…” (đang viền xanh) và chọn file .docx ${need}, rồi bấm “Xuất BBTN .docx” lại. Lần sau mở trang này bằng cách bấm thanh thông tin biên bản ở đầu trang (Máy biến áp · S/N …).`, true);
-      return;
+      return null;
     }
     const tpl = await DocxTemplate.load(data), R = T().report;
     const std = schema.tables || R.stdTables; // mẫu chung 3 pha: 28 bảng
@@ -1629,18 +1798,10 @@
     const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
     const { cells, miss } = R.fill(tpl, { state, res, schema, assets });
     const v = state.v;
-    const blob = await tpl.toBlob();
     const name = `BBTN_${R.filePrefix}_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`;
-    download(blob, name);
-    toast(`Đã xuất ${name} (${cells} ô số liệu)${miss.length ? ` — không định vị được: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : ''}`, miss.length > 0);
-    // Biên bản đã lưu CSDL → lưu kèm file BBTN vào Storage
-    if (state.db && state.db.sessionId && DB.user && DB.canEdit()) {
-      try {
-        await DB.uploadDoc(state.db.sessionId, state.db.equipmentId || null, 'BBTN_DOCX', `${v['meta.serial']}/${state.db.sessionId}/${name}`, name, blob);
-        toast(`Đã xuất ${name} và lưu bản .docx vào CSDL`);
-      } catch (err) { toast('Đã tải file nhưng chưa lưu được vào CSDL: ' + err.message, true); }
-    }
+    return { tpl, cells, miss, name };
   }
+
 
   function exportXlsx() {
     recompute();
@@ -1765,7 +1926,7 @@
     get factories() { return FXS; }, addFactoryFile, addFactoryApi, factoryFileB64, factoryBlob, pickXlsx, removeFactory, localFactoryHTML,
     applyTemplate, applyHeadFills, cellLabel, setupGo, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
-    exportDocx, exportOltcAppendix, exportXlsx, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
+    exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(),
     rebuild(schemaChanged) { if (schemaChanged) schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist(); },
     render() { renderNav(); renderMain(); },

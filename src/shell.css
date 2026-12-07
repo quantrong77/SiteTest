@@ -116,6 +116,28 @@ body {
   text-transform: uppercase;
 }
 
+/* Bước luồng (C105): tên bước + gợi ý trạng thái (có XX, 3 không đạt…) */
+.workspace-sidebar div.nav-group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.nav-group-hint {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  background: var(--surface-2, #eef2f6);
+  color: var(--muted);
+}
+.nav-group-hint.tone-ok { background: var(--pass-bg); color: var(--pass); }
+.nav-group-hint.tone-warn { background: var(--warn-bg); color: var(--warn); }
+.nav-group-hint.tone-fail { background: var(--fail-bg); color: var(--fail); }
+
 .workspace-sidebar .nav-no {
   color: var(--muted);
   font-size: 11px;
@@ -775,3 +797,54 @@ button.bg-primary { font-weight: 600; }
 .record .chip-sn[data-ph="A"] { box-shadow: inset 3px 0 0 var(--ph-a); }
 .record .chip-sn[data-ph="B"] { box-shadow: inset 3px 0 0 var(--ph-b); }
 .record .chip-sn[data-ph="C"] { box-shadow: inset 3px 0 0 var(--ph-c); }
+
+/* Icon thay chữ viết tắt đầu mục (src/nav-icons.tsx) */
+.workspace-sidebar .nav-no.nav-no-ic { display: inline-flex; align-items: center; justify-content: center; color: var(--evn-navy); }
+.workspace-sidebar .nav-no.nav-no-ic svg { width: 17px; height: 17px; stroke-width: 2; transition: color .15s; }
+/* mục đang mở / rê chuột: đỏ EVN */
+.workspace-sidebar .nav-item:hover .nav-no.nav-no-ic,
+.workspace-sidebar .nav-item.active .nav-no.nav-no-ic { color: var(--evn-red); }
+
+/* nhóm thu gọn được có nhãn trạng thái (bước 4): nhãn sát mũi tên */
+.workspace-sidebar .nav-group-toggle .nav-group-hint { margin-left: auto; }
+.workspace-sidebar .nav-group-toggle > span:first-child { flex: 0 1 auto; }
+
+/* Thanh "Phiên hiện tại" (C105): thiết bị · S/N · pha · ngày · loại thí nghiệm · tình trạng lưu; "Phiên khác" mở phiên lịch sử */
+.sess-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sess-now { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px;
+  background: var(--evn-red); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.sess-now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+.record .sess-edit { flex-wrap: nowrap; gap: 0; min-width: 0; overflow: hidden; }
+.sess-dev { flex-shrink: 0; padding: 4px 10px; margin-right: 6px; border-radius: 7px; background: var(--evn-navy); color: #fff; font-size: 12.5px; font-weight: 700; }
+.sess-f { display: inline-flex; flex-direction: column; justify-content: center; min-width: 0; padding: 0 10px; border-left: 1px solid var(--line-soft); line-height: 1.15; }
+.sess-f small { font-size: 9.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.sess-f b { font-size: 13px; font-weight: 700; color: var(--evn-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sess-f.chip-sn { padding-left: 12px; }
+.sess-db { flex-shrink: 0; margin-left: 8px; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.sess-db.saved { background: #e6f4ea; color: #1e6b34; }
+.sess-db.unsaved { background: #fff4d6; color: #8a5a00; }
+.record .sess-edit .record-edit-icon { margin-left: 8px; }
+.sess-menu { position: relative; flex-shrink: 0; }
+.sess-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--brand-200);
+  border-radius: 8px; background: #fff; color: var(--evn-navy); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.sess-menu > summary::-webkit-details-marker { display: none; }
+.sess-menu > summary::after { content: '▾'; font-size: 10px; }
+.sess-menu[open] > summary { background: var(--evn-navy-50); }
+.sess-list { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 300px; max-height: 340px; overflow: auto; padding: 6px;
+  border: 1px solid var(--line-soft); border-radius: 10px; background: #fff; box-shadow: 0 10px 30px rgba(15, 30, 60, .18); }
+.sess-list-head { padding: 4px 8px 6px; font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.sess-item { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: transparent;
+  font: inherit; font-size: 12.5px; color: var(--ink-2); text-align: left; cursor: pointer; }
+.sess-item b { color: var(--evn-navy); }
+.sess-item .note { margin-left: auto; font-size: 11px; color: var(--muted); }
+button.sess-item:hover { background: var(--evn-navy-50); }
+.sess-item.off { cursor: default; opacity: .6; }
+.sess-item.sess-all { margin-top: 4px; border-top: 1px solid var(--line-soft); border-radius: 0 0 7px 7px; color: var(--brand-700); font-weight: 600; }
+.sess-empty { padding: 6px 8px 8px; font-size: 12px; color: var(--muted); }
+/* thanh phiên: không cắt danh sách thả xuống; màn hẹp — các ô xuống dòng thay vì co lại */
+.record { overflow: visible !important; }
+.sess-bar { flex-wrap: wrap; row-gap: 6px; }
+.record .sess-edit { flex-wrap: wrap; row-gap: 4px; overflow: visible; }
+.sess-f { flex-shrink: 0; }
+.sess-f b { overflow: visible; text-overflow: clip; }
+.sess-list { left: auto; right: 0; }

@@ -11,8 +11,8 @@
   const siteCfg = () => { const c = window.SUPABASE_CONFIG || {}; return c.url && c.key ? { url: c.url, key: c.key, fromSite: true } : null; };
   const cfgGet = () => {
     const site = siteCfg();
-    if (site) { try { localStorage.removeItem(LS_CFG); } catch (e) { /* bỏ qua */ } return site; }
-    try { return JSON.parse(localStorage.getItem(LS_CFG) || '{}'); } catch (e) { return {}; }
+    if (site) { LocalStore.remove(LS_CFG); return site; }
+    return LocalStore.getJSON(LS_CFG, {});
   };
   // Kiểm tra URL + key với máy chủ trước khi dùng: trả về null nếu hợp lệ, hoặc câu báo lỗi
   async function checkConfig(url, key) {
@@ -31,7 +31,7 @@
   const trackedFetch = (...args) => { activity(1); return fetch(...args).finally(() => activity(-1)); };
 
   function connect(url, key) {
-    if (url !== undefined && !siteCfg()) { try { localStorage.setItem(LS_CFG, JSON.stringify({ url: String(url).trim(), key: String(key).trim() })); } catch (e) { /* phiên tạm */ } }
+    if (url !== undefined && !siteCfg()) LocalStore.setJSON(LS_CFG, { url: String(url).trim(), key: String(key).trim() });
     const c = cfgGet();
     client = null; user = null; role = 'none'; profile = null;
     if (!c.url || !c.key || !window.supabase) return false;

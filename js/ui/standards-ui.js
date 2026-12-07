@@ -5,14 +5,14 @@
   const S = { docs: [], loaded: false, offline: false, edit: null, filter: { kind: '', equipment_group: '', status: '', q: '' } };
   const kindName = { standard: 'Tiêu chuẩn', procedure: 'Quy trình của đơn vị', manual: 'Hướng dẫn máy đo' };
   const statusName = { have: 'Đã có', old: 'Đã có bản cũ', searching: 'Đang tìm', missing: 'Còn thiếu' };
-  const cache = () => { try { localStorage.setItem(KEY, JSON.stringify(S.docs)); } catch (_) { /* cache tùy chọn */ } };
+  const cache = () => LocalStore.setJSON(KEY, S.docs);
   async function load(force) {
     if (!DB.user) return;
     if (!force && S.loaded) return;
     try { S.docs = await DB.listLibrary(); S.loaded = true; S.offline = false; cache(); }
     catch (e) {
       // mất mạng / chưa chạy migration: xem bản lưu tạm (chỉ đọc), báo rõ
-      try { S.docs = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (_) { S.docs = []; }
+      S.docs = LocalStore.getJSON(KEY, []);
       S.offline = true; S.loaded = true;
       const noTable = /library_docs|relation|schema cache/i.test(e.message || '');
       App.toast(noTable ? 'Thư viện tài liệu: chưa chạy migration 20261114000700 trên Supabase.'

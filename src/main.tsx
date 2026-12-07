@@ -1,7 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { AppShell } from './app-shell.jsx';
+import { AppShell } from './app-shell';
+import { ReactPages } from './react-pages';
+import { watchHeads } from './nav-icons';
 import './index.css';
 
 const legacyScripts = [
@@ -16,6 +18,10 @@ const legacyScripts = [
   'js/domain/test-items.js',
   'js/domain/trend-inline.js',
   'js/domain/trend-forecast.js',
+  'js/domain/readiness.js',
+  'js/domain/finding-kind.js',
+  'js/domain/compare.js',
+  'js/domain/site-report.js',
   'js/domain/bushing-hitachi.js',
   'js/domain/bushing-k.js',
   'js/domain/equipment-types.js',
@@ -50,6 +56,7 @@ const legacyScripts = [
   'js/domain/types/mba/import-report-pdf.js',
   'js/domain/types/mba/guide.js',
   'js/domain/types/mba/index.js',
+  'js/data/local-store.js',
   'js/data/docx.js',
   'js/data/bct-docx.js',
   'js/data/file-store.js',
@@ -66,6 +73,7 @@ const legacyScripts = [
   'js/data/instruments/dirana-xlsx.js',
   'js/data/instruments/ir-xlsx.js',
   'js/ui/workflow.js',
+  'js/ui/flow.js',
   'js/ui/auth-ui.js',
   'js/ui/db-ui.js',
   'js/ui/factory-ui.js',
@@ -93,6 +101,7 @@ const legacyScripts = [
   'js/ui/help-ui.js',
   'js/ui/back-to-top.js',
   'js/ui/guide-ui.js',
+  'js/ui/react-bridge.js',
   'js/ui/app.js',
 ];
 
@@ -100,6 +109,11 @@ const rootElement = document.getElementById('app-root');
 if (!rootElement) throw new Error('Không tìm thấy vùng gắn ứng dụng #app-root');
 
 flushSync(() => createRoot(rootElement).render(<AppShell />));
+
+// trang React nhúng trong mã cổ điển (js/ui/app.js gọi window.ReactPages.mount)
+window.ReactPages = ReactPages;
+// icon thay chữ viết tắt ở tiêu đề trang của mã cổ điển
+watchHeads();
 
 // Chiều cao thanh trên cùng (đổi khi xuống dòng ở màn hình hẹp) → --shell-header-h cho thanh bước / khung tham khảo dính
 const shellHeader = document.querySelector('.shell-header');
@@ -126,7 +140,7 @@ toggle?.addEventListener('click', () => {
 });
 backdrop?.addEventListener('click', closeNav);
 document.addEventListener('click', event => {
-  if (event.target.closest?.('[data-nav]')) closeNav();
+  if ((event.target as Element | null)?.closest?.('[data-nav]')) closeNav();
 });
 window.addEventListener('resize', () => {
   if (window.matchMedia('(min-width: 1024px)').matches) closeNav();
@@ -134,12 +148,12 @@ window.addEventListener('resize', () => {
 
 const scriptBase = import.meta.env.BASE_URL;
 const optionalScripts = new Set(['js/config.js', 'js/embedded.js']);
-await Promise.all(legacyScripts.map(path => new Promise(resolve => {
+await Promise.all(legacyScripts.map(path => new Promise<void>(resolve => {
   const script = document.createElement('script');
   script.async = false;
   // ?v=mã bản build: mỗi lần triển khai là URL mới → trình duyệt không dùng script cũ trong cache
   script.src = new URL(`${scriptBase}${path}?v=${__BUILD_ID__}`, document.baseURI).href;
-  script.onload = resolve;
+  script.onload = () => resolve();
   script.onerror = () => {
     if (!optionalScripts.has(path)) console.warn(`Không nạp được script: ${path}`);
     resolve();

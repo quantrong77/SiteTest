@@ -10,7 +10,12 @@ Repo này do **ba agent cùng làm**: Codex, Gemini (Gemini CLI) và Claude Code
 - Xuất BBTN `.docx` theo template của đơn vị; lưu CSDL Supabase.
 - Loại thiết bị đã có: máy biến áp (MBA). TI, TU, máy cắt… làm theo lộ trình.
 
-- Vanilla JS, mỗi file là một IIFE gán vào `window` (không bundler, không framework, không `import`).
+- **Đang chuyển dần sang TypeScript + React** (chủ dự án chốt 07/12/2026, không viết lại một lần):
+  - Vỏ ứng dụng và **giao diện mới** viết React + TypeScript (`.tsx`) trong `src/`, build bằng Vite. Trang cũ viết lại dần khi chạm tới.
+  - Mã cổ điển trong `js/` (mỗi file là một IIFE gán vào `window`, không `import`) vẫn chạy như cũ, nạp theo mảng trong `src/main.tsx`.
+    Khi sửa một file `js/`, thêm dòng đầu `// @ts-check` và chú thích kiểu JSDoc nếu được; kiểu của mô-đun gắn `window` khai báo ở `types/globals.d.ts`.
+  - Trang React nhúng vào trang cổ điển: `app.js` vẽ khung `data-react-page="<tên>"` rồi gọi `ReactPages.mount(tên, khung, props)`; đăng ký trang trong `src/react-pages.tsx`, viết trang trong `src/pages/`. Nút trong trang React dùng `data-nav` / `data-act` như mã cũ.
+  - `npm run typecheck` (tsc, không biên dịch) phải sạch; CI chạy sau `npm test`.
 - Thư viện vendor trong `js/vendor/` (JSZip, SheetJS, supabase-js); thư viện tải khi dùng chỉ từ CDN jsdelivr, ghim phiên bản.
 - Giao diện, chú thích mã, câu chữ trong app: **tiếng Việt**.
 
@@ -19,11 +24,11 @@ Repo này do **ba agent cùng làm**: Codex, Gemini (Gemini CLI) và Claude Code
 | Lớp | Thư mục | Chứa | Không được |
 |---|---|---|---|
 | Nghiệp vụ | `js/domain/` | Hàm thuần: QĐ 1901, bộ tiêu chí, hạng mục dùng chung, mô-đun thiết bị `types/<loại>/` | DOM, `document.`, `localStorage`, `fetch`, gọi `DB.` trực tiếp, `App.`, `Notify` |
-| Dữ liệu | `js/data/` | Supabase (`db.js`), đọc/ghi .docx, bộ đọc máy đo `instruments/`, OCR, kho file | Quyết định Đạt/Không đạt |
-| Giao diện | `js/ui/` + vỏ React `src/` | Trang, hộp thoại, `types/<loại>/` cho phần riêng của loại thiết bị | Truy vấn Supabase trực tiếp (đi qua `js/data/db.js`); tự dựng dòng đánh giá (`findings.push`), gán / gộp trạng thái Đạt – Không đạt, đọc `QD.LIMITS` |
+| Dữ liệu | `js/data/` | Supabase (`db.js`), lưu trên trình duyệt (`local-store.js` — nơi duy nhất đụng `localStorage`), đọc/ghi .docx, bộ đọc máy đo `instruments/`, OCR, kho file | Quyết định Đạt/Không đạt |
+| Giao diện | `js/ui/` + vỏ React `src/` | Trang, hộp thoại, `types/<loại>/` cho phần riêng của loại thiết bị | Truy vấn Supabase trực tiếp (đi qua `js/data/db.js`); đọc / ghi `localStorage` trực tiếp (dùng `LocalStore`); tự dựng dòng đánh giá (`findings.push`), gán / gộp trạng thái Đạt – Không đạt, đọc `QD.LIMITS` |
 
-- `test/layers.test.js` kiểm tra tự động các ranh giới trên. Nó cũng kiểm tra `src/main.jsx` nạp đủ mọi file `js/domain|data|ui`, theo thứ tự domain → data → ui.
-- `index.html` chỉ có `#app-root`; danh sách script cổ điển nằm trong mảng của `src/main.jsx` (nạp tuần tự sau khi vỏ React dựng xong). Thêm file mới thì thêm vào mảng đó đúng nhóm. File thuộc lớp nghiệp vụ cũng phải thêm vào `DOMAIN` trong `test/harness.js`.
+- `test/layers.test.js` kiểm tra tự động các ranh giới trên. Nó cũng kiểm tra `src/main.tsx` nạp đủ mọi file `js/domain|data|ui`, theo thứ tự domain → data → ui.
+- `index.html` chỉ có `#app-root`; danh sách script cổ điển nằm trong mảng của `src/main.tsx` (nạp tuần tự sau khi vỏ React dựng xong). Thêm file mới thì thêm vào mảng đó đúng nhóm. File thuộc lớp nghiệp vụ cũng phải thêm vào `DOMAIN` trong `test/harness.js`.
 - Mọi dòng đánh giá (kể cả hạng mục có giao diện riêng như Thí nghiệm ngắn mạch) do lớp nghiệp vụ dựng trong `Evaluate.evaluate`; giao diện chỉ hiển thị `res.findings` / `res.sec`.
 - Loại thiết bị đăng ký bằng `EquipmentTypes.register({...})`; xem `js/domain/types/mba/index.js`.
 - Ngưỡng đánh giá lấy từ `Criteria.limits()`, **không** dùng thẳng `QD.LIMITS` (chỉ `qd1901.js` khai báo, `criteria.js` ghép; test kiểm tra). Ngưỡng mới khai báo ở `QD.LIMITS` + `QD.LIMIT_INFO` để hiện trên trang Bộ tiêu chí. Phép so sánh dùng chung nằm trong `TestItems` (`js/domain/test-items.js`).
@@ -32,6 +37,7 @@ Repo này do **ba agent cùng làm**: Codex, Gemini (Gemini CLI) và Claude Code
 
 ```
 npm test                      # node --test test/*.test.js — Node 22, không cần cài gói
+npm ci && npm run typecheck   # kiểm tra kiểu TypeScript
 start.bat                     # http://localhost:8000 (python -m http.server)
 ```
 

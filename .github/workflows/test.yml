@@ -15,4 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - run: npm test
+      # Kiểm tra kiểu TypeScript (src/*.ts(x) và file js/ có // @ts-check) — cần cài gói
+      - run: npm ci
+      - run: npm run typecheck

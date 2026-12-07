@@ -8,8 +8,8 @@
   let hist = [], loadedFor = '', cells = new Map(), ctx = null, seq = 0;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = v => (Number.isFinite(v) ? `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}%` : '—');
-  const readCache = k => { try { return JSON.parse(localStorage.getItem(PREFIX + k) || '[]'); } catch (_) { return []; } };
-  const writeCache = (k, rows) => { try { localStorage.setItem(PREFIX + k, JSON.stringify(rows)); } catch (_) { /* đầy bộ nhớ: chỉ dùng trong phiên */ } };
+  const readCache = k => LocalStore.getJSON(PREFIX + k, []);
+  const writeCache = (k, rows) => LocalStore.setJSON(PREFIX + k, rows); // đầy bộ nhớ: chỉ dùng trong phiên
 
   // Dòng CSDL của biên bản (kèm khóa ô); thiếu số chế tạo máy chính thì loại thiết bị báo lỗi → không có xu hướng
   function rowsOf({ state, schema, type, res }, fill) {
