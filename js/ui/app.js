@@ -442,20 +442,24 @@
     return h + '</div>';
   }
 
-  function findingsHTML(secId) {
-    const list = res.findings.filter(f => secId === '*' || f.sec === secId);
-    const fk = filters[secId] || 'all';
+  // kind (C105): 'standard' — chỉ dòng theo ngưỡng cứng (bước 6); 'trend' — chỉ dòng xu hướng (bước 7); bỏ trống — tất cả
+  function findingsHTML(secId, kind) {
+    const list = res.findings.filter(f => (secId === '*' || f.sec === secId) && (!kind || FindingKind.kindOf(f) === kind));
+    const fkey = kind ? `${secId}:${kind}` : secId;
+    const fk = filters[fkey] || 'all';
     const counts = { all: list.length };
     ['fail', 'warn', 'missing', 'pass', 'info'].forEach(s => { counts[s] = list.filter(f => f.status === s).length; });
     const shown = list.filter(f => fk === 'all' || f.status === fk);
     const secTitle = id => { const s = schema.sections.find(x => x.id === id); return s ? `${s.no}. ${s.title}` : id; };
-    let h = `<div class="findings" data-findings="${secId}">${criteriaNote()}<div class="findings-head"><h3>So sánh với số liệu xuất xưởng & đánh giá</h3><div class="filters">`;
+    const title = kind === 'trend' ? 'Đánh giá xu hướng (so với giá trị khởi đầu / lần trước)' : kind === 'standard' ? 'Đánh giá theo tiêu chuẩn (ngưỡng QĐ 1901, nhà chế tạo, so với xuất xưởng)' : 'So sánh với số liệu xuất xưởng & đánh giá';
+    let h = `<div class="findings" data-findings="${fkey}">${kind === 'trend' ? '' : criteriaNote()}<div class="findings-head"><h3>${title}</h3><div class="filters">`;
     [['all', 'Tất cả'], ['fail', 'Không đạt'], ['warn', 'Cần xem xét'], ['missing', 'Thiếu dữ liệu'], ['pass', 'Đạt'], ['info', 'Tham khảo']].forEach(([k, t]) => {
       if (k !== 'all' && !counts[k]) return;
-      h += `<button data-filter="${k}" data-fsec="${secId}" class="${fk === k ? 'on' : ''}">${t} · ${counts[k]}</button>`;
+      h += `<button data-filter="${k}" data-fsec="${fkey}" class="${fk === k ? 'on' : ''}">${t} · ${counts[k]}</button>`;
     });
     h += '</div></div>';
-    if (!shown.length) return h + `<div class="empty">${list.length ? 'Không có mục nào theo bộ lọc.' : 'Chưa có số liệu để đánh giá — nhập số liệu ở các bảng phía trên.'}</div></div>`;
+    const none = kind === 'trend' ? 'Chưa có dòng xu hướng: cần lịch sử thí nghiệm của máy trong CSDL (bước 2) và số liệu đo lần này.' : 'Chưa có số liệu để đánh giá — nhập số liệu ở các bảng phía trên.';
+    if (!shown.length) return h + `<div class="empty">${list.length ? 'Không có mục nào theo bộ lọc.' : none}</div></div>`;
     h += `<div style="overflow-x:auto"><table class="ftable"><thead><tr>${secId === '*' ? '<th>Hạng mục</th>' : ''}<th>Nội dung</th><th>Vị trí / pha / nấc</th><th>Giá trị đo</th><th>Quy đổi</th><th>Tham chiếu</th><th>Độ lệch</th><th>Giới hạn</th><th>Đánh giá</th><th>Căn cứ</th><th>Ghi chú</th></tr></thead><tbody>`;
     shown.forEach(f => {
       h += `<tr class="st-${f.status}">${secId === '*' ? `<td>${esc(secTitle(f.sec))}</td>` : ''}<td>${esc(f.item)}</td><td>${esc(f.loc || '')}</td><td class="num">${esc(f.meas || '')}</td><td class="num">${esc(f.conv || '')}</td><td class="num">${esc(f.ref || '')}</td><td class="num">${esc(f.dev || '')}</td><td>${esc(f.limit || '')}</td><td><span class="badge st-${f.status}">${ST_TEXT[f.status]}</span></td><td>${esc(f.basis || '')}${QD.stdOf(f) ? `<div class="std-ref" title="Tiêu chuẩn QĐ 1901 dẫn chiếu (tra cứu; ngưỡng đánh giá vẫn theo QĐ 1901)">${esc(QD.stdOf(f))}</div>` : ''}</td><td class="note">${esc(f.note || '')}</td></tr>`;
@@ -797,9 +801,10 @@
   }
 
   function renderSummary() {
-    let h = headHTML('Σ', 'Tổng hợp & kết luận', 'Summary');
-    h += '<div class="hint-text">Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản. Để “Tự động” nếu muốn dùng kết quả đánh giá của app.</div>';
-    h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Số mục (đạt / xem xét / không đạt / thiếu)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
+    let h = headHTML('Σ', 'Tổng hợp & kết luận', 'Bước 6 · Đánh giá theo tiêu chuẩn');
+    h += '<div class="hint-text">Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản. Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.</div>';
+    h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Tiêu chuẩn (đạt / xem xét / không đạt / thiếu)</th><th>Xu hướng (đạt / vượt ngưỡng)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
+    const byKind = FindingKind.split(res.findings);
     schema.sections.forEach(s => {
       const S = res.sec[s.id];
       const autoTick = !!S.status;
@@ -808,15 +813,22 @@
       h += `<tr class="${S.skipped ? 'sec-skipped' : S.status ? 'st-' + S.status : ''}"><td>${s.no}</td><td>${esc(s.title)}</td>
         <td><input type="checkbox" data-sumtick="${s.id}" ${tick ? 'checked' : ''} ${S.skipped ? 'disabled aria-label="Hạng mục không thực hiện"' : ''}></td>
         <td><span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span></td>
-        <td class="num">${S.counts.pass} / ${S.counts.warn} / ${S.counts.fail} / ${S.counts.missing}</td>
+        ${(() => { const c = FindingKind.counts(byKind.standard.filter(f => f.sec === s.id)), tl = byKind.trend.filter(f => f.sec === s.id), tb = tl.filter(f => f.trendFail).length;
+          return `<td class="num">${c.pass} / ${c.warn} / ${c.fail} / ${c.missing}</td><td class="num">${tl.length ? `${tl.length - tb} / ${tb ? `<b class="t-fail">${tb}</b>` : 0}` : '—'}</td>`; })()}
         <td><select data-sumev="${s.id}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`;
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
     h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button>${T().report.oltcFile && state.att && state.att.oltc && Object.keys(state.att.oltc).length ? '<button class="btn" data-act="oltcDocx" title="Tệp .docx riêng chỉ có phụ lục chụp sóng OLTC, để đính kèm (vd lên trang QLTN)">Xuất phụ lục chụp sóng</button>' : ''}${window.MbaQltn && MbaQltn.supports(schema) ? '<button class="btn" data-act="qltn" title="Chép số liệu để điền vào phiếu nhập trên trang QLTN của đơn vị">Gửi sang QLTN</button>' : ''}<button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
-    h += findingsHTML('*');
+    h += findingsHTML('*', 'standard');
+    const nt = FindingKind.split(res.findings).trend.length;
+    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">Bước 7 · Xu hướng ›</button></div>`;
     return `<section class="panel">${h}</section>`;
+  }
+  // Bước 7 (C105): các dòng đánh giá xu hướng của biên bản đang lập, trước đồ thị CSDL
+  function trendEvalHTML() {
+    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text">So với giá trị khởi đầu (xuất xưởng / sau lắp đặt / sau sửa chữa) và lần thí nghiệm trước; ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29). Các lần đã có xem ở <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước ›</button></div>${findingsHTML('*', 'trend')}</section>`;
   }
 
   let factoryTab = 0;
@@ -952,7 +964,7 @@
     else if (current === 'summary') html = renderSummary();
     else if (current === 'factory') html = renderFactory();
     else if (current === 'db') html = DbUI.renderDb();
-    else if (current === 'trend') html = DbUI.renderTrend();
+    else if (current === 'trend') html = trendEvalHTML() + DbUI.renderTrend();
     else if (current === 'catalog') html = Catalog.render();
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
@@ -1124,7 +1136,7 @@
       const xx = res.xx && res.xx[el.dataset.c];
       el.parentElement.title = xx || '';
     });
-    $$('[data-findings]', main).forEach(el => { el.outerHTML = findingsHTML(el.dataset.findings); });
+    $$('[data-findings]', main).forEach(el => { const [sid, kind] = el.dataset.findings.split(':'); el.outerHTML = findingsHTML(sid, kind); });
     const ac = $('[data-autoconc]', main);
     TrendInlineUI.decorate(main, res);
     if (ac) ac.textContent = T().autoConclusion(res, schema, state) || '(chưa có dữ liệu)';
