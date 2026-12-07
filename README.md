@@ -205,9 +205,11 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
    ```
    Từ đó quản trị viên duyệt / đổi quyền người khác ngay trong app: trang **CSDL** → khối **Người dùng**.
 
-### Triển khai trên Cloudflare Pages
+### Triển khai trên Cloudflare (Workers / Pages)
 
-- *Build command*: `npm run build:cloudflare` · *Build output directory*: `dist` · biến môi trường `NODE_VERSION` = `22`.
+- **Workers** (Settings → Builds): *Build command* `npm run build:cloudflare`, *Deploy command* `npx wrangler deploy` (đọc `wrangler.jsonc`: phục vụ `dist`).
+- **Pages**: *Build command* `npm run build:cloudflare` · *Build output directory* `dist`.
+- Biến build `NODE_VERSION` = `22`.
 - Biến môi trường `SUPABASE_URL`, `SUPABASE_ANON_KEY` (key **anon/publishable**; lệnh build dừng nếu gặp key `service_role`) — lệnh build tạo `js/config.js` từ hai biến này.
 - Supabase → *Authentication* → *URL Configuration*: thêm địa chỉ Cloudflare (vd `https://<tên>.pages.dev/**`) vào *Redirect URLs* để đăng nhập Google / xác nhận email quay về đúng trang.
 
