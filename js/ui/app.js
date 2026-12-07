@@ -220,7 +220,7 @@
       .concat([{ id: 'compare', no: 'ĐC', title: 'Bảng đối chiếu' }].map(g('f5')))
       .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
       .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
-      .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }].map(g('f8')))
+      .concat([{ id: 'siteReport', no: 'BC', title: 'Báo cáo hiện trường' }, { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }].map(g('f8')))
       .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
@@ -976,6 +976,7 @@
     else if (current === 'importReport') html = ImportReportUI.render(App);
     else if (current === 'history') html = '<section class="panel" data-react-page="history"></section>';
     else if (current === 'compare') html = '<section class="panel" data-react-page="compare"></section>';
+    else if (current === 'siteReport') html = '<section class="panel" data-react-page="siteReport"></section>';
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (activePdfReview) html = pdfReviewHTML(html);
@@ -995,6 +996,7 @@
     if (current === 'field') FieldUI.afterRender();
     if (current === 'history') mountHistory(main);
     if (current === 'compare') mountCompare(main);
+    if (current === 'siteReport') mountSiteReport(main);
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
   }
 
@@ -1517,6 +1519,7 @@
       else if (act === 'useFx') { const e = FXS.find(x => x.name === b.dataset.name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } }
       else if (act === 'delFx') removeFactory(b.dataset.name);
       else if (act === 'docx') await exportDocx();
+      else if (act === 'siteReport') await exportSiteReport();
       else if (act === 'xlsx') exportXlsx();
       else if (act === 'oltcDocx') await exportOltcAppendix();
       else if (act === 'qltn') { recompute(); QltnUI.open(App); }
@@ -1722,11 +1725,29 @@
       }
       return;
     }
+    const built = await buildBbtn();
+    if (!built) return;
+    const { tpl, cells, miss, name } = built;
+    const v = state.v;
+    const blob = await tpl.toBlob();
+    download(blob, name);
+    toast(`Đã xuất ${name} (${cells} ô số liệu)${miss.length ? ` — không định vị được: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : ''}`, miss.length > 0);
+    // Biên bản đã lưu CSDL → lưu kèm file BBTN vào Storage
+    if (state.db && state.db.sessionId && DB.user && DB.canEdit()) {
+      try {
+        await DB.uploadDoc(state.db.sessionId, state.db.equipmentId || null, 'BBTN_DOCX', `${v['meta.serial']}/${state.db.sessionId}/${name}`, name, blob);
+        toast(`Đã xuất ${name} và lưu bản .docx vào CSDL`);
+      } catch (err) { toast('Đã tải file nhưng chưa lưu được vào CSDL: ' + err.message, true); }
+    }
+  }
+
+  // BBTN một tệp (MBA / tổ 3 pha chung) đã điền số liệu và phụ lục: dùng cho Xuất BBTN và báo cáo hiện trường. null = đã báo lỗi.
+  async function buildBbtn() {
     if (state.cfg.topology === 'bank1p' && ['A', 'B', 'C'].some(ph => !String(state.cfg.ps[ph] || '').trim())) {
-      toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return;
+      toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return null;
     }
     if (state.cfg.topology !== 'bank1p' && !String(state.v['meta.serial'] || '').trim()) {
-      toast('Nhập số chế tạo MBA trước khi xuất BBTN.', true); return;
+      toast('Nhập số chế tạo MBA trước khi xuất BBTN.', true); return null;
     }
     await tagCustomLayout();
     const data = templateData();
@@ -1741,7 +1762,7 @@
         setTimeout(() => btn.classList.remove('m3d-target'), 4000);
       }
       toast(`Chưa có template BBTN ${need} trên máy này. Đã mở trang “Mẫu & cấu hình”: bấm nút “Chọn file template…” (đang viền xanh) và chọn file .docx ${need}, rồi bấm “Xuất BBTN .docx” lại. Lần sau mở trang này bằng cách bấm thanh thông tin biên bản ở đầu trang (Máy biến áp · S/N …).`, true);
-      return;
+      return null;
     }
     const tpl = await DocxTemplate.load(data), R = T().report;
     const std = schema.tables || R.stdTables; // mẫu chung 3 pha: 28 bảng
@@ -1750,17 +1771,59 @@
     const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
     const { cells, miss } = R.fill(tpl, { state, res, schema, assets });
     const v = state.v;
-    const blob = await tpl.toBlob();
     const name = `BBTN_${R.filePrefix}_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`;
-    download(blob, name);
-    toast(`Đã xuất ${name} (${cells} ô số liệu)${miss.length ? ` — không định vị được: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : ''}`, miss.length > 0);
-    // Biên bản đã lưu CSDL → lưu kèm file BBTN vào Storage
-    if (state.db && state.db.sessionId && DB.user && DB.canEdit()) {
-      try {
-        await DB.uploadDoc(state.db.sessionId, state.db.equipmentId || null, 'BBTN_DOCX', `${v['meta.serial']}/${state.db.sessionId}/${name}`, name, blob);
-        toast(`Đã xuất ${name} và lưu bản .docx vào CSDL`);
-      } catch (err) { toast('Đã tải file nhưng chưa lưu được vào CSDL: ' + err.message, true); }
+    return { tpl, cells, miss, name };
+  }
+
+  // ---------------------------------------------------------------- bước 8 · báo cáo đánh giá tại hiện trường (C105)
+  const LS_SIGN = 'bbtn-mba.siteReportSign';
+  // Nội dung báo cáo lấy từ biên bản đang lập; người lập / duyệt, kiến nghị lưu trong biên bản (site.*), tên người lần trước làm mặc định
+  function siteReportInput() {
+    const v = state.v, last = LocalStore.getJSON(LS_SIGN, {}) || {};
+    const meta = {};
+    ['site', 'project', 'serial', 'type', 'manuf', 'year', 'power', 'voltage', 'vector', 'date', 'reason', 'ambT', 'hum'].forEach(k => { meta[k] = String(v[`meta.${k}`] ?? ''); });
+    const sec = (res && res.sec) || {};
+    const att = [];
+    if (state.att && state.att.oltc && Object.keys(state.att.oltc).length) att.push('Phụ lục chụp sóng OLTC (trong BBTN).');
+    if (state.att && Object.keys(state.att).some(k => k !== 'oltc' && state.att[k] && Object.keys(state.att[k]).length)) att.push('Báo cáo / tệp đo đính kèm BBTN (phụ lục).');
+    return {
+      device: T().label || 'Thiết bị', meta,
+      sections: schema.sections.map(s => ({ id: s.id, no: s.no, title: s.title, status: sec[s.id] && sec[s.id].status, text: sec[s.id] && sec[s.id].text, skipped: !!(sec[s.id] && sec[s.id].skipped) })),
+      findings: (res && res.findings) || [],
+      conditions: { noFactory: !!state.cfg.noFactory, factoryAvail: factoryAvail(), factoryName: fxOn() ? FX.data.fileName : '', sessions: Readiness.sessions(TrendInlineUI.history(), v['meta.date']) },
+      conclusion: String(v['meta.conclusion'] || '').trim() || T().autoConclusion(res, schema, state) || '',
+      recommend: String(v['site.recommend'] || ''), preparer: String(v['site.preparer'] ?? last.preparer ?? ''), approver: String(v['site.approver'] ?? last.approver ?? ''),
+      bbtnName: `BBTN_${T().report.filePrefix}_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`,
+      attachments: att, criteriaNote: Criteria.changed().length ? Criteria.changedText() : '',
+    };
+  }
+  function mountSiteReport(main) {
+    const el = main.querySelector('[data-react-page="siteReport"]');
+    if (!window.ReactPages || !el) return;
+    const input = siteReportInput();
+    const separate = state.cfg.topology === 'bank1p' && state.cfg.reportScope === 'separate';
+    ReactPages.mount('siteReport', el, {
+      input, separate, usingAuto: !String(state.v['meta.conclusion'] || '').trim(),
+      onField: (k, val) => {
+        state.v[`site.${k}`] = val;
+        if (k === 'preparer' || k === 'approver') LocalStore.setJSON(LS_SIGN, Object.assign(LocalStore.getJSON(LS_SIGN, {}) || {}, { [k]: val }));
+        persist();
+      },
+    });
+  }
+  async function exportSiteReport() {
+    recompute();
+    if (state.cfg.topology === 'bank1p' && state.cfg.reportScope === 'separate') {
+      toast('Báo cáo hiện trường xuất một tệp kèm BBTN chung — chọn “BBTN chung 3 pha” ở bước 3 (KT) rồi xuất lại.', true); return;
     }
+    const built = await buildBbtn();
+    if (!built) return;
+    const input = siteReportInput();
+    input.bbtnName = built.name;
+    built.tpl.prependSection(SiteReport.build(input).blocks);
+    const name = `Bao_cao_hien_truong_${safeName(state.v['meta.serial'])}_${safeName(state.v['meta.date'])}.docx`;
+    download(await built.tpl.toBlob(), name);
+    toast(`Đã xuất ${name}: báo cáo đánh giá + BBTN (${built.cells} ô số liệu) trong một tệp${built.miss.length ? ` — BBTN không định vị được: ${built.miss.slice(0, 4).join(', ')}` : ''}`, built.miss.length > 0);
   }
 
   function exportXlsx() {

@@ -19,6 +19,9 @@
   const ADD_MARK = '_BBTN_ADD';
   const isAddedTbl = tbl => desc(tbl, 'tblDescription').some(d => wAttr(d, 'val') === ADD_MARK);
   const isAddedRow = tr => desc(tr, 'bookmarkStart').some(b => wAttr(b, 'name') === ADD_MARK + '_ROW');
+  const SR_END = '_SITE_REPORT_END';
+  // Phần tử con của sectPr đứng sau pgNumType (thứ tự theo lược đồ)
+  const SECT_AFTER_PGNUM = ['cols', 'formProt', 'vAlign', 'noEndnote', 'titlePg', 'textDirection', 'bidi', 'rtlGutter', 'docGrid', 'printerSettings', 'sectPrChange'];
   const xesc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // Đoạn văn: o = { bold, italic, size (pt), align, after (twip), keepNext }; xuống dòng bằng \n
   function paraXml(text, o = {}) {
@@ -34,9 +37,22 @@
       const xml = await t.zip.file('word/document.xml').async('string');
       t.doc = new DOMParser().parseFromString(xml, 'application/xml');
       t.body = t.doc.getElementsByTagNameNS(W, 'body')[0];
+      t.stripSiteReport();
       t.children = Array.from(t.body.childNodes).filter(n => n.nodeType === 1);
       t.tables = t.children.filter(n => n.localName === 'tbl' && !isAddedTbl(n));
       return t;
+    }
+
+    // Báo cáo hiện trường (C105) xuất kèm BBTN: phần báo cáo nằm trước dấu _SITE_REPORT_END. Mở lại file (nhập BBTN cũ, đọc giá trị
+    // mặc định) chỉ lấy phần BBTN để chỉ số bảng / đoạn của template không lệch
+    stripSiteReport() {
+      const mark = Array.from(this.body.getElementsByTagNameNS(W, 'bookmarkStart')).find(b => b.getAttributeNS(W, 'name') === SR_END);
+      if (!mark) return;
+      let p = mark;
+      while (p && p.parentNode !== this.body) p = p.parentNode;
+      if (!p) return;
+      while (this.body.firstChild && this.body.firstChild !== p) this.body.removeChild(this.body.firstChild);
+      this.body.removeChild(p);
     }
 
     // Số bảng của phần biên bản: BBTN xuất từ app có dấu _BBTN_END ở cuối biên bản (phụ lục nằm sau) → chỉ đếm bảng trước dấu;
@@ -386,6 +402,68 @@
       this.appendBlocks(blocks[0] && blocks[0].type === 'page' ? blocks.slice(1) : blocks);
     }
 
+    // Đánh số trang của section lại từ 1
+    restartPages(sect) {
+      kids(sect, 'pgNumType').forEach(n => sect.removeChild(n));
+      const pg = this.doc.createElementNS(W, 'w:pgNumType');
+      pg.setAttributeNS(W, 'w:start', '1');
+      sect.insertBefore(pg, Array.from(sect.childNodes).find(n => n.nodeType === 1 && SECT_AFTER_PGNUM.includes(n.localName)) || null);
+    }
+
+    // Báo cáo hiện trường (C105) đặt trước BBTN trong cùng một tệp: section riêng (khổ giấy, lề như section đầu của BBTN; không đầu /
+    // chân trang của BBTN). BBTN bắt đầu trang mới, đánh số lại từ 1; trường tổng số trang (NUMPAGES) của BBTN đổi sang trang cuối
+    // biên bản khi ghi tệp (toBlob). Gọi sau khi đã điền BBTN và nối phụ lục.
+    prependSection(blocks) {
+      const first = desc(this.body, 'sectPr')[0] || null;
+      const ref = this.body.firstChild;
+      this.blockNodes(blocks).forEach(n => this.body.insertBefore(n, ref));
+      const p = this.doc.createElementNS(W, 'w:p');
+      if (first) {
+        const pPr = this.doc.createElementNS(W, 'w:pPr'), sp = first.cloneNode(true);
+        ['headerReference', 'footerReference', 'titlePg', 'pgNumType', 'type', 'sectPrChange'].forEach(name => kids(sp, name).forEach(n => sp.removeChild(n)));
+        pPr.appendChild(sp); p.appendChild(pPr);
+        kids(first, 'type').forEach(n => first.removeChild(n)); // BBTN sang trang mới
+        this.restartPages(first);
+      } else {
+        const r = this.doc.createElementNS(W, 'w:r'), br = this.doc.createElementNS(W, 'w:br');
+        br.setAttributeNS(W, 'w:type', 'page'); r.appendChild(br); p.appendChild(r);
+      }
+      const bs = this.doc.createElementNS(W, 'w:bookmarkStart');
+      bs.setAttributeNS(W, 'w:id', '90002'); bs.setAttributeNS(W, 'w:name', SR_END);
+      const be = this.doc.createElementNS(W, 'w:bookmarkEnd');
+      be.setAttributeNS(W, 'w:id', '90002');
+      p.appendChild(bs); p.appendChild(be);
+      this.body.insertBefore(p, ref);
+      this.children = Array.from(this.body.childNodes).filter(n => n.nodeType === 1);
+      this.siteReport = true;
+    }
+
+    // Có báo cáo đặt trước: tổng số trang trong đầu / chân trang BBTN (NUMPAGES) → số trang của dấu cuối biên bản (_BBTN_END)
+    async fixPrefixPageCount() {
+      if (!this.siteReport) return;
+      const has = Array.from(this.body.getElementsByTagNameNS(W, 'bookmarkStart')).some(b => b.getAttributeNS(W, 'name') === '_BBTN_END');
+      if (!has) {
+        const sect = kids(this.body, 'sectPr')[0] || null;
+        const p = this.doc.createElementNS(W, 'w:p');
+        const bs = this.doc.createElementNS(W, 'w:bookmarkStart');
+        bs.setAttributeNS(W, 'w:id', '90001'); bs.setAttributeNS(W, 'w:name', '_BBTN_END');
+        const be = this.doc.createElementNS(W, 'w:bookmarkEnd');
+        be.setAttributeNS(W, 'w:id', '90001');
+        // đặt vào đoạn cuối thân văn bản (không thêm đoạn trống tạo trang thừa)
+        let last = sect ? sect.previousSibling : this.body.lastChild;
+        while (last && !(last.nodeType === 1 && last.localName === 'p')) last = last.previousSibling;
+        const host = last || p;
+        host.appendChild(bs); host.appendChild(be);
+        if (!last) this.body.insertBefore(p, sect);
+      }
+      const parts = Object.keys(this.zip.files).filter(n => /^word\/(header|footer)\d*\.xml$/.test(n));
+      for (const n of parts) {
+        const xml = await this.zip.file(n).async('string');
+        if (/NUMPAGES/.test(xml)) this.zip.file(n, xml.replace(/NUMPAGES(\s*\\\*\s*\w+)?/g, 'PAGEREF _BBTN_END'));
+      }
+      this.siteReport = false;
+    }
+
     // Tệp chỉ có phụ lục (vd phụ lục chụp sóng OLTC đính kèm riêng lên trang QLTN): bỏ toàn bộ thân biên bản, giữ khổ giấy,
     // lề, đầu trang của template; chân trang như chân trang phụ lục ("Trang x/y" đếm theo tệp này)
     appendixOnly(blocks) {
@@ -588,7 +666,8 @@
       if (b.type === 'p') return paraXml(b.text, b);
       if (b.type === 'table') {
         const widths = b.widths, sz = (b.size || 10) * 2;
-        const cellXml = (t, w, bold, span = 1, vMerge = '') => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${vMerge ? `<w:vMerge w:val="${vMerge}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${paraXml(t, { align: 'center', bold, size: sz / 2, after: 0 })}</w:tc>`;
+        // b.left: chỉ số cột căn trái ở hàng dữ liệu (mặc định căn giữa)
+        const cellXml = (t, w, bold, span = 1, vMerge = '', left = false) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${vMerge ? `<w:vMerge w:val="${vMerge}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${paraXml(t, { align: left ? 'left' : 'center', bold, size: sz / 2, after: 0 })}</w:tc>`;
         const rowXml = (cells, head, rowIndex = 0) => `<w:tr>${head ? '<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>' : '<w:trPr><w:cantSplit/></w:trPr>'}${cells.map((t, k) => {
           if (head && b.mergeHead && rowIndex === 0) { const m = b.mergeHead.find(x => x[0] === k); if (m) return cellXml(t, widths.slice(k, k + m[1]).reduce((a, x) => a + x, 0), true, m[1]); }
           if (head && b.head2 && rowIndex === 0 && b.mergeHead && b.mergeHead.some(x => k > x[0] && k < x[0] + x[1])) return '';
@@ -596,11 +675,18 @@
           if (head && b.head2 && rowIndex === 1 && !b.mergeHead?.some(x => k >= x[0] && k < x[0] + x[1])) return cellXml(t, widths[k], true, 1, 'continue');
           if (b.mergeFirstColumnPairs && !head && k === 0 && rowIndex % 2 === 0) return cellXml(t, widths[k], false, 1, 'restart');
           if (b.mergeFirstColumnPairs && !head && k === 0 && rowIndex % 2 === 1) return cellXml('', widths[k], false, 1, 'continue');
-          return cellXml(t, widths[k], head);
+          return cellXml(t, widths[k], head, 1, '', !head && !!b.left && b.left.includes(k));
         }).join('')}</w:tr>`;
         const border = s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`;
         return `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, c) => a + c, 0)}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(border).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr>`
           + `<w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rowXml(b.head, true, 0)}${b.head2 ? rowXml(b.head2, true, 1) : ''}${b.rows.map((r, i) => rowXml(r, false, i)).join('')}</w:tbl>${paraXml('', { after: 0 })}`;
+      }
+      // Khung ký hai cột không viền: { left: { title, name }, right: { title, name, place } }
+      if (b.type === 'sign') {
+        const col = 4800;
+        const cell = (x, place) => `<w:tc><w:tcPr><w:tcW w:w="${col}" w:type="dxa"/></w:tcPr>${paraXml(place || '', { align: 'center', italic: true, after: 60, keepNext: true })}${paraXml(x.title, { align: 'center', bold: true, after: 0, keepNext: true })}${paraXml('(Ký, ghi rõ họ tên)', { align: 'center', italic: true, size: 10, after: 0, keepNext: true })}${'<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="240"/></w:pPr></w:p>'.repeat(3)}${paraXml(x.name || '', { align: 'center', bold: true, after: 0 })}</w:tc>`;
+        return `${paraXml('', { after: 120, keepNext: true })}<w:tbl><w:tblPr><w:tblW w:w="${col * 2}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(e => `<w:${e} w:val="nil"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr>`
+          + `<w:tblGrid><w:gridCol w:w="${col}"/><w:gridCol w:w="${col}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(b.left, '')}${cell(b.right, b.right.place)}</w:tr></w:tbl>${paraXml('', { after: 0 })}`;
       }
       if (b.type === 'images') {
         const per = b.perRow || 1, wCm = b.widthCm || 16, colTw = Math.round(wCm / 2.54 * 1440);
@@ -642,6 +728,7 @@
     async toBlob() {
       await this.writeMedia();
       await this.writeAppendixFooter();
+      await this.fixPrefixPageCount();
       await this.writeImports();
       const xml = new XMLSerializer().serializeToString(this.doc);
       this.zip.file('word/document.xml', xml);

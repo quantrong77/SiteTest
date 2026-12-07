@@ -20,6 +20,7 @@ const legacyScripts = [
   'js/domain/readiness.js',
   'js/domain/finding-kind.js',
   'js/domain/compare.js',
+  'js/domain/site-report.js',
   'js/domain/bushing-hitachi.js',
   'js/domain/bushing-k.js',
   'js/domain/equipment-types.js',

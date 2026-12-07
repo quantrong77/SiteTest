@@ -17,9 +17,7 @@ Thanh điều hướng bên trái xếp theo **luồng công việc** của mộ
 | **5 · Đối chiếu số liệu** | `ĐC` Bảng đối chiếu |
 | **6 · Đánh giá theo tiêu chuẩn** | `Σ` Tổng hợp & kết luận |
 | **7 · Đánh giá xu hướng** | `↗` Xu hướng |
-| **8 · Báo cáo & xuất** | `PL` Phụ lục BBTN |
-
-Trang Báo cáo hiện trường ở bước 8 đang làm.
+| **8 · Báo cáo & xuất** | `BC` Báo cáo hiện trường, `PL` Phụ lục BBTN |
 
 - **`XX` (bước 1):** đầu trang ghi thiết bị của biên bản đang lập đã có số liệu xuất xưởng chưa. Nếu biên bản đang chọn "Chưa có số liệu xuất xưởng" thì có nút **Bỏ chọn, so với XX**.
 - **`LS` Các lần thí nghiệm trước (bước 2):** bảng các lần thí nghiệm trước của máy trong CSDL: ngày, loại, hạng mục có số liệu, số giá trị. Bảng đánh dấu lần nào là **Khởi đầu**, lần nào là **Lần trước** khi so xu hướng. Lần sau ngày thí nghiệm của biên bản không được tính. Cần đăng nhập CSDL.
@@ -318,6 +316,26 @@ Mỗi hạng mục có đủ 4 bước; phần dưới chỉ ghi điều riêng.
 - Xuất BBTN: là mục cuối của biên bản (12.1–12.3), không phải phụ lục.
 - **Nạp phụ lục ngắn mạch (.docx)…**: file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN, mỗi pha một phần U, I, tổng trở, Zk theo nấc) được nối nguyên văn thành phụ lục BBTN chung; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. App đọc số chế tạo từng pha trong file (dòng “PHA A …”) và báo nếu khác mục 0. App kiểm tra **Impedance (Ω) = Utest (V) / Itest (A)** cho từng nấc của mỗi bảng: lệch quá 1 % (hoặc thiếu Z) thì **tô vàng** để kiểm tra lại số liệu trong file trước khi xuất (chỉ kiểm tra số liệu, không phải tiêu chí đánh giá). Cột **Zk (%)** được so với Uk đo xuất xưởng trong Test Report cùng máy, cặp cuộn, nấc (nấc 9a ↔ 9A): lệch quá 3 % là **Không đạt** theo Điều 35 (ô đỏ, có trong tab Đánh giá); Uk từng pha so với trung bình 3 pha ≤ 3 %. Giá trị bảo đảm của NSX (vd 13,65 ± 5 %) hiện kèm để tham khảo — dung sai chế tạo không thay ngưỡng 3 %. Nấc Test Report không đo thì để Cần xem xét. BBTN tách riêng từng pha không kèm file này.
 - **Nạp số liệu Excel (.xlsx)…**: file Excel của đơn vị (vd “Rcđ, Po, Un% MBA … .xlsx”, sheet *Ngắn mạch*: Pha, Số chế tạo, Đối tượng đo, Nguồn *Lần đo* / *Xuất xưởng*, Vị trí nấc, Iđm, UN measured, Imeasured, Zmeas, Uk(%)). App lấy Uk thí nghiệm (hàng *Lần đo*) và Uk xuất xưởng (hàng *Xuất xưởng*, ghép theo pha + nấc + Iđm nên nhãn cặp cuộn ghi nhầm vẫn đúng), và tự tạo mỗi hàng *Lần đo* một thẻ **Phép đo** (pha, cặp cuộn, nấc, Uđm, Iđm, U, I, nhiệt độ, **Uk thí nghiệm** và **Uk xuất xưởng** đọc từ file; tần số không có trong file → ghi 50 Hz). Sửa trực tiếp trên từng thẻ — chỉ thẻ đó đổi; ô Uk thí nghiệm để trống thì app tính từ U, I. Đánh giá Điều 35 và bảng xuất BBTN theo các thẻ. Nạp lại file Excel thay các thẻ tạo từ file trước (hỏi trước); **Bỏ** file Excel xóa luôn các thẻ đó. Có phụ lục Word: phụ lục vẫn nối nguyên văn, Uk xuất xưởng trong Excel tự điền vào cột *Uk xuất xưởng* của phụ lục; ô Uk xuất xưởng trong bảng phụ lục sửa theo từng ô.
+
+## `BC` Báo cáo hiện trường
+
+[Mở trang →](#app:siteReport)
+
+Bước 8: xuất **một tệp .docx** gồm báo cáo đánh giá tại hiện trường và BBTN đầy đủ làm phụ lục.
+
+- **Nội dung báo cáo**, lấy từ biên bản đang lập:
+  1. Thông tin thiết bị và lần thí nghiệm.
+  2. Điều kiện so sánh: có số liệu xuất xưởng không, các lần thí nghiệm trước.
+  3. Đánh giá theo tiêu chuẩn: bảng hạng mục và các chỉ tiêu không đạt / cần xem xét kèm căn cứ.
+  4. Đánh giá xu hướng: chỉ tiêu so với mốc khởi đầu / lần trước.
+  5. Kết luận và kiến nghị.
+  6. Tài liệu đính kèm.
+- **Khung ký** cuối báo cáo: **Người duyệt** bên trái, **Người lập** bên phải. Nhập họ tên trên trang; tên lưu theo biên bản, lần sau điền sẵn tên đã dùng.
+- **Kết luận** lấy ô Kết luận ở `Σ`. Ô trống thì dùng kết luận tự động. **Kiến nghị** nhập trên trang này.
+- **Xem trước** trên trang đúng nội dung sẽ xuất.
+- **Xuất báo cáo + BBTN .docx**: app dựng BBTN như nút Xuất BBTN rồi đặt báo cáo lên đầu tệp. BBTN bắt đầu trang mới, đánh số trang lại từ 1 và giữ đầu / chân trang của mẫu.
+- Tổ 3 MBA một pha đang xuất BBTN tách từng pha: chọn BBTN chung 3 pha ở `KT` để xuất báo cáo.
+- Mở lại tệp báo cáo ở `NB` Nhập BBTN cũ: app bỏ qua phần báo cáo, chỉ đọc phần BBTN.
 
 ## `PL` Phụ lục BBTN
 
