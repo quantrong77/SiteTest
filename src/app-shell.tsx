@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronsLeft, ChevronsRight, Database, FileSpreadsheet, FileText, FolderOpen, HelpCircle, Menu, Plus, Save } from 'lucide-react';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 
 // Trạng thái giao diện theo từng máy (không phải dữ liệu biên bản) — localStorage có thể bị chặn nên luôn bọc try/catch
@@ -9,7 +9,29 @@ const SIDEBAR_MIN = 200;
 const SIDEBAR_MAX = 360;
 const SIDEBAR_DEFAULT = 272;
 
-function readJson(key, fallback) {
+/** Một mục trên thanh bên — do js/ui/app.js (renderNav) phát qua sự kiện 'legacy:navigation' */
+export interface NavItem {
+  id: string;
+  no: string;
+  title: string;
+  groupId: string;
+  group: string;
+  collapsible: boolean;
+  status: string;
+  flip: boolean;
+  tip: string;
+  workflow: string;
+  workflowLabel: string;
+  failCount: number;
+  current: boolean;
+}
+interface Navigation { items: NavItem[]; progressHTML: string }
+interface NavGroup { id: string; label: string; collapsible: boolean; items: NavItem[] }
+interface SidebarState { collapsed: boolean; width: number }
+interface MenuItem { label: string; hint?: string; act?: string; nav?: string; icon?: ReactNode }
+type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
+
+function readJson<T extends object>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
@@ -18,7 +40,7 @@ function readJson(key, fallback) {
   }
 }
 
-function writeJson(key, value) {
+function writeJson(key: string, value: unknown) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
@@ -26,7 +48,7 @@ function writeJson(key, value) {
   }
 }
 
-const clampWidth = width => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(width)));
+const clampWidth = (width: number) => Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(width)));
 
 function BrandMark() {
   return (
@@ -40,23 +62,23 @@ function BrandMark() {
 }
 
 // Menu điều hướng: mục nhóm theo item.groupId (app.js navItems). Nhóm collapsible đóng / mở được, tự mở khi chứa mục đang xem.
-function SidebarNavigation({ collapsed }) {
-  const [navigation, setNavigation] = useState({ items: [], progressHTML: '' });
-  const [openGroups, setOpenGroups] = useState(() => readJson(LS_GROUPS, {}));
+function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
+  const [navigation, setNavigation] = useState<Navigation>({ items: [], progressHTML: '' });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => readJson<Record<string, boolean>>(LS_GROUPS, {}));
 
   useLayoutEffect(() => {
-    const update = event => setNavigation(event.detail);
+    const update = (event: Event) => setNavigation((event as CustomEvent<Navigation>).detail);
     window.addEventListener('legacy:navigation', update);
     return () => window.removeEventListener('legacy:navigation', update);
   }, []);
 
-  const toggleGroup = id => setOpenGroups(prev => {
+  const toggleGroup = (id: string) => setOpenGroups(prev => {
     const next = { ...prev, [id]: !prev[id] };
     writeJson(LS_GROUPS, next);
     return next;
   });
 
-  const groups = [];
+  const groups: NavGroup[] = [];
   navigation.items.forEach(item => {
     const last = groups[groups.length - 1];
     if (last && last.id === item.groupId) last.items.push(item);
@@ -105,33 +127,34 @@ function SidebarNavigation({ collapsed }) {
 }
 
 // Nút có menu thả xuống; mục menu mang data-act / data-nav của mã cũ (app.js onClick bắt theo ủy quyền sự kiện)
-function MenuButton({ label, icon, variant = 'outline', items, title }) {
+function MenuButton({ label, icon, variant = 'outline', items, title }: { label: string; icon: ReactNode; variant?: ButtonVariant; items: MenuItem[]; title?: string }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return undefined;
-    const onDoc = event => { if (!rootRef.current?.contains(event.target)) setOpen(false); };
-    const onKey = event => {
+    const onDoc = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);
-        rootRef.current?.querySelector('[aria-haspopup]')?.focus();
+        rootRef.current?.querySelector<HTMLElement>('[aria-haspopup]')?.focus();
       }
     };
     document.addEventListener('pointerdown', onDoc);
     document.addEventListener('keydown', onKey);
-    rootRef.current?.querySelector('[role="menuitem"]')?.focus();
+    rootRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     return () => {
       document.removeEventListener('pointerdown', onDoc);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
-  const onMenuKey = event => {
+  const onMenuKey = (event: ReactKeyboardEvent) => {
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
-    const list = [...rootRef.current.querySelectorAll('[role="menuitem"]')];
-    const i = list.indexOf(document.activeElement);
+    if (!rootRef.current) return;
+    const list = [...rootRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const i = list.indexOf(document.activeElement as HTMLElement);
     list[(i + (event.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus();
   };
 
@@ -159,13 +182,13 @@ function MenuButton({ label, icon, variant = 'outline', items, title }) {
 }
 
 export function AppShell() {
-  const [sidebar, setSidebar] = useState(() => {
-    const s = readJson(LS_SIDEBAR, { collapsed: false, width: SIDEBAR_DEFAULT });
+  const [sidebar, setSidebar] = useState<SidebarState>(() => {
+    const s = readJson<SidebarState>(LS_SIDEBAR, { collapsed: false, width: SIDEBAR_DEFAULT });
     return { collapsed: !!s.collapsed, width: clampWidth(Number(s.width) || SIDEBAR_DEFAULT) };
   });
-  const drag = useRef(null);
+  const drag = useRef<{ x: number; w: number } | null>(null);
 
-  const update = useCallback(patch => setSidebar(prev => {
+  const update = useCallback((patch: Partial<SidebarState>) => setSidebar(prev => {
     const next = { ...prev, ...patch };
     writeJson(LS_SIDEBAR, next);
     return next;
@@ -178,7 +201,7 @@ export function AppShell() {
 
   // Ctrl+B (⌘B): thu gọn / mở sidebar trên máy tính
   useEffect(() => {
-    const onKey = event => {
+    const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'b') {
         if (!window.matchMedia('(min-width: 1024px)').matches) return;
         event.preventDefault();
@@ -189,16 +212,17 @@ export function AppShell() {
     return () => document.removeEventListener('keydown', onKey);
   }, [toggleCollapsed]);
 
-  const onResizeDown = event => {
+  const onResizeDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (sidebar.collapsed) return;
     event.preventDefault();
     drag.current = { x: event.clientX, w: sidebar.width };
     event.currentTarget.setPointerCapture(event.pointerId);
     document.body.classList.add('is-resizing');
   };
-  const onResizeMove = event => {
-    if (!drag.current) return;
-    setSidebar(prev => ({ ...prev, width: clampWidth(drag.current.w + event.clientX - drag.current.x) }));
+  const onResizeMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    setSidebar(prev => ({ ...prev, width: clampWidth(d.w + event.clientX - d.x) }));
   };
   const onResizeUp = () => {
     if (!drag.current) return;
@@ -206,7 +230,7 @@ export function AppShell() {
     document.body.classList.remove('is-resizing');
     setSidebar(prev => { writeJson(LS_SIDEBAR, prev); return prev; });
   };
-  const onResizeKey = event => {
+  const onResizeKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 40 : 16;
     if (event.key === 'ArrowLeft') { event.preventDefault(); update({ width: clampWidth(sidebar.width - step) }); }
     else if (event.key === 'ArrowRight') { event.preventDefault(); update({ width: clampWidth(sidebar.width + step) }); }
@@ -215,7 +239,7 @@ export function AppShell() {
 
   const collapsed = sidebar.collapsed;
   return (
-    <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`} style={{ '--sidebar-w': `${sidebar.width}px` }}>
+    <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`} style={{ '--sidebar-w': `${sidebar.width}px` } as CSSProperties}>
       <aside className="workspace-sidebar" id="nav" aria-label="Điều hướng biên bản">
         <div className="sidebar-brand">
           <BrandMark />
@@ -284,7 +308,7 @@ export function AppShell() {
         </header>
 
         <div className="page-wrap">
-          <main id="main" className="legacy-main" tabIndex="-1" />
+          <main id="main" className="legacy-main" tabIndex={-1} />
         </div>
       </div>
     </div>

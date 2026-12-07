@@ -5,7 +5,7 @@
 
   // Bản sao lần tải gần nhất (nếu có) dùng ngay khi mở app
   try {
-    const c = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    const c = LocalStore.getJSON(LS_KEY, null);
     if (c && Array.isArray(c.tables)) BushingK.setTables(c.tables, 'cache');
   } catch (e) { /* bỏ qua */ }
 
@@ -14,7 +14,7 @@
     if (typeof DB === 'undefined' || !DB.user || !DB.client) return false;
     const data = await DB.listKTables();
     BushingK.setTables(data, 'db');
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ at: new Date().toISOString(), tables: data.length ? data : null })); } catch (e) { /* bỏ qua */ }
+    LocalStore.setJSON(LS_KEY, { at: new Date().toISOString(), tables: data.length ? data : null });
     return true;
   }
 

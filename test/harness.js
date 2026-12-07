@@ -21,7 +21,9 @@ function load(files, opts = {}) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  files.forEach(f => {
+  // kho lưu cục bộ (lớp dữ liệu) nạp sẵn: mọi mô-đun đọc / ghi localStorage qua LocalStore
+  const LS_MOD = 'js/data/local-store.js';
+  (files.some(f => !f.startsWith('js/domain/')) && !files.includes(LS_MOD) ? [LS_MOD] : []).concat(files).forEach(f => {
     const file = path.join(ROOT, f);
     vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
   });

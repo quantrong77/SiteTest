@@ -1,0 +1,24 @@
+{
+  // Chuyển dần sang TypeScript: mã mới trong src/ viết .ts/.tsx (kiểm tra chặt); mô-đun cổ điển js/ (IIFE gắn window)
+  // chỉ được kiểm tra khi file có dòng đầu "// @ts-check" (thêm dần khi sửa tới). Chỉ kiểm tra, không biên dịch: Vite tự bỏ kiểu.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "noFallthroughCasesInSwitch": true,
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] },
+    "types": ["vite/client"]
+  },
+  "include": ["src", "types", "js/domain", "js/data/*.js", "js/ui"],
+  "exclude": ["node_modules", "dist", "js/vendor", "js/embedded.js", "js/config.js", "js/config.example.js"]
+}

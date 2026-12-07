@@ -9,11 +9,11 @@
 
   // Bước đang mở của từng hạng mục (nhớ trên máy người dùng; mặc định Nhập số liệu)
   let steps = {};
-  try { steps = JSON.parse(localStorage.getItem(LS_STEP) || '{}') || {}; } catch (e) { steps = {}; }
+  steps = LocalStore.getJSON(LS_STEP, {});
   const stepOf = secId => (STEPS.some(([k]) => k === steps[secId]) ? steps[secId] : 'data');
   function setStep(secId, step) {
     steps[secId] = step;
-    try { localStorage.setItem(LS_STEP, JSON.stringify(steps)); } catch (e) { /* bỏ qua */ }
+    LocalStore.setJSON(LS_STEP, steps);
   }
 
   // Trạng thái hạng mục theo kết quả đánh giá: chưa làm / đang làm / đã nhập / đạt / cần xem xét / không đạt

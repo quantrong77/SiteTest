@@ -14,8 +14,8 @@
   const keyOf = secId => `${classOf()}|${secId}`;
   const vn = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
 
-  try { G.rows = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { G.rows = {}; }
-  const cache = () => { try { localStorage.setItem(LS, JSON.stringify(G.rows)); } catch (e) { /* bản lưu tạm tùy chọn */ } };
+  G.rows = LocalStore.getJSON(LS, {});
+  const cache = () => LocalStore.setJSON(LS, G.rows);
 
   async function load(force) {
     const cls = classOf();

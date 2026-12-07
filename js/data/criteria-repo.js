@@ -6,12 +6,12 @@
 
   // Bản sao lần tải gần nhất dùng ngay khi mở app
   try {
-    const c = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    const c = LocalStore.getJSON(LS_KEY, null);
     if (c && Array.isArray(c.rows)) Criteria.setOverrides(c.rows, 'cache');
   } catch (e) { /* bỏ qua */ }
 
   function cache(rows) {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ at: new Date().toISOString(), rows })); } catch (e) { /* bỏ qua */ }
+    LocalStore.setJSON(LS_KEY, { at: new Date().toISOString(), rows });
   }
 
   // true nếu đã tải từ CSDL (đã đăng nhập)

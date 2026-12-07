@@ -55,13 +55,39 @@ test('js/data/: không quyết định Đạt/Không đạt', () => {
   assert.deepEqual(bad, []);
 });
 
-test('vỏ React (src/main.jsx) nạp đủ các file của ba lớp, nghiệp vụ trước dữ liệu trước giao diện', () => {
-  // index.html chỉ có #app-root; danh sách script cổ điển nằm trong src/main.jsx (nạp tuần tự sau khi vỏ React dựng xong)
-  const src = fs.readFileSync(path.join(ROOT, 'src/main.jsx'), 'utf8');
+test('vỏ React (src/main.tsx) nạp đủ các file của ba lớp, nghiệp vụ trước dữ liệu trước giao diện', () => {
+  // index.html chỉ có #app-root; danh sách script cổ điển nằm trong src/main.tsx (nạp tuần tự sau khi vỏ React dựng xong)
+  const src = fs.readFileSync(path.join(ROOT, 'src/main.tsx'), 'utf8');
   const order = [...src.matchAll(/'(js\/(?:domain|data|ui)\/[^']+)'/g)].map(m => m[1]);
-  assert.ok(order.length > 0, 'không đọc được danh sách script trong src/main.jsx');
+  assert.ok(order.length > 0, 'không đọc được danh sách script trong src/main.tsx');
   const all = files('js/domain').concat(files('js/data'), files('js/ui'));
-  assert.deepEqual(all.filter(f => !order.includes(f)), [], 'file chưa được nạp trong src/main.jsx');
+  assert.deepEqual(all.filter(f => !order.includes(f)), [], 'file chưa được nạp trong src/main.tsx');
   const layer = f => ['domain', 'data', 'ui'].indexOf(f.split('/')[1]);
   order.forEach((f, i) => { if (i) assert.ok(layer(f) >= layer(order[i - 1]), `${f} nạp trước lớp dưới`); });
+});
+
+// Lưu trên trình duyệt đi qua một chỗ (lớp dữ liệu): giữ khóa bbtn-mba.*, xử lý chặn lưu trữ / đầy bộ nhớ thống nhất
+test('js/: chỉ js/data/local-store.js đọc / ghi localStorage (nơi khác dùng LocalStore)', () => {
+  const bad = files('js/domain').concat(files('js/data'), files('js/ui'))
+    .filter(f => f !== 'js/data/local-store.js' && /\blocalStorage\b/.test(src(f)));
+  assert.deepEqual(bad, []);
+});
+
+test('js/data/local-store.js: đọc lỗi trả mặc định, JSON hỏng không làm hỏng app, null là xóa khóa', () => {
+  const { load } = require('./harness');
+  const ctx = load(['js/data/local-store.js'], { localStorage: { a: '{"x":1}', bad: '{hỏng', n: 'null' } });
+  const S = ctx.LocalStore;
+  assert.equal(S.getJSON('a', {}).x, 1);
+  assert.equal(S.getJSON('bad', 7), 7);
+  assert.equal(S.getJSON('n', 'mặc định'), 'mặc định');
+  assert.equal(S.getJSON('không có', 0), 0);
+  assert.equal(S.setJSON('b', { y: 2 }), true);
+  assert.equal(S.get('b'), '{"y":2}');
+  assert.equal(S.set('b', null), true);
+  assert.equal(S.get('b'), null);
+  // trình duyệt chặn lưu trữ
+  const blocked = load(['js/data/local-store.js']);
+  blocked.localStorage = { getItem() { throw new Error('chặn'); }, setItem() { throw new Error('đầy'); }, removeItem() { throw new Error('chặn'); } };
+  assert.equal(blocked.LocalStore.get('a'), null);
+  assert.equal(blocked.LocalStore.setJSON('a', 1), false);
 });

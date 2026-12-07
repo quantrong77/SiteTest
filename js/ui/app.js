@@ -17,8 +17,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  const lsGet = k => LocalStore.get(k);
+  const lsSet = (k, v) => LocalStore.set(k, v);
 
   let FX = null, state = null, schema = null, res = null, current = 'general';
   let activePdfReview = null;
@@ -190,7 +190,7 @@
 
   // ---------------------------------------------------------------- nav
   // Nhóm điều hướng: Biên bản (dữ liệu đầu vào của biên bản đang lập) · Hạng mục · Kết quả · CSDL · Tiêu chuẩn & tra cứu · Trợ giúp.
-  // collapsible: nhóm đóng / mở được trên sidebar (vỏ React, src/app-shell.jsx)
+  // collapsible: nhóm đóng / mở được trên sidebar (vỏ React, src/app-shell.tsx)
   const NAV_GROUPS = {
     record: { label: 'Biên bản' },
     items: { label: 'Hạng mục thí nghiệm' },
@@ -456,10 +456,10 @@
   const LS_REFS = 'bbtn-ui.refs', REFS_MIN = 200, REFS_MAX = 560, REFS_DEFAULT = 280;
   const clampRefs = w => Math.min(REFS_MAX, Math.max(REFS_MIN, Math.round(w)));
   const refsUi = (() => {
-    try { const o = JSON.parse(localStorage.getItem(LS_REFS) || '{}') || {}; return { w: clampRefs(+o.w || REFS_DEFAULT), hidden: !!o.hidden }; }
+    try { const o = LocalStore.getJSON(LS_REFS, {}); return { w: clampRefs(+o.w || REFS_DEFAULT), hidden: !!o.hidden }; }
     catch (e) { return { w: REFS_DEFAULT, hidden: false }; }
   })();
-  const saveRefs = () => { try { localStorage.setItem(LS_REFS, JSON.stringify(refsUi)); } catch (e) { /* trình duyệt chặn lưu trữ */ } };
+  const saveRefs = () => LocalStore.setJSON(LS_REFS, refsUi);
   const refsLayoutClass = () => `wf-layout${refsUi.hidden ? ' refs-hidden' : ''}`;
   function applyRefs() {
     $$('.wf-layout').forEach(el => { el.className = refsLayoutClass(); el.style.setProperty('--refs-w', refsUi.w + 'px'); });
@@ -972,7 +972,7 @@
     if (autoFxFor === key) return;
     autoFxFor = key;
     let cache = {};
-    try { cache = JSON.parse(localStorage.getItem(LS_FXDB) || '{}') || {}; } catch (e) { cache = {}; }
+    cache = LocalStore.getJSON(LS_FXDB, {});
     const missing = sns.filter(sn => !covered(sn));
     const sessions = [];
     let files = 0;
@@ -995,7 +995,7 @@
         sessions.push(S);
         cache[sn] = S;
       }
-      try { localStorage.setItem(LS_FXDB, JSON.stringify(cache)); } catch (e) { /* đầy bộ nhớ: chỉ dùng trong phiên */ }
+      LocalStore.setJSON(LS_FXDB, cache); // đầy bộ nhớ: chỉ dùng trong phiên
     } else {
       missing.forEach(sn => { if (cache[sn] && !covered(sn)) sessions.push(cache[sn]); });
     }

@@ -6,8 +6,8 @@
   const LS = 'bbtn-mba.field';
   const ST_TEXT = { pass: 'Đạt', warn: 'Cần xem xét', fail: 'Không đạt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
   let F = { sec: '', grid: '', order: {}, idx: 0 };
-  try { F = Object.assign(F, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { /* bỏ qua */ }
-  const save = () => { try { localStorage.setItem(LS, JSON.stringify(F)); } catch (e) { /* tùy chọn */ } };
+  F = Object.assign(F, LocalStore.getJSON(LS, {}));
+  const save = () => LocalStore.setJSON(LS, F);
   const esc = s => App.esc(s);
   const val = k => String(App.state.v[k] ?? '').trim();
   const TU = () => (window.TypeUI || {})[EquipmentTypes.codeOf(App.state)] || {};

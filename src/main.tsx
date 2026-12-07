@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { AppShell } from './app-shell.jsx';
+import { AppShell } from './app-shell';
 import './index.css';
 
 const legacyScripts = [
@@ -50,6 +50,7 @@ const legacyScripts = [
   'js/domain/types/mba/import-report-pdf.js',
   'js/domain/types/mba/guide.js',
   'js/domain/types/mba/index.js',
+  'js/data/local-store.js',
   'js/data/docx.js',
   'js/data/bct-docx.js',
   'js/data/file-store.js',
@@ -126,7 +127,7 @@ toggle?.addEventListener('click', () => {
 });
 backdrop?.addEventListener('click', closeNav);
 document.addEventListener('click', event => {
-  if (event.target.closest?.('[data-nav]')) closeNav();
+  if ((event.target as Element | null)?.closest?.('[data-nav]')) closeNav();
 });
 window.addEventListener('resize', () => {
   if (window.matchMedia('(min-width: 1024px)').matches) closeNav();
@@ -134,12 +135,12 @@ window.addEventListener('resize', () => {
 
 const scriptBase = import.meta.env.BASE_URL;
 const optionalScripts = new Set(['js/config.js', 'js/embedded.js']);
-await Promise.all(legacyScripts.map(path => new Promise(resolve => {
+await Promise.all(legacyScripts.map(path => new Promise<void>(resolve => {
   const script = document.createElement('script');
   script.async = false;
   // ?v=mã bản build: mỗi lần triển khai là URL mới → trình duyệt không dùng script cũ trong cache
   script.src = new URL(`${scriptBase}${path}?v=${__BUILD_ID__}`, document.baseURI).href;
-  script.onload = resolve;
+  script.onload = () => resolve();
   script.onerror = () => {
     if (!optionalScripts.has(path)) console.warn(`Không nạp được script: ${path}`);
     resolve();
