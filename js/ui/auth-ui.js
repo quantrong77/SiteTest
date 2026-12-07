@@ -87,7 +87,7 @@
     unconfigured: ['off', 'Chưa kết nối CSDL'], checking: ['busy', 'Đang kiểm tra phiên đăng nhập'], 'signed-out': ['off', 'Chưa đăng nhập'],
     redirecting: ['busy', 'Đang chuyển sang Google'], 'signing-out': ['busy', 'Đang đăng xuất'],
   };
-  const ROLE = { admin: ['Quản trị', 'on'], editor: ['Nhập liệu', 'on'], viewer: ['Chỉ xem', 'warn'], none: ['Chưa được cấp quyền', 'warn'] };
+  const ROLE = { admin: ['Quản trị', 'on'], editor: ['Nhập liệu', 'on'], viewer: ['Chỉ xem', 'warn'], none: ['Chờ duyệt', 'warn'] };
 
   function setStatus(s) { status = s; renderAccount(); }
 
@@ -109,7 +109,7 @@
         <div class="acct-menu" id="acctMenu" role="menu" hidden>
           <div class="am-head">${avatarHTML(p, 'av lg')}<div><b>${esc(p.name)}</b><span>${esc(p.email)}</span></div></div>
           <div class="am-role"><span class="lamp ${lamp}" aria-hidden="true"></span><div><b>${esc(roleTxt)}</b>
-            <span>${DB.role === 'viewer' || DB.role === 'none' ? 'Bạn xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.' : DB.role === 'admin' ? 'Toàn quyền danh mục, biên bản và người dùng.' : 'Lưu biên bản, nhập Test report, quản lý danh mục.'}</span>
+            <span>${DB.role === 'none' ? 'Tài khoản đang chờ quản trị viên duyệt — chưa xem được số liệu trong CSDL.' : DB.role === 'viewer' ? 'Bạn xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.' : DB.role === 'admin' ? 'Toàn quyền danh mục, biên bản và người dùng.' : 'Lưu biên bản, nhập Test report, quản lý danh mục.'}</span>
             <span class="am-via">Đăng nhập bằng ${p.provider === 'google' ? 'Google' : 'email'}</span></div></div>
           <button class="am-item" role="menuitem" data-auth="db">Biên bản đã lưu</button>
           <button class="am-item" role="menuitem" data-auth="signout">Đăng xuất</button>
@@ -138,7 +138,7 @@
   let mode = 'signin', pending = null;
   const MODES = {
     signin: { title: 'Đăng nhập', lead: 'Dùng tài khoản của đơn vị để lưu biên bản và xem xu hướng số liệu thí nghiệm.', submit: 'Đăng nhập', busy: 'Đang đăng nhập…' },
-    signup: { title: 'Tạo tài khoản', lead: 'Tài khoản mới được xem số liệu ngay. Quyền nhập liệu do quản trị viên cấp.', submit: 'Tạo tài khoản', busy: 'Đang tạo tài khoản…' },
+    signup: { title: 'Tạo tài khoản', lead: 'Tài khoản mới cần quản trị viên duyệt trước khi xem số liệu trong CSDL.', submit: 'Tạo tài khoản', busy: 'Đang tạo tài khoản…' },
     reset: { title: 'Đặt lại mật khẩu', lead: 'Nhập email đã đăng ký, hệ thống gửi đường dẫn đặt mật khẩu mới.', submit: 'Gửi đường dẫn', busy: 'Đang gửi…' },
     recovery: { title: 'Mật khẩu mới', lead: 'Đặt mật khẩu mới cho tài khoản của bạn.', submit: 'Lưu mật khẩu', busy: 'Đang lưu…' },
     sent: { title: 'Kiểm tra hộp thư' },
@@ -253,7 +253,8 @@
     const p = DB.profile;
     if (p) {
       Notify.show({ type: 'success', title: isNew ? 'Đã tạo tài khoản' : `Xin chào, ${p.name}`,
-        msg: DB.canEdit() ? `Đăng nhập bằng ${via === 'google' ? 'Google' : 'email'} — quyền ${ROLE[DB.role][0].toLowerCase()}.` : 'Bạn đang ở quyền chỉ xem. Đề nghị quản trị viên cấp quyền Nhập liệu để lưu biên bản.' });
+        msg: DB.canEdit() ? `Đăng nhập bằng ${via === 'google' ? 'Google' : 'email'} — quyền ${ROLE[DB.role][0].toLowerCase()}.`
+        : DB.role === 'none' ? 'Tài khoản đang chờ quản trị viên duyệt. Báo quản trị viên của đơn vị cấp quyền, sau đó tải lại trang.' : 'Bạn đang ở quyền chỉ xem. Đề nghị quản trị viên cấp quyền Nhập liệu để lưu biên bản.' });
     }
     document.dispatchEvent(new CustomEvent('auth:changed'));
   }

@@ -878,3 +878,7 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .qltn-grp table { margin: 4px 0 8px 22px; width: calc(100% - 22px); }
 .qltn-grp td, .qltn-grp th { padding: 3px 10px 3px 4px; text-align: left; vertical-align: top; }
 .qltn-grp td.num { text-align: right; white-space: nowrap; }
+
+/* Người dùng (trang CSDL, admin) */
+.usr-table tr.usr-pending td { background: var(--warn-bg); }
+.usr-table select { min-width: 150px; }

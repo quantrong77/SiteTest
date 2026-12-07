@@ -32,6 +32,10 @@
     if (DB.client && !DB.user) {
       h += `<h3>Tài khoản</h3><div class="callout">Đăng nhập để lưu biên bản, nhập Test report và xem xu hướng.
         <div class="row-actions"><button class="btn primary" data-auth="open">Đăng nhập</button><button class="btn" data-auth="signup">Tạo tài khoản</button></div></div>`;
+    } else if (DB.user && DB.role === 'none') {
+      h += `<h3>Tài khoản</h3><div class="callout warn">Tài khoản <b>${esc(DB.user.email)}</b> đang <b>chờ quản trị viên duyệt</b> — chưa xem được số liệu trong CSDL.
+        Báo quản trị viên của đơn vị cấp quyền, sau đó tải lại trang. App vẫn dùng được ở chế độ offline (lập và xuất BBTN trên máy).</div>`;
+      return `<section class="panel">${h}</section>`;
     } else if (DB.user && !DB.canEdit()) {
       h += `<div class="callout warn">Tài khoản <b>${esc(DB.user.email)}</b> đang ở quyền chỉ xem — xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.</div>`;
     }
@@ -50,6 +54,7 @@
         Các máy được gắn vào ngăn lộ chọn ở mục “Biên bản đang mở” phía trên.
         <div class="row-actions"><button class="btn" data-act="dbImportFactory" ${DB.canEdit() ? '' : 'disabled'}>Nhập Test report vào CSDL</button></div></div>`;
       h += `<h3>Biên bản đã lưu</h3><div class="row-actions"><button class="btn small" data-act="dbRefresh">Tải lại danh sách</button></div><div id="dbSessions">${sessionsHTML()}</div>`;
+      h += UsersUI.render();
     }
     return `<section class="panel">${h}</section>`;
   }
@@ -312,7 +317,8 @@
   async function afterRender(page) {
     // rời trang Xu hướng: bỏ điểm "biên bản đang nhập" và nút quay lại (mở lại từ icon ô sẽ lấy số mới)
     if (page !== 'trend') { T.current = null; T.back = null; }
-    if (page === 'db' && DB.user && !sessions && !busy) loadSessions();
+    if (page === 'db' && DB.user && DB.role !== 'none' && !sessions && !busy) loadSessions();
+    if (page === 'db') UsersUI.load(false);
     if (page === 'db' && DB.user) {
       await Catalog.load(false);
       const w = $('#bayPicker'); if (w) { w.innerHTML = Catalog.bayPickerHTML(); Catalog.bindBayPicker(); }
@@ -342,6 +348,7 @@
 
   // ------------------------------------------------------------------ hành động
   async function action(act, btn) {
+    if (/^dbUser/.test(act)) return UsersUI.action(act, btn);
     if (busy) return;
     if (/^dbSave/.test(act) && !DB.user) {
       if (DB.client) { Notify.show({ type: 'info', msg: 'Đăng nhập để lưu biên bản lên CSDL.' }); AuthUI.openDialog('signin'); }
@@ -349,7 +356,9 @@
       return;
     }
     if (/^(dbSave|dbImport)/.test(act) && !DB.canEdit()) {
-      Notify.show({ type: 'info', title: 'Tài khoản chỉ xem', msg: 'Bạn chưa lưu được lên CSDL. Đề nghị quản trị viên cấp quyền Nhập liệu.' });
+      Notify.show(DB.role === 'none'
+        ? { type: 'info', title: 'Tài khoản chờ duyệt', msg: 'Quản trị viên chưa cấp quyền cho tài khoản này. Báo quản trị viên rồi tải lại trang.' }
+        : { type: 'info', title: 'Tài khoản chỉ xem', msg: 'Bạn chưa lưu được lên CSDL. Đề nghị quản trị viên cấp quyền Nhập liệu.' });
       return;
     }
     busy = true; btn.disabled = true;
@@ -444,7 +453,7 @@
     try { App.download(await DB.downloadDoc(a.dataset.dl), a.dataset.name); } catch (err) { App.toast('Lỗi tải tài liệu: ' + err.message, true); }
   });
 
-  function reset() { sessions = null; docs = {}; T.equipment = null; T.data = null; T.loadedFor = ''; T.eqId = ''; }
+  function reset() { UsersUI.reset(); sessions = null; docs = {}; T.equipment = null; T.data = null; T.loadedFor = ''; T.eqId = ''; }
   // Mở trang Xu hướng cho chuỗi số liệu của một ô (icon xu hướng tại ô): target { item, param, config, tap, serial_no, phase }
   function openSeries(target, back, current) {
     T.pending = { serial_no: target.serial_no, series: seriesKey(target) };
