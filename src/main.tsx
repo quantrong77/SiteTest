@@ -75,6 +75,7 @@ const legacyScripts = [
   'js/ui/workflow.js',
   'js/ui/flow.js',
   'js/ui/auth-ui.js',
+  'js/ui/users-ui.js',
   'js/ui/db-ui.js',
   'js/ui/factory-ui.js',
   'js/ui/setup-ui.js',

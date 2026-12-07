@@ -411,7 +411,8 @@ Bước 8: tệp `.docx` riêng chỉ có phụ lục chụp sóng OLTC, để �
 
 ![Trang CSDL: kết nối, biên bản đang mở (gắn ngăn, lưu), test report, biên bản đã lưu](img/11-csdl.webp)
 
-- **Đăng nhập** (email hoặc Google). Tài khoản mới là `viewer` (chỉ xem); Admin cấp `editor` để lưu, `admin` để quản trị.
+- **Đăng nhập** (email hoặc Google). Tài khoản mới ở trạng thái **Chờ duyệt**: chưa xem được số liệu trong CSDL (app vẫn lập và xuất BBTN trên máy). Báo quản trị viên để được cấp quyền.
+- **Người dùng** (chỉ quản trị viên thấy, cuối trang CSDL): tài khoản chờ duyệt xếp đầu, bấm **Duyệt · Chỉ xem** hoặc **Duyệt · Nhập liệu**; ô chọn vai trò để đổi quyền (Chỉ xem / Nhập liệu / Quản trị) hoặc **Chờ duyệt / thu hồi** để khóa lại. Không tự đổi quyền của chính mình; hệ thống luôn giữ ít nhất một quản trị viên.
 - **Lưu lên CSDL (bản nháp)** · **Lưu & chốt (final)** · **Lưu thành biên bản mới** (tách khỏi phiên đang mở).
 - **Biên bản đã lưu**: **Mở**, **Tài liệu**, **Xu hướng**, **Xuất BBTN**, **Xóa**; BBTN PDF có **Mở cùng PDF**.
 

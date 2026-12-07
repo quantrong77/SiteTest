@@ -327,10 +327,24 @@
     return chk(await need().from('v_trend_delta').select('*').in('serial_no', ids).order('test_date').limit(20000));
   }
 
+  // Người dùng (chỉ admin đọc hết / đổi quyền được — RLS app_users_admin_write); 'none' = chờ duyệt
+  const ROLES = ['none', 'viewer', 'editor', 'admin'];
+  async function listUsers() {
+    return chk(await need().from('app_users').select('user_id, email, full_name, avatar_url, role, created_at, last_sign_in_at, role_changed_at')
+      .order('created_at', { ascending: false }));
+  }
+  async function setUserRole(userId, newRole) {
+    if (!ROLES.includes(newRole)) throw new Error('Vai trò không hợp lệ');
+    const rows = chk(await need().from('app_users').update({ role: newRole }).eq('user_id', userId).select('user_id, role'));
+    if (!rows || !rows.length) throw new Error('Không có quyền đổi vai trò (chỉ quản trị viên)');
+    if (user && userId === user.id) role = newRole;
+    return rows[0];
+  }
+
   window.DB = {
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',
