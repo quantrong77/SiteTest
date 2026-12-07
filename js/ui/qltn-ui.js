@@ -139,7 +139,28 @@
   }
 
   // ---------------------------------------------------------------- hộp thoại trong app
+  // Nạp QLTN nhiều lần: người dùng tích chọn hạng mục / từng ô cần điền. App nhớ trên máy các ô đã chép của từng biên bản
+  // (giá trị + thời điểm) → lần sau mặc định chỉ chọn ô chưa chép hoặc đã đổi giá trị.
+  const LS_SENT = 'bbtn-mba.qltnSent';
+  const MAX_REC = 60;
   let last = null;
+  const recKey = state => {
+    const v = state.v || {};
+    return (state.db && state.db.sessionId) || [v['meta.serial'], v['meta.date']].map(x => String(x || '').trim()).join('|');
+  };
+  function sentAll() { try { return JSON.parse(localStorage.getItem(LS_SENT) || '{}') || {}; } catch (e) { return {}; } }
+  function sentOf(key) { const r = sentAll()[key]; return (r && r.cells) || {}; }
+  function saveSent(key, cells) {
+    const all = sentAll();
+    if (cells && Object.keys(cells).length) all[key] = { cells, at: Date.now() }; else delete all[key];
+    // giữ các biên bản gần nhất
+    const keys = Object.keys(all).sort((x, y) => (all[y].at || 0) - (all[x].at || 0));
+    keys.slice(MAX_REC).forEach(k => delete all[k]);
+    try { localStorage.setItem(LS_SENT, JSON.stringify(all)); } catch (e) { /* bỏ qua */ }
+  }
+  const when = t => { const d = new Date(t); const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const shown = v => (v === true ? '✓' : v);
+
   function dialog() {
     let d = $('#qltnDialog');
     if (!d) {
@@ -148,6 +169,7 @@
       d.innerHTML = '<div class="ad-band"><span>Gửi sang QLTN</span><button class="ad-x" data-qltn="close" aria-label="Đóng">×</button></div><div id="qltnPanel"></div>';
       document.body.appendChild(d);
       d.addEventListener('click', onClick);
+      d.addEventListener('change', onChange);
     }
     return d;
   }
@@ -158,38 +180,88 @@
       App.toast('Gửi sang QLTN hiện chỉ có cho mẫu MBA 3 pha 110–220 kV (phiếu QLTN "máy biến áp lực 220kV/500kV").', true); return;
     }
     const list = MbaQltn.values(state, res, schema);
-    last = { App, payload: MbaQltn.payload(state, res, schema) };
-    const rows = list.map(x => `<tr><td>${esc(x.label)}</td><td class="num">${esc(x.value === true ? '✓' : x.value)}</td><td><code>${esc(x.name.replace(/^LAB_MBA220_500_/, ''))}</code></td></tr>`).join('');
-    $('#qltnPanel', dialog()).innerHTML = `<div class="ad-body cpc"><h2 id="qltnTitle">Gửi sang QLTN — ${list.length} ô có số liệu</h2>
-      <ol class="hint-text" style="margin:0 0 8px 18px">
-        <li>Lần đầu: kéo nút <a class="btn" data-qltn="bm" href="${esc(bookmarklet())}">Điền từ SiteTest</a> lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh).</li>
-        <li>Bấm <b>Chép dữ liệu</b> dưới đây.</li>
-        <li>Trên QLTN, mở phiếu cần nhập (Thực hiện thí nghiệm), bấm dấu trang <b>Điền từ SiteTest</b>, dán (Ctrl+V) vào khung hiện ra.</li>
-        <li>Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm <b>Ghi phiếu</b> trên QLTN.</li>
-      </ol>
-      <p class="hint-text">Phụ lục chụp sóng OLTC: bấm <b>Xuất phụ lục chụp sóng</b> rồi tự đính kèm tệp trên phiếu QLTN (khung <b>Tài liệu đính kèm</b> → Chọn file → Tải lên).</p>
-      <p class="hint-text">Dấu trang chỉ ghi giá trị vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu hay ký phiếu. Giai đoạn này điền đầu phiếu, bảng hạng mục và mục 1–10; mục 11 (biến dòng chân sứ) nhập tay.</p>
-      <div class="row-actions"><button class="btn primary" data-qltn="copy">Chép dữ liệu</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button>${state.att && state.att.oltc && Object.keys(state.att.oltc).length && App.exportOltcAppendix ? '<button class="btn" data-qltn="oltc" title="Tệp .docx riêng để đính kèm ở khung Tài liệu đính kèm trên phiếu QLTN">Xuất phụ lục chụp sóng</button>' : ''}</div>
-      <div style="max-height:45vh;overflow:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Mục</th><th>Giá trị</th><th>Ô QLTN</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    const key = recKey(state), sent = sentOf(key);
+    last = { App, list, key, sent, groups: MbaQltn.groups(list, schema), pick: new Set(MbaQltn.defaultPick(list, sent)), open: new Set() };
+    draw();
     dialog().showModal();
   }
 
+  function groupHTML(g) {
+    const rows = last.list.filter(x => x.group === g.id);
+    const n = rows.filter(x => last.pick.has(x.name)).length;
+    const st = rows.reduce((a, x) => { a[MbaQltn.statusOf(x, last.sent)]++; return a; }, { new: 0, changed: 0, sent: 0 });
+    const info = [st.new && `${st.new} mới`, st.changed && `${st.changed} đã đổi`, st.sent && `${st.sent} đã chép`].filter(Boolean).join(' · ');
+    const body = rows.map(x => {
+      const s = MbaQltn.statusOf(x, last.sent), p = last.sent[x.name];
+      const tag = s === 'sent' ? `<span class="badge st-info" title="Đã chép lúc ${esc(when(p.at))}">Đã chép ${esc(when(p.at))}</span>`
+        : s === 'changed' ? `<span class="badge st-warn" title="Lần chép ${esc(when(p.at))}: ${esc(p.v)}">Đã đổi (trước: ${esc(p.v === 'true' ? '✓' : p.v)})</span>`
+          : '<span class="badge st-none">Chưa chép</span>';
+      return `<tr><td><input type="checkbox" data-qpick="${esc(x.name)}" ${last.pick.has(x.name) ? 'checked' : ''} aria-label="${esc(x.label)}"></td><td>${esc(x.label)}</td><td class="num">${esc(shown(x.value))}</td><td>${tag}</td><td><code>${esc(x.name.replace(/^LAB_MBA220_500_/, ''))}</code></td></tr>`;
+    }).join('');
+    return `<details class="qltn-grp" data-qgrp-box="${g.id}" ${last.open.has(g.id) ? 'open' : ''}><summary><label><input type="checkbox" data-qgrp="${g.id}" ${n === rows.length ? 'checked' : ''} data-mixed="${n > 0 && n < rows.length ? 1 : 0}"> <b>${esc(g.label)}</b></label>`
+      + ` <span class="hint-text">— chọn ${n}/${rows.length} ô${info ? ' · ' + info : ''}</span></summary>`
+      + `<table class="tbl"><thead><tr><th></th><th>Mục</th><th>Giá trị</th><th>Lần chép trước</th><th>Ô QLTN</th></tr></thead><tbody>${body}</tbody></table></details>`;
+  }
+
+  function draw() {
+    const { App, list } = last, state = App.state;
+    const nPick = list.filter(x => last.pick.has(x.name)).length;
+    const nSent = list.filter(x => MbaQltn.statusOf(x, last.sent) === 'sent').length;
+    $('#qltnPanel', dialog()).innerHTML = `<div class="ad-body cpc"><h2 id="qltnTitle">Gửi sang QLTN — ${list.length} ô có số liệu</h2>
+      <ol class="hint-text" style="margin:0 0 8px 18px">
+        <li>Lần đầu: kéo nút <a class="btn" data-qltn="bm" href="${esc(bookmarklet())}">Điền từ SiteTest</a> lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh).</li>
+        <li>Tích chọn hạng mục / ô cần điền bên dưới, bấm <b>Chép dữ liệu</b>.</li>
+        <li>Trên QLTN, mở phiếu cần nhập (Thực hiện thí nghiệm), bấm dấu trang <b>Điền từ SiteTest</b>, dán (Ctrl+V) vào khung hiện ra.</li>
+        <li>Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm <b>Ghi phiếu</b> trên QLTN.</li>
+      </ol>
+      <p class="hint-text">Nạp nhiều lần: app nhớ trên máy này các ô đã chép của biên bản. Lần sau mặc định chỉ chọn ô <b>chưa chép</b> hoặc <b>đã đổi giá trị</b>; ô đã chép đúng giá trị thì bỏ chọn (tích lại nếu muốn điền lại).</p>
+      <div class="row-actions"><button class="btn" data-qltn="pickNew" title="Ô chưa chép hoặc đã đổi giá trị so với lần chép trước">Chọn ô chưa chép / đã đổi</button><button class="btn" data-qltn="pickAll">Chọn tất cả</button><button class="btn" data-qltn="pickNone">Bỏ chọn tất cả</button>${nSent || Object.keys(last.sent).length ? '<button class="btn" data-qltn="forget" title="Xóa ghi nhớ các ô đã chép của biên bản này (trên máy này)">Quên lần chép trước</button>' : ''}</div>
+      <div class="qltn-groups" style="max-height:45vh;overflow:auto;margin-top:8px">${last.groups.map(groupHTML).join('')}</div>
+      <div class="row-actions"><button class="btn primary" data-qltn="copy" ${nPick ? '' : 'disabled'}>Chép dữ liệu (${nPick} ô đã chọn)</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button>${state.att && state.att.oltc && Object.keys(state.att.oltc).length && App.exportOltcAppendix ? '<button class="btn" data-qltn="oltc" title="Tệp .docx riêng để đính kèm ở khung Tài liệu đính kèm trên phiếu QLTN">Xuất phụ lục chụp sóng</button>' : ''}</div>
+      <p class="hint-text">Phụ lục chụp sóng OLTC: bấm <b>Xuất phụ lục chụp sóng</b> rồi tự đính kèm tệp trên phiếu QLTN (khung <b>Tài liệu đính kèm</b> → Chọn file → Tải lên).</p>
+      <p class="hint-text">Dấu trang chỉ ghi giá trị vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu hay ký phiếu. “Đã chép” là đã chép vào bộ nhớ tạm, app không biết phiếu QLTN đã ghi hay chưa. Mục 11 (biến dòng chân sứ) nhập tay.</p></div>`;
+    dialog().querySelectorAll('[data-mixed="1"]').forEach(el => { el.indeterminate = true; });
+  }
+
   async function copy(text, okMsg) {
-    try { await navigator.clipboard.writeText(text); last.App.toast(okMsg); } catch (e) {
+    try { await navigator.clipboard.writeText(text); last.App.toast(okMsg); return true; } catch (e) {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
       const ok = document.execCommand('copy'); ta.remove();
       last.App.toast(ok ? okMsg : 'Trình duyệt không cho chép — thử lại.', !ok);
+      return ok;
     }
   }
 
-  function onClick(e) {
+  function keepOpen() { last.open = new Set([...dialog().querySelectorAll('details[data-qgrp-box][open]')].map(d => d.dataset.qgrpBox)); }
+  function setPick(names) { keepOpen(); last.pick = new Set(names); draw(); }
+
+  function onChange(e) {
+    if (!last) return;
+    const one = e.target.closest('[data-qpick]'), grp = e.target.closest('[data-qgrp]');
+    if (one) { if (one.checked) last.pick.add(one.dataset.qpick); else last.pick.delete(one.dataset.qpick); keepOpen(); draw(); }
+    else if (grp) {
+      last.list.filter(x => x.group === grp.dataset.qgrp).forEach(x => { if (grp.checked) last.pick.add(x.name); else last.pick.delete(x.name); });
+      keepOpen(); draw();
+    }
+  }
+
+  async function onClick(e) {
     const b = e.target.closest('[data-qltn]');
     if (!b || !last) return;
-    const act = b.dataset.qltn;
+    const act = b.dataset.qltn, App = last.App, { state, res, schema } = App;
     if (act === 'close') dialog().close();
-    else if (act === 'bm') { e.preventDefault(); last.App.toast('Kéo nút này lên thanh dấu trang (không bấm ở đây), rồi dùng trên trang QLTN.'); }
-    else if (act === 'copy') copy(JSON.stringify(last.payload), 'Đã chép dữ liệu — sang QLTN bấm dấu trang "Điền từ SiteTest" rồi dán.');
-    else if (act === 'oltc') last.App.exportOltcAppendix();
+    else if (act === 'bm') { e.preventDefault(); App.toast('Kéo nút này lên thanh dấu trang (không bấm ở đây), rồi dùng trên trang QLTN.'); }
+    else if (act === 'pickNew') setPick(MbaQltn.defaultPick(last.list, last.sent));
+    else if (act === 'pickAll') setPick(last.list.map(x => x.name));
+    else if (act === 'pickNone') setPick([]);
+    else if (act === 'forget') { last.sent = {}; saveSent(last.key, null); setPick(last.list.map(x => x.name)); App.toast('Đã quên các lần chép trước của biên bản này.'); }
+    else if (act === 'copy') {
+      const names = last.list.filter(x => last.pick.has(x.name)).map(x => x.name);
+      if (!names.length) { App.toast('Chưa chọn ô nào.', true); return; }
+      const ok = await copy(JSON.stringify(MbaQltn.payload(state, res, schema, names)), `Đã chép ${names.length} ô — sang QLTN bấm dấu trang "Điền từ SiteTest" rồi dán.`);
+      if (ok) { last.sent = MbaQltn.markSent(last.sent, last.list, names, Date.now()); saveSent(last.key, last.sent); keepOpen(); draw(); }
+    }
+    else if (act === 'oltc') App.exportOltcAppendix();
     else if (act === 'copybm') copy(bookmarklet(), 'Đã chép mã dấu trang — tạo dấu trang mới, dán vào ô URL.');
   }
 
