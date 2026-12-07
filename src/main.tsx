@@ -67,6 +67,7 @@ const legacyScripts = [
   'js/data/instruments/dirana-xlsx.js',
   'js/data/instruments/ir-xlsx.js',
   'js/ui/workflow.js',
+  'js/ui/flow.js',
   'js/ui/auth-ui.js',
   'js/ui/db-ui.js',
   'js/ui/factory-ui.js',

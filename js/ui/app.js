@@ -189,12 +189,11 @@
   }
 
   // ---------------------------------------------------------------- nav
-  // Nhóm điều hướng: Biên bản (dữ liệu đầu vào của biên bản đang lập) · Hạng mục · Kết quả · CSDL · Tiêu chuẩn & tra cứu · Trợ giúp.
+  // Nhóm điều hướng theo luồng công việc (Flow.STEPS, C105): 1 Xuất xưởng · 2 Lịch sử · 3 Khởi tạo · 4 Nhập số liệu · 5 Đối chiếu ·
+  // 6 Đánh giá tiêu chuẩn · 7 Xu hướng · 8 Báo cáo; sau đó CSDL · Tiêu chuẩn & tra cứu · Trợ giúp.
   // collapsible: nhóm đóng / mở được trên sidebar (vỏ React, src/app-shell.tsx)
   const NAV_GROUPS = {
-    record: { label: 'Biên bản' },
-    items: { label: 'Hạng mục thí nghiệm' },
-    result: { label: 'Kết quả' },
+    ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no }])),
     db: { label: 'Cơ sở dữ liệu', collapsible: true },
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
     help: { label: 'Trợ giúp' },
@@ -212,15 +211,16 @@
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
     return [
-      // "Thông tin chung & cấu hình" (trang general) không nằm trên sidebar: mở bằng nút Mới (trình khởi tạo) hoặc bấm thanh thông tin BBTN
-      { id: 'field', no: 'HT', title: 'Nhập hiện trường' },
       { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' },
-      { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' },
-    ].map(g('record'))
-      .concat([{ id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('items')))
-      // Kết quả: Phụ lục BBTN → Xu hướng → Tổng hợp & kết luận (kết luận sau cùng, khi đã xem phụ lục và xu hướng)
-      .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }, { id: 'trend', no: '↗', title: 'Xu hướng' }, { id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('result')))
-      .concat([{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }, { id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
+    ].map(g('f1'))
+      .concat([{ id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu' }].map(g('f2')))
+      // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
+      .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
+      .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }, { id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('f4')))
+      .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
+      .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
+      .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }].map(g('f8')))
+      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
@@ -229,8 +229,32 @@
   const BRK_LABEL = { pass: 'Đạt — máy cắt đóng', warn: 'Cần xem xét', fail: 'Không đạt — máy cắt cắt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
   let navPrev = null;
   const navChangedAt = {};
+  // Gợi ý trạng thái từng bước của luồng (cạnh tên nhóm trên thanh bên)
+  function flowCtx() {
+    const sec = (res && res.sec) || {};
+    const secs = schema.sections.filter(s => !(sec[s.id] && sec[s.id].skipped));
+    const st = id => sec[id] && sec[id].status;
+    const hist = TrendInlineUI.history();
+    const trend = (res && res.findings || []).filter(f => f.trend);
+    return {
+      noFactory: !!state.cfg.noFactory, hasFactory: !!fxOn(),
+      hasSerial: !!String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim(), hasDate: !!String(state.v['meta.date'] || '').trim(),
+      historyCount: Flow.sessions(hist), historyLoaded: hist.length > 0 || !!(window.DB && DB.user), // chưa đăng nhập: không biết có lịch sử hay không
+      items: { n: secs.length, done: secs.filter(s => st(s.id) && st(s.id) !== 'missing').length, fail: secs.filter(s => st(s.id) === 'fail').length, warn: secs.filter(s => st(s.id) === 'warn').length },
+      trendFail: trend.filter(f => f.trendFail).length, trendCount: trend.length,
+    };
+  }
+  // Nút Trước / Tiếp theo thứ tự luồng ở cuối trang
+  function pagerHTML() {
+    const { prev, next } = Flow.pager(navItems(), current);
+    if (!prev && !next) return '';
+    const lbl = it => `${(NAV_GROUPS[it.groupId] || {}).step ? `Bước ${NAV_GROUPS[it.groupId].step} · ` : ''}${it.no} ${it.title}`;
+    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">‹ ${esc(lbl(prev))}</button>` : '<span></span>'}`
+      + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))} ›</button>` : '<span></span>'}</nav>`;
+  }
   function renderNav() {
     const items = navItems();
+    const fctx = flowCtx();
     const first = !navPrev;
     navPrev = navPrev || {};
     const renderedItems = items.map(it => {
@@ -248,6 +272,8 @@
         title: it.title,
         groupId: it.groupId,
         group: G.label || '',
+        groupHint: Flow.isFlowGroup(it.groupId) ? Flow.hint(it.groupId, fctx).text : '',
+        groupTone: Flow.isFlowGroup(it.groupId) ? Flow.hint(it.groupId, fctx).tone : '',
         collapsible: !!G.collapsible,
         status,
         flip: !!flip,
@@ -901,7 +927,7 @@
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (activePdfReview) html = pdfReviewHTML(html);
-    main.innerHTML = html + dl;
+    main.innerHTML = html + pagerHTML() + dl;
     updateComputed();
     DbUI.afterRender(current); // trang khác: chỉ bỏ điểm “biên bản đang nhập” đã gửi sang trang Xu hướng
     if (current === 'model3d') MbaModel3DUI.init(main);

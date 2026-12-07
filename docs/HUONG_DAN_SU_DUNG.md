@@ -6,10 +6,25 @@ Lập biên bản thí nghiệm (BBTN) máy biến áp theo QĐ 1901/QĐ-EVNNPT:
 
 ## Bản đồ chức năng
 
-Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên trái.
+Thanh điều hướng bên trái xếp theo **luồng công việc** của một lần thí nghiệm. Mỗi bước có nhãn trạng thái nhỏ cạnh tên, ví dụ "chưa có XX", "4/12", "2 không đạt":
+
+| Bước | Trang trên thanh bên |
+|---|---|
+| **1 · Xuất xưởng** | `XX` Số liệu xuất xưởng |
+| **2 · Lịch sử thí nghiệm** | `NB` Nhập BBTN cũ, `DB` Biên bản đã lưu |
+| **3 · Khởi tạo lần thí nghiệm** | `KT` Thông tin chung & cấu hình (trình khởi tạo 4 bước) |
+| **4 · Nhập số liệu** | `HT` Nhập hiện trường, `0` Mô hình 3D, các hạng mục `1`…`13` |
+| **6 · Đánh giá theo tiêu chuẩn** | `Σ` Tổng hợp & kết luận |
+| **7 · Đánh giá xu hướng** | `↗` Xu hướng |
+| **8 · Báo cáo & xuất** | `PL` Phụ lục BBTN |
+
+Bước 5 (Đối chiếu số liệu) và trang Báo cáo hiện trường ở bước 8 đang làm. Cuối mỗi trang trong luồng có nút **‹ trang trước** và **trang tiếp ›**.
+
+Ký hiệu ở cột đầu bảng dưới giống ký hiệu trên thanh điều hướng.
 
 | | Trang | Dùng để | |
 |---|---|---|---|
+| `KT` | [Thông tin chung và cấu hình](#0-muc-0-thong-tin-chung-va-cau-hinh) | Trình khởi tạo: thiết bị, thông số, lần thí nghiệm, mẫu & cấu hình | [Mở →](#app:general) |
 | `HT` | [Nhập hiện trường](#ht-nhap-hien-truong) | Nhập từng ô cỡ lớn trên điện thoại, có giọng nói | [Mở →](#app:field) |
 | `XX` | [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Cây Trạm → Ngăn → Thiết bị; nhập test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | `NB` | [Nhập BBTN cũ](#nb-nhap-bbtn-cu) | Đưa BBTN .docx / .pdf cũ vào CSDL cho xu hướng | [Mở →](#app:importReport) |
@@ -29,10 +44,10 @@ Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên
 
 ![Màn hình chính: thanh điều hướng, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
 
-1. Bấm **Mới** → chọn **Máy biến áp** → trình khởi tạo 4 bước ([Mục 0](#0-muc-0-thong-tin-chung-va-cau-hinh)): chọn thiết bị, kiểm tra thông số, lý do – ngày – nhiệt độ, mẫu BBTN.
-2. Mở từng hạng mục `1`…`12`: đọc **Hướng dẫn đo**, nhập ở **Nhập số liệu** (bàn phím, dán Excel, giọng nói, nạp file máy đo).
-3. Xem **Đánh giá** của hạng mục: Đạt / ✕ Không đạt / ! Cần xem xét, kèm căn cứ QĐ 1901.
-4. Nhóm **Kết quả**: `PL` đính kèm phụ lục → `↗` xem xu hướng → `Σ` **Điền kết luận tự động** rồi đọc, sửa.
+1. **Bước 1–2** (khi thiết bị chưa có dữ liệu): nạp test report xuất xưởng ở `XX`; đưa BBTN cũ vào CSDL ở `NB` để có lịch sử so sánh.
+2. **Bước 3:** bấm **Mới** → chọn **Máy biến áp** → trình khởi tạo 4 bước ([Mục 0](#0-muc-0-thong-tin-chung-va-cau-hinh)): chọn thiết bị, kiểm tra thông số, lý do – ngày – nhiệt độ, mẫu BBTN. Mở lại bất cứ lúc nào ở `KT` trên thanh bên.
+3. **Bước 4:** mở từng hạng mục `1`…`13`: đọc **Hướng dẫn đo**, nhập ở **Nhập số liệu** (bàn phím, dán Excel, giọng nói, nạp file máy đo). Xem **Đánh giá** của hạng mục: Đạt / ✕ Không đạt / ! Cần xem xét, kèm căn cứ QĐ 1901.
+4. **Bước 6–8:** `Σ` **Điền kết luận tự động** rồi đọc, sửa → `↗` xem xu hướng → `PL` đính kèm phụ lục.
 5. **Xuất BBTN .docx**; **Lưu ▾** → *Lưu lên CSDL* (cần đăng nhập) hoặc *Lưu file .json*.
 
 > **Lưu ý:** app tự lưu bản đang nhập trên trình duyệt của máy này. Muốn dùng trên máy khác: lưu CSDL hoặc file .json.
@@ -41,7 +56,7 @@ Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên
 
 ### Bố cục
 
-![Thanh điều hướng: nhóm Biên bản, Hạng mục thí nghiệm, Kết quả; ký hiệu máy cắt cho trạng thái từng hạng mục](img/17-menu.webp)
+![Thanh điều hướng: các bước của luồng công việc; ký hiệu máy cắt cho trạng thái từng hạng mục (ảnh chụp bố cục cũ)](img/17-menu.webp)
 
 - **Thanh điều hướng** vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, **ký hiệu máy cắt** cho trạng thái — hở: chưa nhập; xanh: Đạt; vàng: Cần xem xét; đỏ gạch chéo: Không đạt.
 - **«** hoặc **Ctrl+B** thu gọn thanh; kéo mép phải để đổi độ rộng. Hai nhóm cuối bấm tên nhóm để đóng / mở.
@@ -102,15 +117,15 @@ Khung **Tài liệu tham khảo** bên phải (màn hình ≥ 1100 px): điều 
 
 Một ô lớn mỗi lần, dùng một tay ngoài hiện trường. Mở từ menu hoặc nút **📱 Nhập từng ô** ở đầu hạng mục (màn hình nhỏ).
 
-1. Chọn **Hạng mục**, **Bảng**. Chỉ có ô số cần nhập (ô tự tính, ô chữ nhập ở trang đầy đủ).
-2. Gõ số → phím **Tiếp** / **Enter** sang ô kế; **◀ Trước** để lùi.
+1. Bấm nút hạng mục ở dải nút đầu trang. Mỗi nút ghi số ô đã nhập / tổng (xanh khi đủ). Hạng mục không có ô số (ngoại quan, tổ đấu dây, OLTC, ngắn mạch) hiện mờ, ghi **trang đầy đủ ›**, bấm là mở trang của hạng mục đó. Chọn **Bảng** để nhập riêng một bảng. Trang này chỉ có ô số cần nhập (ô tự tính, ô chữ nhập ở trang đầy đủ).
+2. Gõ số → phím **Tiếp** / **Enter** sang ô kế; **◀ Trước** để lùi. Nhập đủ hạng mục (đang xem tất cả bảng) thì **Tiếp** tự sang hạng mục kế.
 3. Dưới ô: đánh giá ngay (Đạt / ✕ / !, giá trị quy đổi, giới hạn) và tiến độ *x/y ô*.
 4. **🎙 Đọc số**: đọc liên tục, tự sang ô kế, bàn phím ảo tự ẩn.
 5. **Ô trống kế tiếp**; **Bản đồ ô** — chạm số để nhảy; **Thứ tự** theo hàng / theo cột (bảng theo pha: hết pha A rồi pha B).
 
 ## `0` Mục 0: Thông tin chung và cấu hình
 
-Trình khởi tạo 4 bước, mở bằng **Mới** hoặc bấm thanh thông tin biên bản (dòng “Máy biến áp · S/N … · ngày …” trên cùng) — không nằm trên thanh bên; mục `0` ở thanh bên là Mô hình 3D MBA.
+Trình khởi tạo 4 bước, mở bằng `KT` ở bước **3 · Khởi tạo lần thí nghiệm** trên thanh bên, nút **Mới**, hoặc bấm thanh thông tin biên bản (dòng “Máy biến áp · S/N … · ngày …” trên cùng). Mục `0` ở thanh bên là Mô hình 3D MBA.
 
 ![Bước ① Thiết bị: chọn Trạm → Ngăn → Thiết bị, cấu hình MBA, số chế tạo, test report](img/02-khoi-tao.webp)
 

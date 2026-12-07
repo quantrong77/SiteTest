@@ -878,3 +878,16 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .qltn-grp table { margin: 4px 0 8px 22px; width: calc(100% - 22px); }
 .qltn-grp td, .qltn-grp th { padding: 3px 10px 3px 4px; text-align: left; vertical-align: top; }
 .qltn-grp td.num { text-align: right; white-space: nowrap; }
+/* Nút Trước / Tiếp theo luồng công việc (C105) */
+.flow-pager { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line, #e2e8f0); }
+.flow-pager .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media print { .flow-pager { display: none; } }
+/* Nhập hiện trường: dải nút hạng mục (C105) */
+.fe-secbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.fe-sec { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line, #cbd5e1); border-radius: 8px; background: var(--surface, #fff); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.fe-sec:hover { border-color: var(--accent, #2563eb); }
+.fe-sec.on { border-color: var(--accent, #2563eb); box-shadow: inset 0 0 0 1px var(--accent, #2563eb); font-weight: 600; }
+.fe-sec.full .fe-sec-n { background: var(--pass-bg); color: var(--pass); }
+.fe-sec.skip, .fe-sec.off { opacity: .6; }
+.fe-sec.off { border-style: dashed; }
+.fe-sec-n { padding: 0 6px; border-radius: 99px; background: var(--surface-2, #eef2f6); font-size: 11px; font-weight: 600; white-space: nowrap; }

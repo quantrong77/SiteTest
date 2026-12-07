@@ -116,6 +116,28 @@ body {
   text-transform: uppercase;
 }
 
+/* Bước luồng (C105): tên bước + gợi ý trạng thái (có XX, 3 không đạt…) */
+.workspace-sidebar div.nav-group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.nav-group-hint {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  background: var(--surface-2, #eef2f6);
+  color: var(--muted);
+}
+.nav-group-hint.tone-ok { background: var(--pass-bg); color: var(--pass); }
+.nav-group-hint.tone-warn { background: var(--warn-bg); color: var(--warn); }
+.nav-group-hint.tone-fail { background: var(--fail-bg); color: var(--fail); }
+
 .workspace-sidebar .nav-no {
   color: var(--muted);
   font-size: 11px;

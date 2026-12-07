@@ -51,6 +51,21 @@
     return h + (last === null ? '' : '</div>');
   }
 
+  // Dải nút hạng mục (thay ô chọn ẩn): mỗi nút ghi số ô đã nhập / tổng; hạng mục không có ô số (ngoại quan, tổ đấu dây,
+  // OLTC, ngắn mạch…) vẫn hiện, mờ, bấm là mở trang đầy đủ của hạng mục đó
+  function secBarHTML(secs) {
+    const has = new Map(secs.map(x => [x.s.id, x]));
+    const sk = id => App.res.sec && App.res.sec[id] && App.res.sec[id].skipped;
+    const btns = App.schema.sections.map(s => {
+      const x = has.get(s.id);
+      if (!x) return `<button type="button" class="fe-sec off" data-nav="${s.id}" title="${esc(`${s.no}. ${s.title}`)} — không có ô số nhập từng ô, nhập ở trang đầy đủ">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">trang đầy đủ ›</span></button>`;
+      const done = FieldEntry.filled(allCells(s.id), App.state.v);
+      return `<button type="button" class="fe-sec${s.id === F.sec ? ' on' : ''}${done >= x.n ? ' full' : ''}${sk(s.id) ? ' skip' : ''}" data-fe-sec="${s.id}" aria-pressed="${s.id === F.sec}" title="${esc(`${s.no}. ${s.title}`)}${sk(s.id) ? ' (không thực hiện)' : ''}">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">${done}/${x.n}</span></button>`;
+    }).join('');
+    return `<div class="fe-secbar" role="group" aria-label="Hạng mục">${btns}</div>`;
+  }
+  function setSec(id) { F.sec = id; F.grid = ''; F.idx = 0; save(); App.renderMain(); }
+
   function render() {
     const { secs, all, grids, cells } = list();
     if (!secs.length) return '<section class="panel"><div class="panel-head"><span class="secno">HT</span><h2>Nhập hiện trường</h2></div><div class="empty">Biên bản này không có ô số liệu để nhập theo từng ô.</div></section>';
@@ -59,8 +74,8 @@
     const n = cells.length, done = FieldEntry.filled(cells, App.state.v);
     const voice = !!window.VoiceInput, on = voice && VoiceInput.active;
     let h = `<div class="panel-head"><span class="secno">HT</span><h2>Nhập hiện trường</h2><span class="en">Field entry</span></div>`;
-    h += `<div class="fe-top"><label class="field"><span>Hạng mục</span><select data-fe-sel="sec">${secs.map(x => `<option value="${x.s.id}" ${x.s.id === F.sec ? 'selected' : ''}>${esc(`${x.s.no}. ${x.s.title}`)} (${x.n})</option>`).join('')}</select></label>`
-      + `<label class="field"><span>Bảng</span><select data-fe-sel="grid"><option value="">Tất cả bảng (${all.length} ô)</option>${grids.map(([id, t]) => `<option value="${esc(id)}" ${id === F.grid ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
+    h += secBarHTML(secs);
+    h += `<div class="fe-top"><label class="field"><span>Bảng</span><select data-fe-sel="grid"><option value="">Tất cả bảng (${all.length} ô)</option>${grids.map(([id, t]) => `<option value="${esc(id)}" ${id === F.grid ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
     if (skipped) h += '<div class="callout warn">Hạng mục đang <b>không thực hiện</b> — số liệu nhập vẫn lưu nhưng không đánh giá. Tích “Thực hiện” ở trang đầy đủ của hạng mục.</div>';
     h += `<div class="fe-progress"><span><b>${done}/${n}</b> ô đã nhập</span><span class="wf-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${done}/${n} ô"><span style="width:${n ? Math.round(done / n * 100) : 0}%"></span></span></div>`;
     h += `<div class="fe-card">
@@ -118,7 +133,12 @@
     const { cells } = list();
     if (d > 0 && F.idx >= cells.length - 1) {
       const e = FieldEntry.nextEmpty(cells, App.state.v, F.idx);
-      App.toast(e < 0 ? 'Đã nhập hết các ô của bảng này.' : `Hết bảng — còn ô trống (ô ${e + 1}). Bấm “Ô trống kế tiếp”.`);
+      if (e >= 0) { App.toast(`Hết bảng — còn ô trống (ô ${e + 1}). Bấm “Ô trống kế tiếp”.`); return; }
+      // hết hạng mục (đã nhập đủ, đang xem tất cả bảng): sang hạng mục kế có ô số
+      const { secs } = list(), i = secs.findIndex(x => x.s.id === F.sec), nx = !F.grid && i >= 0 ? secs[i + 1] : null;
+      if (!nx) { App.toast(F.grid ? 'Đã nhập hết các ô của bảng này.' : 'Đã nhập hết các ô của hạng mục cuối.'); return; }
+      App.toast(`Đã nhập hết — sang hạng mục ${nx.s.no}. ${nx.s.title}`);
+      setSec(nx.s.id);
       return;
     }
     F.idx = Math.max(0, Math.min(cells.length - 1, F.idx + d));
@@ -135,8 +155,9 @@
   }
 
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-fe-act], [data-fe-go], [data-fe-open]');
+    const b = e.target.closest('[data-fe-act], [data-fe-go], [data-fe-open], [data-fe-sec]');
     if (!b) return;
+    if (b.dataset.feSec !== undefined) { setSec(b.dataset.feSec); return; }
     if (b.dataset.feOpen !== undefined) { open(b.dataset.feOpen); return; }
     if (b.dataset.feGo !== undefined) { go(+b.dataset.feGo); return; }
     const act = b.dataset.feAct;

@@ -16,6 +16,9 @@ export interface NavItem {
   title: string;
   groupId: string;
   group: string;
+  /** gợi ý trạng thái của bước luồng (vd "có XX", "3 không đạt") */
+  groupHint?: string;
+  groupTone?: '' | 'ok' | 'warn' | 'fail' | 'todo';
   collapsible: boolean;
   status: string;
   flip: boolean;
@@ -26,7 +29,7 @@ export interface NavItem {
   current: boolean;
 }
 interface Navigation { items: NavItem[]; progressHTML: string }
-interface NavGroup { id: string; label: string; collapsible: boolean; items: NavItem[] }
+interface NavGroup { id: string; label: string; hint: string; tone: string; collapsible: boolean; items: NavItem[] }
 interface SidebarState { collapsed: boolean; width: number }
 interface MenuItem { label: string; hint?: string; act?: string; nav?: string; icon?: ReactNode }
 type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
@@ -82,7 +85,7 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
   navigation.items.forEach(item => {
     const last = groups[groups.length - 1];
     if (last && last.id === item.groupId) last.items.push(item);
-    else groups.push({ id: item.groupId, label: item.group, collapsible: item.collapsible, items: [item] });
+    else groups.push({ id: item.groupId, label: item.group, hint: item.groupHint || '', tone: item.groupTone || '', collapsible: item.collapsible, items: [item] });
   });
 
   return (
@@ -101,7 +104,10 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
                 <ChevronDown className={`nav-group-chevron${open ? ' open' : ''}`} aria-hidden="true" />
               </button>
             ) : (
-              <div className="nav-group">{group.label}</div>
+              <div className="nav-group">
+                <span>{group.label}</span>
+                {group.hint && !collapsed && <span className={`nav-group-hint tone-${group.tone || 'none'}`}>{group.hint}</span>}
+              </div>
             ))}
             <div id={listId} hidden={!open}>
               {group.items.map(item => (
