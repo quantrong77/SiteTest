@@ -238,7 +238,7 @@
     if (['dcr', 'ratio', 'oltc'].includes(id)) {
       const moves = id === 'dcr' && Schema.layoutOf(A.state.cfg) === '1P' ? Schema.dcrMidMoves(A.state.v, A.state.cfg) : [];
       const midNote = moves.length ? `<div class="callout warn">Có ${moves.length} ô R một chiều đang nằm ở hàng nấc <b>9b / 9c</b> (đã ẩn — chạy bypass, vận hành dùng 9a) trong khi hàng <b>9a</b> cùng cột trống. <button class="btn small primary" data-act="moveDcrMid">Chuyển sang nấc 9a</button></div>` : '';
-      return midNote + (id === 'ratio' ? tapRangeHTML(A) : '') + phaseFillHTML(id, A) + `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><button class="btn primary" data-act="load2293">Nhập file Haefely 2293…</button></div>${id === 'oltc' ? A.cfgField('oltcCharts', 'Đồ thị chụp sóng trong phụ lục BBTN', { options: [['all', 'Từng lần chuyển nấc (2 đồ thị/hàng)'], ['overlay', 'Gộp theo chiều tăng / giảm nấc']] }) : ''}</div>`
+      return midNote + (id === 'ratio' ? tapRangeHTML(A) : '') + phaseFillHTML(id, A) + `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><button class="btn primary" data-act="load2293">Nhập file Haefely 2293…</button></div>${id === 'oltc' ? A.cfgField('oltcCharts', 'Đồ thị chụp sóng trong phụ lục BBTN', { options: [['all', 'Từng lần chuyển nấc (2 đồ thị/hàng)'], ['overlay', 'Gộp theo chiều tăng / giảm nấc']] }) + A.cfgField('oltcTaps', 'Nấc chụp sóng đưa vào phụ lục', { note: 'vd 1-2, 8-9, 16-17 — lấy cả tăng và giảm nấc; để trống: tất cả' }) : ''}</div>`
         + '<div class="hint-text">Chọn cùng lúc các file <b>.csv</b> xuất từ máy (điện trở một chiều, tỷ số biến, chuyển nấc) và file <b>.bin</b> cùng tên (dạng sóng chụp OLTC); có thể chọn file của cả ba pha. Bỏ qua các file .dat, .mat.</div></div>';
     }
     // mục 5: test report sứ của hãng (tra theo S/N sứ) — nạp ngay tại mục dùng nó
@@ -324,18 +324,21 @@
     const phases = Object.keys(osc).sort();
     let h = '<h3>Chụp sóng OLTC (phụ lục BBTN)</h3>';
     if (!phases.length) return h + '<div class="hint-text">Chưa có số liệu chụp sóng — nhập file .csv và .bin của Haefely 2293 bằng nút ở đầu mục.</div>';
-    const mode = A.state.cfg.oltcCharts || 'all';
+    const mode = A.state.cfg.oltcCharts || 'all', pick = OltcWave.tapPick(A.state.cfg.oltcTaps);
+    if (pick.bad.length) h += `<div class="callout warn">Không hiểu “${esc(pick.bad.join(', '))}” ở ô nấc chụp sóng — ghi dạng 1-2, 8-9, 16-17 (bỏ qua mục này).</div>`;
     phases.forEach(ph => {
-      const r = osc[ph], an = OltcWave.anomalies(r);
-      h += `<section class="osc-phase" data-ph="${ph}"><div class="osc-head"><b>Pha ${ph}</b><span>${r.rows.length || r.waves.length} lần chuyển nấc · ${esc([r.file, r.bin].filter(Boolean).join(' + '))}</span>`
+      const r0 = osc[ph], an = OltcWave.anomalies(r0);
+      const r = Object.assign({}, r0, { waves: r0.waves.filter(pick.test) });
+      h += `<section class="osc-phase" data-ph="${ph}"><div class="osc-head"><b>Pha ${ph}</b><span>${r0.rows.length || r0.waves.length} lần chuyển nấc${pick.all ? '' : ` · phụ lục: ${r0.waves.length ? `${r.waves.length} đồ thị` : `${r0.rows.filter(pick.test).length} dòng`} (nấc ${esc(pick.text)})`} · ${esc([r.file, r.bin].filter(Boolean).join(' + '))}</span>`
         + `${an.length ? `<span class="badge st-warn" title="${esc(an.map(a => a.text).join('; '))}">${an.length} điểm cần xem xét</span>` : ''}<span class="spacer"></span><button class="btn small" data-act="delOltc" data-ph="${ph}">Xóa pha ${ph}</button></div>`;
       if (an.length) h += `<ul class="osc-warn">${an.map(a => `<li>${esc(a.text)}</li>`).join('')}</ul>`;
-      if (r.rows.length) {
+      if (r0.rows.length) {
         h += '<details class="osc-data"><summary>Bảng số liệu chuyển nấc</summary><div class="grid-wrap"><table class="ftable"><thead><tr><th>Chuyển nấc</th><th>T (°C)</th><th>U trước (V)</th><th>I trước (A)</th><th>R trước (Ω)</th><th>U sau (V)</th><th>I sau (A)</th><th>R sau (Ω)</th><th>tFall (ms)</th><th>tRise (ms)</th><th>Delta</th></tr></thead><tbody>'
-          + r.rows.map(x => `<tr class="${x.tFall === 0 && x.tRise === 0 ? 'st-warn' : ''}"><td>${esc(Mba2293.phaseTr(x.tr, ph))}</td>${OSC_COLS.map(k => `<td class="num">${Number.isFinite(x[k]) ? String(x[k]).replace('.', ',') : ''}</td>`).join('')}</tr>`).join('')
+          + r0.rows.map(x => `<tr class="${x.tFall === 0 && x.tRise === 0 ? 'st-warn' : ''}${pick.all || pick.test(x) ? '' : ' muted'}"><td>${esc(Mba2293.phaseTr(x.tr, ph))}</td>${OSC_COLS.map(k => `<td class="num">${Number.isFinite(x[k]) ? String(x[k]).replace('.', ',') : ''}</td>`).join('')}</tr>`).join('')
           + '</tbody></table></div></details>';
       }
-      if (!r.waves.length) { h += '<div class="hint-text">Chưa có file .bin của pha này — phụ lục chỉ có bảng số liệu.</div></section>'; return; }
+      if (!r0.waves.length) { h += '<div class="hint-text">Chưa có file .bin của pha này — phụ lục chỉ có bảng số liệu.</div></section>'; return; }
+      if (!r.waves.length) { h += `<div class="hint-text">Không có lần chuyển nấc nào thuộc nấc ${esc(pick.text)} — phụ lục pha này không có đồ thị.</div></section>`; return; }
       h += `<div class="osc-grid ${mode === 'overlay' ? 'wide' : ''}">`;
       if (mode === 'overlay') {
         [['up', 'tăng nấc'], ['down', 'giảm nấc']].forEach(([d, t]) => {
@@ -359,10 +362,10 @@
 
   // Ảnh đồ thị cho phụ lục BBTN (gọi khi xuất .docx)
   async function reportAssets(A) {
-    const osc = (A.state.att && A.state.att.oltc) || {}, mode = A.state.cfg.oltcCharts || 'all';
+    const osc = (A.state.att && A.state.att.oltc) || {}, mode = A.state.cfg.oltcCharts || 'all', pick = OltcWave.tapPick(A.state.cfg.oltcTaps);
     const out = {};
     for (const ph of Object.keys(osc)) {
-      const ws = osc[ph].waves;
+      const ws = osc[ph].waves.filter(pick.test);
       out[ph] = [];
       if (mode === 'overlay') {
         for (const [d, t] of [['up', 'tăng nấc'], ['down', 'giảm nấc'], ['', 'chuyển nấc']]) {

@@ -870,3 +870,4 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .fxo-status { margin: 6px 0 2px; padding-left: 18px; font-size: 12.5px; }
 .fxo-status li.st-pass { color: var(--pass); }
 .fxo-status li.st-fail { color: var(--fail); }
+.osc-data tr.muted { opacity: .45; }

@@ -434,14 +434,15 @@
     const numTxt = x => (Number.isFinite(x) ? out(String(x)) : '');
     const phases = Object.keys(osc).sort();
     phases.forEach((ph, pi) => {
-      const r = osc[ph];
+      const pick = OltcWave.tapPick(state.cfg && state.cfg.oltcTaps);
+      const r = Object.assign({}, osc[ph], { rows: (osc[ph].rows || []).filter(pick.test) });
       blocks.push({ type: 'page' });
       if (!pi) blocks.push({ type: 'p', text: label, bold: true, size: 14, align: 'center' });
       // tổ 3 máy 1 pha: số chế tạo theo ánh xạ cột pha ở mục 0
       const sn = (state.cfg.ps && state.cfg.ps[ph]) || v['meta.serial'] || '';
       blocks.push({ type: 'p', text: `ĐỒ THỊ CHỤP SÓNG OLTC – MBA ${sn} – PHA ${ph}`.replace(/\s+–\s+–/, ' –'), bold: true, size: 13, align: 'center' });
       if (v['meta.project'] || v['meta.site']) blocks.push({ type: 'p', text: [v['meta.project'], v['meta.site']].filter(Boolean).join(' – '), align: 'center', size: 12 });
-      blocks.push({ type: 'p', text: `Máy đo: ${r.device}. File: ${[r.file, r.bin].filter(Boolean).join(', ')}${r.exported ? ` (xuất ${r.exported})` : ''}.`, italic: true, size: 10, align: 'center', after: 160 });
+      blocks.push({ type: 'p', text: `Máy đo: ${r.device}. File: ${[r.file, r.bin].filter(Boolean).join(', ')}${r.exported ? ` (xuất ${r.exported})` : ''}.${pick.all ? '' : ` Các lần chuyển nấc ${pick.text} (tăng và giảm nấc).`}`, italic: true, size: 10, align: 'center', after: 160 });
       let n = 1;
       if (r.rows.length) {
         blocks.push({ type: 'p', text: `${n++}. Số liệu:`, bold: true, size: 12, keepNext: true });
