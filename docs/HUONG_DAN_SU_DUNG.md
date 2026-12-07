@@ -13,7 +13,7 @@ Ký hiệu ở cột đầu giống ký hiệu trên thanh điều hướng bên
 | `HT` | [Nhập hiện trường](#ht-nhap-hien-truong) | Nhập từng ô cỡ lớn trên điện thoại, có giọng nói | [Mở →](#app:field) |
 | `XX` | [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Cây Trạm → Ngăn → Thiết bị; nhập test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | `NB` | [Nhập BBTN cũ](#nb-nhap-bbtn-cu) | Đưa BBTN .docx / .pdf cũ vào CSDL cho xu hướng | [Mở →](#app:importReport) |
-| `3D` | [Mô hình 3D MBA](#3d-mo-hinh-3d-mba) | Bấm bộ phận / sứ từng pha để mở ô nhập | [Mở →](#app:model3d) |
+| `0` | [Mô hình 3D MBA](#0-mo-hinh-3d-mba) | Bấm bộ phận / sứ từng pha để mở ô nhập | [Mở →](#app:model3d) |
 | `1–12` | [Các hạng mục thí nghiệm](#cac-hang-muc-thi-nghiem) | Hướng dẫn đo, nhập số liệu, đánh giá từng hạng mục | [Mở mục 3 →](#app:ir) |
 | `PL` | [Phụ lục BBTN](#pl-phu-luc-bbtn) | Chụp sóng OLTC, SFRA, dầu, DFR sứ đính kèm | [Mở →](#app:appendix) |
 | `↗` | [Xu hướng](#xu-huong) | Đồ thị các lần đo, dự báo | [Mở →](#app:trend) |
@@ -66,7 +66,7 @@ Khung **Tài liệu tham khảo** bên phải (màn hình ≥ 1100 px): điều 
 
 ### Xu hướng tại ô
 
-Ô có lịch sử đo trong CSDL (đã đăng nhập) hiện khung nhỏ dưới số: đường các lần đo, **XX / LĐ / KĐ ±%** (so với giá trị khởi đầu), **Trước ±%** (so với lần gần nhất), **Dự báo ⚠** khi xu hướng sắp chạm ngưỡng QĐ 1901; nền vàng khi vượt ngưỡng. Bấm **icon biểu đồ** ở góc trái khung → trang **Xu hướng** mở sẵn đúng máy (số chế tạo cột pha) và chuỗi số liệu của ô (vd R một chiều · HV · nấc 1); biểu đồ có thêm điểm **Biên bản đang nhập** (hình thoi — số đang nhập, đã quy đổi, chưa cần lưu CSDL); nút **← Về ô vừa xem** quay lại đúng ô.
+Ô có lịch sử đo trong CSDL (đã đăng nhập) hiện khung nhỏ dưới số: đường các lần đo, **XX / LĐ / KĐ ±%** (so với giá trị khởi đầu: xuất xưởng / sau lắp đặt / sau sửa chữa; chưa có các lần này cho đại lượng đó thì ghi loại lần đo + năm của lần sớm nhất cùng sơ đồ, vd **ĐK 2023**), **Trước ±%** (so với lần gần nhất — không hiện khi lần gần nhất cũng là mốc khởi đầu), **Dự báo ⚠** khi xu hướng sắp chạm ngưỡng QĐ 1901; nền vàng khi vượt ngưỡng. Bấm **icon biểu đồ** ở góc trái khung → trang **Xu hướng** mở sẵn đúng máy (số chế tạo cột pha) và chuỗi số liệu của ô (vd R một chiều · HV · nấc 1); biểu đồ có thêm điểm **Biên bản đang nhập** (hình thoi — số đang nhập, đã quy đổi, chưa cần lưu CSDL); nút **← Về ô vừa xem** quay lại đúng ô.
 
 **R một chiều cuộn cao áp (MBA tự ngẫu):** lần đo trước (kể cả xuất xưởng) chỉ có cuộn nối tiếp A-Am mà có cuộn chung Am-N cùng lần đo → app tự tính **nối tiếp + chung** (A-N = A-Am + Am-N) làm số liệu tham chiếu; ngược lại lần trước đo A-N thì tính A-Am = A-N − Am-N. Lần này đo kiểu nào (ô "Phép đo cuộn cao áp") cũng so được với xuất xưởng / lần trước. Chỉ tính khi cùng lần đo, cùng pha, cùng nhiệt độ quy đổi; giá trị tính ghi "[tính SER + COM]" trong dòng đánh giá xu hướng.
 
@@ -110,7 +110,7 @@ Một ô lớn mỗi lần, dùng một tay ngoài hiện trường. Mở từ m
 
 ## `0` Mục 0: Thông tin chung và cấu hình
 
-Trình khởi tạo 4 bước, mở bằng **Mới** hoặc bấm thanh thông tin biên bản.
+Trình khởi tạo 4 bước, mở bằng **Mới** hoặc bấm thanh thông tin biên bản (dòng “Máy biến áp · S/N … · ngày …” trên cùng) — không nằm trên thanh bên; mục `0` ở thanh bên là Mô hình 3D MBA.
 
 ![Bước ① Thiết bị: chọn Trạm → Ngăn → Thiết bị, cấu hình MBA, số chế tạo, test report](img/02-khoi-tao.webp)
 
@@ -166,7 +166,7 @@ Số liệu xuất xưởng (FAT) lưu CSDL là **giá trị khởi đầu** đ�
 5. **BBTN cũ theo pha (máy 1 pha 500 kV, PDF):** app nhận ra pha của máy ("Vị trí lắp đặt … (Pha A)"), đọc các bảng đã xóa bớt cột theo nhãn tiêu đề (cao áp "A", trung áp "Am | N", hạ áp "3.1 | 3.2", BCT "Pha A"), thông số kỹ thuật MBA và mọi sứ xuyên. Khi lưu CSDL, sứ được lưu thành thiết bị con của máy (vị trí, kiểu loại, hãng, loại cách điện) để lần sau tự nạp.
 6. **Số liệu xuất xưởng:** app chỉ so sánh với test report của **đúng số chế tạo** của biên bản (file trên máy, hoặc tự tìm trong CSDL theo số chế tạo); không dùng test report của máy khác dù cùng chủng loại. Máy chưa có test report: tích **Chưa có số liệu xuất xưởng** ở dòng của file (hoặc ở *Thông tin chung → Mẫu & cấu hình*) — app không so với XX, không tìm trong CSDL; giá trị khởi đầu lấy theo lần sau lắp đặt / lần trước.
 
-## `3D` Mô hình 3D MBA
+## `0` Mô hình 3D MBA
 
 [Mở trang →](#app:model3d)
 

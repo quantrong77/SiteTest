@@ -217,7 +217,7 @@
       { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' },
       { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' },
     ].map(g('record'))
-      .concat([{ id: 'model3d', no: '3D', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('items')))
+      .concat([{ id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('items')))
       // Kết quả: Phụ lục BBTN → Xu hướng → Tổng hợp & kết luận (kết luận sau cùng, khi đã xem phụ lục và xu hướng)
       .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }, { id: 'trend', no: '↗', title: 'Xu hướng' }, { id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('result')))
       .concat([{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }, { id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))

@@ -422,19 +422,22 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
       } else {
         add({ sec: 'ir', item: `R60 ${row.label}`, meas: `${fmt(r60, 0)} MΩ`, status: 'missing', basis: R.ir, note: 'Thiếu nhiệt độ đo → chưa quy đổi/so Bảng 5', keys: [`${base}.t`] });
       }
+      // Kht, PI: có số XX cùng sơ đồ thì so (% lệch); không có thì ghi rõ lý do
+      const noXX = cfg.noFactory ? 'Không so XX (biên bản đã chọn “Chưa có số liệu xuất xưởng”)' : !F ? 'Không có số liệu XX' : 'XX không có số liệu sơ đồ này';
       const kht = ok(val(`${p}.kht`)) ? val(`${p}.kht`) : toNum(String(calc[`${p}.kht`] || '').replace(',', '.'));
       if (ok(kht)) {
         const ref = F && row.fcfg ? F.ins(row.fcfg, 'kht', main) : null;
-        add({ sec: 'ir', item: `Kht = R60/R15 ${row.label}`, loc: unitLabel(main), meas: fmt(kht, 2), ref: ok(ref) ? `${fmt(ref, 2)} (XX)` : '',
+        add({ sec: 'ir', item: `Kht = R60/R15 ${row.label}`, loc: unitLabel(main), meas: fmt(kht, 2), ref: ok(ref) ? `${fmt(ref, 2)} (XX)` : noXX,
           dev: sgn(devPct(kht, ref), 1), limit: `≥ ${L.KHT_HEALTHY} (MBA không ẩm: 1,3–2 ở 10–30 °C)`, status: kht >= L.KHT_HEALTHY ? 'pass' : 'warn', basis: 'Điều 29',
-          note: 'Kht không tiêu chuẩn hóa — so với XX/lần trước', keys: [`${p}.kht`] });
+          note: `Kht không tiêu chuẩn hóa. ${ok(ref) ? `So với XX ${fmt(ref, 2)}: ${sgn(devPct(kht, ref), 1)} %` : noXX}. So với các lần trước: xem ô xu hướng / trang Xu hướng.`, keys: [`${p}.kht`] });
       }
       const pi = ok(val(`${p}.pi`)) ? val(`${p}.pi`) : toNum(String(calc[`${p}.pi`] || '').replace(',', '.'));
       if (ok(pi)) {
         const ref = F && row.fcfg ? F.ins(row.fcfg, 'pi', main) : null;
         const c = QD.classifyPI(pi);
-        add({ sec: 'ir', item: `PI = R600/R60 ${row.label}`, loc: unitLabel(main), meas: fmt(pi, 2), ref: ok(ref) ? `${fmt(ref, 2)} (XX)` : '',
-          dev: sgn(devPct(pi, ref), 1), limit: 'PI ≥ 1,25 (IEEE C57.152)', status: c.status, basis: R.pi, note: c.text, keys: [`${p}.pi`] });
+        add({ sec: 'ir', item: `PI = R600/R60 ${row.label}`, loc: unitLabel(main), meas: fmt(pi, 2), ref: ok(ref) ? `${fmt(ref, 2)} (XX)` : noXX,
+          dev: sgn(devPct(pi, ref), 1), limit: 'PI ≥ 1,25 (IEEE C57.152)', status: c.status, basis: R.pi,
+          note: `${String(c.text).replace(/\.?\s*$/, '. ')}${ok(ref) ? `So với XX ${fmt(ref, 2)}: ${sgn(devPct(pi, ref), 1)} %.` : `${noXX}.`}`, keys: [`${p}.pi`] });
       }
     });
     if (k1info) notes[`${base}.k1`] = ` ${fmt(k1info.k, 3)} (Bảng 4 QĐ 1901, ∆t = ${k1info.dt} °C; ${k1info.expr}; R20 = R${ok(tIR) && tIR < 20 ? ' ÷ ' : ' × '}K1)`;
