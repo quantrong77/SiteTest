@@ -1,3 +1,4 @@
+import { navIcon } from './nav-icons';
 import { ChevronDown, ChevronsLeft, ChevronsRight, Database, FileSpreadsheet, FileText, FolderOpen, HelpCircle, Menu, Plus, Save } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -110,12 +111,12 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
               </div>
             ))}
             <div id={listId} hidden={!open}>
-              {group.items.map(item => (
+              {group.items.map(item => { const Icon = navIcon(item.id, item.no); return (
                 <button key={item.id} className={`nav-item${item.current ? ' active' : ''}${item.workflow === 'skip' ? ' skipped' : ''}`}
                   data-nav={item.id} type="button" aria-current={item.current ? 'page' : undefined}
-                  title={collapsed ? `${item.no} · ${item.title}${item.tip ? ` — ${item.tip}` : ''}` : undefined}>
+                  title={collapsed ? `${Icon ? '' : `${item.no} · `}${item.title}${item.tip ? ` — ${item.tip}` : ''}` : undefined}>
                   <span className={`brk${item.status ? ` st-${item.status}` : ''}${item.flip ? ' flip' : ''}`} title={collapsed ? undefined : item.tip || undefined} aria-hidden="true" />
-                  <span className="nav-no">{item.no}</span>
+                  <span className={`nav-no${Icon ? ' nav-no-ic' : ''}`}>{Icon ? <Icon aria-hidden="true" /> : item.no}</span>
                   <span className="nav-t">
                     {item.title}
                     {item.failCount > 0 && <span className="cnt">{item.failCount} lỗi</span>}
@@ -123,7 +124,7 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
                   </span>
                   {item.tip && <span className="sr-only">{item.tip}</span>}
                 </button>
-              ))}
+              ); })}
             </div>
           </Fragment>
         );

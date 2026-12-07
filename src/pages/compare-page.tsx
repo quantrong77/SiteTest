@@ -1,6 +1,7 @@
 // Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch.
 // Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị.
 import { useMemo, useState } from 'react';
+import { PageIcon } from '../nav-icons';
 
 export interface ComparePoint { value: number; kind: string; date: string; src: 'db' | 'file' | string }
 export interface CompareRow {
@@ -54,7 +55,7 @@ export function ComparePage({ rows, error, noFactory }: ComparePageProps) {
   return (
     <>
       <div className="panel-head">
-        <span className="secno">ĐC</span>
+        <PageIcon page="compare" />
         <h2>Đối chiếu số liệu</h2>
         <span className="en">Bước 5 · lần này / xuất xưởng / khởi đầu / lần trước</span>
       </div>

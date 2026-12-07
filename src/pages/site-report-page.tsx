@@ -2,6 +2,7 @@
 // Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng chung danh sách khối.
 // Xuất: nút data-act="siteReport" (app.js dựng BBTN như Xuất BBTN rồi chèn báo cáo vào đầu tệp).
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PageIcon } from '../nav-icons';
 
 type Block =
   | { type: 'p'; text: string; bold?: boolean; italic?: boolean; size?: number; align?: string }
@@ -68,7 +69,7 @@ export function SiteReportPage({ input, separate, usingAuto, onField }: SiteRepo
   return (
     <>
       <div className="panel-head">
-        <span className="secno">BC</span>
+        <PageIcon page="siteReport" />
         <h2>Báo cáo đánh giá tại hiện trường</h2>
         <span className="en">Bước 8 · một tệp .docx: báo cáo + BBTN (phụ lục)</span>
       </div>

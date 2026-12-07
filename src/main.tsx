@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { AppShell } from './app-shell';
 import { ReactPages } from './react-pages';
+import { watchHeads } from './nav-icons';
 import './index.css';
 
 const legacyScripts = [
@@ -111,6 +112,8 @@ flushSync(() => createRoot(rootElement).render(<AppShell />));
 
 // trang React nhúng trong mã cổ điển (js/ui/app.js gọi window.ReactPages.mount)
 window.ReactPages = ReactPages;
+// icon thay chữ viết tắt ở tiêu đề trang của mã cổ điển
+watchHeads();
 
 // Chiều cao thanh trên cùng (đổi khi xuống dòng ở màn hình hẹp) → --shell-header-h cho thanh bước / khung tham khảo dính
 const shellHeader = document.querySelector('.shell-header');

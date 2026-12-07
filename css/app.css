@@ -922,3 +922,5 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .sr-table th { background: #f2f2f2; } .sr-table td.c { text-align: center; }
 .sr-sign { display: grid; grid-template-columns: 1fr 1fr; text-align: center; margin-top: 16px; }
 .sr-sign .sr-name { margin-top: 56px; min-height: 1.2em; }
+.panel-head .secno.secno-ic { display: inline-flex; align-items: center; }
+.panel-head .secno.secno-ic svg { width: 26px; height: 26px; stroke-width: 1.8; }

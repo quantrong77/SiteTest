@@ -1,6 +1,7 @@
 // Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại,
 // hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào
 // (lịch sử đã tải cho xu hướng tại ô: TrendInlineUI.history()).
+import { PageIcon } from '../nav-icons';
 
 export interface HistoryRow {
   session_id?: string;
@@ -67,7 +68,7 @@ export function HistoryPage({ serial, date, rows, loggedIn, sessionId }: History
   return (
     <>
       <div className="panel-head">
-        <span className="secno">LS</span>
+        <PageIcon page="history" />
         <h2>Lịch sử thí nghiệm</h2>
         <span className="en">{serial ? `S/N ${serial}` : 'Test history'}</span>
       </div>

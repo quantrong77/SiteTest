@@ -797,3 +797,8 @@ button.bg-primary { font-weight: 600; }
 .record .chip-sn[data-ph="A"] { box-shadow: inset 3px 0 0 var(--ph-a); }
 .record .chip-sn[data-ph="B"] { box-shadow: inset 3px 0 0 var(--ph-b); }
 .record .chip-sn[data-ph="C"] { box-shadow: inset 3px 0 0 var(--ph-c); }
+
+/* Icon thay chữ viết tắt đầu mục (src/nav-icons.tsx) */
+.workspace-sidebar .nav-no.nav-no-ic { display: inline-flex; align-items: center; justify-content: center; }
+.workspace-sidebar .nav-no.nav-no-ic svg { width: 16px; height: 16px; stroke-width: 1.9; }
+.workspace-sidebar .nav-item.active .nav-no.nav-no-ic { color: var(--brand-800); }
