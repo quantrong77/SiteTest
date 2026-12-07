@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node tools/copy-static.mjs",
+    "build:cloudflare": "node tools/write-config.mjs && npm run build",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
     "test:inline": "node --test --test-isolation=none test/*.test.js",

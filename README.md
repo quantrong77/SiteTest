@@ -205,6 +205,12 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
    ```
    Từ đó quản trị viên duyệt / đổi quyền người khác ngay trong app: trang **CSDL** → khối **Người dùng**.
 
+### Triển khai trên Cloudflare Pages
+
+- *Build command*: `npm run build:cloudflare` · *Build output directory*: `dist` · biến môi trường `NODE_VERSION` = `22`.
+- Biến môi trường `SUPABASE_URL`, `SUPABASE_ANON_KEY` (key **anon/publishable**; lệnh build dừng nếu gặp key `service_role`) — lệnh build tạo `js/config.js` từ hai biến này.
+- Supabase → *Authentication* → *URL Configuration*: thêm địa chỉ Cloudflare (vd `https://<tên>.pages.dev/**`) vào *Redirect URLs* để đăng nhập Google / xác nhận email quay về đúng trang.
+
 ### Đăng nhập bằng Google
 
 Đăng nhập Google cần mở app qua địa chỉ `http(s)`, không mở trực tiếp file `index.html`:
