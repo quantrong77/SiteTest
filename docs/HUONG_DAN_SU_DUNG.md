@@ -11,14 +11,18 @@ Thanh điều hướng bên trái xếp theo **luồng công việc** của mộ
 | Bước | Trang trên thanh bên |
 |---|---|
 | **1 · Xuất xưởng** | `XX` Số liệu xuất xưởng |
-| **2 · Lịch sử thí nghiệm** | `NB` Nhập BBTN cũ, `DB` Biên bản đã lưu |
+| **2 · Lịch sử thí nghiệm** | `LS` Các lần thí nghiệm trước, `NB` Nhập BBTN cũ, `DB` Biên bản đã lưu |
 | **3 · Khởi tạo lần thí nghiệm** | `KT` Thông tin chung & cấu hình (trình khởi tạo 4 bước) |
 | **4 · Nhập số liệu** | `HT` Nhập hiện trường, `0` Mô hình 3D, các hạng mục `1`…`13` |
 | **6 · Đánh giá theo tiêu chuẩn** | `Σ` Tổng hợp & kết luận |
 | **7 · Đánh giá xu hướng** | `↗` Xu hướng |
 | **8 · Báo cáo & xuất** | `PL` Phụ lục BBTN |
 
-Bước 5 (Đối chiếu số liệu) và trang Báo cáo hiện trường ở bước 8 đang làm. Cuối mỗi trang trong luồng có nút **‹ trang trước** và **trang tiếp ›**.
+Bước 5 (Đối chiếu số liệu) và trang Báo cáo hiện trường ở bước 8 đang làm.
+
+- **`XX` (bước 1):** đầu trang ghi thiết bị của biên bản đang lập đã có số liệu xuất xưởng chưa. Nếu biên bản đang chọn "Chưa có số liệu xuất xưởng" thì có nút **Bỏ chọn, so với XX**.
+- **`LS` Các lần thí nghiệm trước (bước 2):** bảng các lần thí nghiệm trước của máy trong CSDL: ngày, loại, hạng mục có số liệu, số giá trị. Bảng đánh dấu lần nào là **Khởi đầu**, lần nào là **Lần trước** khi so xu hướng. Lần sau ngày thí nghiệm của biên bản không được tính. Cần đăng nhập CSDL.
+- **`KT` (bước 3):** đầu trang có khung **Sẵn sàng so sánh**: thiết bị, lần thí nghiệm, số liệu xuất xưởng, lịch sử, tổ đấu dây. Mỗi dòng ✓ đủ, ! cần xem, ○ còn thiếu, kèm nút sửa nhanh hoặc mở đúng trang, ví dụ **Bỏ chọn, so với XX** hay **Sửa thành YNa0d11** khi tổ đấu dây gõ chữ O thay số 0. Cuối mỗi trang trong luồng có nút **‹ trang trước** và **trang tiếp ›**.
 
 Ký hiệu ở cột đầu bảng dưới giống ký hiệu trên thanh điều hướng.
 

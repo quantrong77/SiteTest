@@ -213,7 +213,7 @@
     return [
       { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' },
     ].map(g('f1'))
-      .concat([{ id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu' }].map(g('f2')))
+      .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }, { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu' }].map(g('f2')))
       // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
       .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
       .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }, { id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('f4')))
@@ -660,7 +660,8 @@
 
   function renderGeneral() {
     const U = TU();
-    let h = headHTML('0', 'Thông tin chung & cấu hình', 'Khởi tạo biên bản');
+    let h = headHTML('KT', 'Thông tin chung & cấu hình', 'Khởi tạo biên bản');
+    h += readinessHTML();
     h += setupStepsHTML();
     if (setupStep === 'device') {
       const topology = state.cfg.topology || 'single1p';
@@ -682,6 +683,31 @@
       h += renderConfigStep();
     }
     return `<section class="panel setup-panel">${h}${setupFootHTML()}</section>`;
+  }
+
+  function setNoFactory(on) {
+    if (on) state.cfg.noFactory = true; else delete state.cfg.noFactory;
+    schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist();
+    toast(on ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản');
+    if (!on) loadInlineTrend();
+  }
+  // có số liệu xuất xưởng của đúng số chế tạo (kể cả khi biên bản đang tắt so XX)
+  const factoryAvail = () => { const sns = fxSerials(); return !!sns.length && FXS.some(x => sns.some(sn => x.api.has(sn))); };
+
+  // Bảng kiểm "sẵn sàng so sánh" (bước 3, C105): Readiness.check ở lớp nghiệp vụ; nút sửa nhanh / mở đúng trang
+  function readinessHTML() {
+    const checks = Readiness.check({
+      serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
+      reason: String(state.v['meta.reason'] || ''), vector: String(state.v['meta.vector'] || ''), noFactory: !!state.cfg.noFactory,
+      factoryAvail: factoryAvail(), historyKnown: TrendInlineUI.history().length > 0 || !!(window.DB && DB.user), history: TrendInlineUI.history(),
+    });
+    const ICON = { ok: '✓', warn: '!', todo: '○' };
+    const nBad = checks.filter(c => c.level !== 'ok').length;
+    const fix = f => !f ? '' : f.act ? `<button type="button" class="btn small" data-act="readyFix" data-fix="${esc(f.act)}">${esc(f.label)}</button>`
+      : f.setup ? `<button type="button" class="btn small" data-act="setupStep" data-step="${esc(f.setup)}">${esc(f.label)}</button>`
+        : `<button type="button" class="btn small" data-nav="${esc(f.nav)}">${esc(f.label)} ›</button>`;
+    return `<details class="ready-box${nBad ? ' has-todo' : ''}" ${nBad ? 'open' : ''}><summary><b>Sẵn sàng so sánh</b> <span class="hint-text">${nBad ? `— còn ${nBad} điểm cần xem` : '— đủ điều kiện so với xuất xưởng và lịch sử'}</span></summary>`
+      + `<ul class="ready-list">${checks.map(c => `<li class="ready-${c.level}"><span class="ready-ic" aria-hidden="true">${ICON[c.level]}</span><b>${esc(c.title)}:</b> <span>${esc(c.text)}</span> ${fix(c.fix)}</li>`).join('')}</ul></details>`;
   }
 
   // Tùy chọn "Chưa có số liệu xuất xưởng": biên bản (vd BBTN cũ) của máy chưa có test report — không tìm / không áp XX
@@ -796,7 +822,18 @@
   let factoryTab = 0;
   // Trang XX: cây / danh sách / xem / sửa số liệu xuất xưởng (FactoryUI); bảng file .xlsx trên máy + sheet thô ở khối thu gọn
   function renderFactory() {
-    return `<section class="panel">${headHTML('XX', 'Số liệu xuất xưởng', FX ? `Đang dùng: ${FX.data.fileName}` : '')}${FactoryUI.render(App)}</section>`;
+    return `<section class="panel">${headHTML('XX', 'Số liệu xuất xưởng', FX ? `Đang dùng: ${FX.data.fileName}` : '')}${recordFactoryHTML()}${FactoryUI.render(App)}</section>`;
+  }
+  // Bước 1 (C105): tình trạng số liệu xuất xưởng của thiết bị trong biên bản đang lập, ngay đầu trang XX
+  function recordFactoryHTML() {
+    const sns = fxSerials();
+    if (!sns.length) return '<div class="callout">Biên bản chưa có số chế tạo — chọn thiết bị ở bước 3 để biết máy đã có số liệu xuất xưởng chưa. <button type="button" class="btn small" data-act="setupStep" data-step="device">Chọn thiết bị</button></div>';
+    const has = sns.filter(sn => FXS.some(x => x.api.has(sn))), miss = sns.filter(sn => !has.includes(sn));
+    const off = state.cfg.noFactory ? ' Biên bản đang chọn <b>Chưa có số liệu xuất xưởng</b> nên không so với XX. <button type="button" class="btn small" data-act="readyFix" data-fix="noFactoryOff">Bỏ chọn, so với XX</button>' : '';
+    return `<div class="callout${miss.length ? ' warn' : ''}"><b>Thiết bị của biên bản đang lập:</b> `
+      + (has.length ? `có số liệu xuất xưởng của ${esc(has.join(', '))}. ` : '')
+      + (miss.length ? `chưa có số liệu xuất xưởng của ${esc(miss.join(', '))} — nạp test report (.xlsx) bên dưới hoặc tìm trên cây CSDL.` : '')
+      + off + '</div>';
   }
   function localFactoryHTML() {
     let h = '';
@@ -924,6 +961,7 @@
     else if (current === 'guidecfg') html = GuideUI.renderConfig();
     else if (current === 'standards') html = StandardsUI.render();
     else if (current === 'importReport') html = ImportReportUI.render(App);
+    else if (current === 'history') html = '<section class="panel" data-react-page="history"></section>';
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (activePdfReview) html = pdfReviewHTML(html);
@@ -941,7 +979,18 @@
     if (window.GuideUI && main.querySelector('[data-gimg]')) GuideUI.afterRender();
     if (window.MoistDfrUI && main.querySelector('[data-mdfr-preview]')) MoistDfrUI.afterRender(App);
     if (current === 'field') FieldUI.afterRender();
+    if (current === 'history') mountHistory(main);
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
+  }
+
+  // Trang React (src/pages/history-page.tsx) — lịch sử đã tải cho xu hướng tại ô
+  function mountHistory(main) {
+    const el = main.querySelector('[data-react-page="history"]');
+    if (!window.ReactPages || !el) return;
+    ReactPages.mount('history', el, {
+      serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
+      rows: TrendInlineUI.history(), loggedIn: !!(window.DB && DB.user),
+    });
   }
 
   function clearPdfReview() {
@@ -1221,10 +1270,7 @@
       state.cfg.reportPhases = ['A', 'B', 'C'].filter(ph => selected.has(ph));
       persist();
     } else if (el.dataset.nofx !== undefined && e.type === 'change') {
-      if (el.checked) state.cfg.noFactory = true; else delete state.cfg.noFactory;
-      schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist();
-      toast(el.checked ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản');
-      if (!el.checked) loadInlineTrend();
+      setNoFactory(el.checked);
     } else if (el.dataset.fxtemp !== undefined && e.type === 'change') {
       const [name, sn, key] = el.dataset.fxtemp.split('|');
       setFileTemp(name, sn, key, el.value);
@@ -1412,6 +1458,13 @@
       else if (act === 'closePdfReview') closePdfReview();
       else if (act === 'refsToggle') toggleRefs();
       else if (act === 'setupStep') setupGo(b.dataset.step);
+      else if (act === 'readyFix') {
+        if (b.dataset.fix === 'noFactoryOff') setNoFactory(false);
+        else if (b.dataset.fix === 'vectorZero') {
+          state.v['meta.vector'] = String(state.v['meta.vector'] || '').replace(/O/g, '0');
+          recompute(); renderNav(); renderMain(); persist(); toast(`Tổ đấu dây: ${state.v['meta.vector']}`);
+        }
+      }
       else if (act === 'setupDone') { const first = schema.sections.find(s => !(res.sec[s.id] && res.sec[s.id].skipped)) || schema.sections[0]; App.go(first.id); }
       else if (act && act.startsWith('su')) await track(b.textContent.trim() || act, () => SetupUI.action(act, b));
       else if (act === 'help') HelpUI.open(App);

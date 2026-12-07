@@ -891,3 +891,13 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .fe-sec.skip, .fe-sec.off { opacity: .6; }
 .fe-sec.off { border-style: dashed; }
 .fe-sec-n { padding: 0 6px; border-radius: 99px; background: var(--surface-2, #eef2f6); font-size: 11px; font-weight: 600; white-space: nowrap; }
+/* Bảng kiểm sẵn sàng so sánh (bước 3, C105) */
+.ready-box { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 8px; background: var(--surface, #fff); }
+.ready-box.has-todo { border-color: var(--warn); background: var(--warn-bg); }
+.ready-box > summary { cursor: pointer; }
+.ready-list { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 6px; }
+.ready-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ready-ic { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 99px; font-size: 12px; font-weight: 700; flex: none; }
+.ready-ok .ready-ic { background: var(--pass-bg); color: var(--pass); }
+.ready-warn .ready-ic { background: var(--warn); color: #fff; }
+.ready-todo .ready-ic { border: 1.5px solid var(--muted); color: var(--muted); }

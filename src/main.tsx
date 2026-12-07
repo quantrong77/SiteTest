@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { AppShell } from './app-shell';
+import { ReactPages } from './react-pages';
 import './index.css';
 
 const legacyScripts = [
@@ -16,6 +17,7 @@ const legacyScripts = [
   'js/domain/test-items.js',
   'js/domain/trend-inline.js',
   'js/domain/trend-forecast.js',
+  'js/domain/readiness.js',
   'js/domain/bushing-hitachi.js',
   'js/domain/bushing-k.js',
   'js/domain/equipment-types.js',
@@ -102,6 +104,9 @@ const rootElement = document.getElementById('app-root');
 if (!rootElement) throw new Error('Không tìm thấy vùng gắn ứng dụng #app-root');
 
 flushSync(() => createRoot(rootElement).render(<AppShell />));
+
+// trang React nhúng trong mã cổ điển (js/ui/app.js gọi window.ReactPages.mount)
+window.ReactPages = ReactPages;
 
 // Chiều cao thanh trên cùng (đổi khi xuống dòng ở màn hình hẹp) → --shell-header-h cho thanh bước / khung tham khảo dính
 const shellHeader = document.querySelector('.shell-header');
