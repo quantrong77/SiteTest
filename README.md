@@ -194,16 +194,16 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
 ### Cài đặt một lần
 1. Tạo project trên supabase.com (hoặc Supabase tự host).
 2. Mở **SQL Editor**, chạy lần lượt các file trong `supabase/migrations/` theo thứ tự tên:
-   `…000100_field_test_db.sql`, `…000200_substation_bay_hierarchy.sql`, `…000300_auth_profile.sql`, `…000400_bushing_k_tables.sql`, `…000500_bushing_k_formula_mul.sql`, `…000600_criteria_overrides.sql`
+   `…000100_field_test_db.sql`, `…000200_substation_bay_hierarchy.sql`, `…000300_auth_profile.sql`, `…000400_bushing_k_tables.sql`, `…000500_bushing_k_formula_mul.sql`, `…000600_criteria_overrides.sql` … `20261207000100_user_approval.sql`
    (hoặc dùng Supabase CLI: `supabase link` rồi `supabase db push`).
 3. Trong app: trang **CSDL** → nhập *Project URL* và *anon/publishable key* (Settings → API) → **Kết nối**.
    Muốn điền sẵn trên máy: chép `js/config.example.js` thành `js/config.js` rồi điền URL + key
    (`js/config.js` nằm trong `.gitignore`, không đưa lên Git). Không bao giờ dùng `service_role` key trong app.
-4. Đăng ký tài khoản trong app. Người mới mặc định quyền **viewer** (chỉ xem). Cấp quyền trong SQL Editor:
+4. Đăng ký tài khoản trong app. Người mới ở trạng thái **chờ duyệt** (`none`, không xem được số liệu). Người quản trị đầu tiên cấp trong SQL Editor:
    ```sql
-   update public.app_users set role = 'admin'  where email = 'ban@donvi.vn';   -- người quản trị đầu tiên
-   update public.app_users set role = 'editor' where email = 'thinghiem@donvi.vn';
+   update public.app_users set role = 'admin' where email = 'ban@donvi.vn';
    ```
+   Từ đó quản trị viên duyệt / đổi quyền người khác ngay trong app: trang **CSDL** → khối **Người dùng**.
 
 ### Đăng nhập bằng Google
 
@@ -224,7 +224,7 @@ Cấu hình một lần:
    - *Redirect URLs*: thêm `http://127.0.0.1:5173/**` và `https://quantrong77.github.io/SiteTest/**`.
 4. Chạy thêm migration `20261023000300_auth_profile.sql` để lưu tên & ảnh đại diện Google.
 
-Người đăng nhập Google lần đầu được tạo tài khoản quyền **viewer**; admin cấp quyền như trên.
+Người đăng nhập Google lần đầu cũng ở trạng thái **chờ duyệt**; admin duyệt ở trang CSDL → Người dùng.
 Đèn trên nút tài khoản: xanh = được nhập liệu, hổ phách = chỉ xem, xám = chưa đăng nhập, nhấp nháy = đang xử lý.
 
 ### Dữ liệu lưu trữ
@@ -237,7 +237,7 @@ Người đăng nhập Google lần đầu được tạo tài khoản quyền *
 | `documents` + Storage `test-documents` | File BBTN .docx đã xuất, PDF BBTN gốc, Test report gốc, ảnh hiện trường |
 | `v_trend_delta` | Chuỗi xu hướng kèm giá trị khởi đầu (FAT nếu có) và % thay đổi |
 
-Phân quyền (RLS): viewer xem; editor nhập/sửa và xóa bản nháp của mình; admin toàn quyền.
+Phân quyền (RLS): none (chờ duyệt) không đọc được gì; viewer xem; editor nhập/sửa và xóa bản nháp của mình; admin toàn quyền, đổi quyền người dùng (luôn còn ít nhất một admin).
 
 ### Sử dụng
 - **Trạm – Ngăn – Thiết bị**: xem dạng 3 cột, thêm / sửa / xóa. Các ô có danh sách gợi ý (giá trị chuẩn + giá trị đã nhập trước đó)

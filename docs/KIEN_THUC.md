@@ -357,6 +357,8 @@ Mã chỉ hỗ trợ các dạng đã có parser và test.
 App dùng anon key, không dùng `service_role`.
 RLS là lớp bảo vệ dữ liệu, không thay thế việc cấp quyền đúng.
 Vai trò trong mã gồm `none`, `viewer`, `editor`, `admin`.
+`none` là mặc định của tài khoản mới (chờ duyệt): mọi policy đọc yêu cầu `current_role_name() <> 'none'`.
+Admin đổi quyền trong app (trang CSDL → Người dùng, `js/ui/users-ui.js`); trigger `guard_app_user_role` ghi người / thời điểm đổi và chặn bỏ admin cuối cùng.
 Người xem đọc dữ liệu theo policy.
 Editor có quyền nhập liệu theo policy.
 Admin quản trị danh mục và cấu hình theo policy.
