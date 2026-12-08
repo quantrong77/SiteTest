@@ -168,7 +168,7 @@
   }
 
   async function readFiles(files, A) {
-    // loại thiết bị chưa có bộ đọc PDF (vd TI): chỉ nhận .docx
+    // loại thiết bị chưa có bộ đọc PDF (importPdfReport): chỉ nhận .docx
     const pdfOk = !!A.type.importPdfReport;
     const all = Array.from(files || []).filter(f => /\.(docx|pdf)$/i.test(f.name) && !/^~\$/.test(f.name));
     const reports = all.filter(f => pdfOk || !/\.pdf$/i.test(f.name));

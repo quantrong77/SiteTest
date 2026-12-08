@@ -68,8 +68,9 @@
     evaluate: (state, FX, schema, opts) => TiEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TiEvaluate.autoConclusion(res, schema, state),
     toRows: TiRows,
-    // Nhập BBTN TI cũ (.docx): đọc tuần tự theo đề mục (ti/import-report.js); chưa đọc PDF
+    // Nhập BBTN TI cũ (.docx hoặc PDF): đọc tuần tự theo đề mục (ti/import-report.js); PDF dựng lại bảng từ toạ độ chữ
     importReport: (tpl, fileName) => TiImportReport.read(tpl, fileName),
+    importPdfReport: (pages, fileName, opts) => TiImportReport.readPdf(pages, fileName, opts),
     // Xuất BBTN: mẫu trống của đơn vị (Template/TI, ngoài repo); bảng số liệu sinh theo số cuộn (ti/report.js)
     report: {
       fill: (tpl, o) => TiReport.fill(tpl, o), check: tpl => TiReport.check(tpl),
