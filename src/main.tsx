@@ -57,6 +57,11 @@ const legacyScripts = [
   'js/domain/types/mba/import-report-pdf.js',
   'js/domain/types/mba/guide.js',
   'js/domain/types/mba/index.js',
+  // Biến dòng điện (C107 GĐ 1): đang phát triển (preview) — trang chính chưa mở ô TI
+  'js/domain/types/ti/schema.js',
+  'js/domain/types/ti/evaluate.js',
+  'js/domain/types/ti/to-rows.js',
+  'js/domain/types/ti/index.js',
   'js/data/local-store.js',
   'js/data/docx.js',
   'js/data/bct-docx.js',

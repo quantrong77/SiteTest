@@ -328,17 +328,50 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 
 | Bước | Việc |
 |---|---|
-| 1.1 | Đối chiếu Bảng 9 (Điều 10) với PDF gốc, lập `cycleMatrix` |
-| 1.2 | Gói `types/ti/`: mã `TI`, `units: ['set3']`, biến thể `oil110`, `features: { importReport, factory }`. `nameplate`: hãng, kiểu, Um, Iđm, **số cuộn (3–8)**, tỷ số từng cuộn và đầu phân dòng, cấp chính xác, công suất từng cuộn, S/N từng pha |
-| 1.3 | Hạng mục 4, 5, 6, 7 dùng **khối Lõi TI** (cột A, B, C). Hạng mục 2, 3, 8 viết riêng cho TI |
+| 1.1 ✅ | Đối chiếu Bảng 9 (Điều 10) với PDF gốc, lập `cycleMatrix` |
+| 1.2 ✅ (tầng nghiệp vụ) | Gói `types/ti/`: mã `TI`, `units: ['set3']`, biến thể `oil110`, `features: { importReport, factory }`. `nameplate`: hãng, kiểu, Um, Iđm, **số cuộn (3–8)**, tỷ số từng cuộn và đầu phân dòng, cấp chính xác, công suất từng cuộn, S/N từng pha |
+| 1.3 ✅ | Hạng mục 4, 5, 6, 7 dùng **khối Lõi TI** (cột A, B, C). Hạng mục 2, 3, 8 viết riêng cho TI |
 | 1.4 | Bảng **"Tiêu chuẩn theo hãng"** (giới hạn Rcđ thứ cấp), migration `maker_criteria`, trang Tiêu chí thêm mục theo hãng; trạng thái "Kiểm tra lại" |
 | 1.5 | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
 | 1.6 | **Nhập BBTN TI cũ (.docx)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
-| 1.7 | `to-rows.js`: `TI:IR`, `TI:TGD`, `TI:EXC`, `TI:POL`, `TI:RATIO`, `TI:DCR`, `TI:HV` |
+| 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
 | 1.8 | Nhập file MRCT theo pha (khi có file mẫu); CPC 100 sau |
 | 1.9 | Test (fixture đã ẩn danh từ 3 template, từng ngưỡng, 3–8 cuộn, xuất BBTN), Hướng dẫn, mở ô TI |
 
 **Còn thiếu:** file xuất MRCT / CPC 100 mẫu của TI.
+
+**Kết quả 1.1–1.3, 1.7 (08/12/2026), gói ở chế độ `preview`:**
+- **1.1 Ma trận Bảng 9 mục II** (PDF gốc trang 24–25), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:
+  - bên ngoài, cách điện (4 dòng), tgδ, R một chiều: SAT, Y1, P3, P6;
+  - từ hóa, tỷ số: SAT, Y1, P6;
+  - cực tính: SAT, Y1;
+  - thử AC cuộn thứ cấp: SAT.
+  - Định kỳ 1 năm không có hạng mục nào. Dầu thí nghiệm theo NSX (ghi chú a); đo lường không thuộc BBTN này.
+- **Gói `js/domain/types/ti/`** (`schema`, `evaluate`, `to-rows`, `index`):
+  - Bộ 3 máy 1 pha, nhóm `SET_3P`. Số chế tạo pha A là máy chính (`meta.serial`); pha B, C nhập ở `meta.serialB`, `meta.serialC`.
+  - Mỗi pha là một thiết bị `TI` trong CSDL.
+  - Số cuộn 1–8. Đầu phân dòng theo cuộn, mặc định S1-S2…S1-S6. Cấp chính xác theo cuộn.
+- **Đánh giá:**
+  - R sơ cấp theo Bảng 10, nội suy nhiệt độ.
+  - R thứ cấp: giới hạn NSX nhập theo thiết bị, không có thì ≥200 MΩ.
+  - tgδ theo Bảng 11 (mới 0,5 %, vận hành 1 %); từ 0,7 % → "Cần xem xét", đo 1 năm/lần.
+  - Từ hóa: ghi nhận; cảnh báo khi điện áp nâng >3000 / 2400 V.
+  - Tỷ số: sai số so với tỷ số định mức theo hàng, giới hạn theo cấp chính xác (IEC 61869-2; QĐ không nêu ngưỡng).
+  - R một chiều quy về 75 °C. Chưa có lịch sử → giá trị khởi đầu. Có lịch sử → dòng Xu hướng so với giá trị khởi đầu (XX → sau lắp đặt → lần sớm nhất), ≤5 %.
+  - Thử AC cuộn thứ cấp: 3 kV / 60 s (mới), 80 % khi đã vận hành.
+- **Ngưỡng Admin chỉnh được:** 9 khóa `TI_*` trong `QD.LIMITS`.
+  - `LIMIT_INFO.type = 'TI'`.
+  - `Criteria.list(type)` và `changedText(type)` lọc theo loại, nên trang Tiêu chí và kết luận MBA không đổi.
+- **Chế độ `preview` của registry:** gói đã nạp vào app; `EquipmentTypes.ready('TI') = false`; trang chính hiện ô TI "Đang phát triển".
+- Khối Lõi TI thêm `dcrRefOf`, `nameplateRatio` và `exLastS` theo cuộn. MBA không đổi (ảnh chụp test giữ nguyên).
+- Test: `test/ti.test.js` (11 test, số liệu giả).
+
+**Tiếp theo trong GĐ 1:**
+- Giao diện TI: cấu hình số cuộn, đầu phân dòng và cấp chính xác; gỡ phần MBA còn gắn cứng trong `app.js`.
+- 1.4 Tiêu chuẩn theo hãng (`maker_criteria`).
+- 1.5 Xuất BBTN.
+- 1.6 Nhập BBTN TI cũ.
+- 1.9 Hướng dẫn, mở ô TI.
 
 ### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; đã chốt: có loại 1 pha, làm sơ đồ 1 và 2 trước)
 

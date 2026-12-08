@@ -26,12 +26,14 @@
   // Danh sách cho trang Bộ tiêu chí
   // theo thứ tự mô tả (đã xếp theo hạng mục), khóa chưa có mô tả xếp cuối
   const order = () => Object.keys(INFO).filter(k => k in DEF).concat(Object.keys(DEF).filter(k => !(k in INFO)));
-  const list = () => order().map(k => Object.assign({ key: k }, INFO[k] || { label: k, unit: '', source: '' },
+  // loại thiết bị của ngưỡng (LIMIT_INFO.type; không ghi = MBA)
+  const typeOf = k => (INFO[k] && INFO[k].type) || 'MBA';
+  const list = (type = 'MBA') => order().filter(k => typeOf(k) === type).map(k => Object.assign({ key: k }, INFO[k] || { label: k, unit: '', source: '' },
     { qd: DEF[k], value: k in over ? over[k] : DEF[k], changed: isChanged(k), note: (meta[k] || {}).note || '', at: (meta[k] || {}).at || '' }));
 
   // Câu ghi vào kết luận / trang đánh giá khi có ngưỡng khác QĐ 1901
-  function changedText() {
-    const ks = changed();
+  function changedText(type = 'MBA') {
+    const ks = changed().filter(k => typeOf(k) === type);
     if (!ks.length) return '';
     return 'Đánh giá theo bộ tiêu chí của đơn vị, khác QĐ 1901 ở: ' + ks.map(k => {
       const i = INFO[k] || { label: k, unit: '' };
@@ -39,5 +41,5 @@
     }).join('; ') + '.';
   }
 
-  window.Criteria = { limits, changed, isChanged, list, setOverrides, changedText, get source() { return source; } };
+  window.Criteria = { limits, changed, isChanged, list, setOverrides, changedText, typeOf, get source() { return source; } };
 })();

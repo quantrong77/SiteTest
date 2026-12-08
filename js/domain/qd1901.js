@@ -67,6 +67,24 @@
   const IR_MIN_110 = [900, 600, 400, 260, 180, 120, 80];
   const irMin = t => interp(T10_70, IR_MIN_110, t);
 
+  // Điều 10 Bảng 10 — R cách điện cuộn dây sơ cấp TI tối thiểu (MΩ) theo điện áp danh định và nhiệt độ dầu 20–60 °C
+  // (khi NSX không quy định). Nội suy tuyến tính giữa các cột như Bảng 5; ngoài 20–60 °C dùng cột biên.
+  const T20_60 = [20, 30, 40, 50, 60];
+  const TI_IR_PRI = [
+    { over: 66, label: 'Cao hơn 66 kV', v: [1200, 600, 300, 150, 75] },
+    { over: 15, label: '20–35 kV', v: [1000, 500, 250, 125, 65] },
+    { over: 9.99, label: '10–15 kV', v: [800, 400, 200, 100, 50] },
+    { over: -1, label: 'Thấp hơn 10 kV', v: [400, 200, 100, 50, 25] },
+  ];
+  // kv: điện áp danh định (kV); null nếu không đọc được điện áp
+  function tiIrPriMin(kv, t) {
+    if (!Number.isFinite(kv) || !Number.isFinite(t)) return null;
+    const row = TI_IR_PRI.find(r => kv > r.over);
+    return { min: interp(T20_60, row.v, t), cls: row.label };
+  }
+  // Điều 10 Bảng 13 — điện áp thử tăng cao tần số công nghiệp 1 phút phía sơ cấp TI mới theo Um (kV); TI đã vận hành: 80 %
+  const TI_HV_TABLE = [[0.72, 3], [1.2, 6], [3.6, 10], [7.2, 20], [12, 28], [17.5, 38], [24, 50], [36, 70], [38.5, 75], [40.5, 80]];
+
   // Bảng 46 — tgδ lớn nhất cho phép cuộn dây MBA ngâm dầu (dùng khi không có giá trị khởi đầu)
   const TGD_MAX = { '110-220': [0.8, 1, 1.3, 1.7, 2.3, 3, 4], '330-500': [0.8, 1.0, 1.3, 1.7, 2.2, 2.9, 3.8] };
   const tgdMax = (t, cls) => interp(T10_70, TGD_MAX[cls || '330-500'], t);
@@ -193,6 +211,7 @@
 
   window.QD = {
     STANDARDS, STANDARDS_EXTRA, STANDARDS_NOTE, STANDARDS_LABEL, CITED, stdText, stdKey, stdCode, stdOf,
+    tiIrPriMin, TI_IR_PRI, TI_HV_TABLE,
     K1, K2, tableFactor, convIR, convTgd, convDCR, irMin, tgdMax, tgdTable46, BUSHING_TGD_NEW, ripFc, classifyPI,
     classifyMoisture, phaseSpread,
     LIMITS: {
@@ -219,6 +238,16 @@
       BCT_IR_MIN: 200,     // Điều 39 — TI chân sứ ≥200 MΩ (khi NSX không quy định)
       BUSHING_AC_PCT: 85,  // Điều 38 — thử AC 1 phút = 85% giá trị xuất xưởng
       KHT_HEALTHY: 1.3,    // Điều 29 — MBA không ẩm: R60/R15 từ 1,3–2 (10–30 °C)
+      // ---- Biến dòng điện (TI), Điều 10 ----
+      TI_SEC_IR_MIN: 200,  // R cách điện cuộn thứ cấp ≥200 MΩ (Mêgômmet 1000 V DC) khi NSX không quy định
+      TI_TGD_NEW: 0.5,     // Bảng 11 — TI mới
+      TI_TGD_OPER: 1,      // Bảng 11 — TI trong vận hành
+      TI_TGD_YEARLY: 0.7,  // tgδ ≥ 0,7 % → đo tgδ 1 năm/lần để đánh giá xu hướng
+      TI_DCR_DEV: 5,       // R một chiều quy cùng nhiệt độ lệch ≤5 % so với xuất xưởng
+      TI_EXC_U_NEW: 3000,  // từ hóa V~A: điện áp không quá 3000 V (TI mới)
+      TI_EXC_U_OPER: 2400, // … không quá 2400 V (TI đã vận hành)
+      TI_SEC_HV_KV: 3,     // thử điện áp xoay chiều cuộn thứ cấp 3 kV / 1 phút (TI mới)
+      TI_HV_OPER_PCT: 80,  // TI đã vận hành: 80 % mức điện áp thử
     },
     // Mô tả từng ngưỡng cho trang Bộ tiêu chí (Admin chỉnh theo đơn vị; giá trị trong LIMITS luôn là giá trị gốc QĐ 1901)
     LIMIT_INFO: {
@@ -247,6 +276,16 @@
       DCR_DEV: { sec: 'dcr', label: 'Điện trở một chiều — lệch tối đa so với NSX và giữa các pha', unit: '%', source: 'Điều 9 mục 7' },
       RATIO_DEV: { sec: 'ratio', label: 'Tỷ số biến — lệch tối đa so với nameplate và giữa các pha', unit: '%', source: 'Điều 9 mục 6; Điều 33' },
       BCT_IR_MIN: { sec: 'bct', label: 'R cách điện TI chân sứ tối thiểu (khi NSX không quy định)', unit: 'MΩ', source: 'Điều 39' },
+      // type: loại thiết bị của ngưỡng (không ghi = MBA) — trang Bộ tiêu chí và câu kết luận chỉ lấy ngưỡng của loại đang lập
+      TI_SEC_IR_MIN: { type: 'TI', sec: 'ir', label: 'R cách điện cuộn thứ cấp tối thiểu (khi NSX không quy định)', unit: 'MΩ', source: 'Điều 10' },
+      TI_TGD_NEW: { type: 'TI', sec: 'tgd', label: 'tgδ cuộn sơ cấp tối đa — TI mới', unit: '%', source: 'Điều 10 Bảng 11' },
+      TI_TGD_OPER: { type: 'TI', sec: 'tgd', label: 'tgδ cuộn sơ cấp tối đa — TI trong vận hành', unit: '%', source: 'Điều 10 Bảng 11' },
+      TI_TGD_YEARLY: { type: 'TI', sec: 'tgd', label: 'tgδ từ mức này: đo tgδ 1 năm/lần để đánh giá xu hướng', unit: '%', source: 'Điều 10' },
+      TI_DCR_DEV: { type: 'TI', sec: 'dcr', label: 'R một chiều (quy cùng nhiệt độ) lệch tối đa so với xuất xưởng / giá trị khởi đầu', unit: '%', source: 'Điều 10' },
+      TI_EXC_U_NEW: { type: 'TI', sec: 'ex', label: 'Từ hóa V~A — điện áp nâng tối đa, TI mới', unit: 'V', source: 'Điều 10' },
+      TI_EXC_U_OPER: { type: 'TI', sec: 'ex', label: 'Từ hóa V~A — điện áp nâng tối đa, TI đã vận hành', unit: 'V', source: 'Điều 10' },
+      TI_SEC_HV_KV: { type: 'TI', sec: 'hv', label: 'Điện áp thử xoay chiều cuộn thứ cấp 1 phút — TI mới', unit: 'kV', source: 'Điều 10' },
+      TI_HV_OPER_PCT: { type: 'TI', sec: 'hv', label: 'Điện áp thử TI đã vận hành so với mức TI mới', unit: '%', source: 'Điều 10' },
     },
     REF: {
       visual: 'Điều 9 Bảng 1',

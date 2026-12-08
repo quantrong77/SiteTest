@@ -1620,7 +1620,7 @@
     const st = obj.state || obj;
     if (!st || !st.v || !st.cfg) throw new Error('File không đúng định dạng dữ liệu BBTN');
     const type = EquipmentTypes.codeOf(st);
-    if (!EquipmentTypes.has(type)) throw new Error(`Biên bản loại “${type}” chưa được hỗ trợ trong phiên bản này`);
+    if (!EquipmentTypes.ready(type)) throw new Error(`Biên bản loại “${type}” chưa được hỗ trợ trong phiên bản này`);
     const cfg = EquipmentTypes.get(type).normalizeCfg(st.cfg);
     state = { type, v: st.v, cfg, sum: st.sum || { tick: {}, ev: {} }, att: st.att || {}, created: st.created, db: st.db || null };
     if (cfg.topology === 'bank1p') {

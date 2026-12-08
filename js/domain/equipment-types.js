@@ -48,6 +48,7 @@
     if (def.units != null && (!Array.isArray(def.units) || !def.units.length || def.units.some(u => !UNITS.includes(u)))) {
       bad(`“units” phải là danh sách khác rỗng trong ${UNITS.join(', ')}`);
     }
+    if (def.preview != null && typeof def.preview !== 'boolean') bad('“preview” phải là true / false');
     if (def.groupKind != null && !GROUP_KINDS.includes(def.groupKind)) bad(`“groupKind” phải là ${GROUP_KINDS.join(' hoặc ')}`);
     if (def.variants != null) {
       if (!Array.isArray(def.variants) || !def.variants.length) bad('“variants” phải là danh sách khác rỗng');
@@ -72,6 +73,8 @@
     checkOptional(def);
     types.set(def.code, Object.freeze(Object.assign({
       factory: null, workflow: {}, references: {}, attSections: {},
+      // preview: gói đang phát triển (đã có tầng nghiệp vụ, chưa có giao diện) — trang chính vẫn hiện "đang phát triển"
+      preview: false,
       features: {}, units: ['single'], groupKind: 'SET_3P', variants: null, cycleMatrix: null, nameplate: [], criteriaKeys: [],
     }, def)));
   }
@@ -83,6 +86,8 @@
     return t;
   }
   const has = code => types.has(code);
+  // Lập / mở biên bản được: đã đăng ký và không còn ở chế độ preview
+  const ready = code => has(code) && !types.get(code).preview;
   const list = () => [...types.values()];
 
   // Loại có chức năng tùy chọn không (loại chưa đăng ký: không)
@@ -98,13 +103,13 @@
 
   // Ô loại thiết bị trên trang chính: đã có gói (ready) trước, theo thứ tự đăng ký; sau đó loại đã lên kế hoạch chưa có gói
   function catalog() {
-    const ready = list().map(t => ({ code: t.code, label: t.label, classCode: t.classCode, ready: true }));
-    const planned = PLANNED.filter(p => !has(p.code)).map(p => Object.assign({ ready: false }, p));
-    return ready.concat(planned);
+    const done = list().filter(t => !t.preview).map(t => ({ code: t.code, label: t.label, classCode: t.classCode, ready: true }));
+    const planned = PLANNED.filter(p => !ready(p.code)).map(p => Object.assign({ ready: false, dev: has(p.code) }, p));
+    return done.concat(planned);
   }
 
   // Mã loại trong CSDL (equipment.class_code) của loại thiết bị; không truyền → loại mặc định (MBA)
   const classOf = code => get(code || DEFAULT).classCode;
 
-  window.EquipmentTypes = { register, get, has, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
+  window.EquipmentTypes = { register, get, has, ready, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
 })();

@@ -42,12 +42,14 @@
     return rows;
   }
 
-  // Đặc tính từ hóa một cột pha: mỗi cuộn hai hàng U (V) / I (mA); 3 mốc và điểm khuỷu
+  // Đặc tính từ hóa một cột pha: mỗi cuộn hai hàng U (V) / I (mA); 3 mốc và điểm khuỷu.
+  // lastS: đầu S cuối của cuộn (số, hoặc hàm theo cuộn w → số khi mỗi cuộn khác nhau, vd TI theo nameplate)
   function exGrid(id, title, tables, cores, lastS) {
     const rows = [];
     for (let w = 1; w <= cores; w++) {
-      rows.push({ k: `w${w}u`, label: `${w}S1-${w}S${lastS}: U (V)`, doc: 2 * (w - 1) });
-      rows.push({ k: `w${w}i`, label: `${w}S1-${w}S${lastS}: I (mA)`, doc: 2 * (w - 1) + 1 });
+      const ls = typeof lastS === 'function' ? lastS(w) : lastS;
+      rows.push({ k: `w${w}u`, label: `${w}S1-${w}S${ls}: U (V)`, doc: 2 * (w - 1) });
+      rows.push({ k: `w${w}i`, label: `${w}S1-${w}S${ls}: I (mA)`, doc: 2 * (w - 1) + 1 });
     }
     // 25 / 50 / 75 % và điểm khuỷu; cột khuỷu (lưới 4) không có trong template — được chèn thêm khi xuất BBTN
     return { id, title, tables, rows, ex: true, cols: [col('p1', 'Mốc 25 %', 1), col('p2', 'Mốc 50 %', 2), col('p3', 'Mốc 75 %', 3), col('p4', 'Khuỷu (Uk / Ik)', 4)] };
@@ -64,7 +66,7 @@
    * @param {object} [o.cfg]       cấu hình biên bản (nhãn cột cfg.hdr, nhãn hàng cfg[labelKey(kind)])
    * @param {(kind: string) => string} o.labelKey  khóa cấu hình nhãn hàng của bảng
    * @param {string[]} [o.exPhases] cột có bảng từ hóa (mặc định = phases)
-   * @param {number} [o.exLastS]   đầu S cuối của bảng từ hóa (mặc định 4)
+   * @param {number|function} [o.exLastS] đầu S cuối của bảng từ hóa (mặc định 4; hàm theo cuộn w)
    * @param {(w: number) => number[]} [o.tapsOf] đầu phân dòng của từng cuộn
    */
   function grids(o) {
@@ -108,6 +110,8 @@
    * @param {(row, ph) => string} o.termOf             đầu đo, vd "1S1-1S2"
    * @param {(ph: string) => string} o.serialOf        số chế tạo của cột pha
    * @param {(ph, term) => ?{ ratio, ratioText, err, r75 }} o.refOf  số liệu tham chiếu (XX; thiếu XX: lần sau lắp đặt)
+   * @param {(ph, term) => ?{ r75 }} [o.dcrRefOf]     tham chiếu riêng cho R một chiều (mặc định = refOf)
+   * @param {boolean} [o.nameplateRatio]  refOf là tỷ số định mức (TI): không có "sai số XX", chỉ ghi tỷ số định mức
    * @param {(row, ph) => { min: number, text: string }} o.irMin  giới hạn R cách điện thứ cấp (theo hãng / QĐ 1901)
    * @param {(row, ph) => number} o.ratioLimit         |sai số| tối đa (%) theo cấp chính xác; NaN = không có
    * @param {number} o.tDcr          nhiệt độ đo R một chiều (°C)
@@ -136,7 +140,8 @@
       const e = ok(val(`${k}e`)) ? val(`${k}e`) : eAuto;
       const lim = o.ratioLimit(row, ph);
       add({ sec, item: o.items.ratio, loc: `${o.where(ph)} – ${term} – ${s}`, meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}`,
-        ref: fb ? `${fb.ratioText}; sai số XX ${sgn(fb.err, 3)} %` : '', dev: fb && ok(e) && ok(fb.err) ? `${sgn(e - fb.err, 3)} điểm %` : '',
+        ref: fb ? (o.nameplateRatio ? fb.ratioText : `${fb.ratioText}; sai số XX ${sgn(fb.err, 3)} %`) : '',
+        dev: !o.nameplateRatio && fb && ok(e) && ok(fb.err) ? `${sgn(e - fb.err, 3)} điểm %` : '',
         limit: ok(lim) ? `|sai số| ≤ ${fmt(lim, 2)} % (cấp chính xác)` : 'Đúng tỷ số nhãn mác',
         status: ok(lim) && ok(e) ? (Math.abs(e) <= lim ? 'pass' : 'fail') : 'info', basis,
         note: fb ? '' : (o.noRefNote ? o.noRefNote(term) : `Không có số liệu XX cho ${term}`), keys: [k] });
@@ -146,7 +151,7 @@
       const k = `${o.prefix}.dcr.${row.k}.${ph}`, m = val(k);
       if (!ok(m)) return;
       const term = o.termOf(row, ph), s = o.serialOf(ph);
-      const fb = o.refOf(ph, term);
+      const fb = (o.dcrRefOf || o.refOf)(ph, term);
       const rd = TestItems.dcr({ m, t: o.tDcr, ref: fb ? fb.r75 : NaN, refT: 75, lim: judged ? o.dcrMaxDev : Infinity });
       const m75 = rd.atRef, d = rd.dev;
       // có giới hạn (TI, Điều 10): đủ nhiệt độ và tham chiếu → đạt / không đạt; thiếu tham chiếu → lưu làm giá trị khởi đầu

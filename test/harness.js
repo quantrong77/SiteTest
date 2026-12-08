@@ -38,4 +38,6 @@ const DOMAIN = ['js/domain/common.js', 'js/domain/qd1901.js', 'js/domain/criteri
   'js/domain/types/mba/import-report.js', 'js/domain/types/mba/guide.js', 'js/domain/types/mba/index.js', 'js/domain/types/mba/import-report-pdf.js'];
 const CORE = ['js/vendor/xlsx.full.min.js'].concat(DOMAIN, ['js/data/instruments/cpc100.js', 'js/data/instruments/wa2293.js', 'js/data/instruments/mrct.js', 'js/data/instruments/dirana.js', 'js/data/instruments/dirana-xlsx.js', 'js/data/instruments/ir-xlsx.js']);
 
-module.exports = { load, CORE, DOMAIN, ROOT };
+// Gói Biến dòng điện (GĐ 1): nạp riêng (load(CORE.concat(TI))) — các test lõi khác dùng loại 'TI' giả
+const TI = ['js/domain/types/ti/schema.js', 'js/domain/types/ti/evaluate.js', 'js/domain/types/ti/to-rows.js', 'js/domain/types/ti/index.js'];
+module.exports = { load, CORE, DOMAIN, ROOT, TI };
