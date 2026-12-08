@@ -31,7 +31,7 @@ Thanh bên xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên
 
 ## Bắt đầu nhanh: lập một biên bản
 
-![Màn hình chính: thanh điều hướng, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
+![Màn hình chính: thanh bên theo 8 bước, thanh Phiên hiện tại, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
 
 1. **Bước 1–2** (thiết bị chưa có dữ liệu): nạp test report ở `XX`, BBTN cũ ở `NB`.
 2. **Bước 3:** **Mới** → **Máy biến áp** → khởi tạo 4 bước.
@@ -45,7 +45,7 @@ Thanh bên xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên
 
 ### Bố cục
 
-![Thanh điều hướng: các bước của luồng công việc; ký hiệu máy cắt cho trạng thái từng hạng mục](img/17-menu.webp)
+![Thanh bên: 8 bước của lần thí nghiệm (nhãn trạng thái cạnh tên bước), nhóm Cơ sở dữ liệu, Tiêu chuẩn & tra cứu, Quản trị, Trợ giúp](img/17-menu.webp)
 
 | Thành phần | Thao tác |
 |---|---|
@@ -183,7 +183,11 @@ Test report (FAT) lưu CSDL = **giá trị khởi đầu** cho so sánh và xu h
 
 ## `LS` Các lần thí nghiệm trước
 
-[Mở trang →](#app:history) Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số giá trị. Đánh dấu **Khởi đầu** và **Lần trước**; lần sau ngày biên bản không tính. Cần đăng nhập.
+[Mở trang →](#app:history)
+
+![Trang Các lần thí nghiệm trước: ngày, loại, hạng mục có số liệu, vai trò Khởi đầu / Lần trước](img/24-lan-truoc.webp)
+
+Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số giá trị. Đánh dấu **Khởi đầu** và **Lần trước**; lần sau ngày biên bản không tính. Cần đăng nhập.
 
 ## `NB` Nhập BBTN cũ
 
@@ -207,6 +211,8 @@ Test report (FAT) lưu CSDL = **giá trị khởi đầu** cho so sánh và xu h
 |---|---|
 | **Mô hình 3D** | Kéo để xoay, cuộn để thu phóng |
 | **Ảnh** | Ảnh MBA thật, rê chuột để sáng vùng bộ phận; không cần tải thư viện 3D |
+
+![Chế độ Ảnh: vùng bấm theo bộ phận, nhãn pha trên từng sứ (A, B, C từ phải sang trái, A gần sứ trung tính)](img/25-anh-mba.webp)
 
 Hai chế độ cùng màu trạng thái và cùng liên kết: **bấm bộ phận** → hạng mục; **bấm sứ** (A, B, C, Am…) → mục 5, con trỏ ở ô tgδ C1 của pha đó.
 
@@ -327,7 +333,11 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 
 ## `ĐC` Bảng đối chiếu
 
-[Mở trang →](#app:compare) Mỗi giá trị lần này cạnh **xuất xưởng**, **khởi đầu**, **lần trước** và % lệch. Lọc: hạng mục · **Có số liệu so sánh** · **Cần chú ý**.
+[Mở trang →](#app:compare)
+
+![Bảng đối chiếu: lần này cạnh xuất xưởng, khởi đầu, lần trước và % lệch; lọc theo hạng mục](img/20-doi-chieu.webp)
+
+Mỗi giá trị lần này cạnh **xuất xưởng**, **khởi đầu**, **lần trước** và % lệch. Lọc: hạng mục · **Có số liệu so sánh** · **Cần chú ý**.
 
 ## `Σ` Tổng hợp và kết luận
 
@@ -345,6 +355,8 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 
 [Mở trang →](#app:trend)
 
+![Đồ thị xu hướng: mỗi pha một màu, ○ xuất xưởng, nét đứt ngưỡng QĐ 1901 theo pha; bảng dự báo 3 năm](img/21-xu-huong.webp)
+
 1. Chọn thiết bị (**Gồm sứ / OLTC**), chuỗi số liệu.
 2. Đầu trang: các dòng xu hướng của biên bản đang lập.
 3. Đồ thị: mỗi pha một màu (**A vàng · B xanh lá · C đỏ**), ○ xuất xưởng, ◇ biên bản đang nhập, nét đứt = ngưỡng QĐ 1901.
@@ -353,6 +365,8 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 ## `BC` Báo cáo hiện trường
 
 [Mở trang →](#app:siteReport)
+
+![Trang Báo cáo hiện trường: người lập / người duyệt, kiến nghị, nút xuất, xem trước báo cáo](img/22-bao-cao.webp)
 
 Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 
@@ -419,6 +433,8 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 ## `ND` Người dùng & phân quyền (quản trị)
 
 [Mở trang →](#app:users) Nhóm **Quản trị** cuối thanh bên, chỉ Quản trị thấy; tên mục kèm số đang chờ duyệt.
+
+![Trang Người dùng & phân quyền: tài khoản chờ duyệt nền vàng, nút Duyệt, ô chọn vai trò](img/23-nguoi-dung.webp)
 
 1. Tài khoản chờ duyệt xếp đầu, nền vàng.
 2. **Duyệt · Chỉ xem** / **Duyệt · Nhập liệu**, hoặc chọn vai trò; **Chờ duyệt / thu hồi** để khóa.
