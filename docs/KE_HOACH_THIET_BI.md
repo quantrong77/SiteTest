@@ -79,6 +79,7 @@ Hạng mục giống nhau giữa các loại được viết **một lần**. M�
   - R một chiều: TI so với XX ≤5 % (Điều 10); BCT chỉ ghi nhận (Điều 39).
   - Sai số tỷ số: TI có giới hạn theo cấp chính xác **từng cuộn**; BCT dùng một giới hạn chung.
   - Từ hóa: TI định kỳ đo 3 điểm, so XX và lần trước (QĐ không nêu % → ghi nhận, xem xu hướng).
+  - Bố trí cột theo loại: **TI** chỉ có A, B, C; **BCT kháng 3 pha rời** A, B, C + N máy A/B/C; **BCT kháng 3 pha chung** A, B, C, N.
   - Bố trí: TI chỉ có 3 cột pha A, B, C (mỗi pha một S/N), **không có trung tính**; BCT theo phía HV/MV/N/LV (có cột N).
 - Hộp nhập MRCT (`mrct-dialog.js`) dùng chung: TI gán file theo pha, BCT theo phía và pha như hiện nay.
 
@@ -120,7 +121,7 @@ Không đổi khóa `bbtn-mba.*`, dữ liệu và biên bản MBA cũ.
 | **0. Lõi** | Trang chính Thí nghiệm hiện trường; khung trang con; gỡ `'MBA'` gắn cứng (`app.js`, `catalog-ui.js`, `factory-ui.js`, `import-report-ui.js`, `library.js`); `variants`, `cycleMatrix`, `units`, `features`; khối dùng chung đầu tiên; migration `SET_3P`; loại giả trong test | Không cần template. MBA giữ nguyên, ảnh chụp test không đổi |
 | **1. TI** | Kín dầu ≥110 kV; BBTN 3 pha, mỗi pha một S/N; số cuộn thứ cấp và tỷ số cấu hình theo máy; tỷ số, R một chiều, từ hóa, cực tính, R thứ cấp và nhập MRCT dùng **khối Lõi TI** (tách từ BCT); phần riêng TI: R cách điện sơ cấp (Bảng 10), tgδ sơ cấp, cao áp thứ cấp, dầu/DGA. Biến thể khác (≤35 kV, SF6, kiểu hở) làm sau | Template TI |
 | **2. TU** | Kiểu tụ (CVT): IR, tgδ và C từng tầng tụ (C1, C2…), tỷ số, R một chiều thứ cấp; BBTN 3 pha. Kiểu cảm ứng làm sau | Template TU |
-| **3. Kháng dầu 500 kV** | Gói KH dùng lại mô-đun MBA. Hai cấu hình như MBA: **3 pha rời** (tổ 3 máy 1 pha, nhóm `BANK_1P`) và **3 pha chung** (một máy). Thêm trở kháng (±5 % nameplate, ±2 % trung bình 3 pha), IR lõi/gông (>500 MΩ mới, >100 MΩ vận hành) | Template KH cả hai cấu hình |
+| **3. Kháng dầu 500 kV** | Gói KH dùng lại mô-đun MBA. Hai cấu hình như MBA: **3 pha rời** (tổ 3 máy 1 pha, nhóm `BANK_1P`) và **3 pha chung** (một máy). Thêm trở kháng (±5 % nameplate, ±2 % trung bình 3 pha), IR lõi/gông (>500 MΩ mới, >100 MΩ vận hành). **BCT kháng** dùng khối Lõi TI, cột theo cấu hình: 3 pha rời → mỗi máy có BCT pha và BCT trung tính của máy đó (cột A, B, C và N máy A, N máy B, N máy C, như MBA mẫu chung 3 pha); 3 pha chung → cột A, B, C, N | Template KH cả hai cấu hình |
 | **4. MC SF6 ≥110 kV** | Cấu hình **số chỗ cắt mỗi pha** (1; 500 kV: 2 hoặc 4) → ô R tiếp xúc, thời gian từng chỗ cắt, độ không đồng thời trong pha (Bảng 20), tụ phân áp / điện trở đóng trước theo chỗ cắt (nếu có); giới hạn NSX nhập theo thiết bị; nhập file máy đo thời gian và R tiếp xúc | Template MC 1, 2, 4 chỗ cắt; file máy đo |
 | **5. DCL, CSV** | Gần như ghép từ khối dùng chung (IR, R tiếp xúc, cao áp, dòng rò) | Template |
 | **6. Loại khác** | Tụ điện, kháng lõi không khí, GIS, cáp, sứ cách điện, nối đất… theo quy trình 2.3 | — |
