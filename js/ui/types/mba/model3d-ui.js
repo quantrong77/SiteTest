@@ -78,17 +78,19 @@
     { part: 'oltc', pts: '572,378 612,370 612,498 574,504', lbl: [592, 395] },
     { part: 'control', pts: '535,515 590,505 593,576 538,586', lbl: [563, 548] },
     { part: 'conservator', pts: '38,140 60,118 320,110 336,125 336,180 318,196 60,210 38,195', lbl: [185, 160] },
-    { part: 'bush-lv', ph: 0, pts: '210,252 224,252 226,288 210,288', lbl: [217, 244] },
-    { part: 'bush-lv', ph: 1, pts: '232,250 248,250 249,288 232,288', lbl: [240, 216] },
-    { part: 'bush-lv', ph: 2, pts: '254,250 268,250 269,288 254,288', lbl: [262, 242] },
-    { part: 'bush-mv', pts: '345,68 377,68 377,265 345,265' },
-    { part: 'bush-mv', ph: 0, pts: '283,150 307,150 307,285 283,285', lbl: [295, 140] },
+    // pha đánh số từ phải sang trái nhìn từ phía trước: A gần sứ trung tính (ngoài cùng bên phải)
+    // hạ áp: MBA 3 pha a, b, c từ phải sang trái; mẫu MBA 1 pha (unitOwn): trái = LV1 (3.1), giữa = LV2 (3.2) → phOwn
+    { part: 'bush-lv', ph: 2, phOwn: 0, pts: '210,252 224,252 226,288 210,288', lbl: [217, 244] },
+    { part: 'bush-lv', ph: 1, phOwn: 1, pts: '232,250 248,250 249,288 232,288', lbl: [240, 216] },
+    { part: 'bush-lv', ph: 0, phOwn: 2, pts: '254,250 268,250 269,288 254,288', lbl: [262, 244] },
+    { part: 'bush-hv', ph: 2, pts: '345,68 377,68 377,265 345,265', lbl: [361, 56] },
+    { part: 'bush-mv', ph: 2, pts: '283,150 307,150 307,285 283,285', lbl: [295, 140] },
     { part: 'bush-mv', ph: 1, pts: '330,170 353,170 353,282 330,282', lbl: [326, 190] },
-    { part: 'bush-mv', ph: 2, pts: '385,150 408,150 408,290 385,290', lbl: [397, 140] },
-    { part: 'bush-n', ph: '*', pts: '441,238 464,238 464,315 441,315', lbl: [452, 328] },
-    { part: 'bush-hv', ph: 0, pts: '457,62 481,68 446,268 420,262', lbl: [470, 52] },
-    { part: 'bush-hv', ph: 1, pts: '585,66 609,77 530,262 505,250', lbl: [598, 56] },
-    { part: 'bush-hv', ph: 2, pts: '648,170 667,181 618,290 598,280', lbl: [664, 162] },
+    { part: 'bush-mv', ph: 0, pts: '385,150 408,150 408,290 385,290', lbl: [397, 140] },
+    { part: 'bush-mv', pts: '441,238 464,238 464,315 441,315' },
+    { part: 'bush-hv', ph: 1, pts: '457,62 481,68 446,268 420,262', lbl: [470, 52] },
+    { part: 'bush-hv', ph: 0, pts: '585,66 609,77 530,262 505,250', lbl: [598, 56] },
+    { part: 'bush-n', ph: '*', pts: '648,170 667,181 618,290 598,280', lbl: [664, 162] },
   ];
   // bộ phận bên trong / không tách được trên ảnh: thẻ bấm
   const PINS = [
@@ -97,7 +99,7 @@
   ];
   const PART_TAG = { radiator: 'Tản nhiệt', tank: 'Thùng máy', oltc: 'OLTC', control: 'Tủ ĐK', conservator: 'Bình dầu phụ' };
 
-  function photoHTML(parts, res, phases) {
+  function photoHTML(parts, res, phases, own) {
     const has = new Set(parts.map(p => p.id));
     const byId = new Map(parts.map(p => [p.id, p]));
     const tag = (x, y, text, cls) => {
@@ -106,7 +108,8 @@
     };
     const shapes = SHAPES.filter(sh => has.has(sh.part)).map(sh => {
       const part = byId.get(sh.part), list = phases[sh.part] || [];
-      const entry = typeof sh.ph === 'number' ? list[sh.ph] : null;
+      const idx = own && sh.phOwn !== undefined ? sh.phOwn : sh.ph;
+      const entry = typeof idx === 'number' ? list[idx] : null;
       const st = entry ? phaseStatus(entry, res) : sh.ph === '*' && list.length ? STATUS_ORDER.find(x => list.some(e => phaseStatus(e, res) === x)) || 'missing' : statusOf(part, res);
       const name = entry ? phaseName(part, entry) : part.name;
       const ph = entry ? ` data-hs-ph="${esc(entry.k)}"` : sh.ph === '*' && list.length ? ' data-hs-ph="*"' : '';
@@ -175,7 +178,7 @@
             <span class="spacer"></span><button class="btn" data-m3dreset${mode === 'photo' ? ' hidden' : ''}>Đặt lại góc nhìn</button>
           </div>
           <div class="m3d-canvas" data-m3dcanvas data-m3dhost aria-label="Mô hình máy biến áp 3D"${mode === 'photo' ? ' hidden' : ''}></div>
-          <div class="m3d-photo" data-m3dphoto data-m3dhost${mode === '3d' ? ' hidden' : ''}>${photoHTML(parts, res, phases)}</div>
+          <div class="m3d-photo" data-m3dphoto data-m3dhost${mode === '3d' ? ' hidden' : ''}>${photoHTML(parts, res, phases, !!schema.unitOwn)}</div>
           <p class="m3d-note" data-m3dnote role="status">${mode === 'photo' ? PHOTO_NOTE : 'Đang tải thư viện 3D…'}</p>
         </div>
         <div class="m3d-parts" aria-label="Danh sách bộ phận">${partList(parts, res, phases)}</div>
