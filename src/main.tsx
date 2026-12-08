@@ -66,6 +66,7 @@ const legacyScripts = [
   'js/domain/types/ti/import-report.js',
   'js/domain/types/ti/import-cpc.js',
   'js/domain/types/ti/import-mrct.js',
+  'js/domain/types/ti/qltn.js',
   'js/domain/types/ti/index.js',
   'js/data/local-store.js',
   'js/data/docx.js',

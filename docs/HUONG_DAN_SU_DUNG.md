@@ -352,7 +352,7 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 
 Biên bản TI kín dầu ≥110 kV, một biên bản cho cả 3 pha (mỗi pha một S/N), đánh giá theo QĐ 1901 Điều 10 (Bảng 9–13). Trên trang chính bấm ô **Biến dòng điện**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của TI.
 
-- **Chưa có với TI:** số liệu xuất xưởng (`XX`), hướng dẫn đo theo hạng mục, phiếu QLTN, mô hình 3D. Giá trị tham chiếu lấy từ BBTN cũ (`NB`) và các lần thí nghiệm trước.
+- **Chưa có với TI:** số liệu xuất xưởng (`XX`), hướng dẫn đo theo hạng mục, mô hình 3D. Giá trị tham chiếu lấy từ BBTN cũ (`NB`) và các lần thí nghiệm trước.
 - **Nhập BBTN TI cũ** (.docx hoặc PDF có lớp chữ) ở `NB`: app đọc nhãn máy, số cuộn, đầu phân dòng và số liệu từng hạng mục thành lần thí nghiệm lịch sử.
 
 ### TI · Khởi tạo (mục 0)
@@ -411,6 +411,15 @@ Hàng như bảng tỷ số; ghi nhiệt độ đo. App quy về 75 °C, lệch 
 
 Điện áp, thời gian, kết quả từng pha. Thứ cấp 3 kV / 1 phút; TI đã vận hành 80 % (Bảng 13).
 
+### TI · Gửi sang QLTN
+
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến dòng điện”. Riêng TI:
+
+- Phiếu có bảng riêng cho từng số cuộn (≤3, 4, 5, 6, 7, 8) ở mục 2, 4, 6, 7. App điền vào bảng đúng số cuộn của biên bản (1–3 cuộn: bảng ≤3). Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng.
+- Từ hóa: phiếu có 3 điểm → app điền mốc 25/50/75 % và đầu đo (vd 2S1-2S4); điểm khuỷu không có ô trên phiếu.
+- R một chiều ghi giá trị quy về 75 °C (như BBTN) khi có nhiệt độ đo; tỷ số, R, điện áp làm tròn 3 chữ số thập phân, nhiệt độ số nguyên (giới hạn của QLTN).
+- Phiếu chỉ có hàng S1-S2 … S1-S6: đầu S7 trở lên app báo trong hộp thoại, không điền. Thời gian thử cao áp đổi từ giây sang phút. Cột “Cuộn dây” mục 8 nhập tay.
+
 ## `ĐC` Bảng đối chiếu
 
 [Mở trang →](#app:compare)
@@ -461,14 +470,14 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 
 ## `QL` Gửi sang QLTN
 
-[Mở trang →](#app:qltn) Chỉ mẫu 110–220 kV.
+[Mở trang →](#app:qltn) Có cho MBA mẫu 110–220 kV (phiếu “máy biến áp lực 220kV/500kV”) và biến dòng điện (phiếu “Thí nghiệm biến dòng điện”).
 
 1. Lần đầu: **Chọn hạng mục & chép dữ liệu…** → kéo nút **Điền từ SiteTest** lên thanh dấu trang Chrome.
 2. Chọn hạng mục / ô → **Chép dữ liệu**.
 3. Trên QLTN: mở phiếu → bấm dấu trang → **Ctrl+V** vào khung góc dưới.
 4. Kiểm tra ô viền xanh rồi **tự bấm Ghi phiếu**.
 
-Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". Mục 11 nhập tay.
+Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn).
 
 > **Lưu ý:** dấu trang chỉ điền ô như gõ tay; app không lưu, không chuyển hoàn thành, không ký phiếu.
 

@@ -217,7 +217,8 @@
     return items;
   }
   // Bước 8: gửi số liệu sang QLTN (mẫu có phiếu QLTN) và tệp phụ lục chụp sóng OLTC riêng (mẫu có phụ lục này)
-  const qltnOn = () => typeHas('qltn') && !!(window.MbaQltn && MbaQltn.supports(schema));
+  const qltnForm = () => (typeHas('qltn') && window.QltnUI ? QltnUI.formOf(state, schema) : null);
+  const qltnOn = () => !!qltnForm();
   const oltcAppxOn = () => !!(T().report && T().report.oltcFile) && schema.sections.some(s => s.id === 'oltc');
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
@@ -875,9 +876,9 @@
   // Bước 8 (C105): Gửi sang QLTN — hộp chọn hạng mục / chép dữ liệu (QltnUI), dấu trang điền phiếu
   function renderQltnPage() {
     let h = headHTML('QL', 'Gửi sang QLTN', 'Bước 8 · điền phiếu QLTN không phải gõ lại');
-    if (!qltnOn()) return `<section class="panel">${h}<div class="callout warn">Gửi sang QLTN hiện chỉ có cho mẫu MBA 3 pha 110–220 kV (phiếu QLTN “máy biến áp lực 220kV/500kV”).</div></section>`;
+    if (!qltnOn()) return `<section class="panel">${h}<div class="callout warn">Gửi sang QLTN hiện có cho mẫu MBA 3 pha 110–220 kV (phiếu QLTN “máy biến áp lực 220kV/500kV”) và biến dòng điện (phiếu “Thí nghiệm biến dòng điện”).</div></section>`;
     const n = schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status && !res.sec[s.id].skipped).length;
-    h += `<div class="hint-text">Chép số liệu của biên bản đang lập để điền vào phiếu “Kiểm định và thí nghiệm máy biến áp lực” trên trang QLTN của đơn vị. Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.</div>`;
+    h += `<div class="hint-text">Chép số liệu của biên bản đang lập để điền vào phiếu “${esc(qltnForm().title)}” trên trang QLTN của đơn vị. Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.</div>`;
     h += `<ol class="steps-list"><li>Lần đầu: mở hộp thoại, kéo nút <b>Điền từ SiteTest</b> lên thanh dấu trang (Ctrl+Shift+B).</li><li>Chọn hạng mục / ô, bấm <b>Chép dữ liệu</b>.</li><li>Trên phiếu QLTN: bấm dấu trang, dán (Ctrl+V), kiểm tra ô viền xanh, tự bấm <b>Ghi phiếu</b>.</li></ol>`;
     h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC ›</button>' : ''}</div>`;
     if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở bước 4 trước khi chép.</div>';

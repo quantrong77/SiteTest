@@ -199,5 +199,8 @@
   // Mẫu biên bản dùng được: chỉ mẫu MBA 3 pha 110–220 kV (bố cục trùng phiếu QLTN 220kV/500kV)
   const supports = schema => !!schema && schema.layout === Schema.LAYOUT_110;
 
-  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, HEADER, groupOf, groups, statusOf, defaultPick, markSent };
+  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, HEADER, groupOf, groups, statusOf, defaultPick, markSent,
+    title: 'Kiểm định và thí nghiệm máy biến áp lực', note: 'Mục 11 (biến dòng chân sứ) nhập tay.' };
+  // phiếu QLTN theo loại thiết bị (giao diện js/ui/qltn-ui.js chọn theo state.type)
+  window.QltnForms = Object.assign(window.QltnForms || {}, { MBA: window.MbaQltn });
 })();

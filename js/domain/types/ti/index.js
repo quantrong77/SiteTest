@@ -54,8 +54,8 @@
 
   EquipmentTypes.register({
     code: 'TI', label: 'Biến dòng điện', classCode: 'TI',
-    // chưa có: số liệu xuất xưởng, hướng dẫn đo, phiếu QLTN (đơn vị không dùng cho TI), 3D
-    features: { importReport: true },
+    // chưa có: số liệu xuất xưởng, hướng dẫn đo, 3D. Phiếu QLTN: js/domain/types/ti/qltn.js
+    features: { importReport: true, qltn: true },
     units: ['set3'], groupKind: 'SET_3P',
     variants: [{ id: 'oil110', label: 'TI kín cách điện dầu ≥110 kV', qd1901: 'Điều 10 Bảng 9 mục II' }],
     cycleMatrix,
