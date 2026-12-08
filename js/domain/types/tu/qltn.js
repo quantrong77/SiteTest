@@ -1,0 +1,143 @@
+// TU: ánh xạ số liệu biên bản sang phiếu nhập "Thí nghiệm biến điện áp kiểu tụ" trên trang Quản lý thí nghiệm (QLTN) của đơn vị
+// (mã ô LAB_BIEN_DIEN_AP_KIEU_TU_…). Hàm thuần: trả danh sách { name, label, value, group } — giá trị như ghi vào BBTN
+// (R một chiều là số đo kèm nhiệt độ đo, sai số tỷ số app tính khi không nhập). Điền vào trang QLTN do dấu trang
+// "Điền từ SiteTest" (js/ui/qltn-ui.js) làm trong trình duyệt của người dùng; app không gửi gì tới QLTN.
+// Phiếu có bảng riêng cho 2, 3, 4 cuộn nhị thứ ở mục 2, 3, 5 (TU 1 cuộn dùng bảng 2 cuộn) và bảng tgδ cho sơ đồ 1, 2
+// (sơ đồ 3, 4 — tụ C1 chia 2, 3 phần — app chưa có). Tên ô đã đối chiếu đủ 342 ô trên phiếu thật (09/12/2026); tên ô của
+// một số bảng không theo quy luật (bảng tỷ số 2 cuộn, mã cuộn bảng R 4 cuộn) nên viết riêng dưới đây.
+// Ô "Không thực hiện" của từng bảng do máy chủ QLTN sinh tên → người dùng tự tích các bảng không dùng.
+(function () {
+  'use strict';
+  const FORM = 'LAB_BIEN_DIEN_AP_KIEU_TU';
+  const P = s => `${FORM}_${s}`;
+  const PH = ['A', 'B', 'C'];
+  const SEC = ['visual', 'ir', 'dcr', 'pol', 'ratio', 'tgd']; // thứ tự mục 1–6 trên phiếu (trùng app)
+
+  // ---------------------------------------------------------------- tên ô theo số cuộn n (1 cuộn dùng bảng 2 cuộn)
+  const blockOf = n => Math.max(2, Math.min(4, n || 0));
+  const sub = n => blockOf(n) - 1;   // bảng con _1 / _2 / _3
+  // cách điện: row 0 sơ cấp – (các thứ cấp + vỏ); row k: thứ cấp k
+  const irName = (n, row, ph) => `03_${sub(n)}_Biendienap_${blockOf(n)}cuon_Pha${ph}_${row ? `thucap${row}` : 'socap'}`;
+  const irTemp = n => `03_${sub(n)}_nhietdo`;
+  // R một chiều: ô mã cuộn (chữ) + 3 pha; bảng 4 cuộn: mã cuộn 1–3 mang chữ "3cuon"
+  function dcName(n, k, ph) {
+    const b = blockOf(n);
+    if (ph) return `04_${sub(n)}_Biendienap_${b}cuon_Pha${ph}_thucap${k}`;
+    return `04_${sub(n)}_Biendienap_${b === 4 && k < 4 ? 3 : b}cuon_thucap${k}_ma`;
+  }
+  const dcTemp = n => `04_${sub(n)}_nhietdo`;
+  // tỷ số: cuộn k, pha ph; err = sai số (%). Bảng 2 cuộn: cột đặt tên lệch (Uc2 = tỷ số cuộn 1, Uc1 = sai số cuộn 1…)
+  function rtName(n, k, ph, err) {
+    const b = blockOf(n), pre = `06_${sub(n)}_Biendienap_${b}cuon_`;
+    if (b === 2) return pre + (k === 1 ? (err ? 'Usc_Uc1' : 'Usc_Uc2') : (err ? 'Saiso1' : 'Saiso')) + `_Pha${ph}`;
+    if (!err) return `${pre}Usc_Uc${k}_Pha${ph}`;
+    if (b === 3) return `${pre}${['Saiso', 'Saiso1', 'Saiso2'][k - 1]}_Pha${ph}`;
+    return `${pre}Saiso_Pha${ph}${k < 4 ? k : ''}`;
+  }
+  // tgδ: q = tgd | nhact (C nhà chế tạo) | solieudo (C đo) | sodo (sơ đồ đo, chữ); sơ đồ 2 thêm đối tượng C1 / C2 / CTotal
+  const S2 = { c1: 'C1', c2: 'C2', ct: 'CTotal' };
+  const tgdName = (diag, ph, q, cap) => diag === 1 ? `07_1_Sodo1_${q}_Pha${ph}` : `07_2_Sodo2_${q}_Pha${ph}${S2[cap]}`;
+
+  // Ô đầu phiếu (PrimeFaces, theo id) — như phiếu MBA, TI
+  const HEADER = [['#formDlg:txtWt_input', 'meta.ambT', 'Nhiệt độ môi trường'], ['#formDlg:txtWh_input', 'meta.hum', 'Độ ẩm'],
+    ['#formDlg:txtNote', 'meta.remark', 'Ghi chú']];
+
+  const str = x => (x === undefined || x === null ? '' : String(x).trim());
+  const toNum = x => { const m = str(x).replace(/\s/g, '').replace(',', '.').match(/[-+]?\d+(?:\.\d+)?/); return m ? +m[0] : NaN; };
+  const ok = Number.isFinite;
+  // ô số của QLTN: dấu chấm thập phân, không có ký tự khác (vd "> 10000" → "10000")
+  const numText = (x, d) => { const n = typeof x === 'number' ? x : toNum(x); return ok(n) ? (d === undefined ? String(n) : String(+n.toFixed(d))) : ''; };
+
+  /**
+   * Danh sách ô cần điền (bỏ ô trống). Hạng mục không thực hiện không có số liệu.
+   * @returns {{ name, label, value, group }[]} group: id hạng mục ('head' = đầu phiếu)
+   */
+  function values(state, res, schema) {
+    const v = state.v || {}, cfg = state.cfg || {}, out = [];
+    const off = id => !!(window.Report && Report.isSkipped ? Report.isSkipped(state, id) : ((cfg.skip || {})[id]));
+    const add = (group, name, label, value) => { if (value !== '' && value !== undefined && value !== null) out.push({ name, label, value, group }); };
+    const txt = k => str(v[k]);
+    HEADER.forEach(([name, key, label]) => add('head', name, label, key === 'meta.ambT' || key === 'meta.hum' ? numText(v[key]) : txt(key)));
+    add('head', '#formDlg:txtResult', 'Kết luận', txt('meta.conclusion') || str(TuEvaluate.autoConclusion(res, schema, state)));
+
+    // trang 1: đã thực hiện + đánh giá (chọn ở Tổng hợp, không thì theo đánh giá của app; ô QLTN chỉ có Đạt / Không đạt)
+    const sum = state.sum || {};
+    SEC.forEach((id, i) => {
+      if (!schema.sections.some(s => s.id === id)) return;
+      const S = (res.sec || {})[id] || {};
+      const tick = !off(id) && ((sum.tick || {})[id] ?? !!S.status);
+      const ev = (sum.ev || {})[id], t = ev === '—' ? '' : str(ev || (tick ? S.text : ''));
+      const no = String(i + 2).padStart(2, '0');
+      add(id, P(`01_${no}_01`), `Hạng mục ${i + 1}: đã thực hiện`, tick ? true : '');
+      add(id, P(`01_${no}_02`), `Hạng mục ${i + 1}: đánh giá`, tick && /^(Đạt|Không đạt)$/.test(t) ? t : '');
+    });
+
+    const n = TuSchema.clampWindings(cfg.windings), phases = schema.phases || PH;
+    // 1. Kiểm tra bên ngoài
+    if (!off('visual')) add('visual', P('02_1'), '1. Kiểm tra bên ngoài', txt('visual.text'));
+    // 2. Cách điện: sơ cấp + từng thứ cấp, bảng theo số cuộn
+    if (!off('ir')) {
+      add('ir', P(irTemp(n)), '2. Nhiệt độ đo', numText(v['ir.t'], 0));
+      for (let row = 0; row <= n; row++) phases.forEach(ph => add('ir', P(irName(n, row, ph)), `2. ${row ? `Thứ cấp ${row}` : 'Sơ cấp'} pha ${ph}`, numText(v[`tu.ir.${row ? `w${row}` : 'p'}.${ph}`], 3)));
+    }
+    // 3. R một chiều: số đo và nhiệt độ đo như BBTN; ô mã cuộn = nhãn đầu cuộn (1a1n, dadn…)
+    if (!off('dcr')) {
+      add('dcr', P(dcTemp(n)), '3. Nhiệt độ đo', numText(v['dcr.t'], blockOf(n) === 2 ? 2 : 0));
+      for (let k = 1; k <= n; k++) {
+        if (!phases.some(ph => txt(`tu.dcr.w${k}.${ph}`))) continue;
+        add('dcr', P(dcName(n, k)), `3. Thứ cấp ${k} đầu cuộn`, TuSchema.termOf(cfg, k));
+        phases.forEach(ph => add('dcr', P(dcName(n, k, ph)), `3. Thứ cấp ${k} pha ${ph}`, numText(v[`tu.dcr.w${k}.${ph}`], 3)));
+      }
+    }
+    // 4. Cực tính: phiếu có sẵn ký hiệu đầu cực ("+A ; N-", "+ (a, da) ; (n, dn) -") — không điền
+    // 5. Tỷ số đo và sai số (sai số app tính khi không nhập)
+    if (!off('ratio')) for (let k = 1; k <= n; k++) phases.forEach(ph => {
+      const key = `tu.ratio.${ph}.w${k}`;
+      add('ratio', P(rtName(n, k, ph)), `5. Thứ cấp ${k} pha ${ph} tỷ số đo`, numText(v[key], 3));
+      add('ratio', P(rtName(n, k, ph, true)), `5. Thứ cấp ${k} pha ${ph} sai số (%)`, numText(txt(`${key}e`) || ((res.calc || {})[`${key}e`]), 3));
+    });
+    // 6. tgδ và điện dung: sơ đồ 1 (cả TU) hoặc sơ đồ 2 (C1, C2, Ctổng)
+    if (!off('tgd')) {
+      const cols = [['tgd', 'tgd', 'tgδ (%)'], ['cn', 'nhact', 'C nhà chế tạo (pF)'], ['c', 'solieudo', 'C đo (pF)']];
+      const row = (diag, ph, cap, base, lbl) => {
+        cols.forEach(([c, q, l]) => add('tgd', P(tgdName(diag, ph, q, cap)), `6. ${lbl} ${l}`, numText(v[`${base}.${c}`], 3)));
+        if (cols.some(([c]) => txt(`${base}.${c}`))) add('tgd', P(tgdName(diag, ph, 'sodo', cap)), `6. ${lbl} sơ đồ đo`, txt(`${base}.d`));
+      };
+      phases.forEach(ph => {
+        row(1, ph, null, `tgd.s1.${ph}`, `Sơ đồ 1 pha ${ph}`);
+        ['c1', 'c2', 'ct'].forEach(cap => row(2, ph, cap, `tgd.s2.${ph}${cap}`, `Sơ đồ 2 pha ${ph} ${S2[cap].replace('CTotal', 'Ctổng')}`));
+      });
+    }
+    out.skipped = [];
+    return out;
+  }
+
+  // Nhóm theo hạng mục để người dùng tích chọn phần cần điền
+  function groups(list, schema) {
+    const secs = (schema && schema.sections) || [];
+    return ['head'].concat(SEC).map(id => {
+      const k = list.filter(x => x.group === id).length;
+      const s = secs.find(x => x.id === id);
+      return { id, label: id === 'head' ? 'Đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận)' : s ? `${s.no}. ${s.title}` : id, n: k };
+    }).filter(g => g.n);
+  }
+
+  // Gói dán sang QLTN (cùng định dạng với MBA để dấu trang dùng chung)
+  function payload(state, res, schema, pick) {
+    const only = pick ? new Set(pick) : null;
+    const list = values(state, res, schema).filter(x => !only || only.has(x.name));
+    const v = state.v || {};
+    return { mark: MbaQltn.MARK, ver: 1, form: FORM, serial: [v['meta.serial'], v['meta.serialB'], v['meta.serialC']].map(str).filter(Boolean).join(', '),
+      site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '), date: str(v['meta.date']), created: new Date().toISOString(),
+      values: Object.fromEntries(list.map(x => [x.name, x.value])) };
+  }
+  const supports = schema => !!schema && schema.layout === 'TU';
+
+  window.TuQltn = {
+    FORM, title: 'Thí nghiệm biến điện áp kiểu tụ', values, groups, payload, supports, blockOf, irName, dcName, rtName, tgdName,
+    // trạng thái đã chép / chọn mặc định: như MBA
+    statusOf: (x, sent) => MbaQltn.statusOf(x, sent), defaultPick: (l, s) => MbaQltn.defaultPick(l, s), markSent: (s, l, n, at) => MbaQltn.markSent(s, l, n, at),
+    note: 'Phiếu có bảng riêng cho 2, 3, 4 cuộn và cho từng sơ đồ tgδ: tích “Không thực hiện” ở các bảng không dùng trên QLTN. Mục 4 (ký hiệu cực tính) giữ ký hiệu có sẵn trên phiếu; sơ đồ tgδ 3, 4 chưa hỗ trợ.',
+  };
+  window.QltnForms = Object.assign(window.QltnForms || {}, { TU: window.TuQltn });
+})();

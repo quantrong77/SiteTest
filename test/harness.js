@@ -41,5 +41,5 @@ const CORE = ['js/vendor/xlsx.full.min.js'].concat(DOMAIN, ['js/data/instruments
 // Gói Biến dòng điện (GĐ 1): nạp riêng (load(CORE.concat(TI))) — các test lõi khác dùng loại 'TI' giả
 const TI = ['js/domain/types/ti/schema.js', 'js/domain/types/ti/evaluate.js', 'js/domain/types/ti/to-rows.js', 'js/domain/types/ti/report.js', 'js/domain/types/ti/import-report.js', 'js/domain/types/ti/import-cpc.js', 'js/domain/types/ti/import-mrct.js', 'js/domain/types/ti/qltn.js', 'js/domain/types/ti/index.js'];
 // Gói Biến điện áp kiểu tụ (GĐ 2): nạp riêng (load(CORE.concat(TU)))
-const TU = ['js/domain/types/tu/schema.js', 'js/domain/types/tu/evaluate.js', 'js/domain/types/tu/to-rows.js', 'js/domain/types/tu/report.js', 'js/domain/types/tu/import-report.js', 'js/domain/types/tu/index.js'];
+const TU = ['js/domain/types/tu/schema.js', 'js/domain/types/tu/evaluate.js', 'js/domain/types/tu/to-rows.js', 'js/domain/types/tu/report.js', 'js/domain/types/tu/import-report.js', 'js/domain/types/tu/qltn.js', 'js/domain/types/tu/index.js'];
 module.exports = { load, CORE, DOMAIN, ROOT, TI, TU };

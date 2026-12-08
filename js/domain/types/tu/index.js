@@ -55,8 +55,8 @@
 
   EquipmentTypes.register({
     code: 'TU', label: 'Biến điện áp', classCode: 'TU',
-    // chưa có: số liệu xuất xưởng, nhập file máy đo, hướng dẫn đo, phiếu QLTN
-    features: { importReport: true },
+    // chưa có: số liệu xuất xưởng, nhập file máy đo, hướng dẫn đo. Phiếu QLTN: js/domain/types/tu/qltn.js
+    features: { importReport: true, qltn: true },
     units: ['set3', 'single'], groupKind: 'SET_3P',
     variants: [{ id: 'cvt', label: 'TU kiểu tụ (CVT), kín cách điện dầu', qd1901: 'Điều 11 Bảng 14 mục II' }],
     cycleMatrix,

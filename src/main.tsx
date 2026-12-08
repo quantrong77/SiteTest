@@ -75,6 +75,7 @@ const legacyScripts = [
   'js/domain/types/tu/to-rows.js',
   'js/domain/types/tu/report.js',
   'js/domain/types/tu/import-report.js',
+  'js/domain/types/tu/qltn.js',
   'js/domain/types/tu/index.js',
   'js/data/local-store.js',
   'js/data/docx.js',

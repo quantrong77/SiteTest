@@ -432,7 +432,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - 1.9 Hướng dẫn, mở ô TI ✅.
 - Gửi sang QLTN ✅ (08/12/2026): phiếu “Thí nghiệm biến dòng điện” (`LAB_BIEN_DONG_DIEN_…`), bảng theo số cuộn ở mục 2, 4, 6, 7 — tên ô đối chiếu đủ trên phiếu thật TI 220 kV và 500 kV — cùng một mẫu (`js/domain/types/ti/qltn.js`); giao diện và dấu trang dùng chung với MBA (`QltnForms` theo loại thiết bị).
 
-### GĐ 2. TU kiểu tụ (CVT) ⏳ (ô TU đã mở, nhập BBTN TU cũ .docx / PDF; còn file máy đo)
+### GĐ 2. TU kiểu tụ (CVT) ⏳ (ô TU đã mở, nhập BBTN TU cũ .docx / PDF, gửi sang QLTN; còn file máy đo)
 
 Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 
@@ -453,6 +453,7 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 | 2.4 ✅ | IR (giới hạn theo hãng `MakerCriteria` TU), R một chiều (mΩ, quy 75 °C, xu hướng), tgδ/C, tỷ số TU |
 | 2.5 | ✅ `report.js` (bảng 1–4 cuộn, theo sơ đồ), `to-rows.js` (`TU_IR`, `TU_DCR`, `TU_POL`, `TU_RATIO`, `TU_TGD`), `criteriaKeys` (14 khóa `TU_*`). ✅ Nhập BBTN TU cũ .docx / PDF (`tu/import-report.js`, khối dùng chung `blocks/report-blocks.js`) |
 | 2.6 ✅ | Test (`test/tu.test.js`), Hướng dẫn phần `TU`, F1, mở ô TU |
+| 2.7 ✅ | Gửi sang QLTN: phiếu “Thí nghiệm biến điện áp kiểu tụ” (`LAB_BIEN_DIEN_AP_KIEU_TU_…`, `tu/qltn.js`) — bảng 2 / 3 / 4 cuộn, sơ đồ tgδ 1 / 2; tên ô đối chiếu đủ trên phiếu thật (09/12/2026). Sơ đồ 3, 4 của phiếu (C11, C12, C13) chưa có |
 
 **Kết quả GĐ 2 (09/12/2026):**
 - **2.1 Ma trận Bảng 14 mục II** (PDF gốc trang 30), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:

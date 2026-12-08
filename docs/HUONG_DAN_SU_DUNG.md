@@ -425,7 +425,7 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến dòng 
 Biên bản TU kiểu tụ (CVT), kín cách điện dầu, đánh giá theo QĐ 1901 Điều 11 (Bảng 14 mục II, Bảng 16). Một biên bản cho bộ 3 máy 1 pha A, B, C (mỗi pha một S/N), hoặc cho một máy (TU 500 kV 1 pha). Trên trang chính bấm ô **Biến điện áp**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của TU.
 
 - **Nhập BBTN TU cũ (`NB`):** nhận .docx và PDF theo mẫu đơn vị (sơ đồ tgδ 1 hoặc 2, TU 1 pha hoặc bộ 3 pha). App tự đặt số cuộn nhị thứ, sơ đồ tgδ, nhãn đầu cuộn. Soát lại khi có cảnh báo: số chế tạo viết tắt, R một chiều ghi ở 75 °C (giữ nhiệt độ 75 °C), BBTN không ghi tỷ số biến.
-- **Chưa có với TU:** số liệu xuất xưởng (`XX`), nhập file máy đo, hướng dẫn đo, phiếu QLTN. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL (lần sau lắp đặt là giá trị khởi đầu).
+- **Chưa có với TU:** số liệu xuất xưởng (`XX`), nhập file máy đo, hướng dẫn đo. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL (lần sau lắp đặt là giá trị khởi đầu).
 - **Thử điện áp xoay chiều cuộn thứ cấp** (Bảng 14 mục 10, chỉ sau lắp đặt) không có trong mẫu BBTN của đơn vị nên chưa có trong biểu mẫu.
 
 ### TU · Khởi tạo (mục 0)
@@ -475,6 +475,15 @@ Ghi ký hiệu (vd “+A ; N- , thứ cấp: + (a, da) ; (n, dn) -”), chọn �
 - **Sơ đồ 2**: mỗi pha 3 hàng C1, C2, Ctổng. tgδ khối tụ theo loại điện môi: TU mới N.1 ≤0,5 %, N.2/N.3 ≤0,2 %, N.4 ≤0,1 %; đã vận hành 0,8 / 0,3 / 0,15 %.
 - tgδ ≥0,7 %: **Cần xem xét**, đo 1 năm/lần. NSX không hướng dẫn quy đổi về 20 °C thì đánh giá theo giá trị đo.
 - Điện dung trong −5 … +10 % định mức (cột C nhà chế tạo; sơ đồ 1 và Ctổng để trống thì lấy ô Điện dung của nameplate); so với giá trị khởi đầu ≤5 % (dòng Xu hướng).
+
+### TU · Gửi sang QLTN
+
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điện áp kiểu tụ”. Riêng TU:
+
+- Phiếu có bảng riêng cho 2, 3, 4 cuộn nhị thứ ở mục 2, 3, 5 và cho từng sơ đồ tgδ ở mục 6. App điền vào bảng đúng số cuộn và sơ đồ của biên bản (TU 1 cuộn: bảng 2 cuộn). Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng.
+- R một chiều ghi số đo và nhiệt độ đo như BBTN (không quy về 75 °C); ô mã cuộn điền nhãn đầu cuộn (1a1n, dadn…). Sai số tỷ số: số nhập tay, không có thì app tính.
+- Mục 4 (ký hiệu cực tính) giữ ký hiệu có sẵn trên phiếu. Sơ đồ tgδ 3, 4 trên phiếu (tụ C1 chia 2, 3 phần) app chưa có.
+- Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
 
 ## `ĐC` Bảng đối chiếu
 
@@ -533,7 +542,7 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 3. Trên QLTN: mở phiếu → bấm dấu trang → **Ctrl+V** vào khung góc dưới.
 4. Kiểm tra ô viền xanh rồi **tự bấm Ghi phiếu**.
 
-Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn).
+Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI, TU: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn), [TU · Gửi sang QLTN](#tu-gui-sang-qltn).
 
 > **Lưu ý:** dấu trang chỉ điền ô như gõ tay; app không lưu, không chuyển hoàn thành, không ký phiếu.
 
