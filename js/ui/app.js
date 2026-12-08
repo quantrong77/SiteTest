@@ -228,7 +228,10 @@
         .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }]).map(g('f8')))
-      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
+      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }]
+        // quản trị viên: duyệt tài khoản mới, phân quyền (kèm số tài khoản đang chờ duyệt)
+        .concat(window.DB && DB.user && DB.role === 'admin'
+          ? [{ id: 'users', no: 'ND', title: `Người dùng${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
@@ -1020,6 +1023,7 @@
     else if (current === 'db') html = DbUI.renderDb();
     else if (current === 'trend') html = trendEvalHTML() + DbUI.renderTrend();
     else if (current === 'catalog') html = Catalog.render();
+    else if (current === 'users') html = UsersUI.renderPage();
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
     else if (current === 'criteria') html = CriteriaUI.render();

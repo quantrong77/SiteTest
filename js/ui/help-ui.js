@@ -10,7 +10,7 @@
     field: 'Nhập hiện trường', model3d: 'Mô hình 3D'
   };
   const NAV_CONTEXT = {
-    factory: 'Số liệu xuất xưởng', catalog: 'Trạm – Ngăn – Thiết bị'
+    factory: 'Số liệu xuất xưởng', catalog: 'Trạm – Ngăn – Thiết bị', users: 'Người dùng (quản trị)'
   };
   const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

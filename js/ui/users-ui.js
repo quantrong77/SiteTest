@@ -30,18 +30,34 @@
   function listHTML() {
     if (!users) return '<div class="empty">Đang tải danh sách người dùng…</div>';
     if (!users.length) return '<div class="empty">Chưa có tài khoản nào.</div>';
-    const pending = users.filter(u => u.role === 'none' && !u.role_changed_at);
+    const pending = pendingOf(users);
     const sorted = pending.concat(users.filter(u => !pending.includes(u)));
     return `${pending.length ? `<div class="callout warn"><b>${pending.length}</b> tài khoản mới đang chờ duyệt — chưa xem được số liệu cho tới khi được cấp quyền.</div>` : ''}
       <div style="overflow-x:auto"><table class="ftable usr-table"><thead><tr><th>Người dùng</th><th>Đăng ký</th><th>Đăng nhập gần nhất</th><th>Vai trò</th><th>Cấp / đổi quyền</th></tr></thead>
       <tbody>${sorted.map(rowHTML).join('')}</tbody></table></div>`;
   }
 
-  // Khối trên trang CSDL (chỉ admin)
+  const pendingOf = list => (list || []).filter(u => u.role === 'none' && !u.role_changed_at);
+  /** Số tài khoản mới đang chờ duyệt (null: chưa tải) — hiện trên thanh bên */
+  const pendingCount = () => (users ? pendingOf(users).length : null);
+
+  // Trang Người dùng (thanh bên, nhóm Cơ sở dữ liệu — chỉ admin)
+  function renderPage() {
+    const head = '<div class="panel-head"><span class="secno">ND</span><h2>Người dùng</h2><span class="en">duyệt tài khoản, phân quyền</span></div>';
+    if (!isAdmin()) {
+      return `<section class="panel">${head}<div class="callout warn">${window.DB && DB.user ? 'Chỉ quản trị viên xem được trang này.' : 'Đăng nhập bằng tài khoản quản trị để duyệt người dùng.'}</div></section>`;
+    }
+    return `<section class="panel">${head}${body()}</section>`;
+  }
+  // Trang CSDL: chỉ nhắc admin có tài khoản chờ duyệt
   function render() {
     if (!isAdmin()) return '';
-    return `<h3>Người dùng</h3>
-      <p class="hint-text">Tài khoản mới đăng ký (email hoặc Google) ở trạng thái <b>Chờ duyệt</b>: không xem được số liệu. Cấp <b>Chỉ xem</b> để xem,
+    const n = pendingCount();
+    return `<h3>Người dùng</h3><div class="callout${n ? ' warn' : ''}">${n ? `<b>${n}</b> tài khoản mới đang chờ duyệt. ` : ''}Duyệt tài khoản và phân quyền ở trang
+      <button type="button" class="btn small" data-nav="users">Người dùng ›</button></div>`;
+  }
+  function body() {
+    return `<p class="hint-text">Tài khoản mới đăng ký (email hoặc Google) ở trạng thái <b>Chờ duyệt</b>: không xem được số liệu. Cấp <b>Chỉ xem</b> để xem,
         <b>Nhập liệu</b> để lưu biên bản, <b>Quản trị</b> để quản lý danh mục, tiêu chí và người dùng. Chọn <b>Chờ duyệt / thu hồi</b> để khóa lại một tài khoản.</p>
       <div class="row-actions"><button class="btn small" data-act="dbUsersRefresh">Tải lại danh sách người dùng</button></div>
       <div id="dbUsers">${listHTML()}</div>`;
@@ -54,6 +70,7 @@
     try { users = await DB.listUsers(); } catch (e) { users = []; App.toast('Lỗi tải danh sách người dùng: ' + e.message, true); }
     loading = false;
     paint();
+    if (window.App) App.render(); // cập nhật số chờ duyệt trên thanh bên
   }
 
   async function setRole(id, role) {
@@ -67,7 +84,7 @@
       Object.assign(u, { role, role_changed_at: new Date().toISOString() });
       App.toast(`${who}: ${ROLE_LABEL[role]}`);
     } catch (e) { App.toast('Không đổi được quyền: ' + e.message, true); }
-    paint();
+    App.render();
   }
 
   async function action(act, btn) {
@@ -81,6 +98,8 @@
   });
 
   function reset() { users = null; }
+  // đăng nhập bằng tài khoản quản trị: tải danh sách để thanh bên báo số tài khoản chờ duyệt
+  document.addEventListener('auth:changed', () => { reset(); if (isAdmin()) load(true); });
 
-  window.UsersUI = { render, load, action, reset };
+  window.UsersUI = { render, renderPage, load, action, reset, pendingCount };
 })();

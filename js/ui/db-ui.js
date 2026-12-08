@@ -318,7 +318,7 @@
     // rời trang Xu hướng: bỏ điểm "biên bản đang nhập" và nút quay lại (mở lại từ icon ô sẽ lấy số mới)
     if (page !== 'trend') { T.current = null; T.back = null; }
     if (page === 'db' && DB.user && DB.role !== 'none' && !sessions && !busy) loadSessions();
-    if (page === 'db') UsersUI.load(false);
+    if (page === 'db' || page === 'users') UsersUI.load(false);
     if (page === 'db' && DB.user) {
       await Catalog.load(false);
       const w = $('#bayPicker'); if (w) { w.innerHTML = Catalog.bayPickerHTML(); Catalog.bindBayPicker(); }
