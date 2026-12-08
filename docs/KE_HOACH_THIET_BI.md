@@ -79,7 +79,7 @@ Hạng mục giống nhau giữa các loại được viết **một lần**. M�
   - R một chiều: TI so với XX ≤5 % (Điều 10); BCT chỉ ghi nhận (Điều 39).
   - Sai số tỷ số: TI có giới hạn theo cấp chính xác **từng cuộn**; BCT dùng một giới hạn chung.
   - Từ hóa: TI định kỳ đo 3 điểm, so XX và lần trước (QĐ không nêu % → ghi nhận, xem xu hướng).
-  - Bố trí: TI theo pha A, B, C (mỗi pha một S/N); BCT theo phía HV/MV/N/LV.
+  - Bố trí: TI chỉ có 3 cột pha A, B, C (mỗi pha một S/N), **không có trung tính**; BCT theo phía HV/MV/N/LV (có cột N).
 - Hộp nhập MRCT (`mrct-dialog.js`) dùng chung: TI gán file theo pha, BCT theo phía và pha như hiện nay.
 
 **MBA không chuyển các hạng mục khác sang khối dùng chung trong đợt này**, để không thay đổi kết quả đánh giá MBA hiện có. Kháng dầu dùng lại trực tiếp các mô-đun MBA: cách điện, tgδ, R một chiều, sứ xuyên, DFR, BCT, độ ẩm.
