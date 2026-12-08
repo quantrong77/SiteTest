@@ -5,7 +5,8 @@
   const CONTEXT = {
     general: 'Mục 0', visual: 'Mục 1', noload: 'Mục 2', ir: 'Mục 3', vector: 'Mục 4', bushing: 'Mục 5',
     wtgd: 'Mục 6', dcr: 'Mục 7', ratio: 'Mục 8', oltc: 'Mục 9', moisture: 'Mục 10', bct: 'Mục 11', shortCircuit: 'Thí nghiệm ngắn mạch MBA',
-    summary: 'Tổng hợp', appendix: 'Phụ lục', db: 'CSDL', trend: 'Xu hướng', importReport: 'Nhập BBTN cũ',
+    summary: 'Tổng hợp', appendix: 'Phụ lục BBTN', db: 'CSDL', trend: 'Xu hướng', history: 'Các lần thí nghiệm trước', compare: 'Bảng đối chiếu',
+    siteReport: 'Báo cáo hiện trường', qltn: 'Gửi sang QLTN', oltcAppx: 'Phụ lục chụp sóng OLTC', importReport: 'Nhập BBTN cũ',
     standards: 'Thư viện', criteria: 'Bộ tiêu chí', kconf: 'hệ số quy đổi sứ', guidecfg: 'Cấu hình hướng dẫn đo',
     field: 'Nhập hiện trường', model3d: 'Mô hình 3D'
   };
@@ -100,8 +101,8 @@
   function contextFor(app, id) {
     id = id || (app && app.currentSection ? app.currentSection() : '');
     const section = app && app.schema && app.schema.sections.find(x => x.id === id);
-    if (section) return `Mục ${section.no}`;
-    return CONTEXT[id] || NAV_CONTEXT[id] || '';
+    // theo id trước: số mục khác nhau giữa các mẫu (vd mẫu 3P: tgδ cuộn dây là mục 7)
+    return CONTEXT[id] || (section ? `Mục ${section.no}` : '') || NAV_CONTEXT[id] || '';
   }
   // Tên trang để quay lại: tiêu đề hạng mục của biểu mẫu hoặc tên trang chung
   const PAGE = { general: 'Thông tin chung', summary: 'Tổng hợp', appendix: 'Phụ lục BBTN', factory: 'Số liệu xuất xưởng', db: 'CSDL',

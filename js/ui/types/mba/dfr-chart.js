@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const W = 720, H = 440; // in 8 cm (2 đồ thị/hàng): chữ 26 px ≈ 8 pt
-  const COLORS = { A: '#c99700', B: '#2e7d32', C: '#c62828' };
+  const COLORS = { A: '#e0b000', B: '#1e9e57', C: '#d23b2e' }; // cùng mã màu pha với bảng nhập (--ph-a/b/c)
   const INK = '#1b1f24', GRID = '#d5d9de', MINOR = '#eef0f2', LINE = '#1f5fa8'; // LINE: phép đo 3 pha chung (không ghi pha)
   const FONT = '"Be Vietnam Pro", Arial, sans-serif';
   const F0 = 0.01, DECADES = 6; // 10 mHz – 10 kHz
