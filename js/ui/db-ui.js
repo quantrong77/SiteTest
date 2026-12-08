@@ -10,7 +10,33 @@
     BUSHING_AC: 'Thử AC sứ', NOLOAD: 'Không tải', MOISTURE: 'Độ ẩm cách điện cứng', OLTC: 'OLTC', BCT_IR: 'TI chân sứ – cách điện',
     BCT_RATIO: 'TI chân sứ – tỷ số', BCT_DCR: 'TI chân sứ – R một chiều', BCT_EXC: 'TI chân sứ – đặc tính V-A', VECTOR: 'Tổ đấu dây', VISUAL: 'Kiểm tra bên ngoài', BCT: 'TI chân sứ',
   };
-  const COLORS = ['#0d5aa7', '#c2410c', '#15803d', '#7c3aed', '#b91c1c', '#0e7490', '#a16207', '#be185d'];
+  // màu đường không gắn pha (tránh vàng / xanh lá / đỏ của pha A, B, C)
+  const COLORS = ['#0d5aa7', '#7c3aed', '#0e7490', '#be185d', '#c2410c', '#475569'];
+  // màu pha: cùng mã với vạch màu đầu cột bảng nhập (--ph-a/b/c/n trong app.css)
+  const PH_FALLBACK = { A: '#e0b000', B: '#1e9e57', C: '#d23b2e', N: '#5b6b7a' };
+  function phaseColor(ph) {
+    const k = String(ph || '').trim().toUpperCase();
+    if (!PH_FALLBACK[k]) return '';
+    const v = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue(`--ph-${k.toLowerCase()}`).trim() : '';
+    return v || PH_FALLBACK[k];
+  }
+  // màu từng đường (máy · pha): theo pha nếu có, trùng pha / không pha → bảng màu phụ
+  function lineColors(lines, names) {
+    const used = new Set(), out = {};
+    let j = 0;
+    names.forEach(n => {
+      const pc = phaseColor(lines[n][0] && lines[n][0].phase);
+      if (pc && !used.has(pc)) { out[n] = pc; used.add(pc); } else out[n] = COLORS[j++ % COLORS.length];
+    });
+    return out;
+  }
+  // giãn các nhãn theo trục y cho khỏi chồng nhau (gap px), giữ trong [lo, hi]
+  function spread(items, gap, lo, hi) {
+    items.sort((a, b) => a.y - b.y);
+    items.forEach((it, i) => { it.y = Math.max(it.y, lo, i ? items[i - 1].y + gap : lo); });
+    for (let i = items.length - 1; i >= 0; i--) items[i].y = Math.min(items[i].y, i < items.length - 1 ? items[i + 1].y - gap : hi);
+    return items;
+  }
 
   let sessions = null, docs = {}, busy = false;
   const T = { equipment: null, eqId: '', withChildren: true, data: null, series: '', loadedFor: '', fcYears: 3, pending: null, back: null, current: null };
@@ -154,6 +180,8 @@
     const lines = {};
     pts.forEach(r => { const k = `${r.serial_no}${r.phase ? ' · pha ' + r.phase : ''}`; (lines[k] = lines[k] || []).push(r); });
     const names = Object.keys(lines).sort();
+    const colOf = lineColors(lines, names);
+    const tagOf = n => (lines[n][0] && lines[n][0].phase ? `pha ${lines[n][0].phase}` : n);
     const t = s => new Date(s + 'T00:00:00').getTime();
     const fcs = forecastsOf(lines, names);
     const xs = pts.map(r => t(r.test_date)), ys = pts.map(r => Number(r.value_cmp));
@@ -168,7 +196,7 @@
     let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     if (x0 === x1) { x0 -= 86400e3 * 30; x1 += 86400e3 * 30; }
     const pad = (y1 - y0) * 0.15 || Math.abs(y1) * 0.02 || 1; y0 -= pad; y1 += pad;
-    const W = 920, H = 320, L = 64, R = 44, Tp = 14, B = 42;
+    const W = 920, H = 334, L = 64, R = 44, Tp = 14, B = 56;
     const sx = x => L + (x - x0) / (x1 - x0) * (W - L - R), sy = y => Tp + (1 - (y - y0) / (y1 - y0)) * (H - Tp - B);
     const unit = pts[0].unit || '';
     let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ xu hướng" style="width:100%;max-width:${W}px;height:auto;display:block">`;
@@ -176,15 +204,19 @@
       const y = y0 + (y1 - y0) * i / 4, py = sy(y);
       svg += `<line x1="${L}" x2="${W - R}" y1="${py}" y2="${py}" stroke="#e7eaed"/><text x="${L - 8}" y="${py + 4}" text-anchor="end" font-size="11" fill="#5d6874">${esc(fmt(y))}</text>`;
     }
+    // nhãn ngày: hai hàng so le khi các lần đo gần nhau; hết chỗ thì chỉ để vạch (rê chuột xem ngày)
+    const lastX = [-Infinity, -Infinity], LBL = 66;
     [...new Set(pts.map(r => r.test_date))].sort().forEach(d => {
-      const px = sx(t(d));
-      svg += `<line x1="${px}" x2="${px}" y1="${Tp}" y2="${H - B}" stroke="#f0f2f4"/><text x="${px}" y="${H - B + 16}" text-anchor="middle" font-size="11" fill="#5d6874">${esc(d.split('-').reverse().join('/'))}</text>`;
+      const px = sx(t(d)), txt = esc(d.split('-').reverse().join('/'));
+      const row = px - lastX[0] >= LBL ? 0 : px - lastX[1] >= LBL ? 1 : -1;
+      svg += `<line x1="${px}" x2="${px}" y1="${Tp}" y2="${H - B + (row === 1 ? 16 : 4)}" stroke="${row < 0 ? '#e2e6ea' : '#f0f2f4'}"><title>${txt}</title></line>`;
+      if (row >= 0) { lastX[row] = px; svg += `<text x="${px}" y="${H - B + 16 + row * 15}" text-anchor="middle" font-size="11" fill="#5d6874">${txt}</text>`; }
     });
     svg += `<text x="12" y="${Tp + 4}" font-size="11" fill="#5d6874" transform="rotate(-90 12 ${Tp + 4})" text-anchor="end">${esc(unit)}</text>`;
     // dự báo (tham khảo): dải khoảng dự báo 95% (OLS), đường Sen (khớp: liền mảnh; dự báo: nét đứt), ngưỡng QĐ 1901 (nét đứt đỏ), mốc khởi đầu sau sửa chữa
-    const day = 86400e3;
-    names.forEach((n, i) => {
-      const f = fcs[n], col = COLORS[i % COLORS.length];
+    const day = 86400e3, limLabels = [];
+    names.forEach(n => {
+      const f = fcs[n], col = colOf[n];
       if (!f || !f.fc.ok) return;
       const fc = f.fc, t0 = t(fc.firstDate), tl = t(fc.lastDate), m = fc.methods.sen || fc.methods.ols, o = fc.methods.ols;
       if (o && o.reg && o.reg.s !== null) {
@@ -197,14 +229,16 @@
         svg += `<line x1="${sx(t0)}" y1="${sy(yAt(t0))}" x2="${sx(tl)}" y2="${sy(yAt(tl))}" stroke="${col}" stroke-width="1" stroke-opacity="0.6"/>`;
         svg += `<line x1="${sx(tl)}" y1="${sy(yAt(tl))}" x2="${sx(t(m.forecastDate))}" y2="${sy(m.forecastValue)}" stroke="${col}" stroke-width="2" stroke-dasharray="6 4"><title>${esc(m.label)}: ${esc(fmt(m.ratePerYear))} ${esc(pts[0].unit || '')}/năm</title></line>`;
       }
+      // ngưỡng: một đường → đỏ; nhiều pha → màu của pha (nét chấm), nhãn giãn ra cho khỏi chồng
       if (names.length <= 3) (fc.limits || []).forEach(l => {
-        svg += `<line x1="${L}" x2="${W - R}" y1="${sy(Number(l.value))}" y2="${sy(Number(l.value))}" stroke="#b91c1c" stroke-width="1" stroke-dasharray="3 3"/>`
-          + `<text x="${W - R - 4}" y="${sy(Number(l.value)) - 4}" text-anchor="end" font-size="10" fill="#b91c1c">${esc(`${l.pct > 0 ? '+' : ''}${fmt(l.pct, 0)}% khởi đầu${names.length > 1 ? ` (${n})` : ''}`)}</text>`;
+        const lc = names.length > 1 ? col : '#b91c1c', ly = sy(Number(l.value));
+        svg += `<line x1="${L}" x2="${W - R}" y1="${ly}" y2="${ly}" stroke="${lc}" stroke-width="1.2" stroke-dasharray="3 3"><title>Ngưỡng QĐ 1901: ${esc(fmt(l.value))} ${esc(unit)} (${esc(n)})</title></line>`;
+        limLabels.push({ y: ly - 4, col: lc, text: `${l.pct > 0 ? '+' : ''}${fmt(l.pct, 0)}% khởi đầu${names.length > 1 ? ` (${tagOf(n)})` : ''}` });
       });
       if (f.reset) svg += `<line x1="${sx(t(f.reset))}" x2="${sx(t(f.reset))}" y1="${Tp}" y2="${H - B}" stroke="#a16207" stroke-dasharray="4 3"><title>Giá trị khởi đầu sau sửa chữa ${esc(f.reset)}</title></line>`;
     });
-    names.forEach((n, i) => {
-      const col = COLORS[i % COLORS.length];
+    names.forEach(n => {
+      const col = colOf[n];
       const s = lines[n].sort((a, b) => a.test_date.localeCompare(b.test_date));
       svg += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${s.map(r => `${sx(t(r.test_date))},${sy(Number(r.value_cmp))}`).join(' ')}"/>`;
       s.forEach(r => {
@@ -218,10 +252,13 @@
         svg += `<circle cx="${sx(t(r.test_date))}" cy="${sy(Number(r.value_cmp))}" r="${fat ? 5 : 4}" fill="${fat ? '#fff' : col}" stroke="${col}" stroke-width="2"><title>${esc(n)} — ${esc(r.test_date)} (${esc(Common.KIND_LABEL[r.kind] || r.kind)})\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></circle>`;
       });
     });
+    spread(limLabels, 13, Tp + 10, H - B - 4).forEach(l => {
+      svg += `<text x="${W - R - 4}" y="${l.y}" text-anchor="end" font-size="10.5" font-weight="600" fill="${l.col}" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(l.text)}</text>`;
+    });
     svg += '</svg>';
     const hasFc = Object.values(fcs).some(f => f.fc.ok);
-    const legend = `<div class="legend">${names.map((n, i) => `<span><i style="background:${COLORS[i % COLORS.length]}"></i>${esc(n)}</span>`).join('')}<span><i class="hollow"></i>Xuất xưởng (FAT)</span>${pts.some(r => r.kind === 'CUR') ? `<span><i class="diamond"></i>${CUR_LABEL}</span>` : ''}`
-      + (hasFc ? '<span>— — dự báo (độ dốc Sen) · vùng mờ: khoảng dự báo 95% · <span style="color:#b91c1c">- - ngưỡng QĐ 1901</span></span>' : '') + '</div>';
+    const legend = `<div class="legend">${names.map(n => `<span><i style="background:${colOf[n]}"></i>${esc(n)}</span>`).join('')}<span><i class="hollow"></i>Xuất xưởng (FAT)</span>${pts.some(r => r.kind === 'CUR') ? `<span><i class="diamond"></i>${CUR_LABEL}</span>` : ''}`
+      + (hasFc ? `<span>— — dự báo (độ dốc Sen) · vùng mờ: khoảng dự báo 95% · <span style="color:#b91c1c">- - ngưỡng QĐ 1901</span>${names.length > 1 ? ' (màu theo pha)' : ''}</span>` : '') + '</div>';
     let tbl = '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày</th><th>Lần TN</th><th>Thiết bị / pha</th><th>Giá trị đo</th><th>Nhiệt độ</th><th>Giá trị so sánh</th><th>Khởi đầu</th><th>% thay đổi</th><th>Đánh giá lúc đo</th></tr></thead><tbody>';
     pts.slice().sort((a, b) => a.test_date.localeCompare(b.test_date) || a.serial_no.localeCompare(b.serial_no)).forEach(r => {
       tbl += `<tr${r.kind === 'CUR' ? ' class="tr-current"' : ''}><td class="num">${esc(r.test_date)}</td><td>${r.kind === 'CUR' ? `<b>${CUR_LABEL}</b>` : esc(Common.KIND_LABEL[r.kind] || r.kind)}</td><td>${esc(r.serial_no)}${r.phase ? ' · ' + esc(r.phase) : ''}</td>
