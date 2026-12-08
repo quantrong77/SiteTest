@@ -5,7 +5,7 @@
 
   function defaultCfg() {
     return {
-      template: 'TU', variant: 'cvt', windings: 3, onePhase: false,
+      template: 'TU', variant: 'cvt', windings: 3, onePhase: '',
       // sơ đồ đo tgδ: '1' cả TU (GND) · '2' C1, C2, Ctổng (GST); loại điện môi khối tụ (Bảng 16), mặc định N.1
       tgdDiag: '1', diel: 'N.1',
       // ký hiệu đầu cuộn ("1a1n", "dadn"), cấp chính xác từng cuộn (trống: theo nameplate)
@@ -21,7 +21,8 @@
     cfg.template = 'TU';
     cfg.variant = 'cvt';
     cfg.windings = TuSchema.clampWindings(cfg.windings);
-    cfg.onePhase = cfg.onePhase === true;
+    // TU 1 pha: lưu '1' (ô chọn trả chuỗi); bộ 3 pha: ''
+    cfg.onePhase = cfg.onePhase === true || cfg.onePhase === '1' ? '1' : '';
     cfg.tgdDiag = String(TuSchema.diagramOf(cfg));
     cfg.diel = TuSchema.DIELECTRICS.includes(cfg.diel) ? cfg.diel : 'N.1';
     ['term', 'cls', 'hdr'].forEach(k => { cfg[k] = cfg[k] && typeof cfg[k] === 'object' ? Object.assign({}, cfg[k]) : {}; });
@@ -54,8 +55,7 @@
 
   EquipmentTypes.register({
     code: 'TU', label: 'Biến điện áp', classCode: 'TU',
-    // GĐ 2 đang làm: tầng nghiệp vụ xong, giao diện / xuất BBTN / nhập BBTN cũ làm tiếp → preview (ô TU chưa mở trên trang chính)
-    preview: true,
+    // chưa có: số liệu xuất xưởng, nhập BBTN TU cũ, nhập file máy đo, hướng dẫn đo, phiếu QLTN
     features: {},
     units: ['set3', 'single'], groupKind: 'SET_3P',
     variants: [{ id: 'cvt', label: 'TU kiểu tụ (CVT), kín cách điện dầu', qd1901: 'Điều 11 Bảng 14 mục II' }],

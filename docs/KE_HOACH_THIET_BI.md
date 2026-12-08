@@ -432,7 +432,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - 1.9 Hướng dẫn, mở ô TI ✅.
 - Gửi sang QLTN ✅ (08/12/2026): phiếu “Thí nghiệm biến dòng điện” (`LAB_BIEN_DONG_DIEN_…`), bảng theo số cuộn ở mục 2, 4, 6, 7 — tên ô đối chiếu đủ trên phiếu thật TI 220 kV và 500 kV — cùng một mẫu (`js/domain/types/ti/qltn.js`); giao diện và dấu trang dùng chung với MBA (`QltnForms` theo loại thiết bị).
 
-### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; đã chốt: có loại 1 pha, làm sơ đồ 1 và 2 trước)
+### GĐ 2. TU kiểu tụ (CVT) ⏳ (ô TU đã mở; còn nhập BBTN TU cũ và file máy đo)
 
 Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 
@@ -447,12 +447,25 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 
 | Bước | Việc |
 |---|---|
-| 2.1 | Đối chiếu Bảng 14 với PDF gốc, lập `cycleMatrix` |
-| 2.2 | Gói `types/tu/`, `units: ['set3', 'single']` (500 kV 1 pha), biến thể `cvt`; nameplate: hãng, kiểu, Um, tỷ số từng cuộn, **số cuộn (2–4)**, cấp chính xác, công suất, C (dung sai), C1, C2, loại điện môi |
-| 2.3 | Chọn **sơ đồ đo tgδ** (1: cả TU; 2: C1, C2, Ctổng) theo từng biên bản |
-| 2.4 | Khối dùng chung: IR (giới hạn theo hãng), R một chiều, tgδ/C. Phần riêng: tỷ số TU |
-| 2.5 | `report.js` (sinh bảng 2–4 cuộn, chọn sơ đồ), nhập BBTN TU cũ, `to-rows.js` (`TU:IR`, `TU:DCR`, `TU:POL`, `TU:RATIO`, `TU:TGD`, `TU:CAP`), `criteriaKeys` (`TU_*`) |
-| 2.6 | Test, Hướng dẫn, mở ô TU |
+| 2.1 ✅ | Đối chiếu Bảng 14 với PDF gốc, lập `cycleMatrix` |
+| 2.2 ✅ | Gói `types/tu/`, `units: ['set3', 'single']` (500 kV 1 pha), biến thể `cvt`; nameplate: hãng, kiểu, Um, tỷ số, **số cuộn (1–4)**, cấp chính xác, công suất, điện dung; loại điện môi ở cấu hình |
+| 2.3 ✅ | Chọn **sơ đồ đo tgδ** (1: cả TU; 2: C1, C2, Ctổng) theo từng biên bản |
+| 2.4 ✅ | IR (giới hạn theo hãng `MakerCriteria` TU), R một chiều (mΩ, quy 75 °C, xu hướng), tgδ/C, tỷ số TU |
+| 2.5 | ✅ `report.js` (bảng 1–4 cuộn, theo sơ đồ), `to-rows.js` (`TU_IR`, `TU_DCR`, `TU_POL`, `TU_RATIO`, `TU_TGD`), `criteriaKeys` (14 khóa `TU_*`). ⏳ Nhập BBTN TU cũ |
+| 2.6 ✅ | Test (`test/tu.test.js`), Hướng dẫn phần `TU`, F1, mở ô TU |
+
+**Kết quả GĐ 2 (09/12/2026):**
+- **2.1 Ma trận Bảng 14 mục II** (PDF gốc trang 30), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:
+  - bên ngoài, cách điện: SAT, Y1, P3, P6; tgδ / C: SAT, Y1, P3; tỷ số, R một chiều: SAT, P3, P6; cực tính: SAT.
+  - Thử AC cuộn thứ cấp (mục 10, SAT) **không có trong template** của đơn vị → chưa đưa vào biểu mẫu. Định kỳ 1 năm không có hạng mục.
+- **Đánh giá** (`tu/evaluate.js`):
+  - R sơ cấp TU kiểu tụ >50 MΩ (Bảng 15 áp dụng cho TU kiểu cuộn dây, chưa làm); thứ cấp: NSX nhập riêng → theo hãng → >200 MΩ; "Kiểm tra lại" như TI.
+  - R một chiều mΩ, quy về 75 °C, lưu làm giá trị khởi đầu; dòng Xu hướng ≤5 % so với giá trị khởi đầu; chênh lệch giữa pha chỉ ghi nhận.
+  - Tỷ số: định mức từng cuộn từ nameplate (`220000:√3/110:√3/110:3`, `500000/√3 / 100/√3 / 100`) hoặc nhập ở mục 5; sai số = (đo − định mức) / định mức. Vượt cấp chính xác (IEC 61869-3: 0,1…3; 3P, 6P) → **Cần xem xét**, không kết luận không đạt (đo ở điện áp thấp, không thay kiểm tra đo lường).
+  - tgδ: sơ đồ 1 toàn TU ≤1 %; sơ đồ 2 theo điện môi N.1…N.4, mới / vận hành; ≥0,7 % → đo 1 năm/lần. Điện dung −5…+10 % định mức; ≤5 % so với giá trị khởi đầu (Xu hướng).
+- Thử với số liệu của 3 BBTN mẫu: sai số tỷ số tính ra khớp BBTN 220 kV sơ đồ 2 và 500 kV (−0,06 %; −0,202 / +0,283 %). BBTN 220 kV sơ đồ 1 (máy Doble M4100) ghi sai số ngược dấu.
+- **Xuất BBTN**: mẫu trống `Template/TU/BBTN_TU.docx` (ngoài repo) tạo từ BBTN 220 kV sơ đồ 2: giữ trang 1, 6 đề mục, thiết bị thí nghiệm; bỏ số liệu, tên, chữ ký, số biên bản; chân trang NUMPAGES. App chèn dòng "Biến điện áp có n cuộn nhị thứ.", "Đo ở nhiệt độ", bảng theo số cuộn / sơ đồ; TU 1 pha để trống cột B, C như mẫu 500 kV. Thử trên localhost (1 pha, 2 cuộn, sơ đồ 2): bố cục khớp mẫu.
+- **Giao diện**: bước ④ (1 pha / 3 pha, số cuộn, ký hiệu đầu cuộn, cấp chính xác, sơ đồ, điện môi, giới hạn NSX). Lõi thêm `TypeUI[code].rebuildCfg` để loại thiết bị khai báo khóa cấu hình làm đổi biểu mẫu. Cấu hình lấy theo BBTN TU gần nhất (`cfgFromHist`).
 
 **Còn thiếu:** mẫu sơ đồ 3, 4 (nếu dùng); file CPC 100 + TD1 mẫu.
 

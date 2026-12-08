@@ -84,3 +84,19 @@ test('hướng dẫn TI: F1 ở từng hạng mục và khởi tạo của biên
   // MBA giữ cách cũ
   assert.equal(ctx.HelpUI.contextFor({ state: { type: 'MBA' }, schema: { sections: [] } }, 'ratio'), 'Mục 8');
 });
+
+test('hướng dẫn TU: F1 ở từng hạng mục và khởi tạo của biên bản TU trỏ tiêu đề có thật', () => {
+  const { load, CORE, TU } = require('./harness');
+  const c = load(CORE.concat(TU));
+  const T = c.EquipmentTypes.get('TU');
+  const schema = T.buildSchema(T.normalizeCfg(T.defaultCfg()));
+  const titles = [...markdown.matchAll(/^#{1,3}\s+(.+)$/gm)].map(m => m[1].toLocaleLowerCase('vi'));
+  const app = { state: { type: 'TU' }, schema };
+  const ids = schema.sections.map(s => s.id).concat(['general']);
+  assert.equal(ids.length, 7);
+  ids.forEach(id => {
+    const want = ctx.HelpUI.contextFor(app, id);
+    assert.match(want, /^TU · /);
+    assert.ok(titles.some(t => t.includes(want.toLocaleLowerCase('vi'))), `${id} → ${want}`);
+  });
+});

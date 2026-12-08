@@ -40,7 +40,7 @@
   ];
 
   const clampWindings = n => Math.min(MAX_WINDINGS, Math.max(MIN_WINDINGS, Math.round(+n) || 3));
-  const phasesOf = cfg => (cfg && cfg.onePhase ? ['A'] : PH3.slice());
+  const phasesOf = cfg => (cfg && (cfg.onePhase === true || cfg.onePhase === '1') ? ['A'] : PH3.slice());
   const diagramOf = cfg => (String((cfg && cfg.tgdDiag) || '1') === '2' ? 2 : 1);
   // Ký hiệu đầu cuộn mặc định như template: cuộn cuối là cuộn tam giác hở "dadn"; 2 cuộn: "an", "dadn"; còn lại "1a1n", "2a2n"…
   function defaultTerm(n, w) {

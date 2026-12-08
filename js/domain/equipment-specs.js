@@ -216,6 +216,15 @@
       if (histCfg.cores && histCfg.cores !== cfg.cores) { cfg.cores = histCfg.cores; n++; }
       ['irPriMin', 'irSecMin'].forEach(k => { if (!str(cfg[k]) && str(histCfg[k])) { cfg[k] = histCfg[k]; n++; } });
     }
+    // TU: số cuộn, 1 pha / 3 pha, ký hiệu đầu và cấp chính xác từng cuộn, sơ đồ tgδ, điện môi, giới hạn NSX theo BBTN gần nhất
+    if (histCfg.template === 'TU' && cfg.template === 'TU') {
+      ['term', 'cls'].forEach(k => {
+        const cur = cfg[k] = Object.assign({}, cfg[k]);
+        Object.entries(histCfg[k] || {}).forEach(([w, x]) => { if (!str(cur[w]) && str(x)) { cur[w] = x; n++; } });
+      });
+      ['windings', 'onePhase', 'tgdDiag', 'diel'].forEach(k => { if (histCfg[k] !== undefined && histCfg[k] !== cfg[k]) { cfg[k] = histCfg[k]; n++; } });
+      ['irPriMin', 'irSecMin'].forEach(k => { if (!str(cfg[k]) && str(histCfg[k])) { cfg[k] = histCfg[k]; n++; } });
+    }
     return n;
   }
 

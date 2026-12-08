@@ -24,7 +24,7 @@ test('Đăng ký TU: bộ 3 máy hoặc 1 máy, ma trận hạng mục Bảng 14
   assert.equal(T.groupKind, 'SET_3P');
   assert.equal([...T.units].join(), 'set3,single');
   const E = c.EquipmentTypes;
-  assert.equal(E.ready('TU'), false); // preview cho đến khi xong giao diện
+  assert.equal(E.ready('TU'), true); // ô TU mở trên trang chính
   assert.equal([...E.itemsFor('TU', 'SAT')].join(), 'visual,ir,dcr,pol,ratio,tgd');
   assert.equal([...E.itemsFor('TU', 'Y1')].join(), 'visual,ir,tgd');
   assert.equal([...E.itemsFor('TU', 'P1')].join(), '');
@@ -235,4 +235,13 @@ test('Xuất BBTN sơ đồ 2: mỗi pha 3 hàng C1, C2, Ctổng; hạng mục k
   assert.equal(t.rows[5].join('|'), '|0,221|Ctổng|||GST');
   assert.equal(blocksOf(log, /^Kiểm tra ký hiệu/)[0].text, 'Không thực hiện.');
   assert.equal(log.cells['15,3'], '');
+});
+
+test('Khởi tạo: cấu hình cuộn, 1 pha, sơ đồ tgδ, điện môi lấy theo BBTN TU gần nhất; ô đã nhập giữ nguyên', () => {
+  const { c, T } = setup();
+  const cfg = T.normalizeCfg({ cls: { w1: '0,2' } });
+  const hist = T.normalizeCfg({ windings: 2, onePhase: true, tgdDiag: '2', diel: 'N.2', term: { w1: 'a-n' }, cls: { w1: '0,5', w2: '3P' }, irSecMin: '5' });
+  const n = c.EquipmentSpecs.cfgFromHist(cfg, hist);
+  assert.ok(n > 0);
+  assert.equal([cfg.windings, cfg.onePhase, cfg.tgdDiag, cfg.diel, cfg.term.w1, cfg.cls.w1, cfg.cls.w2, cfg.irSecMin].join('|'), '2|1|2|N.2|a-n|0,2|3P|5');
 });

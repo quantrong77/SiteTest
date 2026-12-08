@@ -1347,7 +1347,10 @@
           ? 'OLTC ở cuộn trung áp: R một chiều cuộn trung áp và tỷ số MV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn cao áp, HV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.'
           : 'OLTC ở cuộn cao áp: R một chiều cuộn cao áp và tỷ số HV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn trung áp, MV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.');
       }
-      if (/^(taps|cores|bctCores|hvMeas|oltcWinding|dcrRefT|template|topology|reportScope|ps\.)/.test(el.dataset.cfg)) {
+      // loại thiết bị tự khai báo khóa cấu hình làm đổi biểu mẫu (TypeUI[code].rebuildCfg, vd TU: số cuộn, sơ đồ tgδ)
+      const typeRebuild = ((window.TypeUI || {})[EquipmentTypes.codeOf(state)] || {}).rebuildCfg;
+      const rebuildType = !!(typeRebuild && typeRebuild.test(el.dataset.cfg));
+      if (rebuildType || /^(taps|cores|bctCores|hvMeas|oltcWinding|dcrRefT|template|topology|reportScope|ps\.)/.test(el.dataset.cfg)) {
         if (el.dataset.cfg === 'taps' && state.cfg.taps.length !== 19) toast(`Cần đúng 19 nhãn nấc (đang có ${state.cfg.taps.length}) — tạm dùng mặc định`, true);
         schema = T().buildSchema(state.cfg);
         // đổi giữa mẫu theo pha và mẫu chung 3 pha: biểu mẫu đổi bố cục, lấy giá trị mặc định của template mới cho ô còn trống
@@ -1360,7 +1363,7 @@
         }
       }
       recompute();
-      if (/^(template|topology|reportScope|ps\.|cores|bctCores|bctPlace|taps|oltcCharts|oltcTaps|hvMeas|oltcWinding|dcrRefT|tapRange\.)/.test(el.dataset.cfg)) renderMain(); else updateComputed();
+      if (rebuildType || /^(template|topology|reportScope|ps\.|cores|bctCores|bctPlace|taps|oltcCharts|oltcTaps|hvMeas|oltcWinding|dcrRefT|tapRange\.)/.test(el.dataset.cfg)) renderMain(); else updateComputed();
       persist();
     } else if (el.dataset.exportPhase && e.type === 'change') {
       const phase = el.dataset.exportPhase, selected = new Set(state.cfg.reportPhases || []);

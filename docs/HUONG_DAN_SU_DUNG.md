@@ -420,6 +420,61 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến dòng 
 - R một chiều ghi giá trị quy về 75 °C (như BBTN) khi có nhiệt độ đo; tỷ số, R, điện áp làm tròn 3 chữ số thập phân, nhiệt độ số nguyên (giới hạn của QLTN).
 - Phiếu chỉ có hàng S1-S2 … S1-S6: đầu S7 trở lên app báo trong hộp thoại, không điền. Thời gian thử cao áp đổi từ giây sang phút. Cột “Cuộn dây” mục 8 nhập tay.
 
+## `TU` Biến điện áp
+
+Biên bản TU kiểu tụ (CVT), kín cách điện dầu, đánh giá theo QĐ 1901 Điều 11 (Bảng 14 mục II, Bảng 16). Một biên bản cho bộ 3 máy 1 pha A, B, C (mỗi pha một S/N), hoặc cho một máy (TU 500 kV 1 pha). Trên trang chính bấm ô **Biến điện áp**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của TU.
+
+- **Chưa có với TU:** số liệu xuất xưởng (`XX`), nhập BBTN TU cũ, nhập file máy đo, hướng dẫn đo, phiếu QLTN. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL (lần sau lắp đặt là giá trị khởi đầu).
+- **Thử điện áp xoay chiều cuộn thứ cấp** (Bảng 14 mục 10, chỉ sau lắp đặt) không có trong mẫu BBTN của đơn vị nên chưa có trong biểu mẫu.
+
+### TU · Khởi tạo (mục 0)
+
+Bước ④ **Mẫu & cấu hình**:
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 và 6 đề mục). Bảng số liệu app dựng theo số cuộn và sơ đồ đo khi xuất |
+| **Số máy trong biên bản** | Bộ 3 máy 1 pha A, B, C; hoặc một máy (chỉ cột pha A; BBTN xuất để trống cột B, C) |
+| **Số cuộn thứ cấp** | 1–4 |
+| **Ký hiệu đầu cuộn** | Ghi ở bảng R một chiều. Trống = như mẫu: 2 cuộn `an`, `dadn`; 3–4 cuộn `1a1n`, `2a2n`…, cuộn cuối `dadn` |
+| **Cấp chính xác** | Từng cuộn; trống = tách từ ô Cấp chính xác của thông tin chung (vd `0,2-0,5-3P`) |
+| **Sơ đồ đo tgδ** | Sơ đồ 1: đo cả TU (GND). Sơ đồ 2: đo C1, C2 và Ctổng từng pha (GST) |
+| **Loại điện môi** | N.1 (giấy, mặc định) … N.4 (film), quyết định giới hạn tgδ khối tụ (Bảng 16) |
+| **Giới hạn NSX** | R cách điện sơ cấp / thứ cấp tối thiểu. Trống: sơ cấp >50 MΩ; thứ cấp theo [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) phần *Tiêu chuẩn theo hãng*, không có thì >200 MΩ |
+
+Bước ② **Thông số kỹ thuật**: tỷ số (vd `220000:√3/110:√3/110:√3`, app tính tỷ số định mức từng cuộn), cấp chính xác, điện dung (vd `4400 (+10%;-5%)`, dùng làm định mức ở sơ đồ 1 và hàng Ctổng). Có BBTN TU gần nhất trong CSDL thì app lấy lại cấu hình cuộn và sơ đồ.
+
+### TU · Mục 1: Kiểm tra bên ngoài
+
+Ghi kết quả, chọn Đạt / Không đạt. Phát hiện rỉ chất điện môi của tụ: phải thay thế ngay, không cần xem kết quả thí nghiệm (Điều 11).
+
+### TU · Mục 2: Điện trở cách điện
+
+- Hàng sơ cấp – (thứ cấp + vỏ) và từng cuộn thứ cấp – (các cuộn khác + vỏ); cột A, B, C. Ghi nhiệt độ và điện áp đo.
+- Sơ cấp TU kiểu tụ >50 MΩ (hoặc giới hạn NSX). Thứ cấp theo NSX / tiêu chuẩn theo hãng, mặc định >200 MΩ.
+- Thứ cấp không đạt: chọn **Kiểm tra lại** (đã vệ sinh, sấy, chờ đo lại) như TI.
+
+### TU · Mục 3: Điện trở một chiều cuộn dây nhị thứ
+
+Đơn vị mΩ, ghi nhiệt độ đo. App quy về 75 °C và lưu làm giá trị khởi đầu; các lần sau so với giá trị khởi đầu, lệch ≤5 % (dòng Xu hướng). Chênh lệch giữa các pha chỉ ghi nhận.
+
+### TU · Mục 4: Kiểm tra ký hiệu đầu cực tính các pha
+
+Ghi ký hiệu (vd “+A ; N- , thứ cấp: + (a, da) ; (n, dn) -”), chọn Đạt / Không đạt.
+
+### TU · Mục 5: Tỷ số biến
+
+- Hàng theo pha; mỗi cuộn một cột tỷ số đo (Usơ cấp / Uthứ cấp) và một cột sai số (%).
+- Sai số để trống: app tính theo tỷ số định mức của cuộn (ô **Tỷ số định mức cuộn k** ở đầu mục, trống thì tính từ tỷ số nameplate). Sai số đọc từ máy đo thì nhập vào cột sai số.
+- Sai số vượt cấp chính xác của cuộn: **Cần xem xét** (đo ở điện áp thấp, không thay cho kiểm tra đo lường — xác định sai số cơ bản).
+
+### TU · Mục 6: Hệ số tổn hao điện môi tgδ và điện dung
+
+- **Sơ đồ 1**: tgδ, C nhà chế tạo, C đo, sơ đồ đo từng pha. tgδ toàn bộ TU ≤1 %.
+- **Sơ đồ 2**: mỗi pha 3 hàng C1, C2, Ctổng. tgδ khối tụ theo loại điện môi: TU mới N.1 ≤0,5 %, N.2/N.3 ≤0,2 %, N.4 ≤0,1 %; đã vận hành 0,8 / 0,3 / 0,15 %.
+- tgδ ≥0,7 %: **Cần xem xét**, đo 1 năm/lần. NSX không hướng dẫn quy đổi về 20 °C thì đánh giá theo giá trị đo.
+- Điện dung trong −5 … +10 % định mức (cột C nhà chế tạo; sơ đồ 1 và Ctổng để trống thì lấy ô Điện dung của nameplate); so với giá trị khởi đầu ≤5 % (dòng Xu hướng).
+
 ## `ĐC` Bảng đối chiếu
 
 [Mở trang →](#app:compare)
