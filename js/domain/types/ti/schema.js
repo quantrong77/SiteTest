@@ -87,6 +87,7 @@
         fields: [
           { k: 'ir.t', label: 'Nhiệt độ dầu / môi trường (°C)', num: true },
           { k: 'ir.u', label: 'Điện áp đo cuộn thứ cấp (V DC)', placeholder: '1000' },
+          { k: 'ir.recheck', label: 'Thứ cấp không đạt — xử lý', type: 'select', options: ['', 'Kiểm tra lại (đã vệ sinh, sấy, chờ đo lại)'] },
         ],
         grids: [ir],
       },

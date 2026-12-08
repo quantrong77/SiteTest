@@ -15,6 +15,8 @@
     tiDcr: 'QĐ 1901 Điều 10 (R một chiều ≤5 %)',
     tiHv: 'QĐ 1901 Điều 10 (thử AC cuộn thứ cấp 3 kV / 1 phút; 80 % khi đã vận hành)',
   };
+  // Hướng xử lý khi R cách điện thứ cấp thấp hơn giới hạn (theo hướng dẫn của đơn vị, docs/KE_HOACH_THIET_BI.md)
+  const IR_ACTIONS = 'Hướng xử lý: vệ sinh và sấy hộp đấu dây → đo lại → ghi giá trị đo thực tế (không ghi giá trị ngưỡng) → liên hệ NSX → nếu cần, đăng ký thí nghiệm kiểm chứng. Đã vệ sinh, sấy và chờ đo lại: chọn "Kiểm tra lại" ở mục 2.';
   const isoToVn = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || '?'); };
   // Tỷ số định mức "600/1", "1200 / 5", "600:1" → { ratio: 600, text }; một số "600" coi là tỷ số
   function nominal(text) {
@@ -73,8 +75,13 @@
         limit: lim ? lim.text : 'Bảng 10 (cần điện áp định mức và nhiệt độ đo)', status: lim ? (m >= lim.min ? 'pass' : 'fail') : 'missing', basis: R.tiIr,
         note: lim ? '' : !ok(tIR) ? 'Thiếu nhiệt độ đo' : 'Chưa nhập điện áp định mức (thông tin chung)', keys: [k] });
     });
+    // Giới hạn thứ cấp: nhập riêng cho thiết bị → tiêu chuẩn theo hãng (hãng, kiểu, Um) → QĐ 1901
     const secOwn = toNum(cfg.irSecMin);
-    const secLim = ok(secOwn) ? { min: secOwn, text: `≥ ${fmt(secOwn, 0)} MΩ (NSX)` } : { min: L.TI_SEC_IR_MIN, text: `≥ ${L.TI_SEC_IR_MIN} MΩ (NSX không quy định)` };
+    const mk = ok(secOwn) ? null : MakerCriteria.find('TI', 'SEC_IR_MIN', { maker: txt('meta.manuf'), model: txt('meta.type'), kv });
+    const secLim = ok(secOwn) ? { min: secOwn, text: `≥ ${fmt(secOwn, 0)} MΩ (NSX, nhập cho thiết bị)` }
+      : mk ? { min: mk.value, text: `≥ ${fmt(mk.value, 0)} MΩ (tiêu chuẩn theo hãng: ${mk.label})` }
+        : { min: L.TI_SEC_IR_MIN, text: `≥ ${L.TI_SEC_IR_MIN} MΩ (NSX không quy định)` };
+    const nIr = findings.length;
     const termOf = row => `${row.w}S1-${row.w}S${row.s}`;
     // Tỷ số định mức theo hàng (nhập ở cột "Tỷ số định mức"): giống nhau cho 3 pha
     const nomOf = new Map();
@@ -86,6 +93,14 @@
       grids: { ir: Object.assign({}, irG, { rows: irG.rows.filter(r => !r.primary) }) },
       items: { ir: 'R cách điện cuộn thứ cấp' }, where, termOf, serialOf, refOf: () => null,
       irMin: () => secLim, ratioLimit: () => NaN, tDcr: NaN,
+    });
+    // Thứ cấp không đạt: hướng xử lý; đã vệ sinh, sấy và chờ đo lại → "Kiểm tra lại" (chưa kết luận không đạt)
+    const recheck = /đo lại|kiểm tra lại/i.test(txt('ir.recheck'));
+    findings.slice(nIr).forEach(f => {
+      if (f.status !== 'fail') return;
+      if (recheck) Object.assign(f, { status: 'warn', recheck: true, note: `${f.note ? f.note + ' ' : ''}Kiểm tra lại: đã vệ sinh, sấy hộp đấu dây, chờ đo lại.` });
+      else f.note = `${f.note ? f.note + ' ' : ''}${IR_ACTIONS}`;
+      f.keys = (f.keys || []).concat('ir.recheck');
     });
     // 6. Tỷ số biến: sai số so với tỷ số định mức; giới hạn theo cấp chính xác của cuộn (IEC 61869-2)
     CtCore.evaluate({ val, txt, add, calc }, {
@@ -206,6 +221,8 @@
     Object.values(sec).forEach(S => {
       S.text = !S.status ? '' : S.status === 'fail' ? 'Không đạt' : S.status === 'warn' ? 'Cần xem xét' : S.status === 'missing' ? 'Thiếu dữ liệu' : 'Đạt';
     });
+    // R cách điện thứ cấp chờ đo lại (không còn dòng không đạt nào khác của hạng mục): ghi "Kiểm tra lại"
+    if (sec.ir && sec.ir.status === 'warn' && findings.some(f => f.sec === 'ir' && f.recheck)) sec.ir.text = 'Kiểm tra lại';
     schema.sections.forEach(s => { if (Report.isSkipped(state, s.id)) Object.assign(sec[s.id], { skipped: true, text: 'Không thực hiện' }); });
     return { calc, findings, sec, notes, xx };
   }

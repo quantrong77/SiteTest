@@ -28,7 +28,7 @@
       + 'Cấp chính xác dùng để đánh giá sai số tỷ số (0,1 … 5; 5P → ±1 %, 10P → ±3 %); cấp PX / TPY hoặc để trống: chỉ ghi nhận.</div>';
     h += '<h3>Giới hạn của nhà sản xuất (nếu có)</h3><div class="fields">'
       + A.cfgField('irPriMin', 'R cách điện sơ cấp tối thiểu (MΩ)', { num: true, note: 'Trống: QĐ 1901 Bảng 10 theo điện áp và nhiệt độ' })
-      + A.cfgField('irSecMin', 'R cách điện thứ cấp tối thiểu (MΩ)', { num: true, note: 'Trống: ≥200 MΩ (QĐ 1901 Điều 10)' })
+      + A.cfgField('irSecMin', 'R cách điện thứ cấp tối thiểu (MΩ)', { num: true, note: 'Trống: theo bảng Tiêu chuẩn theo hãng (trang Bộ tiêu chí) theo hãng, kiểu máy; không có thì ≥200 MΩ (QĐ 1901 Điều 10)' })
       + '</div>';
     return h;
   }

@@ -331,7 +331,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 | 1.1 ✅ | Đối chiếu Bảng 9 (Điều 10) với PDF gốc, lập `cycleMatrix` |
 | 1.2 ✅ (tầng nghiệp vụ) | Gói `types/ti/`: mã `TI`, `units: ['set3']`, biến thể `oil110`, `features: { importReport, factory }`. `nameplate`: hãng, kiểu, Um, Iđm, **số cuộn (3–8)**, tỷ số từng cuộn và đầu phân dòng, cấp chính xác, công suất từng cuộn, S/N từng pha |
 | 1.3 ✅ | Hạng mục 4, 5, 6, 7 dùng **khối Lõi TI** (cột A, B, C). Hạng mục 2, 3, 8 viết riêng cho TI |
-| 1.4 | Bảng **"Tiêu chuẩn theo hãng"** (giới hạn Rcđ thứ cấp), migration `maker_criteria`, trang Tiêu chí thêm mục theo hãng; trạng thái "Kiểm tra lại" |
+| 1.4 ✅ | Bảng **"Tiêu chuẩn theo hãng"** (giới hạn Rcđ thứ cấp), migration `maker_criteria`, trang Tiêu chí thêm mục theo hãng; trạng thái "Kiểm tra lại" |
 | 1.5 ✅ | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
 | 1.6 | **Nhập BBTN TI cũ (.docx)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
 | 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
@@ -395,8 +395,26 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - Bước ④ của TI hiện mẫu đang dùng và nút "Chọn file template…"; máy chưa có mẫu (GitHub Pages) có hướng dẫn nạp.
 - Kiểm tra: `test/ti-report.test.js` (6 test, template giả lập); xuất thử trên localhost, mở bằng Word: 3 trang, bố cục đúng; MBA xuất như cũ.
 
+**1.4 Tiêu chuẩn theo hãng (08/12/2026):**
+- Migration `20261208000200_maker_criteria.sql` (chủ dự án chạy): bảng `maker_criteria` (`class_code`, `maker`, `model_pattern`, `voltage_kv`, `key`, `value`, `note`).
+  - Đọc: người đã đăng nhập; sửa: Admin (RLS).
+  - Có sẵn 12 dòng R cách điện thứ cấp TI, TU theo bảng trên (khóa `SEC_IR_MIN`). Chạy lại an toàn, dòng đã sửa giữ nguyên.
+- `js/domain/maker-criteria.js` (`MakerCriteria`): tra dòng khớp nhất.
+  - Hãng khớp theo từ ("GE" khớp "GE Grid", không khớp "GEC"); nhiều tên cách nhau dấu phẩy.
+  - Kiểu khớp theo tiền tố (bỏ dấu cách, gạch); để trống = mọi kiểu.
+  - Dòng có kiểu / cấp điện áp được ưu tiên hơn dòng chỉ có hãng.
+  - Bảng mặc định trong mã nguồn trùng số liệu migration (có test đối chiếu): dùng khi chưa đăng nhập hoặc chưa chạy migration.
+- Đánh giá R cách điện thứ cấp TI: nhập riêng cho thiết bị → theo hãng (hãng, kiểu, điện áp định mức) → QĐ 1901 ≥200 MΩ; cột giới hạn ghi rõ nguồn.
+- Không đạt: ghi hướng xử lý (vệ sinh, sấy hộp đấu dây → đo lại → ghi giá trị thực → liên hệ NSX → thí nghiệm kiểm chứng).
+- **"Kiểm tra lại"**: mục 2 có ô chọn "Kiểm tra lại (đã vệ sinh, sấy, chờ đo lại)". Dòng thứ cấp không đạt chuyển "Cần xem xét"; hạng mục ghi "Kiểm tra lại" (trang 1 BBTN); sơ cấp không đạt thì vẫn "Không đạt".
+- Trang Bộ tiêu chí:
+  - hiện ngưỡng của loại thiết bị đang mở (trước đây luôn hiện ngưỡng MBA);
+  - thêm bảng "Tiêu chuẩn theo hãng" cho TI (sau này TU, MC); Admin sửa, thêm, bỏ dòng;
+  - chỉ lưu khi bảng đã tải từ CSDL; báo rõ khi CSDL chưa có bảng.
+- `js/data/maker-criteria-repo.js`: tải khi đăng nhập, bản sao trên máy `bbtn-mba.makerCriteria`.
+- Test: `test/maker-criteria.test.js` (4 test).
+
 **Tiếp theo trong GĐ 1:**
-- 1.4 Tiêu chuẩn theo hãng (`maker_criteria`).
 - 1.6 Nhập BBTN TI cũ.
 - 1.9 Hướng dẫn, mở ô TI.
 

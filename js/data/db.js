@@ -296,6 +296,21 @@
   const listCriteria = async () => chk(await need().from('criteria_overrides').select('*').order('key'));
   const saveCriteria = async rows => (rows.length ? chk(await need().from('criteria_overrides').upsert(rows, { onConflict: 'key' }).select()) : []);
   const deleteCriteria = async keys => (keys.length ? chk(await need().from('criteria_overrides').delete().in('key', keys).select('key')) : []);
+  // C107 GĐ 1.4 — tiêu chuẩn theo hãng (maker_criteria). null: CSDL chưa chạy migration (app dùng bảng mặc định)
+  async function listMakerCriteria() {
+    const r = await need().from('maker_criteria').select('*').order('class_code').order('maker').order('model_pattern');
+    if (r.error && /does not exist|schema cache|Could not find/i.test(r.error.message || '')) return null;
+    return chk(r);
+  }
+  // rows: dòng có id → sửa; không có id → thêm (tách hai lệnh: upsert hàng thiếu id sẽ ghi id rỗng)
+  async function saveMakerCriteria(rows) {
+    const cols = r => ({ class_code: r.class_code, maker: r.maker, model_pattern: r.model_pattern || null, voltage_kv: r.voltage_kv ?? null, key: r.key, value: r.value, note: r.note || null });
+    const upd = rows.filter(r => r.id).map(r => Object.assign({ id: r.id }, cols(r))), ins = rows.filter(r => !r.id).map(cols);
+    if (upd.length) chk(await need().from('maker_criteria').upsert(upd, { onConflict: 'id' }).select('id'));
+    if (ins.length) chk(await need().from('maker_criteria').insert(ins).select('id'));
+    return { updated: upd.length, inserted: ins.length };
+  }
+  const deleteMakerCriteria = async ids => (ids.length ? chk(await need().from('maker_criteria').delete().in('id', ids).select('id')) : []);
   const listKTables = async () => chk(await need().from('bushing_k_tables').select('*').order('basis', { ascending: false }).order('name'));
   const FK_MSG = { bays: 'ngăn lộ', substations: 'trạm', equipment: 'thiết bị' };
   async function crud(op, table, payload, id) {
@@ -344,7 +359,7 @@
   window.DB = {
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',

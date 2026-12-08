@@ -65,7 +65,7 @@ test('R cách điện sơ cấp theo Bảng 10 (>66 kV, nội suy nhiệt độ)
   ({ res } = setup({ 'ir.t': '30', 'ti.ir.w1.A': '150' }, { irSecMin: '50' }));
   r = find(res(), f => f.item === 'R cách điện cuộn thứ cấp')[0];
   assert.equal(r.status, 'pass');
-  assert.match(r.limit, /50 MΩ \(NSX\)/);
+  assert.match(r.limit, /50 MΩ \(NSX, nhập cho thiết bị\)/);
   // thiếu nhiệt độ → thiếu dữ liệu, không tự đặt ngưỡng
   ({ res } = setup({ 'ti.ir.p.A': '5000' }));
   assert.equal(find(res(), f => f.item === 'R cách điện cuộn sơ cấp')[0].status, 'missing');
