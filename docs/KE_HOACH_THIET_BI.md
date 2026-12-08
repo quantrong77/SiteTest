@@ -210,7 +210,7 @@ Tham số của khối:
   - Test mới: `test/ct-core.test.js` (6 test). Tổng 369 test đạt.
 - **Để lại cho GĐ 1:**
   - Hàm `ct.rows` / `ct.cells` (dòng CSDL, ô BBTN): `to-rows.js` và `bct-appendix.js` của MBA vẫn giữ nguyên.
-  - Hộp nhập MRCT gán file theo pha cho TI: hộp hiện vẫn theo phía của MBA.
+  - Hộp nhập MRCT gán file theo pha cho TI: xong ở GĐ 1.8 (`ui/types/ti/mrct-dialog.js` riêng, dùng chung bộ đọc/gộp `mrct.js` và khung `#mrctDialog`).
   - Viết hai phần này khi làm gói TI, vì cần mã hạng mục `TI:*` và template TI.
 
 **0.4 Trang chính "Thí nghiệm hiện trường" và khung trang con ✅** (08/12/2026)
@@ -311,7 +311,7 @@ Cách đánh giá theo ảnh:
 3. **TU sơ đồ 3, 4**: template có tiêu đề nhưng chưa có bảng. (Đề xuất: làm sơ đồ 1 và 2 trước; khi có mẫu thì thêm sơ đồ nhiều tầng tụ C11, C12…)
 4. **MC thao tác đóng ở 75 % UĐK** theo template; kế hoạch đang ghi 85 %. (Sẽ đối chiếu QĐ 1901 Bảng 19 bản PDF gốc; giới hạn để Admin sửa được.)
 
-### GĐ 1. TI kín dầu ≥110 kV ⏳ (đã có template; chờ file MRCT/CPC mẫu cho bước nhập file)
+### GĐ 1. TI kín dầu ≥110 kV ⏳ (còn 1.9: hướng dẫn, mở ô TI)
 
 Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục nên dùng **một template TI chung**.
 
@@ -335,10 +335,10 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 | 1.5 ✅ | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
 | 1.6 ✅ | **Nhập BBTN TI cũ (.docx, PDF)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
 | 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
-| 1.8 | Nhập file máy đo theo pha. **CPC 100 (.xml) ✅**: mỗi file một pha; từ hóa từng cuộn (mốc 25/50/75 % và khuỷu, dùng chung bộ đọc với BCT của MBA) và tỷ số card CTRatio (card không ghi đầu cuộn → người dùng chọn hàng, app gợi ý theo tỷ số định mức); file có nhiều cuộn hơn cấu hình tự mở thêm cuộn (`ti/import-cpc.js`, `ui/types/ti/cpc-dialog.js`). MRCT: chờ file mẫu |
+| 1.8 | Nhập file máy đo theo pha. **CPC 100 (.xml) ✅**: mỗi file một pha; từ hóa từng cuộn (mốc 25/50/75 % và khuỷu, dùng chung bộ đọc với BCT của MBA) và tỷ số card CTRatio (card không ghi đầu cuộn → người dùng chọn hàng, app gợi ý theo tỷ số định mức); file có nhiều cuộn hơn cấu hình tự mở thêm cuộn (`ti/import-cpc.js`, `ui/types/ti/cpc-dialog.js`). **Megger MRCT (.pdbxml, PDF) ✅**: kế thừa bộ đọc và gộp file của BCT (`Mrct.parsePdbxml`, `parsePdfItems`, `mergeFiles`, `excitation`); CT gán theo pha (tên file / tên CT), lõi → cuộn (mã lõi lớn như 14 xếp sau), đầu S1-Sk → hàng; điền tỷ số + sai số (định mức khi ô trống), R một chiều, từ hóa, cực tính (khi ô trống); báo trùng ô và hàng chưa khai (`ti/import-mrct.js`, `ui/types/ti/mrct-dialog.js`) |
 | 1.9 | Test (fixture đã ẩn danh từ 3 template, từng ngưỡng, 3–8 cuộn, xuất BBTN), Hướng dẫn, mở ô TI |
 
-**Còn thiếu:** file xuất MRCT mẫu của TI (CPC 100 đã có).
+**Còn thiếu:** không (CPC 100 và MRCT đã có; MRCT thử bằng file BCT cùng định dạng).
 
 **Kết quả 1.1–1.3, 1.7 (08/12/2026), gói ở chế độ `preview`:**
 - **1.1 Ma trận Bảng 9 mục II** (PDF gốc trang 24–25), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:

@@ -57,6 +57,7 @@
       defaultRows(ct);
     }));
     render();
+    $('#mrctDialog .ad-band span').textContent = 'TI chân sứ — Megger MRCT'; // khung dùng chung với TI
     $('#mrctDialog').showModal();
   }
 
