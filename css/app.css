@@ -275,7 +275,7 @@ table.grid td:has(> .trend-inline) > .hint { position: relative; display: block;
 .filters button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 table.ftable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .findings table.ftable { min-width: 1080px; }
-.findings table.ftable td:first-child { min-width: 150px; }
+.findings table.ftable td:first-child { min-width: 130px; }
 table.ftable th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 table.ftable td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 table.ftable td.num { font-family: var(--num); white-space: nowrap; }
@@ -934,3 +934,31 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 /* Người dùng (trang CSDL, admin) */
 .usr-table tr.usr-pending td { background: var(--warn-bg); }
 .usr-table select { min-width: 150px; }
+
+/* ===== Bảng dữ liệu: tô xen kẽ dòng chẵn / lẻ, chiều cao hàng vừa nội dung ===== */
+:root { --zebra: #f4f7fb; --row-hover: #eaf2fb; }
+table.ftable tbody tr:nth-child(even) > td, .raw tr:nth-child(even) > td, .tbl tbody tr:nth-child(even) > td,
+table.grid tbody tr:nth-child(even) > td:not(.calc):not(.na) { background: var(--zebra); }
+table.ftable tbody tr:hover > td { background: var(--row-hover); }
+/* tô theo trạng thái / dòng đang chọn vẫn thắng tô xen kẽ */
+table.ftable tbody tr.tr-current > td { background: var(--brand-100); }
+table.ftable tbody tr.usr-pending > td { background: var(--warn-bg); }
+table.ftable tbody tr.mrct-warn > td { background: #fff4cc; }
+table.ftable tbody tr.crit-changed > td { background: var(--warn-bg); }
+table.grid.fx-table tbody tr.fx-item:hover > *, table.grid.fx-table tbody tr.fx-item.on > * { background: var(--brand-100); }
+table.ftable td { line-height: 1.4; }
+
+/* Bảng đánh giá (tiêu chuẩn, xu hướng): cột chữ dài xuống dòng trong độ rộng vừa phải, cột ngắn không xuống dòng */
+.findings table.ftable { min-width: 1180px; }
+.findings td.f-item { min-width: 140px; max-width: 220px; }
+.findings td.f-loc { min-width: 90px; max-width: 170px; }
+.findings td.f-ref { min-width: 130px; max-width: 340px; }
+/* bảng xu hướng: tham chiếu là các lần so (khởi đầu, lần trước), mỗi lần một dòng */
+.findings[data-findings$=":trend"] td.f-ref { min-width: 270px; }
+.findings td.f-val { max-width: 220px; }
+.findings td.f-lim { min-width: 130px; max-width: 200px; }
+.findings td.f-basis { min-width: 140px; max-width: 210px; }
+.findings td.note { min-width: 200px; max-width: 320px; }
+/* ghi chú dài: hiện 3 dòng, bấm để xem đủ */
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; cursor: pointer; }
+.clamp.open { display: block; }

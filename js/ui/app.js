@@ -478,6 +478,8 @@
   }
 
   // kind (C105): 'standard' — chỉ dòng theo ngưỡng cứng (bước 6); 'trend' — chỉ dòng xu hướng (bước 7); bỏ trống — tất cả
+  // Ô bảng đánh giá liệt kê nhiều giá trị / lần so ("a; b; c"): mỗi phần một dòng
+  const lines = x => String(x || '').split('; ').map(esc).join('<br>');
   function findingsHTML(secId, kind) {
     const list = res.findings.filter(f => (secId === '*' || f.sec === secId) && (!kind || FindingKind.kindOf(f) === kind));
     const fkey = kind ? `${secId}:${kind}` : secId;
@@ -497,7 +499,7 @@
     if (!shown.length) return h + `<div class="empty">${list.length ? 'Không có mục nào theo bộ lọc.' : none}</div></div>`;
     h += `<div style="overflow-x:auto"><table class="ftable"><thead><tr>${secId === '*' ? '<th>Hạng mục</th>' : ''}<th>Nội dung</th><th>Vị trí / pha / nấc</th><th>Giá trị đo</th><th>Quy đổi</th><th>Tham chiếu</th><th>Độ lệch</th><th>Giới hạn</th><th>Đánh giá</th><th>Căn cứ</th><th>Ghi chú</th></tr></thead><tbody>`;
     shown.forEach(f => {
-      h += `<tr class="st-${f.status}">${secId === '*' ? `<td>${esc(secTitle(f.sec))}</td>` : ''}<td>${esc(f.item)}</td><td>${esc(f.loc || '')}</td><td class="num">${esc(f.meas || '')}</td><td class="num">${esc(f.conv || '')}</td><td class="num">${esc(f.ref || '')}</td><td class="num">${esc(f.dev || '')}</td><td>${esc(f.limit || '')}</td><td><span class="badge st-${f.status}">${ST_TEXT[f.status]}</span></td><td>${esc(f.basis || '')}${QD.stdOf(f) ? `<div class="std-ref" title="Tiêu chuẩn QĐ 1901 dẫn chiếu (tra cứu; ngưỡng đánh giá vẫn theo QĐ 1901)">${esc(QD.stdOf(f))}</div>` : ''}</td><td class="note">${esc(f.note || '')}</td></tr>`;
+      h += `<tr class="st-${f.status}">${secId === '*' ? `<td>${esc(secTitle(f.sec))}</td>` : ''}<td class="f-item">${esc(f.item)}</td><td class="f-loc">${esc(f.loc || '')}</td><td class="num f-val">${lines(f.meas)}</td><td class="num f-val">${lines(f.conv)}</td><td class="f-ref">${lines(f.ref)}</td><td class="num">${esc(f.dev || '')}</td><td class="f-lim">${esc(f.limit || '')}</td><td><span class="badge st-${f.status}">${ST_TEXT[f.status]}</span></td><td class="f-basis">${esc(f.basis || '')}${QD.stdOf(f) ? `<div class="std-ref" title="Tiêu chuẩn QĐ 1901 dẫn chiếu (tra cứu; ngưỡng đánh giá vẫn theo QĐ 1901)">${esc(QD.stdOf(f))}</div>` : ''}</td><td class="note">${f.note ? `<div class="clamp" title="Bấm để xem đủ / thu gọn">${esc(f.note)}</div>` : ''}</td></tr>`;
     });
     return h + '</tbody></table></div></div>';
   }
@@ -1498,6 +1500,8 @@
 
   async function onClick(e) {
     document.querySelectorAll('details.sess-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.sess-item')) d.open = false; });
+    const clamp = e.target.closest('.clamp');
+    if (clamp) { clamp.classList.toggle('open'); return; } // ghi chú dài trong bảng đánh giá: mở / thu gọn
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.phcopy) { phaseCopy(b.dataset.phcopy); return; }
