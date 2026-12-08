@@ -162,15 +162,14 @@ test('Bộ tiêu chí: ngưỡng TI tách khỏi danh sách và câu kết luậ
   assert.equal(C.limits().TI_DCR_DEV, 3);
 });
 
-test('Gói đang phát triển (preview): trang chính chưa mở ô TI, không mở được biên bản TI', () => {
+test('Ô TI đã mở trên trang chính: lập / mở được biên bản TI', () => {
   const { c } = setup();
   const E = c.EquipmentTypes;
   assert.equal(E.has('TI'), true);
-  assert.equal(E.ready('TI'), false);
+  assert.equal(E.ready('TI'), true);
   assert.equal(E.ready('MBA'), true);
   const tile = E.catalog().find(t => t.code === 'TI');
-  assert.equal(tile.ready, false);
-  assert.equal(tile.dev, true);
+  assert.equal(tile.ready, true);
   assert.equal(E.catalog().filter(t => t.code === 'TI').length, 1);
 });
 

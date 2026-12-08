@@ -10,6 +10,8 @@
     standards: 'Thư viện', criteria: 'Bộ tiêu chí', kconf: 'hệ số quy đổi sứ', guidecfg: 'Cấu hình hướng dẫn đo',
     field: 'Nhập hiện trường', model3d: 'Mô hình 3D', home: 'Trang chính'
   };
+  // Loại thiết bị khác MBA: hạng mục và khởi tạo trỏ vào phần riêng của loại (vd "TI · Mục 6"); trang chung giữ như trên
+  const TYPE_CONTEXT = { TI: 'TI' };
   const NAV_CONTEXT = {
     factory: 'Số liệu xuất xưởng', catalog: 'Trạm – Ngăn – Thiết bị', users: 'Người dùng & phân quyền'
   };
@@ -101,6 +103,9 @@
   function contextFor(app, id) {
     id = id || (app && app.currentSection ? app.currentSection() : '');
     const section = app && app.schema && app.schema.sections.find(x => x.id === id);
+    const pre = TYPE_CONTEXT[app && app.state && app.state.type];
+    if (pre && section) return `${pre} · Mục ${section.no}`;
+    if (pre && id === 'general') return `${pre} · Khởi tạo`;
     // theo id trước: số mục khác nhau giữa các mẫu (vd mẫu 3P: tgδ cuộn dây là mục 7)
     return CONTEXT[id] || (section ? `Mục ${section.no}` : '') || NAV_CONTEXT[id] || '';
   }
@@ -161,7 +166,7 @@
     else main.innerHTML = prior;
     HelpUI.returnSection = '';
   }
-  const HelpUI = { mdToHtml, helpImage, open, close, CONTEXT, markdown: '', returnSection: '', target: '' };
+  const HelpUI = { mdToHtml, helpImage, open, close, CONTEXT, TYPE_CONTEXT, contextFor, markdown: '', returnSection: '', target: '' };
   // Nút "Mở trang →" trong hướng dẫn: đóng hướng dẫn, mở trang (và bước của hạng mục) trong app
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-help-go]');

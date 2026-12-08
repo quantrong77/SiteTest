@@ -1,6 +1,6 @@
 # Hướng dẫn sử dụng Site Test Report
 
-Lập BBTN thí nghiệm hiện trường theo QĐ 1901/QĐ-EVNNPT: nhập số → app quy đổi, so sánh, đánh giá → xuất BBTN Word. Hiện có **máy biến áp**; biến dòng điện, biến điện áp, kháng điện dầu, máy cắt, dao cách ly, chống sét van đang phát triển (ô "Sắp có" trên trang chính).
+Lập BBTN thí nghiệm hiện trường theo QĐ 1901/QĐ-EVNNPT: nhập số → app quy đổi, so sánh, đánh giá → xuất BBTN Word. Hiện có **máy biến áp** và **biến dòng điện** (TI kín dầu ≥110 kV, xem [phần TI](#ti-bien-dong-dien)); biến điện áp, kháng điện dầu, máy cắt, dao cách ly, chống sét van đang phát triển (ô "Sắp có" trên trang chính).
 
 > **Mở hướng dẫn:** nút **?** hoặc phím **F1** (mở đúng phần của trang đang xem). Nút **Mở →** nhảy tới trang đó. Ảnh minh họa dùng **số liệu giả**.
 
@@ -124,7 +124,7 @@ Mở app, bấm **Mới**, hoặc bấm **Thí nghiệm hiện trường** ở d
 | Phần | Dùng để |
 |---|---|
 | **Biên bản đang mở** | Loại thiết bị, S/N, trạm, ngày, lý do, đã lưu CSDL chưa. Bấm **Tiếp tục ›** để nhập tiếp |
-| **Lập biên bản mới** | Bấm ô loại thiết bị (hiện có **Máy biến áp**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
+| **Lập biên bản mới** | Bấm ô loại thiết bị (hiện có **Máy biến áp**, **Biến dòng điện**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
 | **Biên bản gần đây** | 12 biên bản mới nhất trong CSDL (cần đăng nhập), mọi loại thiết bị. Có nhiều loại thì có nút lọc. **Mở** để mở biên bản; **Tất cả biên bản ›** sang trang `DB` |
 
 - Mở biên bản (CSDL, file .json, BBTN cũ) là vào đúng trang con của loại thiết bị. Biên bản cũ chưa ghi loại mở thành máy biến áp.
@@ -249,7 +249,7 @@ Mỗi hạng mục có 4 bước như trên; dưới đây chỉ ghi điều ri�
 | Haefely 2293 (CSV / BIN) | **Nhập file Haefely 2293…** | 7 R một chiều · 8 Tỷ số · 9 OLTC (chụp sóng) |
 | Excel cách điện của đơn vị | **Nhập file Excel điện trở cách điện…** | 3 (mẫu 3P) |
 | DIRANA (.xlsx / .csv) | **Nạp file…** / **Nạp cả thư mục…** | 10 Độ ẩm (DFR cuộn dây) · PL (DFR sứ) |
-| CPC 100 (XML), Megger MRCT (.pdbxml, PDF) | **Tải XML CPC 100…** / **Nhập Megger MRCT…** | 11 TI chân sứ |
+| CPC 100 (XML), Megger MRCT (.pdbxml, PDF) | **Tải XML CPC 100…** / **Nhập Megger MRCT…** | 11 TI chân sứ · biên bản TI: mục 4, 6, 7 |
 | Excel / Word ngắn mạch | **Nạp số liệu Excel…** / **Nạp phụ lục ngắn mạch…** | 12 Ngắn mạch |
 
 Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo. Hoàn tác được.
@@ -347,6 +347,69 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 - Nhập U, I, P theo cặp cuộn · nấc · pha → app tính Uk, Pk.
 - ΔUk so với Uk xuất xưởng ≤ 3 % (Điều 35). Ô *Uk% xuất xưởng* trống thì lấy test report.
 - Phụ lục Word của đơn vị nối nguyên văn; số sửa ở bảng được ghi vào phụ lục.
+
+## `TI` Biến dòng điện
+
+Biên bản TI kín dầu ≥110 kV, một biên bản cho cả 3 pha (mỗi pha một S/N), đánh giá theo QĐ 1901 Điều 10 (Bảng 9–13). Trên trang chính bấm ô **Biến dòng điện**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của TI.
+
+- **Chưa có với TI:** số liệu xuất xưởng (`XX`), hướng dẫn đo theo hạng mục, phiếu QLTN, mô hình 3D. Giá trị tham chiếu lấy từ BBTN cũ (`NB`) và các lần thí nghiệm trước.
+- **Nhập BBTN TI cũ** (.docx hoặc PDF có lớp chữ) ở `NB`: app đọc nhãn máy, số cuộn, đầu phân dòng và số liệu từng hạng mục thành lần thí nghiệm lịch sử.
+
+### TI · Khởi tạo (mục 0)
+
+Bước ④ **Mẫu & cấu hình**:
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 và các đề mục). Bảng số liệu app dựng theo số cuộn khi xuất |
+| **Số cuộn thứ cấp** | 1–8. Nhập file máy đo có nhiều cuộn hơn thì app tự mở thêm |
+| **Đầu phân dòng** | Số x của S1-Sx từng cuộn: `2,3,4` hoặc `2-6`; trống = S1-S2 … S1-S6. Quyết định các hàng của bảng tỷ số và R một chiều |
+| **Cấp chính xác** | Dùng đánh giá sai số tỷ số (0,1 … 5; 5P → ±1 %, 10P → ±3 %). PX / TPY hoặc trống: chỉ ghi nhận |
+| **Giới hạn NSX** | R cách điện sơ cấp / thứ cấp tối thiểu. Trống: sơ cấp theo Bảng 10, thứ cấp theo [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) phần *Tiêu chuẩn theo hãng*, không có thì ≥200 MΩ |
+
+Bước ② **Thông số kỹ thuật**: điện áp định mức (để tra Bảng 10, Bảng 13), tỷ số, cấp chính xác, công suất. Có trong CSDL hoặc BBTN TI gần nhất thì app tự điền và lấy lại cấu hình cuộn.
+
+### TI · Mục 1: Kiểm tra bên ngoài
+
+Ghi kết quả, chọn Đạt / Không đạt.
+
+### TI · Mục 2: Điện trở cách điện
+
+- Hàng sơ cấp – (các thứ cấp + vỏ) và từng cuộn thứ cấp; cột A, B, C. Ghi nhiệt độ và điện áp đo.
+- Sơ cấp theo Bảng 10 (điện áp định mức, nhiệt độ). Thứ cấp theo NSX / tiêu chuẩn theo hãng, mặc định ≥200 MΩ.
+- Thứ cấp không đạt: chọn **Kiểm tra lại** (đã vệ sinh, sấy, chờ đo lại) để ghi nhận thay vì kết luận không đạt ngay.
+
+### TI · Mục 3: Tgδ và điện dung
+
+Sơ đồ 1 (GST) và sơ đồ 2 (UST, đầu đo): U, tgδ, C từng pha. Bảng 11: TI mới ≤0,5 %, vận hành ≤1 %; ≥0,7 % → đo hằng năm. Điện dung so với lần trước.
+
+### TI · Mục 4: Đặc tính từ hóa
+
+- Mỗi pha một bảng, mỗi cuộn 4 điểm U (V) / I (mA): mốc 25 %, 50 %, 75 % và điểm khuỷu. Ghi nhận, so với lần trước và xu hướng.
+- **Nhập XML CPC 100…**: mỗi file một pha (pha lấy theo tên file, vd "PHA A.xml"; đổi được). App lấy mốc 25/50/75 % và điểm khuỷu của từng cuộn; card không có khuỷu thì ô khuỷu để trống.
+- **Nhập Megger MRCT (.pdbxml, PDF)…**: xem [mục 6](#ti-muc-6-ty-so-bien).
+
+### TI · Mục 5: Kiểm tra ký hiệu đầu cực tính
+
+Ghi ký hiệu cực tính, chọn Đạt / Không đạt. Nhập MRCT điền sẵn khi ô còn trống (Correct tất cả cặp đầu ra → Đạt).
+
+### TI · Mục 6: Tỷ số biến
+
+- Hàng theo cuộn và đầu phân dòng (vd *2 · S1-S3*); cột **Tỷ số định mức** (vd `1200/1`) để app tính sai số; sai số so với giới hạn cấp chính xác của cuộn.
+- **CPC 100**: card tỷ số không ghi đầu cuộn đã đo → chọn hàng ở cột **Điền vào hàng**; app gợi ý hàng có tỷ số định mức trùng.
+- **Megger MRCT**: chọn một hay nhiều file (.pdbxml hoặc báo cáo PDF "CT TEST REPORT"). Hộp thoại:
+  - mỗi CT gán **pha** (theo tên file, vd "…A-Core2TSB": pha A, lõi 2, tỷ số; không có thì theo tên CT);
+  - mỗi lõi gán **cuộn** (mặc định theo mã lõi; lõi mã lớn như 14 xếp sau các lõi thường);
+  - mỗi đầu ra gán **hàng S1-Sk** (cặp không bắt đầu từ S1 mặc định không điền), chọn đầu lấy đặc tính từ hóa.
+- MRCT điền tỷ số và sai số, tỷ số định mức (khi ô trống), R một chiều, từ hóa và cực tính. Hai lõi vào cùng một ô: app báo, chỉ điền lõi đầu. Hàng chưa khai đầu phân dòng: app báo để thêm ở mục 0.
+
+### TI · Mục 7: Điện trở một chiều cuộn thứ cấp
+
+Hàng như bảng tỷ số; ghi nhiệt độ đo. App quy về 75 °C, lệch so với số liệu tham chiếu ≤5 % (thiếu xuất xưởng thì so BBTN sau lắp đặt). Nhập MRCT điền R của các cặp S1-Sk.
+
+### TI · Mục 8: Thử điện áp xoay chiều tăng cao cuộn thứ cấp
+
+Điện áp, thời gian, kết quả từng pha. Thứ cấp 3 kV / 1 phút; TI đã vận hành 80 % (Bảng 13).
 
 ## `ĐC` Bảng đối chiếu
 

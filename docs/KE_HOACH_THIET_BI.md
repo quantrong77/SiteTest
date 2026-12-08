@@ -311,7 +311,7 @@ Cách đánh giá theo ảnh:
 3. **TU sơ đồ 3, 4**: template có tiêu đề nhưng chưa có bảng. (Đề xuất: làm sơ đồ 1 và 2 trước; khi có mẫu thì thêm sơ đồ nhiều tầng tụ C11, C12…)
 4. **MC thao tác đóng ở 75 % UĐK** theo template; kế hoạch đang ghi 85 %. (Sẽ đối chiếu QĐ 1901 Bảng 19 bản PDF gốc; giới hạn để Admin sửa được.)
 
-### GĐ 1. TI kín dầu ≥110 kV ⏳ (còn 1.9: hướng dẫn, mở ô TI)
+### GĐ 1. TI kín dầu ≥110 kV ✅ (ô TI đã mở trên trang chính)
 
 Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục nên dùng **một template TI chung**.
 
@@ -336,7 +336,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 | 1.6 ✅ | **Nhập BBTN TI cũ (.docx, PDF)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
 | 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
 | 1.8 | Nhập file máy đo theo pha. **CPC 100 (.xml) ✅**: mỗi file một pha; từ hóa từng cuộn (mốc 25/50/75 % và khuỷu, dùng chung bộ đọc với BCT của MBA) và tỷ số card CTRatio (card không ghi đầu cuộn → người dùng chọn hàng, app gợi ý theo tỷ số định mức); file có nhiều cuộn hơn cấu hình tự mở thêm cuộn (`ti/import-cpc.js`, `ui/types/ti/cpc-dialog.js`). **Megger MRCT (.pdbxml, PDF) ✅**: kế thừa bộ đọc và gộp file của BCT (`Mrct.parsePdbxml`, `parsePdfItems`, `mergeFiles`, `excitation`); CT gán theo pha (tên file / tên CT), lõi → cuộn (mã lõi lớn như 14 xếp sau), đầu S1-Sk → hàng; điền tỷ số + sai số (định mức khi ô trống), R một chiều, từ hóa, cực tính (khi ô trống); báo trùng ô và hàng chưa khai (`ti/import-mrct.js`, `ui/types/ti/mrct-dialog.js`) |
-| 1.9 | Test (fixture đã ẩn danh từ 3 template, từng ngưỡng, 3–8 cuộn, xuất BBTN), Hướng dẫn, mở ô TI |
+| 1.9 ✅ | Hướng dẫn sử dụng phần `TI` (khởi tạo, mục 1–8, nhập CPC 100 / MRCT); F1 trong biên bản TI mở đúng phần TI; bỏ `preview` → ô TI bấm được không cần `?preview=1`. Test theo ngưỡng, số cuộn, xuất BBTN, nhập file đã có ở các bước trước |
 
 **Còn thiếu:** không (CPC 100 và MRCT đã có; MRCT thử bằng file BCT cùng định dạng).
 
@@ -366,7 +366,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - Khối Lõi TI thêm `dcrRefOf`, `nameplateRatio` và `exLastS` theo cuộn. MBA không đổi (ảnh chụp test giữ nguyên).
 - Test: `test/ti.test.js` (11 test, số liệu giả).
 
-**Giao diện TI (08/12/2026), chế độ xem trước `?preview=1`:**
+**Giao diện TI (08/12/2026; mở chính thức ở 1.9):**
 - Khởi tạo:
   - Bước ① nhập số chế tạo pha A, B, C. Chọn từ danh mục: bộ 3 máy (nhóm `SET_3P`) điền đủ 3 số chế tạo, không chọn pha / template theo pha.
   - Bước ② điền thông số từ CSDL (`rated`: tỷ số, cấp chính xác, công suất) và BBTN cũ.
@@ -428,8 +428,8 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
   PDF 220 / 500 kV trùng khớp bản .docx; trích bằng PDF.js 3.11.174 (thư viện app dùng) cho kết quả giống hệt.
 - Test: `test/ti-import.test.js` (6 test, khối giả lập), `test/ti-import-pdf.test.js` (3 test, toạ độ chữ giả lập).
 
-**Tiếp theo trong GĐ 1:**
-- 1.9 Hướng dẫn, mở ô TI.
+**GĐ 1 xong:**
+- 1.9 Hướng dẫn, mở ô TI ✅.
 
 ### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; đã chốt: có loại 1 pha, làm sơ đồ 1 và 2 trước)
 

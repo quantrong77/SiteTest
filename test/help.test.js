@@ -66,3 +66,21 @@ test('hướng dẫn: ảnh chỉ nhận đường dẫn docs/img; liên kết #
   assert.match(out, /<a href="#muc-1">Xem<\/a>/);
   assert.doesNotMatch(out, /data-help-go="a b"/);
 });
+
+test('hướng dẫn TI: F1 ở từng hạng mục và khởi tạo của biên bản TI trỏ tiêu đề có thật', () => {
+  const { load, CORE, TI } = require('./harness');
+  const c = load(CORE.concat(TI));
+  const T = c.EquipmentTypes.get('TI');
+  const schema = T.buildSchema(T.normalizeCfg(T.defaultCfg()));
+  const titles = [...markdown.matchAll(/^#{1,3}\s+(.+)$/gm)].map(m => m[1].toLocaleLowerCase('vi'));
+  const app = { state: { type: 'TI' }, schema };
+  const ids = schema.sections.map(s => s.id).concat(['general']);
+  assert.ok(ids.length >= 9);
+  ids.forEach(id => {
+    const want = ctx.HelpUI.contextFor(app, id);
+    assert.match(want, /^TI · /);
+    assert.ok(titles.some(t => t.includes(want.toLocaleLowerCase('vi'))), `${id} → ${want}`);
+  });
+  // MBA giữ cách cũ
+  assert.equal(ctx.HelpUI.contextFor({ state: { type: 'MBA' }, schema: { sections: [] } }, 'ratio'), 'Mục 8');
+});
