@@ -66,18 +66,117 @@
     </div>`;
   }
 
+  // ---------------------------------------------------------------- chế độ Ảnh: ảnh MBA + vùng bấm (SVG, tọa độ theo ảnh 750×750)
+  const VIEW_KEY = 'bbtn-mba.m3d.view';
+  const PHOTO_NOTE = 'Bấm bộ phận hoặc sứ từng pha để mở hạng mục / ô nhập.';
+  const viewMode = () => (LocalStore.getJSON(VIEW_KEY, '3d') === 'photo' ? 'photo' : '3d');
+  const PHOTO = { src: 'img/mba-anh.webp', w: 750, h: 750 };
+  // vùng bấm: part = bộ phận (MbaModel3DMap); ph = thứ tự sứ trong nhóm pha (A, B, C / Am… / a…); lbl: [x, y] nhãn
+  const SHAPES = [
+    { part: 'radiator', pts: '88,288 160,280 456,343 456,596 396,612 108,478', lbl: [270, 450] },
+    { part: 'tank', pts: '456,330 612,356 612,600 548,642 458,600', lbl: [530, 585] },
+    { part: 'oltc', pts: '572,378 612,370 612,498 574,504', lbl: [592, 395] },
+    { part: 'control', pts: '535,515 590,505 593,576 538,586', lbl: [563, 548] },
+    { part: 'conservator', pts: '38,140 60,118 320,110 336,125 336,180 318,196 60,210 38,195', lbl: [185, 160] },
+    { part: 'bush-lv', ph: 0, pts: '210,252 224,252 226,288 210,288', lbl: [217, 244] },
+    { part: 'bush-lv', ph: 1, pts: '232,250 248,250 249,288 232,288', lbl: [240, 216] },
+    { part: 'bush-lv', ph: 2, pts: '254,250 268,250 269,288 254,288', lbl: [262, 242] },
+    { part: 'bush-mv', pts: '345,68 377,68 377,265 345,265' },
+    { part: 'bush-mv', ph: 0, pts: '283,150 307,150 307,285 283,285', lbl: [295, 140] },
+    { part: 'bush-mv', ph: 1, pts: '330,170 353,170 353,282 330,282', lbl: [326, 190] },
+    { part: 'bush-mv', ph: 2, pts: '385,150 408,150 408,290 385,290', lbl: [397, 140] },
+    { part: 'bush-n', ph: '*', pts: '441,238 464,238 464,315 441,315', lbl: [452, 328] },
+    { part: 'bush-hv', ph: 0, pts: '457,62 481,68 446,268 420,262', lbl: [470, 52] },
+    { part: 'bush-hv', ph: 1, pts: '585,66 609,77 530,262 505,250', lbl: [598, 56] },
+    { part: 'bush-hv', ph: 2, pts: '648,170 667,181 618,290 598,280', lbl: [664, 162] },
+  ];
+  // bộ phận bên trong / không tách được trên ảnh: thẻ bấm
+  const PINS = [
+    { part: 'core', text: 'Lõi từ', at: [520, 410] }, { part: 'windings', text: 'Cuộn dây', at: [520, 445] },
+    { part: 'bct', text: 'TI chân sứ', at: [550, 318] },
+  ];
+  const PART_TAG = { radiator: 'Tản nhiệt', tank: 'Thùng máy', oltc: 'OLTC', control: 'Tủ ĐK', conservator: 'Bình dầu phụ' };
+
+  function photoHTML(parts, res, phases) {
+    const has = new Set(parts.map(p => p.id));
+    const byId = new Map(parts.map(p => [p.id, p]));
+    const tag = (x, y, text, cls) => {
+      const w = Math.max(26, text.length * 8.6 + 14);
+      return `<g class="m3d-tag ${cls || ''}" transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12"/><text text-anchor="middle" y="5">${esc(text)}</text></g>`;
+    };
+    const shapes = SHAPES.filter(sh => has.has(sh.part)).map(sh => {
+      const part = byId.get(sh.part), list = phases[sh.part] || [];
+      const entry = typeof sh.ph === 'number' ? list[sh.ph] : null;
+      const st = entry ? phaseStatus(entry, res) : sh.ph === '*' && list.length ? STATUS_ORDER.find(x => list.some(e => phaseStatus(e, res) === x)) || 'missing' : statusOf(part, res);
+      const name = entry ? phaseName(part, entry) : part.name;
+      const ph = entry ? ` data-hs-ph="${esc(entry.k)}"` : sh.ph === '*' && list.length ? ' data-hs-ph="*"' : '';
+      const lbl = sh.lbl ? (entry ? entry.label : sh.ph === '*' ? 'N' : PART_TAG[sh.part]) : '';
+      return `<g class="m3d-hs st-${st}" data-hs="${esc(sh.part)}"${ph} tabindex="0" role="button" aria-label="${esc(name)}: ${STATUS_LABEL[st]}">`
+        + `<title>${esc(name)} — ${STATUS_LABEL[st]}</title><polygon points="${sh.pts}"/>${lbl ? tag(sh.lbl[0], sh.lbl[1], lbl, `st-${st}`) : ''}</g>`;
+    }).join('');
+    const pins = PINS.filter(p => has.has(p.part)).map(p => {
+      const st = statusOf(byId.get(p.part), res);
+      return `<g class="m3d-hs m3d-pin st-${st}" data-hs="${esc(p.part)}" tabindex="0" role="button" aria-label="${esc(byId.get(p.part).name)}: ${STATUS_LABEL[st]}"><title>${esc(byId.get(p.part).name)} — ${STATUS_LABEL[st]}</title>${tag(p.at[0], p.at[1], p.text, `st-${st}`)}</g>`;
+    }).join('');
+    return `<svg class="m3d-photo-svg" viewBox="0 0 ${PHOTO.w} ${PHOTO.h}" role="group" aria-label="Ảnh máy biến áp — bấm bộ phận để mở hạng mục">`
+      + `<image href="${PHOTO.src}" width="${PHOTO.w}" height="${PHOTO.h}"/>${shapes}${pins}</svg>`;
+  }
+
+  function initPhoto(root, parts, phases) {
+    const box = root.querySelector('[data-m3dphoto]');
+    if (!box || box._ready) return;
+    box._ready = true;
+    const hsOf = e => e.target.closest && e.target.closest('[data-hs]');
+    const listItem = id => [...root.querySelectorAll('[data-m3dpart]')].find(b => b.dataset.m3dpart === id);
+    const open = (g, x, y) => {
+      const id = g.dataset.hs, k = g.dataset.hsPh;
+      if (k && k !== '*') { const entry = (phases[id] || []).find(e => e.k === k); if (entry) { goPhase(entry); return; } }
+      openPart(id, parts, root, x, y, k === '*' ? '*' : null, phases);
+    };
+    box.addEventListener('click', e => { const g = hsOf(e); if (g) { e.stopPropagation(); open(g, e.clientX, e.clientY); } });
+    box.addEventListener('keydown', e => {
+      const g = hsOf(e);
+      if (!g || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      const r = g.getBoundingClientRect();
+      open(g, r.left + r.width / 2, r.bottom);
+    });
+    const hover = (e, on) => { const g = hsOf(e); if (!g) return; const li = listItem(g.dataset.hs); if (li) li.closest('.m3d-part').classList.toggle('is-hover', on); };
+    box.addEventListener('mouseover', e => hover(e, true));
+    box.addEventListener('mouseout', e => hover(e, false));
+    // rê chuột trên danh sách → sáng vùng tương ứng trên ảnh
+    const lit = (id, ph, on) => box.querySelectorAll(`[data-hs="${id}"]`).forEach(g => { if (!ph || g.dataset.hsPh === ph) g.classList.toggle('on', on); });
+    root.querySelectorAll('[data-m3dpart]').forEach(b => {
+      b.addEventListener('mouseenter', () => lit(b.dataset.m3dpart, null, true));
+      b.addEventListener('mouseleave', () => lit(b.dataset.m3dpart, null, false));
+    });
+    root.querySelectorAll('[data-m3dph]').forEach(b => {
+      const [id, k] = b.dataset.m3dph.split('|');
+      b.addEventListener('mouseenter', () => lit(id, k, true));
+      b.addEventListener('mouseleave', () => lit(id, k, false));
+    });
+  }
+
   function render(schema, res) {
     const parts = MbaModel3DMap.partsFor(schema);
     const phases = MbaModel3DMap.bushingPhases(schema);
+    const mode = viewMode();
     return `<section class="panel m3d">
       <div class="panel-head"><span class="secno">3D</span><h2>Mô hình 3D MBA</h2><span class="en">Transformer 3D map</span></div>
       <p class="muted">Chọn một bộ phận để xem và mở hạng mục thí nghiệm trong mẫu hiện tại.</p>
       ${legend()}
       <div class="m3d-layout">
         <div class="m3d-visual">
-          <div class="m3d-toolbar"><button class="btn" data-m3dreset>Đặt lại góc nhìn</button></div>
-          <div class="m3d-canvas" data-m3dcanvas aria-label="Mô hình máy biến áp 3D"></div>
-          <p class="m3d-note" data-m3dnote role="status">Đang tải thư viện 3D…</p>
+          <div class="m3d-toolbar">
+            <div class="m3d-views" role="group" aria-label="Kiểu hiển thị">
+              <button type="button" class="btn small${mode === '3d' ? ' on' : ''}" data-m3dview="3d" aria-pressed="${mode === '3d'}">Mô hình 3D</button>
+              <button type="button" class="btn small${mode === 'photo' ? ' on' : ''}" data-m3dview="photo" aria-pressed="${mode === 'photo'}">Ảnh</button>
+            </div>
+            <span class="spacer"></span><button class="btn" data-m3dreset${mode === 'photo' ? ' hidden' : ''}>Đặt lại góc nhìn</button>
+          </div>
+          <div class="m3d-canvas" data-m3dcanvas data-m3dhost aria-label="Mô hình máy biến áp 3D"${mode === 'photo' ? ' hidden' : ''}></div>
+          <div class="m3d-photo" data-m3dphoto data-m3dhost${mode === '3d' ? ' hidden' : ''}>${photoHTML(parts, res, phases)}</div>
+          <p class="m3d-note" data-m3dnote role="status">${mode === 'photo' ? PHOTO_NOTE : 'Đang tải thư viện 3D…'}</p>
         </div>
         <div class="m3d-parts" aria-label="Danh sách bộ phận">${partList(parts, res, phases)}</div>
       </div>
@@ -337,7 +436,7 @@
 
   function showPartMenu(part, root, x, y) {
     closePartMenu(root);
-    const box = root.querySelector('[data-m3dcanvas]');
+    const box = root.querySelector('[data-m3dhost]:not([hidden])') || root.querySelector('[data-m3dcanvas]');
     const menu = document.createElement('div');
     menu.className = 'm3d-menu';
     menu.setAttribute('role', 'menu');
@@ -584,6 +683,24 @@
         openPart(button.dataset.m3dpart, parts, root, bounds.left, bounds.bottom);
       });
     });
+    initPhoto(root, parts, phases);
+    root.querySelectorAll('[data-m3dview]').forEach(b => b.addEventListener('click', () => {
+      const mode = b.dataset.m3dview;
+      LocalStore.setJSON(VIEW_KEY, mode);
+      closePartMenu(root);
+      root.querySelectorAll('[data-m3dview]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      canvasBox.hidden = mode !== '3d';
+      root.querySelector('[data-m3dphoto]').hidden = mode !== 'photo';
+      root.querySelector('[data-m3dreset]').hidden = mode !== '3d';
+      if (mode === '3d') start3d(); else note.textContent = PHOTO_NOTE;
+    }));
+    if (viewMode() === '3d') start3d();
+
+    // thư viện 3D chỉ tải khi xem mô hình 3D (chế độ Ảnh không cần)
+    async function start3d() {
+    if (canvasBox._started) { note.textContent = NOTE_3D; return; }
+    canvasBox._started = true;
+    note.textContent = 'Đang tải thư viện 3D…';
     try {
       threePromise ||= import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
       const THREE = await threePromise;
@@ -604,11 +721,14 @@
         renderer.render(scene, camera);
       };
       initControls(THREE, renderer, camera, scene, models, canvasBox, note, root, parts, frame, phases);
-      note.textContent = 'Kéo để xoay, cuộn hoặc chụm để thu phóng; bấm bộ phận để mở hạng mục.';
+      note.textContent = NOTE_3D;
     } catch (error) {
-      note.textContent = 'Không tải được mô hình 3D. Kiểm tra kết nối CDN hoặc WebGL; danh sách bộ phận vẫn dùng được.';
+      canvasBox._started = false;
+      note.textContent = 'Không tải được mô hình 3D. Kiểm tra kết nối CDN hoặc WebGL; chọn Ảnh hoặc dùng danh sách bộ phận.';
+    }
     }
   }
+  const NOTE_3D = 'Kéo để xoay, cuộn hoặc chụm để thu phóng; bấm bộ phận để mở hạng mục.';
 
   window.MbaModel3DUI = { render, init, phaseStatus };
 })();

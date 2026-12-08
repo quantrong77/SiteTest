@@ -962,3 +962,25 @@ table.ftable td { line-height: 1.4; }
 /* ghi chú dài: hiện 3 dòng, bấm để xem đủ */
 .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; cursor: pointer; }
 .clamp.open { display: block; }
+
+/* Mô hình 3D MBA — chế độ Ảnh: vùng bấm SVG trên ảnh MBA */
+.m3d-toolbar { align-items: center; gap: 8px; }
+.m3d-toolbar .spacer { flex: 1; }
+.m3d-views { display: inline-flex; }
+.m3d-views .btn { border-radius: 0; }
+.m3d-views .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.m3d-views .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px; }
+.m3d-views .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.m3d-photo { position: relative; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; }
+.m3d-photo-svg { display: block; width: 100%; height: auto; max-height: 72vh; }
+.m3d-hs { cursor: pointer; outline: none; }
+.m3d-hs polygon { fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-linejoin: round; transition: fill .12s, stroke .12s; }
+.m3d-hs.st-pass { --hs: var(--pass); } .m3d-hs.st-warn { --hs: var(--warn); }
+.m3d-hs.st-fail { --hs: var(--fail); } .m3d-hs.st-missing { --hs: var(--missing); }
+.m3d-hs:not(.st-missing) polygon { stroke: var(--hs); stroke-opacity: .45; stroke-dasharray: 5 4; }
+.m3d-hs:hover polygon, .m3d-hs:focus-visible polygon, .m3d-hs.on polygon { fill: var(--hs); fill-opacity: .22; stroke: var(--hs); stroke-opacity: 1; stroke-dasharray: none; }
+.m3d-tag rect { fill: #fff; stroke: var(--hs, var(--line)); stroke-width: 1.5; }
+.m3d-tag text { font-size: 14px; font-weight: 700; fill: #17222d; pointer-events: none; }
+.m3d-hs:hover .m3d-tag rect, .m3d-hs:focus-visible .m3d-tag rect, .m3d-hs.on .m3d-tag rect { fill: var(--hs); }
+.m3d-hs:hover .m3d-tag text, .m3d-hs:focus-visible .m3d-tag text, .m3d-hs.on .m3d-tag text { fill: #fff; }
+.m3d-tag.st-fail rect { stroke-width: 2.5; }

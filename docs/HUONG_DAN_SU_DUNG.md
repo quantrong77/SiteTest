@@ -203,7 +203,12 @@ Test report (FAT) lưu CSDL = **giá trị khởi đầu** cho so sánh và xu h
 
 ![Mô hình 3D: bộ phận tô màu theo kết quả, danh sách hạng mục theo bộ phận](img/16-mo-hinh-3d.webp)
 
-Kéo để xoay, cuộn để thu phóng; bộ phận tô màu theo kết quả. **Bấm sứ** → mục 5, con trỏ ở ô tgδ C1 của pha đó.
+| Chế độ | Thao tác |
+|---|---|
+| **Mô hình 3D** | Kéo để xoay, cuộn để thu phóng |
+| **Ảnh** | Ảnh MBA thật, rê chuột để sáng vùng bộ phận; không cần tải thư viện 3D |
+
+Hai chế độ cùng màu trạng thái và cùng liên kết: **bấm bộ phận** → hạng mục; **bấm sứ** (A, B, C, Am…) → mục 5, con trỏ ở ô tgδ C1 của pha đó.
 
 ## Các hạng mục thí nghiệm
 

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const output = resolve(root, 'dist');
 
-for (const directory of ['js', 'css', 'icons']) {
+for (const directory of ['js', 'css', 'icons', 'img']) {
   await cp(resolve(root, directory), resolve(output, directory), { recursive: true, force: true });
 }
 
