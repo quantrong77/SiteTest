@@ -1,9 +1,9 @@
 name: Triển khai GitHub Pages
 
-# Chỉ triển khai từ main (sau khi test đạt). Nhánh hiệu chỉnh thử trên localhost (npm run dev / npm run build), không deploy.
+# Triển khai từ nhánh claude/trien-khai-123-124 (cùng nhánh Cloudflare), sau khi test đạt. Nhánh khác chỉ chạy test.
 on:
   push:
-    branches: [main]
+    branches: [claude/trien-khai-123-124]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
   build:
     needs: test
     # chạy tay (workflow_dispatch) trên nhánh khác: chỉ chạy test, không triển khai
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/claude/trien-khai-123-124'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
