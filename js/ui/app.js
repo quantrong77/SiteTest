@@ -8,9 +8,6 @@
   const LS_FAC = 'bbtn-mba.customFactory'; // (cũ) một file xuất xưởng nạp tay
   const LS_FACS = 'bbtn-mba.factoryFiles'; // các file xuất xưởng nạp thêm: [{ name, b64 }]
   const ST_TEXT = Common.ST_TEXT;
-  // Loại thiết bị sẽ thêm sau (đã có trong danh mục CSDL); nút Mới hiện để người dùng biết lộ trình
-  const PLANNED = [['TI', 'Biến dòng điện (TI)'], ['TU', 'Biến điện áp (TU)'], ['KH', 'Kháng điện'], ['MC', 'Máy cắt'], ['DCL', 'Dao cách ly'],
-    ['CSV', 'Chống sét van'], ['TD', 'Tụ điện'], ['CAP', 'Cáp'], ['GIS', 'GIS']];
 
   // Template & Test report nhúng sẵn (js/embedded.js, tự sinh, không đưa lên Git). Thiếu thì người dùng nạp file ở mục 0.
   const EMB = window.EMBEDDED || { templates: {}, factory: null };
@@ -199,6 +196,8 @@
     ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no, collapsible: st.id === 'f4' }])),
     db: { label: 'Cơ sở dữ liệu', collapsible: true },
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
+    // trang chính Thí nghiệm hiện trường: mục đầu thanh bên, không có tiêu đề nhóm
+    home: { label: '' },
     admin: { label: 'Quản trị' },
     help: { label: 'Trợ giúp' },
   };
@@ -218,7 +217,7 @@
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
     const opt = (name, it) => (typeHas(name) ? [it] : []);
-    return opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1'))
+    return [{ id: 'home', no: 'TN', title: 'Thí nghiệm hiện trường', groupId: 'home' }].concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
       .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }), [{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }]).map(g('f2')))
       // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
       .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
@@ -1017,13 +1016,28 @@
     return o ? o.b64 : null;
   }
 
+  // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
+  const SHARED_PAGES = ['home', 'db', 'catalog', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'help'];
+  let lastMain = '';
+  // Trang con của loại thiết bị: Thí nghiệm hiện trường › <Loại> › <Thiết bị – Trạm>
+  function crumbsHTML() {
+    const serial = String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim();
+    const site = String(state.v['meta.project'] || '').trim();
+    const dev = [serial, site].filter(Boolean).join(' – ') || 'biên bản mới';
+    return `<nav class="crumbs" aria-label="Đường dẫn"><button type="button" class="crumb-link" data-nav="home">Thí nghiệm hiện trường</button>`
+      + `<span aria-hidden="true">›</span><span>${esc(T().label)}</span><span aria-hidden="true">›</span><span class="crumb-dev">${esc(dev)}</span></nav>`;
+  }
+
   function renderMain() {
     TrendInlineUI.prepare({ state, schema, type: T(), res });
     const main = $('#main');
     // trang của chức năng loại đang mở không có (vd mở biên bản loại khác khi đang ở trang 3D) → về Thông tin chung
     if (['model3d', 'factory', 'importReport', 'appendix', 'qltn'].includes(current) && !typeHas(current)) current = 'general';
+    if (current === 'home' && lastMain !== 'home') HomeUI.reset(); // vào trang chính: tải lại biên bản gần đây
+    lastMain = current;
     let html;
-    if (current === 'general') html = renderGeneral();
+    if (current === 'home') html = HomeUI.render(App);
+    else if (current === 'general') html = renderGeneral();
     else if (current === 'model3d') html = MbaModel3DUI.render(schema, res);
     else if (current === 'summary') html = renderSummary();
     else if (current === 'factory') html = renderFactory();
@@ -1045,8 +1059,9 @@
     else if (current === 'oltcAppx') html = renderOltcAppxPage();
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
+    if (!SHARED_PAGES.includes(current)) html = crumbsHTML() + html;
     if (activePdfReview) html = pdfReviewHTML(html);
-    main.innerHTML = html + pagerHTML() + dl;
+    main.innerHTML = html + (current === 'home' ? '' : pagerHTML()) + dl;
     updateComputed();
     DbUI.afterRender(current); // trang khác: chỉ bỏ điểm “biên bản đang nhập” đã gửi sang trang Xu hướng
     if (current === 'model3d') MbaModel3DUI.init(main);
@@ -1529,7 +1544,7 @@
     if (b.dataset.clearsec) { clearSection(b.dataset.clearsec); return; }
     const act = b.dataset.act;
     try {
-      if (act === 'new') openTypeDialog();
+      if (act === 'new') { current = 'home'; renderNav(); renderMain(); window.scrollTo(0, 0); }
       else if (act === 'closePdfReview') closePdfReview();
       else if (act === 'refsToggle') toggleRefs();
       else if (act === 'setupStep') setupGo(b.dataset.step);
@@ -1584,24 +1599,7 @@
   }
 
   // ---------------------------------------------------------------- biên bản mới: chọn loại thiết bị
-  function openTypeDialog() {
-    let dlg = $('#typeDialog');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'typeDialog'; dlg.className = 'auth-dialog type-dialog'; dlg.setAttribute('aria-labelledby', 'tdTitle');
-      document.body.appendChild(dlg);
-    }
-    const cur = EquipmentTypes.codeOf(state);
-    const ready = EquipmentTypes.list().map(t => `<button class="type-opt" data-newtype="${esc(t.code)}"><b>${esc(t.label)}</b><span>${t.code === cur ? 'Giữ cấu hình của biên bản đang mở' : 'Cấu hình mặc định'}</span></button>`).join('');
-    const later = PLANNED.filter(([c]) => !EquipmentTypes.has(c)).map(([, l]) => `<span class="type-opt off" aria-disabled="true"><b>${esc(l)}</b><span>Chưa hỗ trợ</span></span>`).join('');
-    dlg.innerHTML = `<div class="ad-band"><span>Biên bản mới</span><button class="ad-x" data-tdclose aria-label="Đóng">×</button></div>
-      <div class="ad-body"><h2 id="tdTitle">Chọn loại thiết bị</h2><p class="ad-lead">Biên bản đang nhập chưa lưu file .json hoặc CSDL sẽ bị thay thế.</p>
-      <div class="type-grid">${ready}${later}</div></div>`;
-    dlg.querySelector('[data-tdclose]').onclick = () => dlg.close();
-    dlg.showModal();
-  }
   async function chooseTypeDone(code) {
-    $('#typeDialog').close();
     try {
       await newRecord(code === EquipmentTypes.codeOf(state), code);
       current = 'general'; setupStep = 'device'; recompute(); renderNav(); renderMain(); persist();
@@ -1858,7 +1856,8 @@
     if (!restored) { state = null; await newRecord(false, EquipmentTypes.DEFAULT); }
     recompute();
     // biên bản đang nhập dở có số chế tạo: mở thẳng hạng mục đầu; biên bản mới: trình khởi tạo bước ①
-    if (restored && String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim()) { current = schema.sections[0].id; setupStep = 'test'; }
+    if (restored && String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim()) setupStep = 'test';
+    current = 'home'; // trang chính Thí nghiệm hiện trường; biên bản đang nhập dở: nút Tiếp tục
     renderNav();
     renderMain();
     loadInlineTrend(); // lịch sử đo (bản lưu tạm khi mất mạng; tải lại khi đã đăng nhập)

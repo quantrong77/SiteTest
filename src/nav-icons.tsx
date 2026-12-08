@@ -5,19 +5,19 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import {
   Archive, AudioWaveform, BookOpenCheck, Box, Calculator, CircleHelp, ClipboardCheck, ClipboardList, Factory, FileCheck2, FileInput, GitCompareArrows,
-  HardHat, History, Library, Network, Paperclip, Scale, Send, TrendingUp, UserCog, type LucideIcon,
+  HardHat, History, LayoutGrid, Library, Network, Paperclip, Scale, Send, TrendingUp, UserCog, type LucideIcon,
 } from 'lucide-react';
 
 /** Mã trang → icon */
 export const NAV_ICONS: Record<string, LucideIcon> = {
-  factory: Factory, history: History, importReport: FileInput, db: Archive, general: ClipboardList, field: HardHat, model3d: Box,
+  home: LayoutGrid, factory: Factory, history: History, importReport: FileInput, db: Archive, general: ClipboardList, field: HardHat, model3d: Box,
   compare: GitCompareArrows, summary: ClipboardCheck, trend: TrendingUp, siteReport: FileCheck2, qltn: Send, oltcAppx: AudioWaveform, appendix: Paperclip,
   catalog: Network, users: UserCog, criteria: Scale, kconf: Calculator, standards: Library, guidecfg: BookOpenCheck, help: CircleHelp,
 };
 
 /** Chữ viết tắt cũ ở tiêu đề trang (mã cổ điển) → mã trang */
 export const ABBR_PAGE: Record<string, string> = {
-  XX: 'factory', LS: 'history', NB: 'importReport', DB: 'db', KT: 'general', HT: 'field', '3D': 'model3d', 'ĐC': 'compare',
+  TN: 'home', XX: 'factory', LS: 'history', NB: 'importReport', DB: 'db', KT: 'general', HT: 'field', '3D': 'model3d', 'ĐC': 'compare',
   'Σ': 'summary', '↗': 'trend', BC: 'siteReport', QL: 'qltn', SO: 'oltcAppx', PL: 'appendix', '≡': 'catalog', ND: 'users', TC: 'criteria', K: 'kconf', TV: 'standards', HD: 'guidecfg',
 };
 

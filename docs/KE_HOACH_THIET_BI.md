@@ -213,7 +213,7 @@ Tham số của khối:
   - Hộp nhập MRCT gán file theo pha cho TI: hộp hiện vẫn theo phía của MBA.
   - Viết hai phần này khi làm gói TI, vì cần mã hạng mục `TI:*` và template TI.
 
-**0.4 Trang chính "Thí nghiệm hiện trường" và khung trang con ⬜**
+**0.4 Trang chính "Thí nghiệm hiện trường" và khung trang con ✅** (08/12/2026)
 - Trang chính:
   - Lưới ô loại lấy từ `catalog()`. Loại chưa có hiện mờ, ghi "sắp có".
   - Danh sách biên bản gần đây của mọi loại, có lọc theo loại.
@@ -227,6 +227,23 @@ Tham số của khối:
 - Lưu biên bản: `test_sessions` ghi loại qua thiết bị; không thêm cột mới.
 - Test: điều hướng trang chính → MBA → biên bản; mở bản nháp cũ; ô "sắp có" không bấm được.
 - **Xong khi:** người dùng MBA chỉ thấy thêm một trang chọn loại; mọi chức năng MBA giữ nguyên.
+- **Kết quả:**
+  - Trang chính `js/ui/home-ui.js` (mục đầu thanh bên) gồm:
+    - thẻ "Biên bản đang mở" với nút Tiếp tục;
+    - ô loại thiết bị lấy từ `EquipmentTypes.catalog()`: loại chưa có gói hiện "Sắp có", kèm điều QĐ 1901;
+    - danh sách "Biên bản gần đây" (12 biên bản, bỏ lần nhập xuất xưởng, lọc theo loại; loại chưa có gói không có nút Mở).
+  - Mở app thì vào trang chính. Nút **Mới** mở trang chính, thay cho hộp chọn loại cũ (đã bỏ).
+  - Các trang của biên bản có dòng đường dẫn `Thí nghiệm hiện trường › <Loại> › <S/N – Trạm>`. Các trang dùng chung (CSDL, Danh mục, Tiêu chí, Thư viện, Quản trị, Trợ giúp) không có dòng này.
+  - Đã có sẵn từ trước, không cần sửa thêm:
+    - Loại thiết bị đi theo `state.type`. Biên bản mới ghi loại, biên bản và bản nháp cũ không ghi loại thì mở thành MBA.
+    - Mở biên bản từ CSDL, file .json hoặc BBTN cũ đều vào đúng trang con theo loại.
+    - Không thêm cột CSDL.
+  - Test `test/trang-chinh.test.js` (3 test); tổng 372 test đạt; `tsc` đạt.
+  - Chạy trên localhost (máy tính và điện thoại):
+    - mở app thì vào trang chính;
+    - bấm ô MBA thì vào Thông tin chung;
+    - dòng đường dẫn hiện S/N và trạm, bấm vào thì về trang chính;
+    - tải lại trang thì vẫn giữ biên bản đang mở.
 
 **0.5 Hướng dẫn và bàn giao GĐ 0 ⬜**
 - Cập nhật `docs/HUONG_DAN_SU_DUNG.md` và trang Trợ giúp: trang chính, chọn loại, ảnh chụp mới.
