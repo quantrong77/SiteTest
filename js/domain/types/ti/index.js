@@ -68,10 +68,10 @@
     evaluate: (state, FX, schema, opts) => TiEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TiEvaluate.autoConclusion(res, schema, state),
     toRows: TiRows,
-    // Xuất BBTN: GĐ 1.5 (template TI chung, sinh bảng theo số cuộn)
+    // Xuất BBTN: mẫu trống của đơn vị (Template/TI, ngoài repo); bảng số liệu sinh theo số cuộn (ti/report.js)
     report: {
-      fill: () => { throw new Error('Chưa có mẫu BBTN biến dòng điện (đang phát triển — GĐ 1.5)'); },
-      filePrefix: 'TI', defaultReason: 'Sau lắp đặt',
+      fill: (tpl, o) => TiReport.fill(tpl, o), check: tpl => TiReport.check(tpl),
+      filePrefix: 'TI', defaultReason: 'Sau lắp đặt', templateLabel: 'biến dòng điện', minTables: 1, stdTables: 1,
     },
     references,
   });

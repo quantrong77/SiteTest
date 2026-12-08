@@ -332,7 +332,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 | 1.2 ✅ (tầng nghiệp vụ) | Gói `types/ti/`: mã `TI`, `units: ['set3']`, biến thể `oil110`, `features: { importReport, factory }`. `nameplate`: hãng, kiểu, Um, Iđm, **số cuộn (3–8)**, tỷ số từng cuộn và đầu phân dòng, cấp chính xác, công suất từng cuộn, S/N từng pha |
 | 1.3 ✅ | Hạng mục 4, 5, 6, 7 dùng **khối Lõi TI** (cột A, B, C). Hạng mục 2, 3, 8 viết riêng cho TI |
 | 1.4 | Bảng **"Tiêu chuẩn theo hãng"** (giới hạn Rcđ thứ cấp), migration `maker_criteria`, trang Tiêu chí thêm mục theo hãng; trạng thái "Kiểm tra lại" |
-| 1.5 | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
+| 1.5 ✅ | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
 | 1.6 | **Nhập BBTN TI cũ (.docx)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
 | 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
 | 1.8 | Nhập file MRCT theo pha (khi có file mẫu); CPC 100 sau |
@@ -375,11 +375,28 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - Loại không có số liệu xuất xưởng: không hiện khối Test report, không báo "chưa có số liệu xuất xưởng".
 - Đổi số chế tạo pha B, C cũng tải lại lịch sử.
 - Các trang chung dùng được không cần sửa: nhập theo hạng mục, nhập từng ô, đối chiếu, tổng hợp, xu hướng, báo cáo hiện trường.
-- Xuất BBTN .docx báo "chưa có mẫu" (1.5).
+
+**1.5 Xuất BBTN TI (08/12/2026):**
+- Mẫu trống tạo từ một BBTN TI 220 kV của đơn vị, **để ngoài repo** (`Template/TI/BBTN_TI.docx`; `tools/build_embedded.py` nhúng với khóa `TI`):
+  - giữ trang 1 (thông tin chung, bảng 8 hạng mục, ghi chú, kết luận, khung ký), các đề mục kết quả và phần thiết bị thí nghiệm;
+  - bỏ mọi số liệu, số chế tạo, tên trạm, tên người, ảnh chữ ký, số biên bản; bỏ các bảng số liệu và đề mục "Biến dòng điện có k cuộn nhị thứ";
+  - chân trang "Trang x/y" dùng trường NUMPAGES (mẫu gốc ghi cứng tổng số trang).
+- `js/domain/types/ti/report.js`:
+  - trang 1: ghi theo (hàng, cột) của bảng 0; số chế tạo 3 pha cách nhau dấu phẩy; tự thêm đơn vị VA, kV, A, (A/A); ngày ký theo ngày thí nghiệm;
+  - bảng hạng mục: ✓ và đánh giá như MBA (người dùng chọn ở Tổng hợp, không thì theo app); hạng mục không thực hiện để trống, sau đề mục ghi "Không thực hiện.";
+  - bảng số liệu dựng theo số cuộn / đầu phân dòng đã cấu hình, chèn ngay sau đề mục: cách điện, tgδ (sơ đồ 1, 2), từ hóa (mỗi pha một bảng; cột điểm khuỷu khi có), tỷ số (tiêu đề 2 tầng, sai số tự tính), R một chiều **quy về 75 °C** (đề mục ghi "t = … oC, quy đổi về 75 oC"), thử AC;
+  - nhiệt độ đo ghi vào đề mục; kết quả cực tính ghi tiếp sau đề mục;
+  - `check(tpl)`: mẫu phải có trang 1 "BIẾN DÒNG ĐIỆN" và đủ 8 đề mục. Mẫu thiếu đề mục: bảng chèn trước "THIẾT BỊ THÍ NGHIỆM" và báo trong thông báo xuất.
+- `app.js`: template theo loại thiết bị.
+  - Loại khác MBA không dùng mẫu MBA thay thế.
+  - Template tự nạp của TI lưu riêng `bbtn-mba.customTemplate.TI`; khóa của MBA giữ nguyên.
+  - Nạp nhầm mẫu MBA cho TI: từ chối, nêu đề mục thiếu.
+  - Danh sách mẫu MBA không hiện mẫu TI.
+- Bước ④ của TI hiện mẫu đang dùng và nút "Chọn file template…"; máy chưa có mẫu (GitHub Pages) có hướng dẫn nạp.
+- Kiểm tra: `test/ti-report.test.js` (6 test, template giả lập); xuất thử trên localhost, mở bằng Word: 3 trang, bố cục đúng; MBA xuất như cũ.
 
 **Tiếp theo trong GĐ 1:**
 - 1.4 Tiêu chuẩn theo hãng (`maker_criteria`).
-- 1.5 Xuất BBTN.
 - 1.6 Nhập BBTN TI cũ.
 - 1.9 Hướng dẫn, mở ô TI.
 

@@ -7,9 +7,14 @@
     const { state, esc } = A, cfg = state.cfg;
     const n = TiSchema.clampCores(cfg.cores);
     const inp = (path, val, ph, w) => `<input data-cfg="${path}" value="${esc(val ?? '')}" placeholder="${esc(ph)}" aria-label="${esc(w)}">`;
-    let h = '<h3>Mẫu BBTN</h3>'
-      + '<div class="callout">Mẫu BBTN biến dòng điện chung (sinh bảng theo số cuộn) đang phát triển — xuất BBTN .docx có ở bước sau của GĐ 1. '
-      + 'Hiện nhập số liệu, đánh giá, lưu CSDL và báo cáo hiện trường đã dùng được.</div>';
+    // Mẫu BBTN trống của đơn vị (trang 1, đề mục hạng mục): app dựng bảng số liệu theo số cuộn khi xuất
+    let h = '<h3>Mẫu BBTN</h3><div class="fields">'
+      + `<div class="field"><label>Mẫu đang dùng</label><div class="calcval file">${esc(A.templateName())}</div></div>`
+      + '<div class="field"><label>Nạp mẫu BBTN biến dòng điện (.docx)</label><button class="btn" data-act="loadDocx">Chọn file template…</button></div></div>';
+    if (!A.hasTemplate) {
+      h += '<div class="callout warn">Máy này chưa có mẫu BBTN biến dòng điện. Bấm “Chọn file template…” và chọn file mẫu trống của đơn vị '
+        + '(trang 1 “BIÊN BẢN THÍ NGHIỆM BIẾN DÒNG ĐIỆN” và các đề mục hạng mục). Bảng số liệu sinh theo số cuộn, đầu phân dòng ở dưới.</div>';
+    }
     h += '<h3>Cuộn thứ cấp</h3><div class="fields">'
       + A.cfgField('cores', 'Số cuộn thứ cấp', { options: Array.from({ length: TiSchema.MAX_CORES }, (_, i) => [String(i + 1), `${i + 1} cuộn`]) })
       + '</div>';

@@ -94,8 +94,12 @@
 
   // Bố cục template theo số bảng: mẫu chung 3 pha 28 bảng, MBA 3 pha 110-220 kV 71 bảng, còn lại mẫu theo pha
   const layoutOfTables = n => (n >= 26 && n <= 32 ? '3P' : n === 71 ? '110' : '1P');
+  // Loại thiết bị khác MBA: template tự nạp lưu riêng theo loại (khóa bbtn-mba.customTemplate.<loại>), bố cục = mã loại
+  const isMbaType = () => EquipmentTypes.codeOf(state) === EquipmentTypes.DEFAULT;
+  const tplKey = () => (isMbaType() ? LS_TPL : `${LS_TPL}.${EquipmentTypes.codeOf(state)}`);
+  const layoutKey = () => (isMbaType() ? Schema.layoutOf(state.cfg) : EquipmentTypes.codeOf(state));
   function customTemplate() {
-    try { const b = lsGet(LS_TPL); return b ? JSON.parse(b) : null; } catch (_) { return null; }
+    try { const b = lsGet(tplKey()); return b ? JSON.parse(b) : null; } catch (_) { return null; }
   }
   // Template đã nạp (lưu trên máy) có bố cục của biên bản đang mở: dùng thay template nhúng khi trang không có sẵn template đó
   // (GitHub Pages không có js/embedded.js nên EMB.templates trống)
@@ -108,30 +112,31 @@
       const c = customTemplate();
       if (c) return c.b64;
       toast('Không tìm thấy template tùy chỉnh — dùng template có sẵn', true);
-      state.cfg.template = 'A';
+      state.cfg.template = isMbaType() ? 'A' : EquipmentTypes.codeOf(state);
     }
     const t = EMB.templates[state.cfg.template];
     if (t) return t.b64;
-    const c = customFor(Schema.layoutOf(state.cfg));
+    const c = customFor(layoutKey());
     if (c) return c.b64;
-    const any = Object.values(EMB.templates)[0];
+    // MBA: template nhúng bất kỳ (cùng cấu trúc theo pha); loại khác không dùng mẫu MBA
+    const any = isMbaType() && Object.values(EMB.templates)[0];
     return any ? any.b64 : null;
   }
   function templateName() {
     if (state.cfg.template === 'custom') { const c = customTemplate(); return c ? c.name : '(thiếu)'; }
     const t = EMB.templates[state.cfg.template];
     if (t) return t.name;
-    const c = customFor(Schema.layoutOf(state.cfg));
+    const c = customFor(layoutKey());
     return c ? c.name : 'chưa có template';
   }
   // Template đã nạp trước khi app ghi bố cục: đọc số bảng một lần rồi lưu lại bố cục
   async function tagCustomLayout() {
     const c = customTemplate();
-    if (!c || c.layout || !c.b64) return;
+    if (!isMbaType() || !c || c.layout || !c.b64) return;
     try {
       const t = await DocxTemplate.load(c.b64);
       c.layout = layoutOfTables(t.tables.length);
-      lsSet(LS_TPL, JSON.stringify(c));
+      lsSet(tplKey(), JSON.stringify(c));
     } catch (e) { console.warn('Không đọc được template đã nạp:', e); }
   }
 
@@ -769,7 +774,7 @@
     const fxPage = typeHas('factory'), D = fxPage && FX && FX.data, U = TU();
     const topology = state.cfg.topology || 'single1p';
     const topologyOfTemplate = key => key === '3P' ? 'bank1p' : key === '110' ? 'threePhase' : 'single1p';
-    const templates = Object.keys(EMB.templates).filter(k => topologyOfTemplate(k) === topology);
+    const templates = Object.keys(EMB.templates).filter(k => !EquipmentTypes.has(k) && topologyOfTemplate(k) === topology); // khóa trùng mã loại (vd TI) là mẫu của loại khác
     const custom = customTemplate();
     if (custom && topologyOfTemplate(custom.layout || state.cfg.layout) === topology) templates.push('custom');
     const templateOptions = templates.map(k => [k, k === 'custom' ? `Tùy chỉnh: ${custom.name}` : EMB.templates[k].name]);
@@ -1792,12 +1797,12 @@
       toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return null;
     }
     if (state.cfg.topology !== 'bank1p' && !String(state.v['meta.serial'] || '').trim()) {
-      toast('Nhập số chế tạo MBA trước khi xuất BBTN.', true); return null;
+      toast(isMbaType() ? 'Nhập số chế tạo MBA trước khi xuất BBTN.' : 'Nhập số chế tạo (bước Thiết bị) trước khi xuất BBTN.', true); return null;
     }
     await tagCustomLayout();
     const data = templateData();
     if (!data) {
-      const need = schema.layout === Schema.LAYOUT_3P ? 'mẫu chung 3 pha' : schema.layout === Schema.LAYOUT_110 ? 'mẫu MBA 3 pha 110–220 kV' : 'mẫu theo pha';
+      const need = !isMbaType() ? (T().report.templateLabel || 'đúng loại thiết bị') : schema.layout === Schema.LAYOUT_3P ? 'mẫu chung 3 pha' : schema.layout === Schema.LAYOUT_110 ? 'mẫu MBA 3 pha 110–220 kV' : 'mẫu theo pha';
       // mở thẳng trang Mẫu & cấu hình và làm nổi nút nạp template (trang này không có trên thanh bên)
       setupGo('config');
       const btn = document.querySelector('#main [data-act="loadDocx"]') || document.querySelector('[data-act="loadDocx"]');
@@ -1811,6 +1816,8 @@
     }
     const tpl = await DocxTemplate.load(data), R = T().report;
     const std = schema.tables || R.stdTables; // mẫu chung 3 pha: 28 bảng
+    const bad = R.check ? R.check(tpl) : [];
+    if (bad.length) { toast(`Template ${templateName()} không đúng mẫu BBTN của loại thiết bị này — thiếu ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}. Nạp lại template ở bước Mẫu & cấu hình.`, true); return null; }
     if (tpl.tables.length < std - 1) toast(`Cảnh báo: template có ${tpl.tables.length} bảng (mẫu chuẩn ${std}) — vị trí điền có thể lệch`, true);
     // Tài nguyên cần trình duyệt dựng (vd ảnh đồ thị chụp sóng cho phụ lục)
     const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
@@ -1920,6 +1927,15 @@
     $('#fileDocx').addEventListener('change', e => readFile(e.target, async f => {
       const buf = await f.arrayBuffer();
       const t = await DocxTemplate.load(buf);
+      // loại thiết bị khác MBA: kiểm tra đúng mẫu của loại rồi lưu riêng theo loại
+      if (!isMbaType()) {
+        const bad = T().report.check ? T().report.check(t) : [];
+        if (bad.length) { toast(`${f.name} không phải mẫu BBTN ${T().report.templateLabel || 'của loại thiết bị này'} — thiếu ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}`, true); return; }
+        lsSet(tplKey(), JSON.stringify({ name: f.name, b64: abToB64(buf), layout: layoutKey() }));
+        state.cfg.template = 'custom';
+        recompute(); renderMain(); persist(); toast('Đã nạp template ' + f.name);
+        return;
+      }
       // template tùy chỉnh: nhận dạng bố cục theo số bảng (mẫu chung 3 pha 28 bảng, MBA 3 pha 110-220 71 bảng, mẫu theo pha 73 bảng)
       const layout = layoutOfTables(t.tables.length);
       const is3P = layout === '3P';
@@ -1945,7 +1961,7 @@
   const App = window.App = {
     get state() { return state; }, get res() { return res; }, get schema() { return schema; }, get FX() { return fxOn(); }, get FXfile() { return FX; }, get type() { return T(); }, EMB,
     get factories() { return FXS; }, addFactoryFile, addFactoryApi, factoryFileB64, factoryBlob, pickXlsx, removeFactory, localFactoryHTML,
-    applyTemplate, applyHeadFills, cellLabel, setupGo, pickFactory: quiet => pickFactory(quiet),
+    applyTemplate, applyHeadFills, cellLabel, setupGo, templateName, get hasTemplate() { return !!templateData(); }, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
     exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(),
