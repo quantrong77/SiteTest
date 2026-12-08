@@ -18,11 +18,18 @@ test('liên kết hạng mục theo số và từ khóa, nhóm và sắp xếp t
   assert.equal(Library.forSection(docs.concat([{ kind: 'standard', code: 'G', sections: [], class_codes: ['MBA'] }]), 'dcr', 'MBA').standard.length, 2);
 });
 
-test('nhóm thiết bị trong danh mục ánh xạ sang mã loại MBA', () => {
+test('nhóm thiết bị trong danh mục ánh xạ sang mã loại thiết bị', () => {
   const { Library } = load(DOMAIN);
-  assert.deepEqual(Array.from(Library.classCodesOf('Máy biến áp')), ['MBA']);
-  assert.deepEqual(Array.from(Library.classCodesOf('Dầu cách điện…')), ['MBA']);
-  assert.deepEqual(Array.from(Library.classCodesOf('Máy cắt')), []);
+  const of = g => Array.from(Library.classCodesOf(g));
+  assert.deepEqual(of('Máy biến áp'), ['MBA']);
+  assert.deepEqual(of('Dầu cách điện…'), ['MBA']);
+  assert.deepEqual(of('Máy biến dòng điện'), ['TI']);
+  assert.deepEqual(of('Biến điện áp'), ['TU']);
+  assert.deepEqual(of('Kháng điện'), ['KH']);
+  assert.deepEqual(of('Máy cắt'), ['MC']);
+  assert.deepEqual(of('Dao cách ly'), ['DCL']);
+  assert.deepEqual(of('Chống sét van'), ['CSV']);
+  assert.deepEqual(of('Rơle bảo vệ'), []);
 });
 
 test('merge Excel giữ chỉnh sửa thủ công và bỏ qua dòng không đổi', () => {

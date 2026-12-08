@@ -63,3 +63,40 @@ test('Trang chính: MBA sẵn sàng, các loại đã lên kế hoạch hiện "
   E.register(stub());
   assert.deepEqual(view(), ['MBA:ok', 'TI:ok', 'TU:sap-co', 'KH:sap-co', 'MC:sap-co', 'DCL:sap-co', 'CSV:sap-co']);
 });
+
+// GĐ 0.2: giao diện không so mã loại 'MBA' — hỏi chức năng qua EquipmentTypes.feature và lấy mã CSDL từ loại đang mở
+test('Giao diện chung không ghi cứng mã loại MBA (trừ chỗ giữ có chủ ý)', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const dir = path.join(__dirname, '..', 'js', 'ui');
+  // giữ: đường dẫn phụ lục của biên bản cũ trên Storage; danh sách gợi ý "Loại ngăn" (tên ngăn, không phải mã loại)
+  const ALLOWED = [/^appendix-ui\.js: .*storagePath/, /^catalog-ui\.js: .*bay_type/];
+  const bad = [];
+  fs.readdirSync(dir).filter(f => f.endsWith('.js')).forEach(f => {
+    fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((line, i) => {
+      if (/^\s*\/\//.test(line) || !/['"`]MBA['"`]/.test(line)) return;
+      const at = `${f}: ${line.trim()}`;
+      if (!ALLOWED.some(re => re.test(at))) bad.push(`${f}:${i + 1}`);
+    });
+  });
+  assert.deepEqual(bad, []);
+});
+
+test('Mục trên thanh bên của chức năng tùy chọn chỉ hiện khi loại đang mở có chức năng đó', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', 'app.js'), 'utf8');
+  ['factory', 'importReport', 'model3d', 'appendix'].forEach(f => assert.ok(app.includes(`opt('${f}', { id: '${f}'`), f));
+  assert.ok(app.includes("typeHas('qltn')"));
+  assert.ok(app.includes("!typeHas('factory')"), 'tự nạp số liệu xuất xưởng theo chức năng, không theo mã loại');
+});
+
+test('Tổ máy: MBA là BANK_1P, loại mới mặc định SET_3P; mã CSDL lấy theo loại', () => {
+  const { EquipmentTypes: E } = load(CORE);
+  assert.equal(E.get('MBA').groupKind, 'BANK_1P');
+  assert.equal(E.classOf(), 'MBA');
+  E.register(stub());
+  assert.equal(E.get('TI').groupKind, 'SET_3P');
+  assert.equal(E.classOf('TI'), 'TI');
+  assert.throws(() => E.register(stub({ code: 'TU', classCode: 'TU', groupKind: 'BANK' })), /groupKind/);
+  E.register(stub({ code: 'KH', classCode: 'KH', groupKind: 'BANK_1P' }));
+  assert.equal(E.get('KH').groupKind, 'BANK_1P');
+});

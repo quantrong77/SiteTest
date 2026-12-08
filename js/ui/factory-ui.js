@@ -391,20 +391,22 @@
   }
 
   // Tổ máy 3 pha (equipment_groups): khai tổ cho ngăn, thay máy một pha (replace_group_member — giữ lịch sử thành viên)
-  const mbaRoots = cls => (data.equipment || []).filter(e => !e.parent_id && e.class_code === cls && e.status !== 'retired');
+  // Loại thiết bị của trang con đang mở (mã CSDL); trang này chỉ hiện với loại có chức năng số liệu xuất xưởng
+  const curType = () => (A && A.type) || EquipmentTypes.get();
+  const rootsOf = cls => (data.equipment || []).filter(e => !e.parent_id && e.class_code === cls && e.status !== 'retired');
   async function openGroup(bayId) {
     const g = groupOfBay(bayId), bay = (data.bays || []).find(b => b.id === bayId) || {};
-    const roots = mbaRoots(g ? g.class_code || 'MBA' : 'MBA');
+    const roots = rootsOf((g && g.class_code) || curType().classCode);
     const cur = g ? { A: g.eq_a || '', B: g.eq_b || '', C: g.eq_c || '' }
       : Object.fromEntries(['A', 'B', 'C'].map(p => [p, (roots.find(e => e.bay_id === bayId && String(e.phase || '').toUpperCase() === p) || {}).id || '']));
     ui.form = { kind: 'group', bayId, groupId: g ? g.id : '', cur, history: null,
-      values: Object.assign({ name: g ? g.name : `Tổ MBA ${bay.code || ''}`.trim(), date: today(), note: '' }, Object.fromEntries(['A', 'B', 'C'].map(p => [`m_${p}`, cur[p]]))) };
+      values: Object.assign({ name: g ? g.name : `Tổ ${curType().code} ${bay.code || ''}`.trim(), date: today(), note: '' }, Object.fromEntries(['A', 'B', 'C'].map(p => [`m_${p}`, cur[p]]))) };
     showForm();
     if (g) { ui.form.history = await DB.listGroupMembers(g.id); refresh('detail'); }
   }
   function groupHTML() {
     const f = ui.form, v = f.values, can = DB.canEdit(), bay = (data.bays || []).find(b => b.id === f.bayId) || {};
-    const roots = mbaRoots('MBA').sort((a, b) => ((b.bay_id === f.bayId) - (a.bay_id === f.bayId)) || String(a.serial_no).localeCompare(String(b.serial_no)));
+    const roots = rootsOf(curType().classCode).sort((a, b) => ((b.bay_id === f.bayId) - (a.bay_id === f.bayId)) || String(a.serial_no).localeCompare(String(b.serial_no)));
     const label = e => `${e.serial_no}${e.name ? ` — ${e.name}` : ''}${e.phase ? ` (pha ${e.phase})` : ''}${e.bay_id === f.bayId ? '' : e.bay_code ? ` · ${e.bay_code}` : ' · chưa gắn ngăn'}${e.status === 'spare' ? ' · dự phòng' : ''}`;
     let h = formHead(f.groupId ? `Tổ máy 3 pha — ${esc(v.name)}` : `Khai tổ máy 3 pha — ngăn ${esc(bay.code || '')}`, can, f.groupId ? 'Lưu thay đổi' : 'Tạo tổ');
     h += '<div class="fields">';
@@ -432,7 +434,7 @@
     if (new Set(ids).size !== ids.length) throw new Error('Một máy không thể ở hai pha');
     if (!f.groupId) {
       if (picked.length < 2) throw new Error('Tổ máy cần ít nhất 2 pha');
-      await A.track('Tạo tổ máy', () => DB.createGroup({ kind: 'BANK_1P', class_code: 'MBA', name: String(v.name || '').trim() || 'Tổ MBA', bay_id: f.bayId },
+      await A.track('Tạo tổ máy', () => DB.createGroup({ kind: curType().groupKind, class_code: curType().classCode, name: String(v.name || '').trim() || `Tổ ${curType().code}`, bay_id: f.bayId },
         Object.fromEntries(picked.map(p => [p, v[`m_${p}`]]))));
       await afterSave(`Đã tạo ${v.name}`); return;
     }
@@ -623,12 +625,12 @@
   async function factoryFromDb(sessionId) {
     const all = data.sessions || [];
     const cur = all.find(s => s.id === sessionId) || (await DB.loadSession(sessionId));
-    const same = all.filter(s => s.kind === 'FAT' && s.class_code === 'MBA' && s.test_date === cur.test_date && (s.report_no || '') === (cur.report_no || ''));
+    const same = all.filter(s => s.kind === 'FAT' && s.class_code === (cur.class_code || curType().classCode) && s.test_date === cur.test_date && (s.report_no || '') === (cur.report_no || ''));
     const list = same.some(s => s.id === sessionId) ? same : [cur].concat(same);
     const sessions = [];
     for (const s of list) {
       const rows = await DB.factoryMeasurements(s.id);
-      const main = rows.find(r => r.class_code === 'MBA') || {};
+      const main = rows.find(r => r.class_code === (cur.class_code || curType().classCode)) || {};
       sessions.push({ serial: s.serial_no || main.serial_no, testDate: s.test_date, rows });
     }
     // máy được chọn đứng đầu

@@ -9,8 +9,11 @@
     return it && A.state && A.state.imported && A.state.imported.importId === it.id ? A.state : it && it.state;
   }
 
+  // Loại thiết bị của một biên bản (biên bản cũ không ghi loại → MBA)
+  const typeOf = state => EquipmentTypes.get(EquipmentTypes.codeOf(state));
+
   function measuredCount(state) {
-    const T = EquipmentTypes.get('MBA'), schema = T.buildSchema(state.cfg), res = T.evaluate(state, null, schema);
+    const T = typeOf(state), schema = T.buildSchema(state.cfg), res = T.evaluate(state, null, schema);
     return T.toRows.fieldRows(state, res, schema).rows.filter(r => r.value !== null).length;
   }
 
@@ -66,12 +69,12 @@
   const foldTxt = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   const subCore = s => foldTxt(s).replace(/\b(tram|tba|trạm|bien ap|biến áp|\d+\s*kv)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   // thiết bị đã có trong CSDL theo số chế tạo (máy chính)
-  const eqOfSerial = sn => (cat().eqs || []).find(e => !e.parent_id && e.class_code === 'MBA' && String(e.serial_no || '').trim().toUpperCase() === String(sn || '').trim().toUpperCase()) || null;
+  const eqOfSerial = (sn, classCode) => (cat().eqs || []).find(e => !e.parent_id && e.class_code === classCode && String(e.serial_no || '').trim().toUpperCase() === String(sn || '').trim().toUpperCase()) || null;
   // Gợi ý ngăn: tên trạm (Tên dự án / tên trạm) và mã ngăn (vd AT1) trong "Vị trí lắp đặt"; chỉ khi khớp duy nhất
   function suggestBay(it, A) {
     const st = activeState(it, A), c = cat();
     if (!st || !st.cfg || st.cfg.bayId || it.bayTouched || !c.bays) return;
-    const eq = eqOfSerial(st.v['meta.serial']);
+    const eq = eqOfSerial(st.v['meta.serial'], typeOf(st).classCode);
     if (eq && eq.bay_id) return; // đã gắn ngăn trong CSDL
     const proj = subCore(st.v['meta.project']), site = ` ${foldTxt(st.v['meta.site']).replace(/[^a-z0-9]+/g, ' ')} `;
     const subs = (c.subs || []).filter(s => { const k = subCore(s.name); return k && proj && (proj.includes(k) || k.includes(proj)); });
@@ -87,7 +90,7 @@
     if (!signedIn()) return '<span class="muted">Đăng nhập để chọn</span>';
     const c = cat();
     if (!c.subs) { ensureCatalog(A); return '<span class="muted">Đang tải danh mục…</span>'; }
-    const eq = eqOfSerial(st.v['meta.serial']);
+    const eq = eqOfSerial(st.v['meta.serial'], typeOf(st).classCode);
     const bayOf = id => (c.bays || []).find(b => b.id === id);
     const subOf = b => (c.subs || []).find(s => s.id === (b && b.substation_id)) || {};
     if (eq && eq.bay_id) {
@@ -174,7 +177,8 @@
       items.push(it);
       A.render();
       try {
-        const T = EquipmentTypes.get('MBA');
+        // nhập trong trang con của loại đang mở: file đọc theo loại đó
+        const T = A.type;
         let parsed;
         if (format === 'pdf') {
           let lastUpdate = 0;
@@ -191,6 +195,7 @@
           }
         } else parsed = T.importReport(await DocxTemplate.load(await f.arrayBuffer()), f.name);
         Object.assign(it, parsed);
+        if (T.code !== EquipmentTypes.DEFAULT) it.state.type = T.code; // MBA giữ như cũ (không ghi loại)
         it.reportNo = it.reportNo || (it.state.imported && it.state.imported.reportNo) || '';
         it.state.imported = Object.assign({}, it.state.imported, { importId: it.id, format, reportNo: it.reportNo });
         it.reviewed = false;
@@ -235,7 +240,7 @@
   }
 
   function evalOf(it, A) {
-    const T = EquipmentTypes.get('MBA'), state = activeState(it, A);
+    const state = activeState(it, A), T = typeOf(state);
     const schema = T.buildSchema(state.cfg);
     return { state, schema, res: T.evaluate(state, fxFor(state, A), schema) };
   }

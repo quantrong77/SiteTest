@@ -78,3 +78,10 @@ test('Phiên khác: gom theo phiên, bỏ phiên đang mở, mới → cũ, đ�
   assert.deepEqual(Array.from(list, s => `${s.id}:${s.n}`), ['s2:1', 's1:2']);
   assert.equal(R().sessionList([], null).length, 0);
 });
+
+test('Loại thiết bị không có số liệu xuất xưởng: bỏ mục kiểm tra XX (không có nút mở trang XX)', () => {
+  const ids = x => Array.from(R().check(base(x)), c => c.id);
+  assert.ok(ids({ factoryAvail: false }).includes('factory'));
+  assert.ok(!ids({ factory: false, factoryAvail: false }).includes('factory'));
+  assert.ok(!ids({ factory: false, noFactory: true }).includes('factory'));
+});

@@ -14,6 +14,7 @@
    * @property {string} vector     tổ đấu dây ghi trên biên bản
    * @property {boolean} noFactory biên bản đã chọn "Chưa có số liệu xuất xưởng"
    * @property {boolean} factoryAvail có số liệu xuất xưởng của đúng số chế tạo (file / CSDL), kể cả khi đang tắt
+   * @property {boolean} [factory] loại thiết bị có chức năng số liệu xuất xưởng (mặc định có); không có → bỏ mục kiểm tra XX
    * @property {boolean} historyKnown đã tải được lịch sử (đã đăng nhập hoặc có bản lưu tạm)
    * @property {Array<{ session_id?: string, test_date?: string, kind?: string }>} history các dòng đo của lần trước
    * @property {string | null} [sessionId] phiên CSDL của biên bản đang mở (đã lưu) — không tính là lần trước
@@ -72,7 +73,7 @@
     out.push(miss.length ? { id: 'test', title: 'Lần thí nghiệm', level: 'todo', text: `Thiếu ${miss.join(', ')} — cần để chọn mốc so sánh (lần trước, sau sửa chữa).`, fix: { label: 'Nhập lần thí nghiệm', setup: 'test' } }
       : { id: 'test', title: 'Lần thí nghiệm', level: 'ok', text: `${x.reason} · ${x.date}` });
 
-    if (x.noFactory) {
+    if (x.factory === false) { /* loại không có số liệu xuất xưởng */ } else if (x.noFactory) {
       out.push(x.factoryAvail
         ? { id: 'factory', title: 'Số liệu xuất xưởng', level: 'warn', text: 'Có số liệu xuất xưởng của máy nhưng biên bản đang chọn “Chưa có số liệu xuất xưởng” — Kht, PI, R60, tgδ… không được so với XX.', fix: { label: 'Bỏ chọn, so với XX', act: 'noFactoryOff' } }
         : { id: 'factory', title: 'Số liệu xuất xưởng', level: 'warn', text: 'Đã chọn “Chưa có số liệu xuất xưởng”: giá trị khởi đầu lấy theo lần sau lắp đặt / lần sớm nhất trong CSDL.', fix: { label: 'Nạp test report', nav: 'factory' } });

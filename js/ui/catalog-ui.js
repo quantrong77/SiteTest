@@ -169,7 +169,7 @@
         C.form = { type, id: row.id, data: Object.assign({}, row) };
       } else if (act === 'add') {
         const data = type === 'bays' ? { substation_id: C.selSub, status: 'in_service' }
-          : type === 'equipment' ? { bay_id: C.selBay, class_code: 'MBA', status: 'in_service' } : {};
+          : type === 'equipment' ? { bay_id: C.selBay, class_code: App.type ? App.type.classCode : EquipmentTypes.classOf(), status: 'in_service' } : {};
         C.form = { type, id: null, data };
       } else if (act === 'cancel') {
         C.form = null;

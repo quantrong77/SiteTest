@@ -25,6 +25,10 @@
   // Cách bố trí máy trong một BBTN: một máy 3 pha (hoặc 1 pha) · bộ 3 máy 1 pha A, B, C cùng ngăn
   const UNITS = ['single', 'set3'];
 
+  // Loại tổ máy khi bộ 3 máy 1 pha cùng ngăn (equipment_groups.kind): tổ MBA / kháng 1 pha rời (BANK_1P) hay
+  // bộ 3 thiết bị 1 pha như TI, TU, CSV (SET_3P)
+  const GROUP_KINDS = ['BANK_1P', 'SET_3P'];
+
   // Loại thiết bị đã lên kế hoạch nhưng chưa có gói: trang chính hiện ô "sắp có". Thứ tự = thứ tự trên trang chính.
   const PLANNED = [
     { code: 'TI', label: 'Biến dòng điện', classCode: 'TI', qd1901: 'Điều 10' },
@@ -44,6 +48,7 @@
     if (def.units != null && (!Array.isArray(def.units) || !def.units.length || def.units.some(u => !UNITS.includes(u)))) {
       bad(`“units” phải là danh sách khác rỗng trong ${UNITS.join(', ')}`);
     }
+    if (def.groupKind != null && !GROUP_KINDS.includes(def.groupKind)) bad(`“groupKind” phải là ${GROUP_KINDS.join(' hoặc ')}`);
     if (def.variants != null) {
       if (!Array.isArray(def.variants) || !def.variants.length) bad('“variants” phải là danh sách khác rỗng');
       const ids = def.variants.map(v => v && v.id);
@@ -67,7 +72,7 @@
     checkOptional(def);
     types.set(def.code, Object.freeze(Object.assign({
       factory: null, workflow: {}, references: {}, attSections: {},
-      features: {}, units: ['single'], variants: null, cycleMatrix: null, nameplate: [], criteriaKeys: [],
+      features: {}, units: ['single'], groupKind: 'SET_3P', variants: null, cycleMatrix: null, nameplate: [], criteriaKeys: [],
     }, def)));
   }
 
@@ -98,5 +103,8 @@
     return ready.concat(planned);
   }
 
-  window.EquipmentTypes = { register, get, has, list, codeOf, feature, itemsFor, catalog, DEFAULT, FEATURES, CYCLES, UNITS };
+  // Mã loại trong CSDL (equipment.class_code) của loại thiết bị; không truyền → loại mặc định (MBA)
+  const classOf = code => get(code || DEFAULT).classCode;
+
+  window.EquipmentTypes = { register, get, has, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
 })();

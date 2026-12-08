@@ -3,9 +3,19 @@
   'use strict';
   const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const clean = s => String(s == null ? '' : s).trim();
+  // Nhóm tài liệu (cột "Nhóm" của file Excel) → mã loại thiết bị trong CSDL (equipment_classes.code)
+  const GROUP_CLASS = [
+    [/^(may bien ap|dau cach dien)$/, 'MBA'],
+    [/^(may )?bien dong( dien)?$/, 'TI'],
+    [/^(may )?bien dien ap$/, 'TU'],
+    [/^khang( dien)?( dau)?$/, 'KH'],
+    [/^may cat$/, 'MC'],
+    [/^dao cach ly|^dao tiep dia$/, 'DCL'],
+    [/^chong set( van)?$/, 'CSV'],
+  ];
   function classCodesOf(group) {
     const g = norm(group);
-    return /^(may bien ap|dau cach dien)$/.test(g) ? ['MBA'] : [];
+    return GROUP_CLASS.filter(([re]) => re.test(g)).map(([, code]) => code);
   }
   const keyPart = value => clean(value).replace(/\s+/g, '').toLocaleLowerCase('vi');
   function mergeImport(existing, incoming, sections) {

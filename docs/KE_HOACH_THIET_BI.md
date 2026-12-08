@@ -17,7 +17,7 @@ Trạng thái: **đã duyệt hướng làm (08/12/2026)**, đang thực hiện 
 | Phạm vi BBTN | **Một BBTN cho cả 3 pha** (A, B, C cùng ngăn) |
 | TI | Kín cách điện dầu ≥110 kV |
 | TU | Kiểu tụ (CVT); 500 kV có loại 1 pha |
-| Kháng dầu 500 kV | Hai cấu hình: **3 pha rời** (tổ 3 máy 1 pha) và **3 pha chung** (một máy). Theo template, 3 pha rời lập **mỗi máy một BBTN** (chờ xác nhận) |
+| Kháng dầu 500 kV | Hai cấu hình: **3 pha rời** (tổ 3 máy 1 pha) và **3 pha chung** (một máy). 3 pha rời: **mỗi máy một BBTN**, một lần thí nghiệm cho cả tổ, xuất 3 file |
 | R cách điện thứ cấp TI, TU | Theo hãng sản xuất (bảng cấu hình được); không có quy định hãng thì dùng QĐ 1901 |
 | Số liệu tham chiếu | Chưa có BBTN xuất xưởng thì dùng BBTN sau lắp đặt |
 | MC | SF6 ≥110 kV; riêng **MC 500 kV có loại 2 và 4 chỗ cắt mỗi pha** |
@@ -111,7 +111,7 @@ Cấu trúc hiện tại đã dùng chung được:
 **Các migration nhỏ (chủ dự án chạy):**
 1. `equipment_groups.kind` thêm `SET_3P`: bộ 3 thiết bị 1 pha cùng ngăn (TI, TU, CSV, MC 1 pha, KH 1 pha). Bỏ mặc định `class_code = 'MBA'` của bảng này.
 2. `equipment_classes` thêm các mã còn thiếu khi đến lượt, ví dụ `KH_KK` (kháng lõi không khí), `SU_CD` (sứ cách điện).
-3. `workflow_guides`: khóa theo loại thiết bị, nếu bảng chưa có cột loại.
+3. ~~`workflow_guides`: khóa theo loại thiết bị~~: bảng đã có cột `class_code`, không cần migration.
 
 Không đổi khóa `bbtn-mba.*`, dữ liệu và biên bản MBA cũ.
 
@@ -153,7 +153,7 @@ Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chờ tài liệu · ⬜ chưa
 - Migration `20261208000100_equipment_set_3p.sql` (nhóm `SET_3P`). **Chủ dự án chạy.**
 - Test `test/loai-thiet-bi.test.js` (5 test).
 
-**0.2 Gỡ `'MBA'` ghi cứng trong giao diện ⬜**
+**0.2 Gỡ `'MBA'` ghi cứng trong giao diện ✅** (08/12/2026)
 
 | Chỗ | Hiện tại | Đổi thành |
 |---|---|---|
@@ -171,6 +171,13 @@ Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chờ tài liệu · ⬜ chưa
 - Test mới: quét mã giao diện, báo lỗi nếu còn chuỗi `'MBA'` ngoài danh sách cho phép.
 - Test loại giả: đăng ký loại `ZZ` không có 3D, QLTN, xuất xưởng → sidebar không hiện các mục đó và app không lỗi.
 - **Xong khi:** `npm test` đạt, ảnh chụp MBA không đổi, mở bản nháp MBA cũ đúng như trước.
+- **Đã làm thêm:**
+  - Khai báo `groupKind` cho loại thiết bị (MBA `BANK_1P`, mặc định `SET_3P`) và hàm `EquipmentTypes.classOf`.
+  - Trang Thông tin chung chỉ hiện ô file xuất xưởng và mục kiểm tra "Số liệu xuất xưởng" khi loại có chức năng `factory` (`Readiness.check` nhận thêm `factory`).
+  - Đang mở trang của chức năng mà loại không có (vd trang 3D) thì tự về Thông tin chung.
+  - Nhập BBTN cũ đọc file theo loại của trang con đang mở và ghi `state.type` cho loại khác MBA.
+  - `workflow_guides` đã có cột `class_code`, nên **không cần migration số 3** ở mục 3.
+  - Kết quả: 363 test đạt. Chạy trên localhost: thanh bên MBA giữ nguyên; loại thử không có chức năng tùy chọn thì ẩn 5 mục (Xuất xưởng, Nhập BBTN cũ, 3D, Phụ lục chụp sóng OLTC, Phụ lục BBTN).
 
 **0.3 Khối Lõi TI `js/domain/blocks/ct-core.js` ⬜**
 
@@ -266,7 +273,7 @@ Cách đánh giá theo ảnh:
 
 → Bảng này là trường hợp đầu tiên của **"Tiêu chuẩn theo hãng"**. MC cũng sẽ dùng (thời gian, R tiếp xúc theo hãng và cấp điện áp). Đề xuất bảng CSDL mới `maker_criteria` (`class_code`, `maker`, `model_pattern`, `voltage_kv`, `key`, `value`, `note`) kèm migration. App tìm giới hạn theo thứ tự: giới hạn nhập riêng cho thiết bị → giới hạn theo hãng và kiểu → QĐ 1901.
 
-**Cần chủ dự án xác nhận** (thiết kế tạm theo đề xuất trong ngoặc):
+**Chủ dự án đã đồng ý cả 4 đề xuất trong ngoặc (08/12/2026)**:
 1. **Kháng 3 pha rời**: template và PDF cho thấy **mỗi máy một BBTN** (pha A, B, C riêng; bảng vẫn có cột A, B, C, N nhưng chỉ điền cột của máy đó và N). Điều này khác quyết định "một BBTN cho cả 3 pha". (Đề xuất: một lần thí nghiệm cho cả tổ 3 máy, xuất 3 BBTN, mỗi máy một file, giống MBA 1 pha; vẫn so sánh trở kháng và R một chiều giữa 3 máy.)
 2. **TU 500 kV**: template chỉ có pha A, tức TU 1 pha. (Đề xuất: TU hỗ trợ cả bộ 3 pha và 1 pha.)
 3. **TU sơ đồ 3, 4**: template có tiêu đề nhưng chưa có bảng. (Đề xuất: làm sơ đồ 1 và 2 trước; khi có mẫu thì thêm sơ đồ nhiều tầng tụ C11, C12…)
@@ -301,7 +308,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 
 **Còn thiếu:** file xuất MRCT / CPC 100 mẫu của TI.
 
-### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; chờ xác nhận mục 2, 3 ở trên)
+### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; đã chốt: có loại 1 pha, làm sơ đồ 1 và 2 trước)
 
 Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 
@@ -325,7 +332,7 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 
 **Còn thiếu:** mẫu sơ đồ 3, 4 (nếu dùng); file CPC 100 + TD1 mẫu.
 
-### GĐ 3. Kháng dầu 500 kV ⏳ (đã có template; chờ xác nhận mục 1 ở trên)
+### GĐ 3. Kháng dầu 500 kV ⏳ (đã có template; đã chốt: 3 pha rời mỗi máy một BBTN)
 
 Template: `KH500KV_3P` (một máy 3 pha) và `KH500kV_phaA` (máy 1 pha, kèm PDF pha A, B, C).
 
@@ -343,7 +350,7 @@ Template: `KH500KV_3P` (một máy 3 pha) và `KH500kV_phaA` (máy 1 pha, kèm P
 | Bước | Việc |
 |---|---|
 | 3.1 | Đối chiếu Bảng 3, Điều 57–69 với PDF gốc, lập `cycleMatrix` |
-| 3.2 | Gói `types/kh/`: hai cấu hình. **3 pha chung**: một máy, một BBTN. **3 pha rời**: tổ 3 máy (`BANK_1P`), mỗi máy một BBTN (chờ xác nhận) |
+| 3.2 | Gói `types/kh/`: hai cấu hình. **3 pha chung**: một máy, một BBTN. **3 pha rời**: tổ 3 máy (`BANK_1P`), mỗi máy một BBTN |
 | 3.3 | Nameplate: Q (MVAr), Uđm, Iđm, tổ đấu, trở kháng định mức, sứ (kiểu, hãng, S/N, C1, C2), có điểm nối đất lõi/gông (mặc định không), BCT (số cuộn, tỷ số, cấp) |
 | 3.4 | Dùng lại mô-đun MBA cho mục 2, 3, 4, 5, 7 (chỉ gọi, không sửa). BCT qua Lõi TI: 3 pha chung → A, B, C, N; 3 pha rời → mỗi BBTN có pha của máy đó và N |
 | 3.5 | Viết mới: trở kháng, IR lõi/gông. Với 3 pha rời, so sánh trở kháng và R một chiều **giữa 3 máy** của tổ |

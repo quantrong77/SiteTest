@@ -47,7 +47,7 @@
     const field = (k, label, type = 'text') => `<label class="field"><span>${label}</span><input data-lib-field="${k}" type="${type}" value="${val(d, k)}"></label>`;
     const kinds = Object.entries(kindName).map(([k, v]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${v}</option>`).join('');
     const sectionChecks = sections.map(x => `<label><input type="checkbox" data-lib-section="${esc(x.id)}" ${(d.sections || []).includes(x.id) ? 'checked' : ''}> ${esc(x.no)}. ${esc(x.title)}</label>`).join('');
-    const codes = ['MBA'].map(x => `<label><input type="checkbox" data-lib-class="${x}" ${(d.class_codes || []).includes(x) ? 'checked' : ''}> ${x}</label>`).join('');
+    const codes = EquipmentTypes.catalog().map(t => t.classCode).map(x => `<label><input type="checkbox" data-lib-class="${x}" ${(d.class_codes || []).includes(x) ? 'checked' : ''}> ${x}</label>`).join('');
     return `<div class="lib-form"><h3>${d.id ? 'Sửa tài liệu' : 'Thêm tài liệu'}</h3><div class="lib-fields">
       <label class="field"><span>Loại</span><select data-lib-field="kind">${kinds}</select></label>
       <label class="field"><span>Trạng thái</span><select data-lib-field="status">${Object.entries(statusName).map(([k, v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -72,7 +72,7 @@
   async function action(e) {
     const b=e.target.closest('[data-lib-act]'); if(!b)return; const act=b.dataset.libAct, d=S.docs.find(x=>x.id===b.dataset.id);
     try {
-      if(act==='new') S.edit={kind:'standard',status:'missing',priority:1,sections:[],class_codes:['MBA']};
+      if(act==='new') S.edit={kind:'standard',status:'missing',priority:1,sections:[],class_codes:[App.type ? App.type.classCode : EquipmentTypes.classOf()]};
       else if(act==='cancel') S.edit=null;
       else if(act==='edit') S.edit=JSON.parse(JSON.stringify(d));
       else if(act==='summary') { const box=document.createElement('div'); box.className='lib-summary'; box.textContent=d.summary_md; b.after(box); b.disabled=true; }

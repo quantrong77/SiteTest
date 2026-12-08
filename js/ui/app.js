@@ -42,6 +42,8 @@
 
   // Loại thiết bị của biên bản đang mở và phần giao diện riêng của loại đó
   const T = () => EquipmentTypes.get(EquipmentTypes.codeOf(state));
+  // Chức năng tùy chọn của loại đang mở (3D, QLTN, xuất xưởng, nhập BBTN cũ, phụ lục) — không so mã loại
+  const typeHas = name => EquipmentTypes.feature(EquipmentTypes.codeOf(state), name);
   const TU = () => (window.TypeUI || {})[EquipmentTypes.codeOf(state)] || {};
   const applyFactoryDefaults = cfg => { const F = fxOn(); if (F && T().applyFactoryDefaults) T().applyFactoryDefaults(cfg, F); };
   // Số chế tạo của biên bản dùng để chọn số liệu xuất xưởng: máy chính; tổ 3 máy 1 pha rời thêm các máy pha A/B/C
@@ -204,31 +206,30 @@
   // hạng mục nhập liệu — báo cáo SFRA nạp ở trang Phụ lục → thêm mục 11 mở trang Phụ lục để số thứ tự liền mạch 1–13
   function sectionNavItems() {
     const items = schema.sections.map(s => ({ id: s.id, no: String(s.no), title: s.title }));
-    if (schema.layout === Schema.LAYOUT_3P && !schema.sections.some(s => String(s.no) === '11')) {
+    if (typeHas('appendix') && schema.layout === Schema.LAYOUT_3P && !schema.sections.some(s => String(s.no) === '11')) {
       const at = items.findIndex(it => Number(it.no) > 11);
       items.splice(at < 0 ? items.length : at, 0, { id: 'appendix', no: '11', title: 'Đáp ứng tần số quét (SFRA) — phụ lục' });
     }
     return items;
   }
   // Bước 8: gửi số liệu sang QLTN (mẫu có phiếu QLTN) và tệp phụ lục chụp sóng OLTC riêng (mẫu có phụ lục này)
-  const qltnOn = () => !!(window.MbaQltn && MbaQltn.supports(schema));
+  const qltnOn = () => typeHas('qltn') && !!(window.MbaQltn && MbaQltn.supports(schema));
   const oltcAppxOn = () => !!(T().report && T().report.oltcFile) && schema.sections.some(s => s.id === 'oltc');
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
-    return [
-      { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' },
-    ].map(g('f1'))
-      .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }, { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu' }].map(g('f2')))
+    const opt = (name, it) => (typeHas(name) ? [it] : []);
+    return opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1'))
+      .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }), [{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }]).map(g('f2')))
       // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
       .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
-      .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }, { id: 'model3d', no: '0', title: 'Mô hình 3D MBA' }].concat(sectionNavItems()).map(g('f4')))
+      .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }].concat(opt('model3d', { id: 'model3d', no: '0', title: `Mô hình 3D ${T().code}` }), sectionNavItems()).map(g('f4')))
       .concat([{ id: 'compare', no: 'ĐC', title: 'Bảng đối chiếu' }].map(g('f5')))
       .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
       .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
       .concat([{ id: 'siteReport', no: 'BC', title: 'Báo cáo hiện trường' }]
         .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
-        .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }]).map(g('f8')))
+        .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
       .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
@@ -739,7 +740,7 @@
   function readinessHTML() {
     const checks = Readiness.check({
       serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
-      reason: String(state.v['meta.reason'] || ''), vector: String(state.v['meta.vector'] || ''), noFactory: !!state.cfg.noFactory,
+      reason: String(state.v['meta.reason'] || ''), vector: String(state.v['meta.vector'] || ''), noFactory: !!state.cfg.noFactory, factory: typeHas('factory'),
       factoryAvail: factoryAvail(), historyKnown: TrendInlineUI.history().length > 0 || !!(window.DB && DB.user), history: TrendInlineUI.history(), sessionId: state.db && state.db.sessionId,
     });
     const ICON = { ok: '✓', warn: '!', todo: '○' };
@@ -762,26 +763,27 @@
   }
 
   function renderConfigStep() {
-    const D = FX && FX.data, U = TU();
+    // loại không có số liệu xuất xưởng: bỏ các ô file .xlsx, "Chưa có số liệu xuất xưởng", nhiệt độ đo của file
+    const fxPage = typeHas('factory'), D = fxPage && FX && FX.data, U = TU();
     const topology = state.cfg.topology || 'single1p';
     const topologyOfTemplate = key => key === '3P' ? 'bank1p' : key === '110' ? 'threePhase' : 'single1p';
     const templates = Object.keys(EMB.templates).filter(k => topologyOfTemplate(k) === topology);
     const custom = customTemplate();
     if (custom && topologyOfTemplate(custom.layout || state.cfg.layout) === topology) templates.push('custom');
     const templateOptions = templates.map(k => [k, k === 'custom' ? `Tùy chỉnh: ${custom.name}` : EMB.templates[k].name]);
-    let h = '<h3>Template & số liệu xuất xưởng</h3><div class="fields">';
+    let h = `<h3>${fxPage ? 'Template & số liệu xuất xưởng' : 'Template'}</h3><div class="fields">`;
     h += cfgField('template', 'Mẫu BBTN theo cấu hình', { options: templateOptions.length ? templateOptions : [[state.cfg.template, topology === 'bank1p' ? 'Mẫu chung 3 MBA một pha' : topology === 'threePhase' ? 'Mẫu MBA ba pha' : 'Mẫu MBA một pha']] });
     h += `<div class="field"><label>Nạp template khác (.docx cùng cấu trúc)</label><button class="btn" data-act="loadDocx">Chọn file template…</button></div>`;
     // nhiều file (vd AT1, AT2): chọn file đang dùng; app tự chọn theo số chế tạo máy chính khi nhập hoặc mở biên bản
-    h += FXS.length > 1
+    if (fxPage) h += FXS.length > 1
       ? `<div class="field"><label>File số liệu xuất xưởng (${FXS.length} file — tự chọn theo số chế tạo)</label><select data-fxsel>${FXS.map((x, i) => `<option value="${i}" ${x.api === FX ? 'selected' : ''}>${esc(x.name)} — ${esc(x.api.data.order.join(', '))}</option>`).join('')}</select></div>`
       : `<div class="field"><label>File số liệu xuất xưởng</label><div class="calcval file" title="${esc(D ? D.fileName : '')}">${esc(D ? D.fileName : 'chưa nạp')}</div></div>`;
-    h += `<div class="field"><label>Thêm file xuất xưởng (.xlsx, giữ cả các file đã nạp)</label><button class="btn" data-act="loadXlsx">Thêm file .xlsx…</button></div>`;
+    if (fxPage) h += `<div class="field"><label>Thêm file xuất xưởng (.xlsx, giữ cả các file đã nạp)</label><button class="btn" data-act="loadXlsx">Thêm file .xlsx…</button></div>`;
     h += (U.generalFiles ? U.generalFiles(App) : '') + '</div>';
-    h += noFactoryHTML();
+    if (fxPage) h += noFactoryHTML();
     h += U.reportScopeFields ? U.reportScopeFields(App) : '';
     if (D && D.warnings.length) h += `<div class="callout warn"><b>${esc(D.fileName)}:</b><br>${D.warnings.map(esc).join('<br>')}</div>`;
-    h += fileTempsHTML(FXS.find(x => x.api === FX));
+    if (fxPage) h += fileTempsHTML(FXS.find(x => x.api === FX));
     h += U.generalConfig ? U.generalConfig(App) : '';
     // "Các máy trong file xuất xưởng": xem ở mục XX (khối File .xlsx trên máy này)
     if (D) h += '<div class="hint-text">Các máy trong file xuất xưởng (Job No., P0, nhiệt độ đo, độ ẩm DFR): xem ở <button class="btn small" data-nav="factory">XX Số liệu xuất xưởng</button>.</div>';
@@ -1018,6 +1020,8 @@
   function renderMain() {
     TrendInlineUI.prepare({ state, schema, type: T(), res });
     const main = $('#main');
+    // trang của chức năng loại đang mở không có (vd mở biên bản loại khác khi đang ở trang 3D) → về Thông tin chung
+    if (['model3d', 'factory', 'importReport', 'appendix', 'qltn'].includes(current) && !typeHas(current)) current = 'general';
     let html;
     if (current === 'general') html = renderGeneral();
     else if (current === 'model3d') html = MbaModel3DUI.render(schema, res);
@@ -1106,7 +1110,7 @@
   const recordSerials = () => [...new Set([state.v['meta.serial']].concat(Object.values(state.cfg.ps || {}))
     .map(x => String(x || '').trim()).filter(Boolean))];
   async function autoFactory() {
-    if (!state || T().code !== 'MBA' || !factoryReader().fromRows || state.cfg.noFactory) return;
+    if (!state || !typeHas('factory') || !factoryReader() || !factoryReader().fromRows || state.cfg.noFactory) return;
     const sns = recordSerials();
     if (!sns.length) return;
     const covered = sn => FXS.some(x => x.api.has(sn));
@@ -1373,7 +1377,7 @@
     const sn = String(state.v['meta.serial'] || '').trim();
     if (!sn) return;
     let rated = null;
-    try { rated = await DB.equipmentRated('MBA', sn); } catch (_) { return; } // mất mạng: giữ cấu hình hiện tại
+    try { rated = await DB.equipmentRated(T().classCode, sn); } catch (_) { return; } // mất mạng: giữ cấu hình hiện tại
     const w = rated && rated.oltc_winding;
     if (!['HV', 'MV'].includes(w) || w === state.cfg.oltcWinding || String(state.v['meta.serial'] || '').trim() !== sn) return;
     state.cfg.oltcWinding = w;

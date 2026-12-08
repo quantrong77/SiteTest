@@ -116,7 +116,7 @@
     // chức năng của trang con MBA (lõi hỏi qua EquipmentTypes.feature, không so mã loại)
     features: { model3d: true, qltn: true, factory: true, importReport: true, appendix: true, guide: true },
     // máy 3 pha / 1 pha (mẫu theo pha, 110–220 kV) và tổ 3 máy 1 pha rời (mẫu chung 3 pha)
-    units: ['single', 'set3'],
+    units: ['single', 'set3'], groupKind: 'BANK_1P',
     defaultCfg, normalizeCfg, applyFactoryDefaults, templateKeyFor,
     // nhập BBTN cũ (.docx/.pdf) → biên bản của app
     importReport: (tpl, fileName) => MbaImportReport.read(tpl, fileName),
