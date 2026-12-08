@@ -8,7 +8,7 @@
     summary: 'Tổng hợp', appendix: 'Phụ lục BBTN', db: 'CSDL', trend: 'Xu hướng', history: 'Các lần thí nghiệm trước', compare: 'Bảng đối chiếu',
     siteReport: 'Báo cáo hiện trường', qltn: 'Gửi sang QLTN', oltcAppx: 'Phụ lục chụp sóng OLTC', importReport: 'Nhập BBTN cũ',
     standards: 'Thư viện', criteria: 'Bộ tiêu chí', kconf: 'hệ số quy đổi sứ', guidecfg: 'Cấu hình hướng dẫn đo',
-    field: 'Nhập hiện trường', model3d: 'Mô hình 3D'
+    field: 'Nhập hiện trường', model3d: 'Mô hình 3D', home: 'Trang chính'
   };
   const NAV_CONTEXT = {
     factory: 'Số liệu xuất xưởng', catalog: 'Trạm – Ngăn – Thiết bị', users: 'Người dùng & phân quyền'
@@ -107,7 +107,7 @@
   // Tên trang để quay lại: tiêu đề hạng mục của biểu mẫu hoặc tên trang chung
   const PAGE = { general: 'Thông tin chung', summary: 'Tổng hợp', appendix: 'Phụ lục BBTN', factory: 'Số liệu xuất xưởng', db: 'CSDL',
     catalog: 'Trạm – Ngăn – Thiết bị', trend: 'Xu hướng', kconf: 'Hệ số quy đổi sứ', criteria: 'Bộ tiêu chí', standards: 'Thư viện tài liệu',
-    importReport: 'Nhập BBTN cũ' };
+    importReport: 'Nhập BBTN cũ', home: 'Trang chính' };
   function pageName(app, id) {
     const s = app && app.schema && app.schema.sections.find(x => x.id === id);
     return s ? `mục ${s.no} – ${s.title}` : (PAGE[id] || 'trang trước');

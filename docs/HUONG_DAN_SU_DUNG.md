@@ -1,15 +1,16 @@
 # Hướng dẫn sử dụng Site Test Report
 
-Lập BBTN máy biến áp theo QĐ 1901/QĐ-EVNNPT: nhập số → app quy đổi, so sánh, đánh giá → xuất BBTN Word.
+Lập BBTN thí nghiệm hiện trường theo QĐ 1901/QĐ-EVNNPT: nhập số → app quy đổi, so sánh, đánh giá → xuất BBTN Word. Hiện có **máy biến áp**; biến dòng điện, biến điện áp, kháng điện dầu, máy cắt, dao cách ly, chống sét van đang phát triển (ô "Sắp có" trên trang chính).
 
 > **Mở hướng dẫn:** nút **?** hoặc phím **F1** (mở đúng phần của trang đang xem). Nút **Mở →** nhảy tới trang đó. Ảnh minh họa dùng **số liệu giả**.
 
 ## Bản đồ chức năng
 
-Thanh bên xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên mỗi trang có nhãn trạng thái (vd "chưa có XX", "4/12", "2 không đạt").
+Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn loại thiết bị ở đó, app chuyển sang trang con của loại. Thanh bên của trang con xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên mỗi trang có nhãn trạng thái (vd "chưa có XX", "4/12", "2 không đạt").
 
 | Bước | Trang | Dùng để | |
 |---|---|---|---|
+| Trang chính | `TN` [Thí nghiệm hiện trường](#tn-trang-chinh-thi-nghiem-hien-truong) | Chọn loại thiết bị, tiếp tục biên bản đang mở, biên bản gần đây | [Mở →](#app:home) |
 | **1 · Xuất xưởng** | `XX` [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Nạp test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | **2 · Lịch sử** | `LS` [Các lần thí nghiệm trước](#ls-cac-lan-thi-nghiem-truoc) | Xem các lần đo đã có trong CSDL | [Mở →](#app:history) |
 | | `NB` [Nhập BBTN cũ](#nb-nhap-bbtn-cu) | Đưa BBTN .docx / .pdf cũ vào CSDL | [Mở →](#app:importReport) |
@@ -34,7 +35,7 @@ Thanh bên xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên
 ![Màn hình chính: thanh bên theo 8 bước, thanh Phiên hiện tại, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
 
 1. **Bước 1–2** (thiết bị chưa có dữ liệu): nạp test report ở `XX`, BBTN cũ ở `NB`.
-2. **Bước 3:** **Mới** → **Máy biến áp** → khởi tạo 4 bước.
+2. **Bước 3:** **Mới** (mở trang chính) → bấm ô **Máy biến áp** → khởi tạo 4 bước.
 3. **Bước 4:** mỗi hạng mục: **Hướng dẫn đo** → **Nhập số liệu** → **Đánh giá**.
 4. **Bước 5–7:** `ĐC` đối chiếu → `Σ` **Điền kết luận tự động** → `↗` xu hướng.
 5. **Bước 8:** **Xuất BBTN .docx** hoặc `BC` báo cáo; **Lưu ▾** → CSDL / file .json.
@@ -51,7 +52,8 @@ Thanh bên xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên
 |---|---|
 | Ký hiệu máy cắt cạnh hạng mục | hở: chưa nhập · xanh: Đạt · vàng: Cần xem xét · đỏ gạch: Không đạt |
 | Thanh bên | **«** / **Ctrl+B** thu gọn; kéo mép để đổi rộng; bấm tên nhóm để đóng / mở |
-| Thanh công cụ | **Mới** · **Mở ▾** · **Lưu ▾** · **Xuất BBTN .docx** · **Xuất khác ▾** |
+| Thanh công cụ | **Mới** (về trang chính, chọn loại) · **Mở ▾** · **Lưu ▾** · **Xuất BBTN .docx** · **Xuất khác ▾** |
+| Dòng đường dẫn (đầu trang của biên bản) | **Thí nghiệm hiện trường › Loại › S/N – Trạm**; bấm **Thí nghiệm hiện trường** để về trang chính |
 | **Phiên hiện tại** (đầu trang) | Thiết bị, S/N, ngày, đã lưu CSDL chưa; bấm để sửa thông tin chung |
 | **Phiên khác ▾** | Mở phiên khác của cùng thiết bị (hỏi lại nếu bản đang lập chưa lưu) |
 | Nút **↑** góc dưới | Về đầu trang |
@@ -112,6 +114,21 @@ MBA tự ngẫu: R cuộn cao áp tự đổi giữa A-N và A-Am + Am-N để s
 3. **Liên tục**: tự xuống ô. Lệnh: **bỏ qua · lùi · xóa · dừng**.
 4. Nhận được: **bíp cao**, ô nháy xanh. Không hiểu: **hai bíp thấp**.
 5. **Đọc lại**: máy đọc "tên ô: số".
+
+## `TN` Trang chính: Thí nghiệm hiện trường
+
+![Trang chính: biên bản đang mở, ô chọn loại thiết bị (loại chưa có ghi Sắp có), biên bản gần đây](img/26-trang-chinh.webp)
+
+Mở app, bấm **Mới**, hoặc bấm **Thí nghiệm hiện trường** ở dòng đường dẫn là về trang này.
+
+| Phần | Dùng để |
+|---|---|
+| **Biên bản đang mở** | Loại thiết bị, S/N, trạm, ngày, lý do, đã lưu CSDL chưa. Bấm **Tiếp tục ›** để nhập tiếp |
+| **Lập biên bản mới** | Bấm ô loại thiết bị (hiện có **Máy biến áp**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
+| **Biên bản gần đây** | 12 biên bản mới nhất trong CSDL (cần đăng nhập), mọi loại thiết bị. Có nhiều loại thì có nút lọc. **Mở** để mở biên bản; **Tất cả biên bản ›** sang trang `DB` |
+
+- Mở biên bản (CSDL, file .json, BBTN cũ) là vào đúng trang con của loại thiết bị. Biên bản cũ chưa ghi loại mở thành máy biến áp.
+- Bấm ô loại thiết bị khi đang có biên bản chưa lưu: biên bản đó bị thay thế. Lưu CSDL hoặc .json trước.
 
 ## `HT` Nhập hiện trường
 
@@ -461,7 +478,7 @@ Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script 
 |---|---|
 | `make-demo.js` | Biên bản giả S/N SN-A/B/C + lần đo giả 2018, 2023 |
 | `fakedb.js` | CSDL giả trong trình duyệt (Trạm Thử, người dùng `@example.com`) |
-| `shoot.py` | Danh sách 25 ảnh (`SHOTS`): trang, vùng chụp, cỡ khung |
+| `shoot.py` | Danh sách 26 ảnh (`SHOTS`): trang, vùng chụp, cỡ khung |
 
 > **Lưu ý:** script chặn kết nối Supabase, không đọc / ghi CSDL thật. Không thay bằng số liệu, S/N, tên trạm thật. Thêm ảnh mới: thêm dòng vào `SHOTS` và chèn ảnh vào tài liệu này (test báo lỗi nếu ảnh không được dùng).
 

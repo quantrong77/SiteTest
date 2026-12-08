@@ -245,10 +245,16 @@ Tham số của khối:
     - dòng đường dẫn hiện S/N và trạm, bấm vào thì về trang chính;
     - tải lại trang thì vẫn giữ biên bản đang mở.
 
-**0.5 Hướng dẫn và bàn giao GĐ 0 ⬜**
+**0.5 Hướng dẫn và bàn giao GĐ 0 ✅**
 - Cập nhật `docs/HUONG_DAN_SU_DUNG.md` và trang Trợ giúp: trang chính, chọn loại, ảnh chụp mới.
 - Cập nhật `docs/PHAN_CONG.md` (C107).
 - Chạy thử trên localhost, rồi báo chủ dự án để quyết định gộp.
+
+Kết quả:
+- Hướng dẫn có mục `TN` Trang chính (ảnh 26-trang-chinh), dòng trên bản đồ chức năng, bước "Mới" trong Bắt đầu nhanh, dòng đường dẫn trong Bố cục.
+- Trợ giúp theo ngữ cảnh: trang `home` mở mục Trang chính.
+- Chụp lại cả 26 ảnh (các trang biên bản giờ có dòng đường dẫn, thanh bên có mục trang chính).
+- 372 test đạt.
 
 ### Kết quả đọc template và file chuẩn bị (08/12/2026)
 

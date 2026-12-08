@@ -56,6 +56,7 @@ SHOTS = [
     ('23-nguoi-dung', "() => App.go('users')", 'panel', None),
     ('24-lan-truoc', "async () => { App.go('ir'); await new Promise(r => setTimeout(r, 2000)); App.go('history'); }", 'panel', None),
     ('25-anh-mba', "() => { LocalStore.setJSON('bbtn-mba.m3d.view', 'photo'); App.go('model3d'); }", '.m3d-visual', None),
+    ('26-trang-chinh', "() => App.go('home')", 'panel', None),
 ]
 MAXH = 1400
 CROP = {'21-xu-huong': 640, '07-hien-truong': 1300}
