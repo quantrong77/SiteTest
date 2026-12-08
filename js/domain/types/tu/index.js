@@ -55,8 +55,8 @@
 
   EquipmentTypes.register({
     code: 'TU', label: 'Biến điện áp', classCode: 'TU',
-    // chưa có: số liệu xuất xưởng, nhập BBTN TU cũ, nhập file máy đo, hướng dẫn đo, phiếu QLTN
-    features: {},
+    // chưa có: số liệu xuất xưởng, nhập file máy đo, hướng dẫn đo, phiếu QLTN
+    features: { importReport: true },
     units: ['set3', 'single'], groupKind: 'SET_3P',
     variants: [{ id: 'cvt', label: 'TU kiểu tụ (CVT), kín cách điện dầu', qd1901: 'Điều 11 Bảng 14 mục II' }],
     cycleMatrix,
@@ -67,6 +67,9 @@
     evaluate: (state, FX, schema, opts) => TuEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TuEvaluate.autoConclusion(res, schema, state),
     toRows: TuRows,
+    // Nhập BBTN TU cũ (.docx hoặc PDF): đọc tuần tự theo đề mục (tu/import-report.js); PDF dựng lại bảng từ toạ độ chữ
+    importReport: (tpl, fileName) => TuImportReport.read(tpl, fileName),
+    importPdfReport: (pages, fileName, opts) => TuImportReport.readPdf(pages, fileName, opts),
     // Xuất BBTN: mẫu trống của đơn vị (Template/TU, ngoài repo); bảng số liệu sinh theo số cuộn và sơ đồ đo tgδ (tu/report.js)
     report: {
       fill: (tpl, o) => TuReport.fill(tpl, o), check: tpl => TuReport.check(tpl),

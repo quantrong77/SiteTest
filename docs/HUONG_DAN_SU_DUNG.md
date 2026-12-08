@@ -424,7 +424,8 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến dòng 
 
 Biên bản TU kiểu tụ (CVT), kín cách điện dầu, đánh giá theo QĐ 1901 Điều 11 (Bảng 14 mục II, Bảng 16). Một biên bản cho bộ 3 máy 1 pha A, B, C (mỗi pha một S/N), hoặc cho một máy (TU 500 kV 1 pha). Trên trang chính bấm ô **Biến điện áp**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của TU.
 
-- **Chưa có với TU:** số liệu xuất xưởng (`XX`), nhập BBTN TU cũ, nhập file máy đo, hướng dẫn đo, phiếu QLTN. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL (lần sau lắp đặt là giá trị khởi đầu).
+- **Nhập BBTN TU cũ (`NB`):** nhận .docx và PDF theo mẫu đơn vị (sơ đồ tgδ 1 hoặc 2, TU 1 pha hoặc bộ 3 pha). App tự đặt số cuộn nhị thứ, sơ đồ tgδ, nhãn đầu cuộn. Soát lại khi có cảnh báo: số chế tạo viết tắt, R một chiều ghi ở 75 °C (giữ nhiệt độ 75 °C), BBTN không ghi tỷ số biến.
+- **Chưa có với TU:** số liệu xuất xưởng (`XX`), nhập file máy đo, hướng dẫn đo, phiếu QLTN. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL (lần sau lắp đặt là giá trị khởi đầu).
 - **Thử điện áp xoay chiều cuộn thứ cấp** (Bảng 14 mục 10, chỉ sau lắp đặt) không có trong mẫu BBTN của đơn vị nên chưa có trong biểu mẫu.
 
 ### TU · Khởi tạo (mục 0)
