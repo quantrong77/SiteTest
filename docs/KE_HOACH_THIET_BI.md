@@ -333,7 +333,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 | 1.3 ✅ | Hạng mục 4, 5, 6, 7 dùng **khối Lõi TI** (cột A, B, C). Hạng mục 2, 3, 8 viết riêng cho TI |
 | 1.4 ✅ | Bảng **"Tiêu chuẩn theo hãng"** (giới hạn Rcđ thứ cấp), migration `maker_criteria`, trang Tiêu chí thêm mục theo hãng; trạng thái "Kiểm tra lại" |
 | 1.5 ✅ | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
-| 1.6 | **Nhập BBTN TI cũ (.docx)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
+| 1.6 ✅ | **Nhập BBTN TI cũ (.docx)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
 | 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
 | 1.8 | Nhập file MRCT theo pha (khi có file mẫu); CPC 100 sau |
 | 1.9 | Test (fixture đã ẩn danh từ 3 template, từng ngưỡng, 3–8 cuộn, xuất BBTN), Hướng dẫn, mở ô TI |
@@ -414,8 +414,17 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - `js/data/maker-criteria-repo.js`: tải khi đăng nhập, bản sao trên máy `bbtn-mba.makerCriteria`.
 - Test: `test/maker-criteria.test.js` (4 test).
 
+**1.6 ✅ Nhập BBTN TI cũ (.docx):**
+- `js/domain/types/ti/import-report.js` (`TiImportReport`): đọc tuần tự đoạn và bảng theo đề mục, nhận dạng dòng theo nội dung
+  (ô "kS1-kSx", chữ pha), không theo số thứ tự bảng — chịu được bảng ngắt trang, hai sơ đồ tgδ chung một bảng, số cuộn khác nhau.
+- Trang 1: nameplate, bỏ đơn vị, số chế tạo 3 pha (tách "," ";" hoặc "/"), ngày, nhiệt độ, độ ẩm, đánh giá Kiểm tra bên ngoài / cực tính.
+- Số liệu: cách điện (giữ nhãn hàng), tgδ (UST → sơ đồ 2), từ hóa theo "+ Pha X", tỷ số (suy tỷ số định mức khi các pha khớp ≤ 0,2 %,
+  có cảnh báo soát nameplate), R một chiều (ghi nhiệt độ quy đổi nếu BBTN đã quy đổi), điện áp xoay chiều (phút → giây).
+- Số cuộn và đầu ra mỗi cuộn suy từ số liệu. Trang Nhập BBTN cũ: TI chỉ nhận .docx (PDF bị bỏ qua, có thông báo).
+- Thử trên 3 BBTN mẫu (ngoài repo): 220 kV và 500 kV đọc đủ, đối chiếu ô khớp; 110 kV file gần như trống.
+- Test: `test/ti-import.test.js` (6 test, khối giả lập).
+
 **Tiếp theo trong GĐ 1:**
-- 1.6 Nhập BBTN TI cũ.
 - 1.9 Hướng dẫn, mở ô TI.
 
 ### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; đã chốt: có loại 1 pha, làm sơ đồ 1 và 2 trước)

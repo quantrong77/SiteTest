@@ -63,6 +63,7 @@ const legacyScripts = [
   'js/domain/types/ti/evaluate.js',
   'js/domain/types/ti/to-rows.js',
   'js/domain/types/ti/report.js',
+  'js/domain/types/ti/import-report.js',
   'js/domain/types/ti/index.js',
   'js/data/local-store.js',
   'js/data/docx.js',

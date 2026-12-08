@@ -123,7 +123,9 @@
   function render(A) {
     const esc = A.esc;
     let h = '<div class="panel-head"><span class="secno">NB</span><h2>Nhập BBTN cũ</h2><span class="en">Import reports</span></div>';
-    h += `<p class="hint-text">Chọn một/nhiều BBTN hoặc cả thư mục (.docx, .pdf). Số liệu đọc được sẽ vào hạng mục tương ứng và tự lưu ở trạng thái nháp để soát sau. PDF scan được OCR tiếng Việt + tiếng Anh ngay trên máy này; lần đầu cần Internet để tải engine và dữ liệu ngôn ngữ. Mở “Soát cạnh PDF” để đối chiếu, bổ sung số liệu rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.</p>`;
+    h += A.type.importPdfReport
+      ? `<p class="hint-text">Chọn một/nhiều BBTN hoặc cả thư mục (.docx, .pdf). Số liệu đọc được sẽ vào hạng mục tương ứng và tự lưu ở trạng thái nháp để soát sau. PDF scan được OCR tiếng Việt + tiếng Anh ngay trên máy này; lần đầu cần Internet để tải engine và dữ liệu ngôn ngữ. Mở “Soát cạnh PDF” để đối chiếu, bổ sung số liệu rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.</p>`
+      : `<p class="hint-text">Chọn một/nhiều BBTN ${A.esc(A.type.label.toLowerCase())} hoặc cả thư mục (.docx; loại này chưa đọc được PDF). Số liệu đọc được vào hạng mục tương ứng (số cuộn, đầu phân dòng theo bảng trong file) và tự lưu ở trạng thái nháp để soát sau. Mở từng biên bản để soát rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.</p>`;
     h += `<div class="row-actions"><button class="btn primary" data-act="impFiles">Chọn file BBTN…</button><button class="btn" data-act="impFolder">Chọn cả thư mục…</button>
       ${items.length ? '<button class="btn" data-act="impClear">Ẩn danh sách</button>' : ''}
       ${items.some(it => canSaveDraft(it, A)) ? `<button class="btn" data-act="impSaveDraftAll"${busy ? ' disabled' : ''}>Lưu nháp chưa lưu (${items.filter(it => canSaveDraft(it, A)).length})</button>` : ''}
@@ -166,8 +168,12 @@
   }
 
   async function readFiles(files, A) {
-    const reports = Array.from(files || []).filter(f => /\.(docx|pdf)$/i.test(f.name) && !/^~\$/.test(f.name));
-    if (!reports.length) { A.toast('Không có file .docx hoặc .pdf trong lựa chọn', true); return; }
+    // loại thiết bị chưa có bộ đọc PDF (vd TI): chỉ nhận .docx
+    const pdfOk = !!A.type.importPdfReport;
+    const all = Array.from(files || []).filter(f => /\.(docx|pdf)$/i.test(f.name) && !/^~\$/.test(f.name));
+    const reports = all.filter(f => pdfOk || !/\.pdf$/i.test(f.name));
+    if (all.length > reports.length) A.toast(`Bỏ qua ${all.length - reports.length} file PDF: ${A.type.label} chưa đọc được BBTN PDF, chọn bản .docx`, true);
+    if (!reports.length) { A.toast(pdfOk ? 'Không có file .docx hoặc .pdf trong lựa chọn' : 'Không có file .docx trong lựa chọn', true); return; }
     let n = 0, saved = 0;
     // danh mục trạm / ngăn trước khi tự lưu nháp: gợi ý ngăn cho từng file
     if (signedIn() && !cat().subs) { try { await Catalog.load(); } catch (e) { /* lưu không gắn ngăn */ } }

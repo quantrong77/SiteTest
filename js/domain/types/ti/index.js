@@ -57,7 +57,7 @@
     // GĐ 1 đang làm: tầng nghiệp vụ xong, chưa có giao diện / xuất BBTN → trang chính hiện "Đang phát triển"
     preview: true,
     // chưa có: số liệu xuất xưởng, nhập BBTN cũ, hướng dẫn đo, phiếu QLTN (đơn vị không dùng cho TI), 3D
-    features: {},
+    features: { importReport: true },
     units: ['set3'], groupKind: 'SET_3P',
     variants: [{ id: 'oil110', label: 'TI kín cách điện dầu ≥110 kV', qd1901: 'Điều 10 Bảng 9 mục II' }],
     cycleMatrix,
@@ -68,6 +68,8 @@
     evaluate: (state, FX, schema, opts) => TiEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TiEvaluate.autoConclusion(res, schema, state),
     toRows: TiRows,
+    // Nhập BBTN TI cũ (.docx): đọc tuần tự theo đề mục (ti/import-report.js); chưa đọc PDF
+    importReport: (tpl, fileName) => TiImportReport.read(tpl, fileName),
     // Xuất BBTN: mẫu trống của đơn vị (Template/TI, ngoài repo); bảng số liệu sinh theo số cuộn (ti/report.js)
     report: {
       fill: (tpl, o) => TiReport.fill(tpl, o), check: tpl => TiReport.check(tpl),
