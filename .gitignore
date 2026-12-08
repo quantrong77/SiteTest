@@ -15,3 +15,6 @@ node_modules/
 dist/
 .DS_Store
 Thumbs.db
+
+# số liệu giả tạm khi chụp ảnh hướng dẫn (tools/docs-shots)
+tmp/

@@ -442,6 +442,29 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 
 Không tự đổi quyền của mình; luôn còn ít nhất một Quản trị.
 
+### Cập nhật ảnh Hướng dẫn sử dụng
+
+Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script `tools/docs-shots` (trên máy có mã nguồn, không làm trong app).
+
+| Cần | Ghi chú |
+|---|---|
+| Node.js, Python 3 | Đã có nếu build được app |
+| Playwright, Pillow | `pip install playwright pillow` rồi `playwright install chromium` (một lần) |
+
+1. Build app: `npm run build`
+2. Tạo số liệu giả: `node tools/docs-shots/make-demo.js . tmp`
+3. Chụp toàn bộ: `python tools/docs-shots/shoot.py dist tmp/trend-demo.json docs/img`
+4. Chỉ chụp vài ảnh: thêm tên ở cuối, vd `… docs/img 17-menu,21-xu-huong`
+5. Xem lại ảnh, chạy `npm test`, rồi commit `docs/img`.
+
+| Tệp | Làm gì |
+|---|---|
+| `make-demo.js` | Biên bản giả S/N SN-A/B/C + lần đo giả 2018, 2023 |
+| `fakedb.js` | CSDL giả trong trình duyệt (Trạm Thử, người dùng `@example.com`) |
+| `shoot.py` | Danh sách 25 ảnh (`SHOTS`): trang, vùng chụp, cỡ khung |
+
+> **Lưu ý:** script chặn kết nối Supabase, không đọc / ghi CSDL thật. Không thay bằng số liệu, S/N, tên trạm thật. Thêm ảnh mới: thêm dòng vào `SHOTS` và chèn ảnh vào tài liệu này (test báo lỗi nếu ảnh không được dùng).
+
 ## `≡` Trạm – Ngăn – Thiết bị
 
 [Mở trang →](#app:catalog) Danh mục trạm, ngăn, thiết bị; thiết bị con (sứ, OLTC, TI) đi theo máy chính.
