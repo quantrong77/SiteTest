@@ -101,6 +101,7 @@ const legacyScripts = [
   'js/ui/types/mba/wa2293-dialog.js',
   'js/ui/types/mba/nameplate-dialog.js',
   'js/ui/types/mba/ui.js',
+  'js/ui/types/ti/ui.js',
   'js/ui/types/mba/model3d-ui.js',
   'js/ui/voice-input.js',
   'js/ui/field-ui.js',

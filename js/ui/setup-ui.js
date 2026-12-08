@@ -9,6 +9,9 @@
   const C = () => (window.Catalog && Catalog.data) || {};
   const signedIn = () => !!(window.DB && DB.client && DB.user);
   const classCode = () => EquipmentTypes.codeOf(A.state);
+  // bộ 3 thiết bị 1 pha một BBTN chung (TI, TU, CSV — nhóm SET_3P): chọn cả bộ, không chọn pha / template theo pha
+  const isSet3 = () => EquipmentTypes.get(classCode()).groupKind === 'SET_3P';
+  const SERIAL_KEY = { A: 'meta.serial', B: 'meta.serialB', C: 'meta.serialC' };
   const PH = EquipmentSpecs.PHASES;
   const up = x => String(x || '').trim().toUpperCase();
   const vnDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
@@ -49,7 +52,7 @@
       + (units.bank ? opt('bank', `${units.bank.group ? units.bank.group.name : 'Tổ 3 máy 1 pha'}: ${PH.filter(p => units.bank[p]).map(p => `${p} ${units.bank[p].serial_no}`).join(' · ')}`, eqVal === 'bank') : '')
       + units.singles.map(e => opt(e.id, `${e.name || e.class_name || e.class_code} — ${e.serial_no}${e.phase ? ` (pha ${e.phase})` : ''}`, eqVal === e.id)).join('')
       + (bayId ? opt('new', '＋ Thiết bị mới trong ngăn này', eqVal === 'new') : '') + '</select></div>';
-    if (eqVal === 'bank' && units.bank) {
+    if (eqVal === 'bank' && units.bank && !isSet3()) {
       const ph = cfg.pickPhase || 'A';
       h += `<div class="field"><label for="suPhase">Pha</label><select id="suPhase" data-su="pickPhase">`
         + PH.filter(p => units.bank[p]).map(p => opt(p, `Pha ${p} — ${units.bank[p].serial_no} (BBTN riêng máy pha ${p})`, ph === p)).join('')
@@ -167,7 +170,7 @@
 
   // điền thông số đầu biên bản cho thiết bị eq (null: thiết bị mới) theo số chế tạo đang nhập
   async function fillSpecs(eq, where) {
-    const serial = String(A.state.v['meta.serial'] || A.state.cfg.ps.A || '').trim();
+    const serial = String(A.state.v['meta.serial'] || (A.state.cfg.ps || {}).A || '').trim();
     A.pickFactory(true);
     let report = null;
     const fxHas = () => A.FX && serial && A.FX.unit(serial);
@@ -223,7 +226,11 @@
     const units = EquipmentSpecs.bayUnits(c.eqs, bay.id, classCode(), c.groups);
     cfg.bayId = bay.id;
     let eq = null;
-    if (cfg.pickEq === 'bank' && units.bank) {
+    if (cfg.pickEq === 'bank' && units.bank && isSet3()) {
+      // bộ 3 máy 1 pha một BBTN chung: số chế tạo từng pha vào đầu biên bản; thông số lấy theo máy pha A (hoặc pha đầu tiên có)
+      PH.forEach(p => { if (units.bank[p]) st.v[SERIAL_KEY[p]] = units.bank[p].serial_no; });
+      eq = units.bank[PH.find(p => units.bank[p])];
+    } else if (cfg.pickEq === 'bank' && units.bank) {
       PH.forEach(p => { if (units.bank[p]) cfg.ps[p] = units.bank[p].serial_no; });
       const ph = cfg.pickPhase || 'A';
       if (ph === 'ALL') { await A.applyTemplate('3P'); st.v['meta.serial'] = cfg.ps.A; eq = units.bank[PH.find(p => units.bank[p])]; }
@@ -249,7 +256,7 @@
 
   // bước ②: điền lại theo số chế tạo đang nhập (thiết bị trong danh mục hoặc test report)
   async function refill() {
-    const serial = String(A.state.v['meta.serial'] || A.state.cfg.ps.A || '').trim().toUpperCase();
+    const serial = String(A.state.v['meta.serial'] || (A.state.cfg.ps || {}).A || '').trim().toUpperCase();
     if (!serial) throw new Error('Chưa có số chế tạo');
     let eq = null, where = {};
     if (signedIn()) {

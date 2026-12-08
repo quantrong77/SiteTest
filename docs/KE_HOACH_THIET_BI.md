@@ -366,8 +366,18 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - Khối Lõi TI thêm `dcrRefOf`, `nameplateRatio` và `exLastS` theo cuộn. MBA không đổi (ảnh chụp test giữ nguyên).
 - Test: `test/ti.test.js` (11 test, số liệu giả).
 
+**Giao diện TI (08/12/2026), chế độ xem trước `?preview=1`:**
+- Khởi tạo:
+  - Bước ① nhập số chế tạo pha A, B, C. Chọn từ danh mục: bộ 3 máy (nhóm `SET_3P`) điền đủ 3 số chế tạo, không chọn pha / template theo pha.
+  - Bước ② điền thông số từ CSDL (`rated`: tỷ số, cấp chính xác, công suất) và BBTN cũ.
+  - Bước ④ (`TypeUI.TI.configStep`): số cuộn 1–8; đầu phân dòng và cấp chính xác từng cuộn; giới hạn R cách điện của NSX.
+  - Cấu hình cuộn lấy theo BBTN TI gần nhất (`cfgFromHist`).
+- Loại không có số liệu xuất xưởng: không hiện khối Test report, không báo "chưa có số liệu xuất xưởng".
+- Đổi số chế tạo pha B, C cũng tải lại lịch sử.
+- Các trang chung dùng được không cần sửa: nhập theo hạng mục, nhập từng ô, đối chiếu, tổng hợp, xu hướng, báo cáo hiện trường.
+- Xuất BBTN .docx báo "chưa có mẫu" (1.5).
+
 **Tiếp theo trong GĐ 1:**
-- Giao diện TI: cấu hình số cuộn, đầu phân dòng và cấp chính xác; gỡ phần MBA còn gắn cứng trong `app.js`.
 - 1.4 Tiêu chuẩn theo hãng (`maker_criteria`).
 - 1.5 Xuất BBTN.
 - 1.6 Nhập BBTN TI cũ.

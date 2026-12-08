@@ -57,6 +57,10 @@
     put('meta.voltage', [joinSides(fx.voltage), TR], H('meta.voltage'), [rated.voltage, DB]);
     put('meta.current', [joinSides(fx.current), TR], H('meta.current'), [rated.current_a, DB]);
     put('meta.vector', [rated.vector_group, DB], [fx.vector, TR], H('meta.vector'));
+    // biến dòng điện (TI): tỷ số, cấp chính xác, công suất (equipment.rated của TI); MBA không có các ô này
+    put('meta.ratio', [rated.ratio, DB], H('meta.ratio'));
+    put('meta.class', [rated.accuracy_class, DB], H('meta.class'));
+    put('meta.burden', [rated.burden_va, DB], H('meta.burden'));
     return out;
   }
 
@@ -203,6 +207,15 @@
       Object.entries(histCfg[k] || {}).forEach(([r, l]) => { if (!cur[r] && str(l)) { cur[r] = l; n++; } });
     });
     ['ctNo', 'bctCores'].forEach(k => { if (histCfg[k] && typeof histCfg[k] === 'object') { cfg[k] = Object.assign({}, cfg[k], histCfg[k]); n++; } });
+    // TI: số cuộn, đầu phân dòng, cấp chính xác, giới hạn NSX theo BBTN gần nhất của bộ TI (chỉ ô cấu hình còn mặc định)
+    if (histCfg.template === 'TI' && cfg.template === 'TI') {
+      ['taps', 'cls'].forEach(k => {
+        const cur = cfg[k] = Object.assign({}, cfg[k]);
+        Object.entries(histCfg[k] || {}).forEach(([w, x]) => { if (!str(cur[w]) && str(x)) { cur[w] = x; n++; } });
+      });
+      if (histCfg.cores && histCfg.cores !== cfg.cores) { cfg.cores = histCfg.cores; n++; }
+      ['irPriMin', 'irSecMin'].forEach(k => { if (!str(cfg[k]) && str(histCfg[k])) { cfg[k] = histCfg[k]; n++; } });
+    }
     return n;
   }
 

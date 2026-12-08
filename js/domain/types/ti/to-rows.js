@@ -17,7 +17,7 @@
     if (!serialOf('A')) throw new Error('Chưa nhập số chế tạo pha A (thông tin chung)');
     const refs = new Map(), rows = [];
     const rated = {
-      voltage_kv: str(v['meta.voltage']), current_a: str(v['meta.current']), ratio: str(v['meta.ratio']), accuracy_class: str(v['meta.class']),
+      voltage: str(v['meta.voltage']), current_a: str(v['meta.current']), ratio: str(v['meta.ratio']), accuracy_class: str(v['meta.class']),
       burden_va: str(v['meta.burden']), cores: schema.cores, variant: cfg.variant || 'oil110',
     };
     const refOf = ph => {

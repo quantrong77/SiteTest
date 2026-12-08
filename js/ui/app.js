@@ -708,14 +708,15 @@
       const topology = state.cfg.topology || 'single1p';
       h += SetupUI.deviceHTML(App);
       h += U.generalTopology ? U.generalTopology(App) : '';
-      if (topology !== 'bank1p') h += `<h3>Số chế tạo</h3><div class="fields">${schema.head.filter(f => f.k === 'meta.serial').map(f => fieldHTML(f)).join('')}</div>`;
+      // ô số chế tạo của đầu biên bản (serial: MBA chỉ máy chính; TI: máy pha A, B, C)
+      if (topology !== 'bank1p') h += `<h3>Số chế tạo</h3><div class="fields">${schema.head.filter(f => f.serial).map(f => fieldHTML(f)).join('')}</div>`;
       h += U.unitSerialFields ? U.unitSerialFields(App) : '';
-      h += SetupUI.reportHTML(App);
+      if (typeHas('factory')) h += SetupUI.reportHTML(App);
     } else if (setupStep === 'specs') {
       h += `<h3>Thông số kỹ thuật (điền vào đầu biên bản)</h3>${U.headTools ? U.headTools(App) : ''}`
         + '<div class="row-actions"><button class="btn" data-act="suFill" title="Theo số chế tạo đang nhập: CSDL trước, thiếu thì test report; ô đã nhập tay được giữ">Điền lại từ CSDL / test report</button></div>'
-        + `${flagBannerHTML()}<div class="fields">${schema.head.filter(f => f.k !== 'meta.serial' && !TEST_KEYS.includes(f.k)).map(f => fieldHTML(f)).join('')}</div>`
-        + SetupUI.reportHTML(App);
+        + `${flagBannerHTML()}<div class="fields">${schema.head.filter(f => !f.serial && !TEST_KEYS.includes(f.k)).map(f => fieldHTML(f)).join('')}</div>`
+        + (typeHas('factory') ? SetupUI.reportHTML(App) : '');
     } else if (setupStep === 'test') {
       h += `<h3>Lần thí nghiệm</h3><div class="fields">${schema.head.filter(f => TEST_KEYS.includes(f.k)).map(f => fieldHTML(f)).join('')}</div>`;
       h += baselineResetHTML();
@@ -762,6 +763,8 @@
   }
 
   function renderConfigStep() {
+    // loại thiết bị có bước cấu hình riêng (TI: số cuộn, đầu phân dòng, cấp chính xác, giới hạn NSX)
+    if (TU().configStep) return TU().configStep(App);
     // loại không có số liệu xuất xưởng: bỏ các ô file .xlsx, "Chưa có số liệu xuất xưởng", nhiệt độ đo của file
     const fxPage = typeHas('factory'), D = fxPage && FX && FX.data, U = TU();
     const topology = state.cfg.topology || 'single1p';
@@ -1256,14 +1259,16 @@
         updateEditTools();
       }
       if (TU().rerenderOn && TU().rerenderOn.test(el.dataset.k)) { recompute(); renderMain(); persist(); return; }
-      if (el.dataset.k === 'meta.serial' && e.type === 'change') {
+      // số chế tạo đầu biên bản (máy chính; TI: máy pha B, C — meta.serialB / meta.serialC)
+      if (/^meta\.serial[BC]?$/.test(el.dataset.k) && e.type === 'change') {
         if (state.cfg.topology === 'bank1p') {
           state.cfg.ps.A = el.value.trim();
           onSerialChange();
           schema = T().buildSchema(state.cfg);
           recompute(); renderMain(); persist(); loadInlineTrend(); return;
         }
-        onSerialChange();
+        // loại không có số liệu xuất xưởng (TI…): không tìm test report theo số chế tạo
+        if (typeHas('factory')) onSerialChange();
         oltcFromDb();
         loadInlineTrend(); // lịch sử đo của máy này → đánh giá xu hướng ngay khi nhập (biên bản mới tại hiện trường)
       }
@@ -1336,7 +1341,7 @@
           ? 'OLTC ở cuộn trung áp: R một chiều cuộn trung áp và tỷ số MV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn cao áp, HV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.'
           : 'OLTC ở cuộn cao áp: R một chiều cuộn cao áp và tỷ số HV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn trung áp, MV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.');
       }
-      if (/^(taps|bctCores|hvMeas|oltcWinding|dcrRefT|template|topology|reportScope|ps\.)/.test(el.dataset.cfg)) {
+      if (/^(taps|cores|bctCores|hvMeas|oltcWinding|dcrRefT|template|topology|reportScope|ps\.)/.test(el.dataset.cfg)) {
         if (el.dataset.cfg === 'taps' && state.cfg.taps.length !== 19) toast(`Cần đúng 19 nhãn nấc (đang có ${state.cfg.taps.length}) — tạm dùng mặc định`, true);
         schema = T().buildSchema(state.cfg);
         // đổi giữa mẫu theo pha và mẫu chung 3 pha: biểu mẫu đổi bố cục, lấy giá trị mặc định của template mới cho ô còn trống
@@ -1349,7 +1354,7 @@
         }
       }
       recompute();
-      if (/^(template|topology|reportScope|ps\.|bctCores|bctPlace|taps|oltcCharts|oltcTaps|hvMeas|oltcWinding|dcrRefT|tapRange\.)/.test(el.dataset.cfg)) renderMain(); else updateComputed();
+      if (/^(template|topology|reportScope|ps\.|cores|bctCores|bctPlace|taps|oltcCharts|oltcTaps|hvMeas|oltcWinding|dcrRefT|tapRange\.)/.test(el.dataset.cfg)) renderMain(); else updateComputed();
       persist();
     } else if (el.dataset.exportPhase && e.type === 'change') {
       const phase = el.dataset.exportPhase, selected = new Set(state.cfg.reportPhases || []);
@@ -1842,6 +1847,8 @@
 
   // ---------------------------------------------------------------- boot
   async function boot() {
+    // ?preview=1: mở được loại thiết bị đang phát triển (EquipmentTypes preview) để thử trên máy phát triển
+    if (/[?&]preview=1(&|$)/.test(location.search)) EquipmentTypes.enablePreview(true);
     Records.setRepo(DB);
     loadFactoryDefault();
     await tagCustomLayout();

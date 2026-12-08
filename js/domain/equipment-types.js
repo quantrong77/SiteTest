@@ -86,8 +86,12 @@
     return t;
   }
   const has = code => types.has(code);
-  // Lập / mở biên bản được: đã đăng ký và không còn ở chế độ preview
-  const ready = code => has(code) && !types.get(code).preview;
+  // Xem trước gói đang phát triển (giao diện bật khi mở app với ?preview=1 — chỉ để thử trên máy phát triển)
+  let showPreview = false;
+  const enablePreview = on => { showPreview = !!on; };
+  const isPreview = code => has(code) && types.get(code).preview && !showPreview;
+  // Lập / mở biên bản được: đã đăng ký và không còn ở chế độ preview (hoặc đang bật xem trước)
+  const ready = code => has(code) && !isPreview(code);
   const list = () => [...types.values()];
 
   // Loại có chức năng tùy chọn không (loại chưa đăng ký: không)
@@ -103,7 +107,7 @@
 
   // Ô loại thiết bị trên trang chính: đã có gói (ready) trước, theo thứ tự đăng ký; sau đó loại đã lên kế hoạch chưa có gói
   function catalog() {
-    const done = list().filter(t => !t.preview).map(t => ({ code: t.code, label: t.label, classCode: t.classCode, ready: true }));
+    const done = list().filter(t => !isPreview(t.code)).map(t => ({ code: t.code, label: t.label, classCode: t.classCode, ready: true }));
     const planned = PLANNED.filter(p => !ready(p.code)).map(p => Object.assign({ ready: false, dev: has(p.code) }, p));
     return done.concat(planned);
   }
@@ -111,5 +115,5 @@
   // Mã loại trong CSDL (equipment.class_code) của loại thiết bị; không truyền → loại mặc định (MBA)
   const classOf = code => get(code || DEFAULT).classCode;
 
-  window.EquipmentTypes = { register, get, has, ready, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
+  window.EquipmentTypes = { register, get, has, ready, enablePreview, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
 })();

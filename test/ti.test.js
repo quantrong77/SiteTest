@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load, CORE, TI } = require('./harness');
 
-const ctx = () => load(CORE.concat(TI));
+const ctx = () => load(CORE.concat(['js/domain/equipment-specs.js'], TI));
 function setup(v = {}, cfg = {}) {
   const c = ctx();
   const T = c.EquipmentTypes.get('TI');
@@ -172,4 +172,24 @@ test('Gói đang phát triển (preview): trang chính chưa mở ô TI, không 
   assert.equal(tile.ready, false);
   assert.equal(tile.dev, true);
   assert.equal(E.catalog().filter(t => t.code === 'TI').length, 1);
+});
+
+test('Khởi tạo: thông số TI từ CSDL / BBTN cũ; cấu hình cuộn lấy theo BBTN TI gần nhất', () => {
+  const { c, T } = setup();
+  const S = c.EquipmentSpecs;
+  const fills = S.headFrom({ manufacturer: 'Hãng X', rated: { ratio: '600-1200/1', accuracy_class: '0,5-5P20', burden_va: '30-30', voltage: '245' } }, null, {}, null);
+  assert.equal(fills['meta.ratio'].value, '600-1200/1');
+  assert.equal(fills['meta.class'].src, 'CSDL');
+  assert.equal(fills['meta.voltage'].value, '245');
+  const cfg = T.normalizeCfg({ cls: { w1: '0,2' } });
+  const n = S.cfgFromHist(cfg, { template: 'TI', cores: 5, taps: { w2: '2-4' }, cls: { w1: '0,5', w2: '5P20' }, irSecMin: '50' });
+  assert.equal(n, 4);
+  assert.equal(cfg.cores, 5);
+  assert.equal(cfg.cls.w1, '0,2'); // ô đã nhập giữ nguyên
+  assert.equal(cfg.cls.w2, '5P20');
+  assert.equal(cfg.irSecMin, '50');
+  // BBTN MBA không đổ cấu hình TI
+  const mba = T.normalizeCfg({});
+  S.cfgFromHist(mba, { template: 'A', taps: ['1', '2'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(mba.taps)), {});
 });
