@@ -430,7 +430,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 
 **GĐ 1 xong:**
 - 1.9 Hướng dẫn, mở ô TI ✅.
-- Gửi sang QLTN ✅ (08/12/2026): phiếu “Thí nghiệm biến dòng điện” (`LAB_BIEN_DONG_DIEN_…`), bảng theo số cuộn ở mục 2, 4, 6, 7 — tên ô đối chiếu đủ 2625 ô trên phiếu thật (`js/domain/types/ti/qltn.js`); giao diện và dấu trang dùng chung với MBA (`QltnForms` theo loại thiết bị).
+- Gửi sang QLTN ✅ (08/12/2026): phiếu “Thí nghiệm biến dòng điện” (`LAB_BIEN_DONG_DIEN_…`), bảng theo số cuộn ở mục 2, 4, 6, 7 — tên ô đối chiếu đủ trên phiếu thật TI 220 kV và 500 kV — cùng một mẫu (`js/domain/types/ti/qltn.js`); giao diện và dấu trang dùng chung với MBA (`QltnForms` theo loại thiết bị).
 
 ### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; đã chốt: có loại 1 pha, làm sơ đồ 1 và 2 trước)
 

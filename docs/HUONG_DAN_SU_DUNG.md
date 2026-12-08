@@ -413,7 +413,7 @@ Hàng như bảng tỷ số; ghi nhiệt độ đo. App quy về 75 °C, lệch 
 
 ### TI · Gửi sang QLTN
 
-Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến dòng điện”. Riêng TI:
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến dòng điện” (cùng một mẫu cho TI 110, 220 và 500 kV). Riêng TI:
 
 - Phiếu có bảng riêng cho từng số cuộn (≤3, 4, 5, 6, 7, 8) ở mục 2, 4, 6, 7. App điền vào bảng đúng số cuộn của biên bản (1–3 cuộn: bảng ≤3). Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng.
 - Từ hóa: phiếu có 3 điểm → app điền mốc 25/50/75 % và đầu đo (vd 2S1-2S4); điểm khuỷu không có ô trên phiếu.
