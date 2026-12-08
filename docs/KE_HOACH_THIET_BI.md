@@ -335,10 +335,10 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 | 1.5 ✅ | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
 | 1.6 ✅ | **Nhập BBTN TI cũ (.docx, PDF)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
 | 1.7 ✅ | `to-rows.js`: hạng mục `TI_IR`, `TI_TGD`, `TI_EXC`, `TI_POL`, `TI_RATIO`, `TI_DCR`, `TI_HV` (cột `item` của `measurements`) |
-| 1.8 | Nhập file MRCT theo pha (khi có file mẫu); CPC 100 sau |
+| 1.8 | Nhập file máy đo theo pha. **CPC 100 (.xml) ✅**: mỗi file một pha; từ hóa từng cuộn (mốc 25/50/75 % và khuỷu, dùng chung bộ đọc với BCT của MBA) và tỷ số card CTRatio (card không ghi đầu cuộn → người dùng chọn hàng, app gợi ý theo tỷ số định mức); file có nhiều cuộn hơn cấu hình tự mở thêm cuộn (`ti/import-cpc.js`, `ui/types/ti/cpc-dialog.js`). MRCT: chờ file mẫu |
 | 1.9 | Test (fixture đã ẩn danh từ 3 template, từng ngưỡng, 3–8 cuộn, xuất BBTN), Hướng dẫn, mở ô TI |
 
-**Còn thiếu:** file xuất MRCT / CPC 100 mẫu của TI.
+**Còn thiếu:** file xuất MRCT mẫu của TI (CPC 100 đã có).
 
 **Kết quả 1.1–1.3, 1.7 (08/12/2026), gói ở chế độ `preview`:**
 - **1.1 Ma trận Bảng 9 mục II** (PDF gốc trang 24–25), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:

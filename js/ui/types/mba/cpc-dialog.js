@@ -28,6 +28,7 @@
       files.forEach(f => { if (PHASES[f.side] && !PHASES[f.side].includes(f.phase)) f.phase = PHASES[f.side][0]; });
       files.forEach(f => f.cards.forEach(c => { c.use = c.status !== 'empty' && c.core <= MAXCORE[f.side]; }));
       render();
+      $('#cpcDialog .ad-band span').textContent = 'Đặc tính từ hóa TI chân sứ — CPC 100'; // khung dùng chung với TI
       $('#cpcDialog').showModal();
     });
   }

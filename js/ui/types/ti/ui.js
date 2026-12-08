@@ -33,6 +33,27 @@
     return h;
   }
 
+  // Mục 4 (từ hóa) và 6 (tỷ số): nhập file XML OMICRON CPC 100, mỗi file một pha (js/ui/types/ti/cpc-dialog.js)
+  function sectionTools(id) {
+    if (id !== 'ex' && id !== 'ratio') return '';
+    return '<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label>'
+      + '<button class="btn primary" data-act="loadTiCpc">Nhập XML CPC 100…</button></div></div>'
+      + '<div class="hint-text">Chọn một hoặc nhiều file XML (mỗi file một pha, vd “PHA A.xml”). App lấy mốc 25/50/75 % và điểm khuỷu của từng cuộn '
+      + 'vào bảng đặc tính từ hóa, và tỷ số đo của card CTRatio vào hàng tỷ số bạn chọn. File có nhiều cuộn hơn cấu hình sẽ tự mở thêm cuộn.</div></div>';
+  }
+
+  const actions = {
+    loadTiCpc: () => { document.getElementById('fileTiCpc').click(); },
+  };
+
+  function init(A) {
+    const inp = document.getElementById('fileTiCpc');
+    if (inp) inp.addEventListener('change', e => {
+      const fl = Array.from(e.target.files); e.target.value = '';
+      if (fl.length) TiCpcImport.open(fl, A).catch(err => A.toast('Lỗi đọc file CPC 100: ' + err.message, true));
+    });
+  }
+
   window.TypeUI = window.TypeUI || {};
-  window.TypeUI.TI = { configStep };
+  window.TypeUI.TI = { configStep, sectionTools, actions, init };
 })();

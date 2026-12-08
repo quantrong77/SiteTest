@@ -1,4 +1,4 @@
-// Bộ đọc file XML OMICRON CPC 100: đặc tính từ hóa (card nType = 8, "Excitation").
+// Bộ đọc file XML OMICRON CPC 100: đặc tính từ hóa (card nType = 8, "Excitation") và tỷ số TI (card nType = 3, "CTRatio").
 // Trích điểm khuỷu (U_k, I_k) và các mốc 25 %, 50 %, 75 %. Khuỷu theo IEC 61869-2: tăng U 10 % thì I tăng 50 %;
 // ưu tiên khuỷu do CPC 100 tính, máy không báo thì tính theo định nghĩa trên đường cong đo (nội suy log–log).
 // Có khuỷu: mốc theo % U_k. Không xác định được khuỷu: mốc theo % U lớn nhất đã đo.
@@ -18,9 +18,10 @@
     const root = doc.documentElement;
     const cardsEl = kid(root, 'Cards');
     if (!cardsEl) throw new Error(`${fileName}: không phải file XML xuất từ CPC 100 (thiếu Cards)`);
-    const cards = [];
+    const cards = [], ratios = [];
     kidsByName(cardsEl, 'Cards_Item').forEach(c => {
-      if (text(c, 'nType') !== '8') return; // chỉ card đặc tính từ hóa
+      if (text(c, 'nType') === '3') { ratios.push(ratioCard(c)); return; }
+      if (text(c, 'nType') !== '8') return; // còn lại chỉ đọc card đặc tính từ hóa
       const name = text(c, 'bstrName');
       const res = kid(c, 'Results');
       const raw = res ? kidsByName(res, 'Results_Item').map(it => ({ v: dval(it, 'V'), i: dval(it, 'I') })) : [];
@@ -32,7 +33,18 @@
       Object.assign(card, pick(card));
       cards.push(card);
     });
-    return { file: fileName, device: text(root, 'Device'), date: text(root, 'DateTime'), path: text(root, 'Filename'), cards, guess: guess(fileName) };
+    return { file: fileName, device: text(root, 'Device'), date: text(root, 'DateTime'), path: text(root, 'Filename'), cards, ratios, guess: guess(fileName) };
+  }
+
+  // Card CTRatio: dòng sơ cấp / thứ cấp định mức, dòng bơm sơ cấp, dòng thứ cấp đo, tỷ số đo, cực tính (CPC: 1 = OK, 2 = sai).
+  // Card không ghi đầu cuộn nào được đo — người dùng chọn hàng tỷ số khi nhập.
+  function ratioCard(c) {
+    const pol = parseInt(text(c, 'nPolarity'), 10);
+    return {
+      name: text(c, 'bstrName'), date: text(c, 'Date'), hasResults: text(c, 'bHasResults') === '1',
+      iPriNom: dval(c, 'IPrimNom'), iSecNom: dval(c, 'ISecNom'), iPri: dval(c, 'IPrim'), iSec: dval(c, 'ISec'),
+      ratio: dval(c, 'Ratio'), polarity: pol === 1 ? 'ok' : pol === 2 ? 'wrong' : '',
+    };
   }
 
   // Sắp theo U tăng, bỏ điểm không đơn điệu (nhiễu ở đầu đường cong)
