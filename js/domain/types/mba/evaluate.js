@@ -944,44 +944,20 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
       const ctListN = String(cfg.ctNo.n || '').split(/[,; ]+/).filter(Boolean);
       const ctOf = (w, ph) => ((/^N/.test(ph) ? ctListN : ctList)[w - 1] || String(w));
       const unitSerial = ph => (schema.unitOwn ? main : serialOf(side === 'lv' ? ph.toUpperCase() : Schema.bctUnit(ph)));
-      const ir = findGrid(schema, `bct.${side}.ir`);
-      ir.rows.forEach(row => phs.forEach(ph => {
-        // "> 2000": vượt thang đo của mêgômmet → giá trị ≥ 2000 MΩ
-        const k = `bct.${side}.ir.${row.k}.${ph}`, gt = /^\s*>/.test(txt(k)), m = gt ? toNum(txt(k).replace(/^\s*>\s*/, '')) : val(k);
-        if (!ok(m)) return;
-        add({ sec: 'bct', item: 'R cách điện TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${row.label.split(' –')[0]}`, meas: `${gt ? '> ' : ''}${fmt(m, 0)} MΩ`,
-          limit: `≥ ${L.BCT_IR_MIN} MΩ (Mêgômmet 1000 V)`, status: m >= L.BCT_IR_MIN ? 'pass' : 'fail', basis: R.bct, keys: [k] });
-      }));
-      const rg = findGrid(schema, `bct.${side}.ratio`);
-      rg.rows.forEach(row => phs.forEach(ph => {
-        const k = `bct.${side}.ratio.${row.k}.${ph}`, m = val(k);
-        if (!ok(m)) return;
-        const ct = ctOf(row.w, ph), term = `${ct}S1-${ct}S${row.s}`;
-        const s = unitSerial(ph);
-        const fb = F ? F.bct(fxKey(s, ph, side), term) : null;
-        const eAuto = fb && fb.ratio ? devPct(m, fb.ratio) : NaN;
-        if (ok(eAuto)) calc[`bct.${side}.ratio.${row.k}.${ph}e`] = fmt(eAuto, 3);
-        const e = ok(val(`${k}e`)) ? val(`${k}e`) : eAuto;
-        add({ sec: 'bct', item: 'Tỷ số biến TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${term} – ${s}`, meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}`,
-          ref: fb ? `${fb.ratioText}; sai số XX ${sgn(fb.err, 3)} %` : '', dev: fb && ok(e) && ok(fb.err) ? `${sgn(e - fb.err, 3)} điểm %` : '',
-          limit: ok(bctLim) ? `|sai số| ≤ ${fmt(bctLim, 2)} % (cấp chính xác)` : 'Đúng tỷ số nhãn mác',
-          status: ok(bctLim) && ok(e) ? (Math.abs(e) <= bctLim ? 'pass' : 'fail') : 'info', basis: R.bct,
-          note: fb ? '' : `Không có số liệu XX cho ${term} (kiểm tra mã lõi CT ở Cấu hình)`, keys: [k] });
-      }));
-      const dg = findGrid(schema, `bct.${side}.dcr`);
-      dg.rows.forEach(row => phs.forEach(ph => {
-        const k = `bct.${side}.dcr.${row.k}.${ph}`, m = val(k);
-        if (!ok(m)) return;
-        const ct = ctOf(row.w, ph), term = `${ct}S1-${ct}S${row.s}`;
-        const s = unitSerial(ph);
-        const fb = F ? F.bct(fxKey(s, ph, side), term) : null;
-        const rd = TestItems.dcr({ m, t: tCT, ref: fb ? fb.r75 : NaN, refT: 75, lim: Infinity });
-        const m75 = rd.atRef, d = rd.dev;
-        add({ sec: 'bct', item: 'R một chiều TI chân sứ', loc: `${S.label} – pha ${pt(ph)} – ${term} – ${s}`, meas: `${fmt(m)} Ω @${ok(tCT) ? fmt(tCT, 1) : '?'} °C`,
-          conv: ok(m75) ? `${fmt(m75)} Ω @75 °C` : '', ref: fb ? `${fmt(fb.r75)} Ω @75 °C (XX)` : '', dev: sgn(d),
-          limit: 'So sánh với NSX (QĐ 1901 không nêu ngưỡng)', status: !ok(tCT) ? 'missing' : 'info', basis: R.bct,
-          note: !ok(tCT) ? 'Thiếu nhiệt độ đo' : fb ? '' : `Không có số liệu XX cho ${term}`, keys: [k] });
-      }));
+      // khối dùng chung Lõi TI: BCT chỉ ghi nhận R một chiều (Điều 39), một giới hạn sai số tỷ số chung (cfg.bctErrLimit)
+      CtCore.evaluate({ val, txt, add, calc }, {
+        prefix: `bct.${side}`, sec: 'bct', basis: R.bct, phases: phs,
+        grids: { ir: findGrid(schema, `bct.${side}.ir`), ratio: findGrid(schema, `bct.${side}.ratio`), dcr: findGrid(schema, `bct.${side}.dcr`) },
+        items: { ir: 'R cách điện TI chân sứ', ratio: 'Tỷ số biến TI chân sứ', dcr: 'R một chiều TI chân sứ' },
+        where: ph => `${S.label} – pha ${pt(ph)}`,
+        termOf: (row, ph) => { const ct = ctOf(row.w, ph); return `${ct}S1-${ct}S${row.s}`; },
+        serialOf: unitSerial,
+        refOf: (ph, term) => (F ? F.bct(fxKey(unitSerial(ph), ph, side), term) : null),
+        irMin: () => ({ min: L.BCT_IR_MIN, text: `≥ ${L.BCT_IR_MIN} MΩ (Mêgômmet 1000 V)` }),
+        ratioLimit: () => bctLim,
+        tDcr: tCT,
+        noRefNote: term => `Không có số liệu XX cho ${term} (kiểm tra mã lõi CT ở Cấu hình)`,
+      });
     });
     const exCount = Object.keys(v).filter(k => /^bct\.\w+\.ex\./.test(k) && txt(k)).length;
     if (exCount) add({ sec: 'bct', item: 'Đặc tính từ hóa V-A', meas: `${exCount} giá trị`, status: 'info', basis: R.bct, note: 'XX không có đặc tính V-A → lưu làm giá trị khởi đầu, so sánh các pha cùng loại' });

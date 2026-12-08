@@ -179,7 +179,7 @@ Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chờ tài liệu · ⬜ chưa
   - `workflow_guides` đã có cột `class_code`, nên **không cần migration số 3** ở mục 3.
   - Kết quả: 363 test đạt. Chạy trên localhost: thanh bên MBA giữ nguyên; loại thử không có chức năng tùy chọn thì ẩn 5 mục (Xuất xưởng, Nhập BBTN cũ, 3D, Phụ lục chụp sóng OLTC, Phụ lục BBTN).
 
-**0.3 Khối Lõi TI `js/domain/blocks/ct-core.js` ⬜**
+**0.3 Khối Lõi TI `js/domain/blocks/ct-core.js` ✅** (08/12/2026)
 
 Tách phần BCT trong `types/mba/schema.js` (`bctGrids`, `exGrid`, `bctTapRows`, `bctPhases`, `bctNeutral`) và `types/mba/evaluate.js` (đoạn BCT).
 
@@ -203,6 +203,15 @@ Tham số của khối:
   - Sai số tỷ số theo cấp 0,2 / 0,5 / 5P.
   - Thiếu số liệu XX → "chưa đủ dữ liệu", không báo đạt.
 - **Xong khi:** mọi test BCT, MRCT và ảnh chụp MBA hiện có đạt mà không sửa.
+- **Kết quả:**
+  - Khối `CtCore` gồm: `grids` (dựng lưới), `evaluate` (đánh giá), `tapRows` (hàng đầu phân dòng), `exGrid` (lưới từ hóa), `classLimit` (giới hạn sai số theo cấp chính xác, IEC 61869-2), `LAYOUTS` (bố trí cột `ti`, `bank1p`, `threePhase`).
+  - MBA `schema.js`, `evaluate.js` và hộp nhập MRCT gọi khối này.
+  - Biểu mẫu BCT của MBA giống hệt bản cũ ở 18 cấu hình (so JSON trước / sau). Ảnh chụp test `evaluate.json` và `to-rows.json` (có hàng trăm dòng BCT) không đổi.
+  - Test mới: `test/ct-core.test.js` (6 test). Tổng 369 test đạt.
+- **Để lại cho GĐ 1:**
+  - Hàm `ct.rows` / `ct.cells` (dòng CSDL, ô BBTN): `to-rows.js` và `bct-appendix.js` của MBA vẫn giữ nguyên.
+  - Hộp nhập MRCT gán file theo pha cho TI: hộp hiện vẫn theo phía của MBA.
+  - Viết hai phần này khi làm gói TI, vì cần mã hạng mục `TI:*` và template TI.
 
 **0.4 Trang chính "Thí nghiệm hiện trường" và khung trang con ⬜**
 - Trang chính:

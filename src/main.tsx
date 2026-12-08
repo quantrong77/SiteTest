@@ -37,6 +37,7 @@ const legacyScripts = [
   'js/domain/vn-number.js',
   'js/domain/field-entry.js',
   'js/domain/library.js',
+  'js/domain/blocks/ct-core.js',
   'js/domain/types/mba/factory.js',
   'js/domain/types/mba/schema.js',
   'js/domain/types/mba/model3d-map.js',

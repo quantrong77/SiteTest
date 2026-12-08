@@ -170,8 +170,8 @@
   }
 
   // ---------------------------------------------------------------- điền biểu mẫu
-  // Hàng tỷ số/điện trở có trong BBTN: cuộn 1..n-1 có S1-S2..S1-S5, cuộn n chỉ có S1-S2 (giống Schema.bctTapRows)
-  const hasRow = (cores, w, b) => w >= 1 && w <= cores && (w < cores ? b >= 2 && b <= 5 : b === 2);
+  // Hàng tỷ số/điện trở có trong BBTN: lấy từ khối Lõi TI (cuộn 1..n-1 có S1-S2..S1-S5, cuộn n chỉ có S1-S2)
+  const hasRow = (cores, w, b) => CtCore.tapRows(cores, 0).some(r => r.w === w && r.s === b);
   const numText = (x, d) => String(+x.toFixed(d));
 
   const apply = () => App.track('Nhập số liệu MRCT', doApply);

@@ -136,57 +136,18 @@
   // phía có bảng BCT riêng theo bố cục
   const bctSides = cfg => (layoutOf(cfg) === LAYOUT_3P ? ['hv', 'mv', 'n', 'lv'] : ['hv', 'mv', 'lv']);
   const BCT_SIDE_TXT = { hv: 'cao áp (HV)', mv: 'trung áp (MV)', n: 'trung tính (N)', lv: 'hạ áp (LV)' };
-  // máy (pha A/B/C) của cột: "NA" → máy A
-  const bctUnit = p => (/^N[ABC]$/.test(p) ? p[1] : p);
-  const bctPhaseText = p => (/^N[ABC]$/.test(p) ? `N máy ${p[1]}` : p);
-  // Hàng tỷ số/điện trở: cuộn 1..n-1 có S1-S2..S1-S5, cuộn n chỉ có S1-S2 (đúng như template)
-  function bctTapRows(n, firstDoc) {
-    const rows = [];
-    for (let w = 1; w <= n; w++) {
-      const taps = w < n ? [2, 3, 4, 5] : [2];
-      taps.forEach(k => rows.push({ k: `w${w}s${k}`, w, s: k, label: `${w} · S1-S${k}`, doc: firstDoc + rows.length }));
-    }
-    return rows;
-  }
-  // Chỉ danh biến dòng chân sứ sửa được: nhãn cột theo phía (cfg.hdr["bct.<phía>.<pha>"], dùng chung cho các bảng của phía),
-  // nhãn hàng từng bảng (cfg.bctLbl_<phía>_<bảng>). Bảng tỷ số / R một chiều: nhãn hàng là cột "Đầu phân dòng" (cột 1).
+  // Khối dùng chung Lõi TI (js/domain/blocks/ct-core.js): máy của cột ("NA" → máy A), tên cột, lưới cách điện / tỷ số /
+  // R một chiều / từ hóa. BCT của MBA giữ nguyên khóa cũ bct.<phía>.… và nhãn sửa được cfg.hdr / cfg.bctLbl_<phía>_<bảng>.
+  const bctUnit = CtCore.unitOf;
+  const bctPhaseText = CtCore.phaseText;
+  const exGrid = CtCore.exGrid;
   function bctGrids(side, cores, cfg) {
-    const T = (BCT_TABLES[side] || {})[cores] || {};
     const ph = bctPhases(side, cfg);
-    const hdrOf = p => ((cfg && cfg.hdr) || {})[`bct.${side}.${p}`] || `Pha ${bctPhaseText(p)}`;
-    const pcol = (p, doc, o) => col(p, hdrOf(p), doc, Object.assign({ phase: true, defLabel: `Pha ${bctPhaseText(p)}`, hk: `bct.${side}.${p}` }, o));
-    const rowsL = (kind, rows) => {
-      const map = (cfg && cfg[`bctLbl_${side}_${kind}`]) || {};
-      return rows.map(r => Object.assign({}, r, { label: map[r.k] || r.label, defLabel: r.label }));
-    };
-    const grids = [];
-    grids.push({
-      id: `bct.${side}.ir`, title: `Điện trở cách điện (MΩ) — TI có ${cores} cuộn thứ cấp`, tables: T.ir, editHdr: true, editLabels: true, labelCfg: `bctLbl_${side}_ir`,
-      rows: rowsL('ir', range(cores, i => ({ k: `w${i + 1}`, label: `Thứ cấp ${i + 1} – (TC khác + Vỏ)`, doc: i + 1 }))),
-      cols: ph.map((p, i) => pcol(p, i + 1)),
+    return CtCore.grids({
+      prefix: `bct.${side}`, phases: ph, cores, tables: (BCT_TABLES[side] || {})[cores] || {}, cfg,
+      labelKey: kind => `bctLbl_${side}_${kind}`,
+      exPhases: side === 'mv' ? ['A', 'B', 'C'] : ph, exLastS: side === 'lv' ? 3 : 4,
     });
-    grids.push({
-      id: `bct.${side}.ratio`, title: 'Tỷ số biến (đo) & sai số (%)', tables: T.ratio, editHdr: true, editLabels: true, labelCfg: `bctLbl_${side}_ratio`, lblCol: 1,
-      rows: rowsL('ratio', bctTapRows(cores, 2)),
-      cols: ph.flatMap((p, i) => [pcol(p, 2 + 2 * i), col(`${p}e`, `${hdrOf(p)}: sai số %`, 3 + 2 * i, { auto: true, noEdit: true })]),
-    });
-    grids.push({
-      id: `bct.${side}.dcr`, title: 'Điện trở một chiều (Ω)', tables: T.dcr, editHdr: true, editLabels: true, labelCfg: `bctLbl_${side}_dcr`, lblCol: 1,
-      rows: rowsL('dcr', bctTapRows(cores, 1)),
-      cols: ph.map((p, i) => pcol(p, 2 + i)),
-    });
-    const exPhases = side === 'mv' ? ['A', 'B', 'C'] : ph;
-    exPhases.forEach((p, i) => grids.push(exGrid(`bct.${side}.ex.${p}`, `Đặc tính từ hóa — Pha ${bctPhaseText(p)}`, (T.ex || [])[i], cores, side === 'lv' ? 3 : 4)));
-    return grids;
-  }
-  function exGrid(id, title, tables, cores, lastS) {
-    const rows = [];
-    for (let w = 1; w <= cores; w++) {
-      rows.push({ k: `w${w}u`, label: `${w}S1-${w}S${lastS}: U (V)`, doc: 2 * (w - 1) });
-      rows.push({ k: `w${w}i`, label: `${w}S1-${w}S${lastS}: I (mA)`, doc: 2 * (w - 1) + 1 });
-    }
-    // 25 / 50 / 75 % và điểm khuỷu; cột khuỷu (lưới 4) không có trong template — được chèn thêm khi xuất BBTN
-    return { id, title, tables, rows, ex: true, cols: [col('p1', 'Mốc 25 %', 1), col('p2', 'Mốc 50 %', 2), col('p3', 'Mốc 75 %', 3), col('p4', 'Khuỷu (Uk / Ik)', 4)] };
   }
 
   // Sơ đồ đo tgδ (cột "Sơ đồ đo" mục 6)
