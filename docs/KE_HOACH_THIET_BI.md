@@ -1,6 +1,6 @@
 # Kế hoạch mở rộng loại thiết bị: TI, TU, MC, Kháng dầu, DCL, CSV và các loại sau
 
-Trạng thái: **đã duyệt hướng làm (08/12/2026)**, đang thực hiện Giai đoạn 0 (xong 0.1). Nhánh: `claude/thiet-bi-chung`. Kế hoạch chi tiết từng bước: mục 5. Căn cứ: QĐ 1901/QĐ-EVNNPT, Điều 9 (Bảng 3, kháng dầu), 10 (TI), 11 (TU), 12 (MC), 13 (DCL), 15 (CSV); Chương VII (Điều 57–69, kháng dầu).
+Trạng thái: **đã duyệt hướng làm (08/12/2026)**, đang thực hiện Giai đoạn 0 (xong 0.1). **Đã nhận template TI, TU, Kháng, MC và file chuẩn bị (08/12/2026)**, xem mục 5 "Kết quả đọc template". Nhánh: `claude/thiet-bi-chung`. Kế hoạch chi tiết từng bước: mục 5. Căn cứ: QĐ 1901/QĐ-EVNNPT, Điều 9 (Bảng 3, kháng dầu), 10 (TI), 11 (TU), 12 (MC), 13 (DCL), 15 (CSV); Chương VII (Điều 57–69, kháng dầu).
 
 **Mục tiêu**
 - Mỗi loại thiết bị là một "gói" cắm vào lõi chung.
@@ -16,8 +16,10 @@ Trạng thái: **đã duyệt hướng làm (08/12/2026)**, đang thực hiện 
 |---|---|
 | Phạm vi BBTN | **Một BBTN cho cả 3 pha** (A, B, C cùng ngăn) |
 | TI | Kín cách điện dầu ≥110 kV |
-| TU | Kiểu tụ (CVT) |
-| Kháng dầu 500 kV | Hai cấu hình: **3 pha rời** (tổ 3 máy 1 pha) và **3 pha chung** (một máy) |
+| TU | Kiểu tụ (CVT); 500 kV có loại 1 pha |
+| Kháng dầu 500 kV | Hai cấu hình: **3 pha rời** (tổ 3 máy 1 pha) và **3 pha chung** (một máy). Theo template, 3 pha rời lập **mỗi máy một BBTN** (chờ xác nhận) |
+| R cách điện thứ cấp TI, TU | Theo hãng sản xuất (bảng cấu hình được); không có quy định hãng thì dùng QĐ 1901 |
+| Số liệu tham chiếu | Chưa có BBTN xuất xưởng thì dùng BBTN sau lắp đặt |
 | MC | SF6 ≥110 kV; riêng **MC 500 kV có loại 2 và 4 chỗ cắt mỗi pha** |
 
 ## 1. Bố cục giao diện
@@ -215,67 +217,171 @@ Tham số của khối:
 - Cập nhật `docs/PHAN_CONG.md` (C107).
 - Chạy thử trên localhost, rồi báo chủ dự án để quyết định gộp.
 
-### GĐ 1. TI kín dầu ≥110 kV ⏳ (chờ template TI)
+### Kết quả đọc template và file chuẩn bị (08/12/2026)
+
+Nguồn:
+- Template trong `Test/Template/Loai/` (12 file .docx kèm .pdf).
+- File chuẩn bị `WebApp_BBTN_MBA/docs/chuanbi.docx`.
+
+Các file mẫu đều là BBTN đã điền số liệu thật, nên **không đưa lên Git**. Khi dùng làm fixture test phải thay số chế tạo, tên trạm và tên người.
+
+**Đặc điểm chung của các template**
+- Mỗi template có tiêu đề cho mọi số cuộn nhị thứ (TI 3–8 cuộn, TU 2–4 cuộn, BCT kháng 4–7 cuộn) và cho mọi số tiếp điểm MC (1–4), nhưng chỉ có bảng cho cấu hình của máy đang thí nghiệm.
+  → App **sinh bảng theo cấu hình** và bỏ các tiêu đề không dùng khi xuất. Mỗi loại cần **một template chung**, không cần một file cho mỗi cấu hình.
+- Trang 1 có danh sách hạng mục kèm dấu ✓ và cột "Đánh giá". App tự điền theo kết quả đánh giá.
+- Các template TI 110 / 220 / 500 kV cùng bố cục, chỉ khác số cuộn. Các template MC 1, 2, 4 chỗ cắt và có/không tụ phân áp cũng cùng bố cục, chỉ khác cấu hình.
+
+**Trả lời trong file chuẩn bị** (đưa vào thiết kế)
+
+| Nội dung | Chốt |
+|---|---|
+| Số liệu xuất xưởng | Tạm chưa có. Dùng **BBTN sau lắp đặt làm giá trị tham chiếu** (giá trị khởi đầu) khi thiếu BBTN xuất xưởng |
+| Máy đo, file | CPC 100, Megger MRCT. MC dùng TM1800, định dạng file gửi sau |
+| Phiếu QLTN | Không có → `features.qltn = false` cho các loại mới |
+| Quy trình đơn vị | Gửi sau. Phần Hướng dẫn đo viết sau |
+| Thông số nameplate | Đọc từ thông số kỹ thuật, BBTN xuất xưởng, **BBTN lịch sử** (nhập file cũ), hoặc người dùng nhập/sửa |
+| TU | Đa số điện môi loại N.1 (mặc định N.1) |
+| Kháng | Nối đất lõi/gông đưa ra ngoài: người dùng đánh dấu, mặc định **không có** |
+| MC | Điện trở đóng trước và tụ phân áp: người dùng đánh dấu. Truyền động mặc định **lò xo**, có thể chọn thủy lực / khí nén. Giới hạn NSX lấy từ BBTN xuất xưởng hoặc **bảng tiêu chuẩn theo hãng và cấp điện áp** do người dùng nhập |
+| **R cách điện thứ cấp TI, TU** | Theo hãng sản xuất, cấu hình được. Hãng không quy định thì dùng QĐ 1901 (≥200 MΩ) |
+
+**Bảng giới hạn R cách điện thứ cấp theo hãng** (từ ảnh trong `chuanbi.docx`; đo 1000 V DC, thiết bị dưới 1 kV đo 500 V DC). Đây là **giá trị mặc định**, Admin sửa được:
+
+| Hãng | TI: kiểu | TI: Rcđ tối thiểu | TU: kiểu | TU: Rcđ tối thiểu |
+|---|---|---|---|---|
+| ABB (Hitachi) | IMB | ≥1 MΩ | WN/WP/WS, KN/KP | ≥5 MΩ |
+| Arteche | CA / UT / KA | ≥200 MΩ | DDB/DFK, DDN/DFN | ≥200 MΩ |
+| Emek | (mới) | ≥50 MΩ | — | — |
+| Sieyuan | LVB (mới) | ≥3000 MΩ | TYD (mới) | ≥1000 MΩ |
+| Areva | IT | ≥50 MΩ | CCV | ≥50 MΩ |
+| Alstom | — | — | CCV | ≥25 MΩ |
+| GE | IOSK | ≥25 MΩ | CCV | ≥50 MΩ |
+| Không có quy định NSX | | ≥200 MΩ (QĐ 1901) | | ≥200 MΩ |
+
+Cách đánh giá theo ảnh:
+- Đạt khi R ≥ giới hạn NSX, hoặc ≥200 MΩ khi NSX không quy định.
+- Không đạt khi R thấp hơn giới hạn.
+- Nếu không đạt, app hiện lời nhắc theo thứ tự: vệ sinh và sấy hộp đấu dây → đo lại → ghi giá trị thực tế (không ghi giá trị ngưỡng) → liên hệ NSX → nếu cần thì đăng ký thí nghiệm kiểm chứng.
+- Kết quả có thêm trạng thái **"Kiểm tra lại"**: đã vệ sinh, sấy, chờ đo lại.
+
+→ Bảng này là trường hợp đầu tiên của **"Tiêu chuẩn theo hãng"**. MC cũng sẽ dùng (thời gian, R tiếp xúc theo hãng và cấp điện áp). Đề xuất bảng CSDL mới `maker_criteria` (`class_code`, `maker`, `model_pattern`, `voltage_kv`, `key`, `value`, `note`) kèm migration. App tìm giới hạn theo thứ tự: giới hạn nhập riêng cho thiết bị → giới hạn theo hãng và kiểu → QĐ 1901.
+
+**Cần chủ dự án xác nhận** (thiết kế tạm theo đề xuất trong ngoặc):
+1. **Kháng 3 pha rời**: template và PDF cho thấy **mỗi máy một BBTN** (pha A, B, C riêng; bảng vẫn có cột A, B, C, N nhưng chỉ điền cột của máy đó và N). Điều này khác quyết định "một BBTN cho cả 3 pha". (Đề xuất: một lần thí nghiệm cho cả tổ 3 máy, xuất 3 BBTN, mỗi máy một file, giống MBA 1 pha; vẫn so sánh trở kháng và R một chiều giữa 3 máy.)
+2. **TU 500 kV**: template chỉ có pha A, tức TU 1 pha. (Đề xuất: TU hỗ trợ cả bộ 3 pha và 1 pha.)
+3. **TU sơ đồ 3, 4**: template có tiêu đề nhưng chưa có bảng. (Đề xuất: làm sơ đồ 1 và 2 trước; khi có mẫu thì thêm sơ đồ nhiều tầng tụ C11, C12…)
+4. **MC thao tác đóng ở 75 % UĐK** theo template; kế hoạch đang ghi 85 %. (Sẽ đối chiếu QĐ 1901 Bảng 19 bản PDF gốc; giới hạn để Admin sửa được.)
+
+### GĐ 1. TI kín dầu ≥110 kV ⏳ (đã có template; chờ file MRCT/CPC mẫu cho bước nhập file)
+
+Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục nên dùng **một template TI chung**.
+
+| # | Hạng mục trong BBTN | Bảng | Đánh giá |
+|---|---|---|---|
+| 1 | Kiểm tra bên ngoài | Lời văn | Đạt / không đạt |
+| 2 | Điện trở cách điện (ghi t °C) | Dòng: Sơ cấp–(các TC + vỏ); Thứ cấp i–(TC khác + vỏ), i = 1…n; cột A, B, C | Sơ cấp theo Bảng 10; thứ cấp **theo hãng** (bảng trên), mặc định 200 MΩ |
+| 3 | tgδ và điện dung (quy về 20 °C) | Sơ đồ 1 (GST) và sơ đồ 2 (UST, có đầu đo): pha, U kV, tgδ, C pF | tgδ ≤0,5 % mới / ≤1 % vận hành, ≥0,7 % → đo hằng năm; C so với lần trước / XX |
+| 4 | Đặc tính từ hóa | Mỗi pha, mỗi cuộn: 3 điểm U(V) / I(mA), ghi đầu đo (vd. 1S1-1S3) | Ghi nhận; so XX / lần trước; xu hướng |
+| 5 | Cực tính | Lời văn: P1+, P2−; S1+ | Đạt / không đạt |
+| 6 | Tỷ số biến | Mỗi cuộn, đầu phân dòng S1-S2…S1-S6; A, B, C: tỷ số đo, sai số % | Sai số theo cấp chính xác từng cuộn |
+| 7 | R một chiều thứ cấp **quy về 75 °C** | Như bảng tỷ số; Ω | Lệch XX ≤5 % (thiếu XX → so BBTN sau lắp đặt) |
+| 8 | Cao áp xoay chiều | Pha, cuộn, U kV, thời gian, kết quả | Theo Bảng 13 (80 % khi đã vận hành) |
 
 | Bước | Việc |
 |---|---|
-| 1.1 | Đối chiếu Bảng 9 (QĐ 1901, Điều 10) với **bản PDF gốc**, lập `cycleMatrix` |
-| 1.2 | Gói `types/ti/`: `index.js` (mã `TI`, `units: ['set3']`, biến thể `oil110`), `nameplate` (Um, số cuộn, tỷ số, cấp chính xác, công suất, ALF/FS từng cuộn) |
-| 1.3 | `schema.js`: 3 cột A, B, C, mỗi pha một S/N; số cuộn và đầu phân dòng theo nameplate |
-| 1.4 | Hạng mục dùng **Lõi TI**: R cách điện thứ cấp, tỷ số và sai số, R một chiều, từ hóa, cực tính |
-| 1.5 | Hạng mục riêng TI: R cách điện sơ cấp (Bảng 10), tgδ và C sơ cấp (≤0,5 % mới, ≤1 % vận hành, ≥0,7 % → đo hằng năm), cao áp thứ cấp 3 kV/1 phút, dầu và DGA (Bảng 12, liên kết app DGA) |
-| 1.6 | `to-rows.js`: mã `TI:IR`, `TI:TGD`, `TI:RATIO`, `TI:DCR`, `TI:EXC`, `TI:POL`, `TI:HV`, `TI:OIL`; xu hướng và đối chiếu dùng lại nguyên vẹn |
-| 1.7 | `report.js`: ghi vào template BBTN TI 3 pha |
-| 1.8 | Nhập MRCT theo pha; tgδ từ file máy đo (nếu có mẫu) |
-| 1.9 | `criteriaKeys`: `TI_IR2_MIN`, `TI_TGD_NEW_MAX`, `TI_TGD_SVC_MAX`, `TI_TGD_WATCH`, `TI_DCR_XX_MAX`… |
-| 1.10 | Test (fixture giả, từng ngưỡng, `cycleMatrix`, xuất BBTN), Hướng dẫn, mở ô TI trên trang chính |
+| 1.1 | Đối chiếu Bảng 9 (Điều 10) với PDF gốc, lập `cycleMatrix` |
+| 1.2 | Gói `types/ti/`: mã `TI`, `units: ['set3']`, biến thể `oil110`, `features: { importReport, factory }`. `nameplate`: hãng, kiểu, Um, Iđm, **số cuộn (3–8)**, tỷ số từng cuộn và đầu phân dòng, cấp chính xác, công suất từng cuộn, S/N từng pha |
+| 1.3 | Hạng mục 4, 5, 6, 7 dùng **khối Lõi TI** (cột A, B, C). Hạng mục 2, 3, 8 viết riêng cho TI |
+| 1.4 | Bảng **"Tiêu chuẩn theo hãng"** (giới hạn Rcđ thứ cấp), migration `maker_criteria`, trang Tiêu chí thêm mục theo hãng; trạng thái "Kiểm tra lại" |
+| 1.5 | `report.js`: sinh bảng theo số cuộn, bỏ tiêu đề "TI có k cuộn" không dùng, điền dấu ✓ và cột Đánh giá trang 1, danh sách máy đo |
+| 1.6 | **Nhập BBTN TI cũ (.docx)**: đọc nameplate và số liệu → BBTN lịch sử, giá trị tham chiếu |
+| 1.7 | `to-rows.js`: `TI:IR`, `TI:TGD`, `TI:EXC`, `TI:POL`, `TI:RATIO`, `TI:DCR`, `TI:HV` |
+| 1.8 | Nhập file MRCT theo pha (khi có file mẫu); CPC 100 sau |
+| 1.9 | Test (fixture đã ẩn danh từ 3 template, từng ngưỡng, 3–8 cuộn, xuất BBTN), Hướng dẫn, mở ô TI |
 
-**Cần từ chủ dự án:** template TI 3 pha; 1–2 BBTN TI đã điền (lắp mới và định kỳ); test report xuất xưởng; file MRCT mẫu của TI.
+**Còn thiếu:** file xuất MRCT / CPC 100 mẫu của TI.
 
-### GĐ 2. TU kiểu tụ (CVT) ⏳ (chờ template TU)
+### GĐ 2. TU kiểu tụ (CVT) ⏳ (đã có template; chờ xác nhận mục 2, 3 ở trên)
+
+Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
+
+| # | Hạng mục | Bảng | Đánh giá |
+|---|---|---|---|
+| 1 | Kiểm tra bên ngoài | Lời văn | |
+| 2 | Điện trở cách điện (t °C) | Sơ cấp–(TC + vỏ); Thứ cấp i–(TC khác + vỏ), 2–4 cuộn; A, B, C | Sơ cấp theo Bảng 15; thứ cấp **theo hãng**, mặc định 200 MΩ |
+| 3 | R một chiều thứ cấp (mΩ, t °C) | Thứ cấp i (1a1n, 2a2n, dadn); A, B, C | Lệch XX / lần đầu ≤5 % |
+| 4 | Cực tính | Lời văn: A+, N−; a, da + | |
+| 5 | Tỷ số biến | Pha × (Usơ cấp/Uthứ cấp i, sai số %) | Sai số theo cấp chính xác |
+| 6 | tgδ và C (quy về 20 °C) | **Sơ đồ 1**: cả TU, GND, tgδ, C NSX, C đo. **Sơ đồ 2**: C1, C2, Ctổng từng pha, GST, C NSX, C đo | tgδ theo loại điện môi (mặc định N.1); C lệch NSX −5…+10 %, lệch lần đầu ≤5 % |
 
 | Bước | Việc |
 |---|---|
 | 2.1 | Đối chiếu Bảng 14 với PDF gốc, lập `cycleMatrix` |
-| 2.2 | Gói `types/tu/`, `units: ['set3']`, biến thể `cvt`; `nameplate`: Um, tỷ số, số cuộn, cấp chính xác, C1, C2, Ctổng, số tầng tụ, loại điện môi (N.1–N.4) |
-| 2.3 | IR sơ cấp (Bảng 15) và thứ cấp (>200 MΩ) |
-| 2.4 | tgδ và C **từng tầng tụ**: giới hạn tgδ theo loại điện môi; C lệch XX ≤5 % và trong −5…+10 % nameplate; tgδ toàn TU ≤1 % |
-| 2.5 | Tỷ số; R một chiều thứ cấp (≤5 %); thử cảm ứng 80 % Bảng 18 (thời gian 100/f × 60 s, ≥15 s) |
-| 2.6 | `to-rows.js` (`TU:IR`, `TU:TGD`, `TU:CAP`, `TU:RATIO`, `TU:DCR`, `TU:HV`), `report.js`, `criteriaKeys` (`TU_*`) |
-| 2.7 | Test, Hướng dẫn, mở ô TU |
+| 2.2 | Gói `types/tu/`, `units: ['set3', 'single']` (500 kV 1 pha), biến thể `cvt`; nameplate: hãng, kiểu, Um, tỷ số từng cuộn, **số cuộn (2–4)**, cấp chính xác, công suất, C (dung sai), C1, C2, loại điện môi |
+| 2.3 | Chọn **sơ đồ đo tgδ** (1: cả TU; 2: C1, C2, Ctổng) theo từng biên bản |
+| 2.4 | Khối dùng chung: IR (giới hạn theo hãng), R một chiều, tgδ/C. Phần riêng: tỷ số TU |
+| 2.5 | `report.js` (sinh bảng 2–4 cuộn, chọn sơ đồ), nhập BBTN TU cũ, `to-rows.js` (`TU:IR`, `TU:DCR`, `TU:POL`, `TU:RATIO`, `TU:TGD`, `TU:CAP`), `criteriaKeys` (`TU_*`) |
+| 2.6 | Test, Hướng dẫn, mở ô TU |
 
-**Cần từ chủ dự án:** template TU CVT; BBTN đã điền; số tầng tụ thường gặp; file CPC 100 hoặc máy đo tgδ.
+**Còn thiếu:** mẫu sơ đồ 3, 4 (nếu dùng); file CPC 100 + TD1 mẫu.
 
-### GĐ 3. Kháng dầu 500 kV ⏳ (chờ template KH cả hai cấu hình)
+### GĐ 3. Kháng dầu 500 kV ⏳ (đã có template; chờ xác nhận mục 1 ở trên)
+
+Template: `KH500KV_3P` (một máy 3 pha) và `KH500kV_phaA` (máy 1 pha, kèm PDF pha A, B, C).
+
+| # | Hạng mục | Bảng | Ghi chú |
+|---|---|---|---|
+| 1 | Kiểm tra bên ngoài | | |
+| 2 | IR cuộn dây; IR lõi / gông | (A, B, C, N)–vỏ: R15, R60, R600, Kht, PI, U; lõi–vỏ, gông–vỏ, lõi–gông (2500 V); bảng quy về 20 °C (hệ số K) | Như MBA; lõi/gông >500 MΩ mới, >100 MΩ vận hành; chỉ hiện khi có điểm nối đất đưa ra ngoài |
+| 3 | tgδ sứ | Sứ A, B, C, N: kiểu, hãng, S/N; C1 (tgδ, C1, Rcđ, UST 10 kV), tap–vỏ (tgδ, C2, GAR 0,5 kV); bảng quy về 20 °C (loại sứ, K) | Dùng lại mô-đun sứ MBA |
+| 4 | tgδ cuộn dây | (A, B, C, N)–vỏ: tgδ, C, U, GND; quy về 20 °C (K2) | Như MBA |
+| 5 | R một chiều | AN, BN, CN, ΔR từng pha, ΔR(A, B, C) | Như MBA (≤2 %) |
+| 6 | **Trở kháng** | AN, BN, CN (Ω) | Mới: ±5 % nameplate, ±2 % trung bình 3 pha |
+| 7 | Độ ẩm cách điện cứng | | Như MBA (DFR) |
+| 8 | **BCT chân sứ** | KTBN, IR, từ hóa, cực tính, tỷ số, R một chiều; cột A, B, C, N; 4–7 cuộn | **Khối Lõi TI** |
 
 | Bước | Việc |
 |---|---|
-| 3.1 | Đối chiếu Bảng 3 và Điều 57–69 với PDF gốc, lập `cycleMatrix` |
-| 3.2 | Gói `types/kh/`: hai cấu hình **3 pha rời** (nhóm `BANK_1P`, 3 máy) và **3 pha chung** (một máy), `units: ['single', 'set3']` |
-| 3.3 | Dùng lại mô-đun MBA: IR, PI, tgδ, R một chiều, sứ xuyên, DFR, độ ẩm, dầu, PD, FRA. Không đổi mã MBA; chỉ gọi lại |
-| 3.4 | **BCT kháng** qua Lõi TI: 3 pha rời → A, B, C + N máy A/B/C; 3 pha chung → A, B, C, N |
-| 3.5 | Hạng mục mới: trở kháng (±5 % nameplate, ±2 % trung bình 3 pha); IR lõi/gông (>500 MΩ mới, >100 MΩ vận hành) |
-| 3.6 | `to-rows.js` (`KH:*`), `report.js` cho hai template, `criteriaKeys` (`KH_*`) |
+| 3.1 | Đối chiếu Bảng 3, Điều 57–69 với PDF gốc, lập `cycleMatrix` |
+| 3.2 | Gói `types/kh/`: hai cấu hình. **3 pha chung**: một máy, một BBTN. **3 pha rời**: tổ 3 máy (`BANK_1P`), mỗi máy một BBTN (chờ xác nhận) |
+| 3.3 | Nameplate: Q (MVAr), Uđm, Iđm, tổ đấu, trở kháng định mức, sứ (kiểu, hãng, S/N, C1, C2), có điểm nối đất lõi/gông (mặc định không), BCT (số cuộn, tỷ số, cấp) |
+| 3.4 | Dùng lại mô-đun MBA cho mục 2, 3, 4, 5, 7 (chỉ gọi, không sửa). BCT qua Lõi TI: 3 pha chung → A, B, C, N; 3 pha rời → mỗi BBTN có pha của máy đó và N |
+| 3.5 | Viết mới: trở kháng, IR lõi/gông. Với 3 pha rời, so sánh trở kháng và R một chiều **giữa 3 máy** của tổ |
+| 3.6 | `report.js` cho 2 template (sinh bảng BCT 4–7 cuộn), nhập BBTN KH cũ, `to-rows.js` (`KH:*`), `criteriaKeys` (`KH_*`) |
 | 3.7 | Test cả hai cấu hình, Hướng dẫn, mở ô Kháng dầu |
 
-**Cần từ chủ dự án:** template và BBTN đã điền cho **cả hai cấu hình**; nameplate kháng; sơ đồ và máy đo trở kháng; có kháng trung tính hay không.
+### GĐ 4. MC SF6 ≥110 kV ⏳ (đã có template; chờ định dạng file TM1800)
 
-### GĐ 4. MC SF6 ≥110 kV ⏳ (chờ template MC và file máy đo)
+Template: `MC_SF6_220kV` (1 chỗ cắt), `MC_SF6_500kV_2 buong cat`, `..._co tu phan ap`, `MC_SF6_500kV_4 buong cat`. Dùng **một template MC chung**.
+
+**Cấu hình** (nhập ở bước Chuẩn bị, sinh bảng theo cấu hình):
+- Số chỗ cắt mỗi pha: 1, 2, 3, 4. Ô ghi dạng `A1:… A2:…` trong cùng ô pha, như template.
+- Truyền động: lò xo (mặc định) / thủy lực / khí nén; **1 bộ hay 3 bộ** truyền động; 3 bộ có thể "hai trụ truyền động mỗi pha" (cuộn đóng/cắt A1, A2).
+- Có điện trở đóng trước (PIR): có / không.
+- Có tụ phân áp: có / không.
+
+| # | Hạng mục | Nội dung bảng |
+|---|---|---|
+| 1 | Kiểm tra sơ bộ, thao tác | Thao tác tay 3 lần; đóng điện ở 75 % UĐK; cắt điện ở 70 % UĐK (đạt / không) |
+| 2 | Điện trở cách điện | Sơ cấp–đất (5000 V); giữa tiếp điểm khi cắt **từng chỗ cắt**; mạch điều khiển; cuộn đóng; cắt 1; cắt 2; động cơ (500 V) |
+| 3 | R một chiều cuộn đóng, cắt 1, cắt 2 | Theo pha, theo trụ truyền động |
+| 4 | Động cơ tích năng | R một chiều, dòng tích năng, thời gian tích năng |
+| 5 | Thời gian và R tiếp xúc mạch chính | Từng chỗ cắt: R tiếp xúc (µΩ), t cắt cuộn 1, t cắt cuộn 2, t đóng, t điện trở đóng trước (nếu có), thời gian CO, thời gian chết O–0,3 s–CO; **không đồng thời trong pha và giữa các pha** (cắt 1, cắt 2, đóng) |
+| 6 | R tiếp xúc tiếp điểm phụ | Danh sách hàng kẹp, loại a/b, Ω (số dòng tùy ý) |
+| 7 | Khí SF6 | Áp lực, độ ẩm (ppm), độ tinh khiết, SO₂ + SOF₂, HF, tiếp điểm áp lực cấp 1, cấp 2 (1 bộ: một giá trị; 3 bộ: theo pha) |
+| 8 | Điện dung tụ phân áp | C từng tụ 1–4 theo pha (khi có tụ) |
+| 9 | Cao áp xoay chiều | |
+| 10 | Áp lực truyền động thủy lực / khí nén | ΔP/t mỗi chu trình, thời gian nạp từ 0 đến Pđm (khi không phải lò xo) |
 
 | Bước | Việc |
 |---|---|
-| 4.1 | Đối chiếu Bảng 19–21 với PDF gốc, lập `cycleMatrix` |
-| 4.2 | Gói `types/mc/`, cấu hình **số chỗ cắt mỗi pha**: 1 (110–220 kV), 2 hoặc 4 (500 kV); 1 hay 3 bộ truyền động |
-| 4.3 | IR sơ cấp (≥1000 MΩ, 2500 V); mạch điều khiển (≥2 MΩ) |
-| 4.4 | R tiếp xúc **từng chỗ cắt** và cả pha; lệch giữa các pha ≤50 %; giới hạn NSX nhập theo thiết bị |
-| 4.5 | Thời gian đóng/cắt từng chỗ cắt; độ không đồng thời giữa các pha và trong một pha (Bảng 20: đóng 5 / 3,3 ms, có PIR 10 / 6,7 ms; cắt 3,3 / 2,5 ms) |
-| 4.6 | Tụ phân áp (C, tgδ) và điện trở đóng trước theo chỗ cắt, nếu có |
-| 4.7 | Cuộn đóng/cắt (R, điện áp thao tác 85 % / 70 %), động cơ tích năng, tiếp điểm phụ (≤50 Ω / ≤1 Ω) |
-| 4.8 | SF6: độ ẩm (<200 ppmv hoặc điểm sương ≤−5 °C), độ tinh khiết 98,5 / 97 %, SO₂ 2 / 12 ppmv (khối SF6 dùng chung) |
-| 4.9 | Nhập file CIBANO 500 / TM1800 / EGIL và máy đo R tiếp xúc (khi có file mẫu) |
-| 4.10 | `to-rows.js` (`MC:RC`, `MC:T`, `MC:SYNC`, `MC:SF6`…), `report.js` cho 3 template, `criteriaKeys` (`MC_*`), test, Hướng dẫn, mở ô MC |
-
-**Cần từ chủ dự án:** template và BBTN đã điền cho MC 1, 2 và 4 chỗ cắt; giới hạn NSX (thời gian, R tiếp xúc, R cuộn); file xuất máy đo thời gian và R tiếp xúc.
+| 4.1 | Đối chiếu Bảng 19–21 với PDF gốc, lập `cycleMatrix`; kiểm mức 75 % / 70 % UĐK |
+| 4.2 | Gói `types/mc/`; nameplate: hãng, kiểu, Ur, Ir, Isc, S/N từng pha, cấu hình ở trên |
+| 4.3 | **Tiêu chuẩn theo hãng và cấp điện áp** (bảng `maker_criteria`): t đóng / cắt, R tiếp xúc tối đa, R cuộn, thời gian tích năng; ưu tiên số liệu BBTN xuất xưởng của máy |
+| 4.4 | Đánh giá: IR ≥1000 MΩ, mạch điều khiển ≥2 MΩ; R tiếp xúc lệch giữa pha ≤50 % và ≤ giới hạn NSX; không đồng thời theo Bảng 20 (có / không PIR); SF6 theo Bảng 21; tiếp điểm phụ |
+| 4.5 | `report.js` (sinh bảng theo số chỗ cắt và số bộ truyền động, ghi ô `A1:…`), nhập BBTN MC cũ, `to-rows.js` (`MC:IR`, `MC:COIL`, `MC:MOTOR`, `MC:RC`, `MC:T`, `MC:SYNC`, `MC:AUX`, `MC:SF6`, `MC:CAP`, `MC:HYD`) |
+| 4.6 | Nhập file TM1800 (khi có định dạng) |
+| 4.7 | Test 4 cấu hình mẫu, Hướng dẫn, mở ô MC |
 
 ### GĐ 5–6. DCL, CSV và các loại khác ⬜
 - DCL: IR, R tiếp xúc mạch chính và dao tiếp địa, tiếp điểm phụ, thao tác, liên động, cao áp (≤35 kV).
@@ -290,7 +396,9 @@ Tham số của khối:
 | Ma trận chu kỳ trong bản văn bản QĐ 1901 bị vỡ cột | Đối chiếu PDF gốc trước mỗi GĐ; ghi số trang vào chú thích mã |
 | Template mỗi đơn vị khác nhau | Ánh xạ ô nằm riêng trong `report.js` của từng gói |
 | Chưa có file máy đo | Nhập tay trước; thêm bộ nhập file khi có mẫu |
-| Migration chưa chạy | App kiểm tra; khi thiếu `SET_3P` thì báo rõ, không tạo nhóm |
+| Template là BBTN thật (có số chế tạo, tên trạm, tên người) | Không đưa lên Git; fixture test dùng bản đã ẩn danh |
+| Giới hạn theo hãng thiếu hoặc sai kiểu máy | Luôn có giá trị dự phòng QĐ 1901; trang Tiêu chí hiện rõ giới hạn đang dùng lấy từ đâu |
+| Migration chưa chạy | App kiểm tra; khi thiếu `SET_3P` hoặc `maker_criteria` thì báo rõ và dùng giá trị mặc định |
 
 ## 6. Tóm tắt hạng mục và tiêu chí (khi NSX không quy định)
 
@@ -298,16 +406,20 @@ App có ô nhập giới hạn NSX cho từng thiết bị; ô trống thì dùn
 
 | Loại | Hạng mục và tiêu chí chính |
 |---|---|
-| **TI** (Bảng 9–13) | IR sơ cấp theo Bảng 10; IR thứ cấp ≥200 MΩ; tgδ ≤0,5 % (mới) / ≤1 % (vận hành), ≥0,7 % → đo 1 năm/lần; R một chiều lệch xuất xưởng ≤5 %; từ hóa ≤3000 V / ≤2400 V; cao áp thứ cấp 3 kV/1 phút (80 %); SF6 <200 ppmv, độ tinh khiết >98,5 / 97 %; DGA Bảng 12 |
-| **TU** (Bảng 14–18) | IR sơ cấp theo Bảng 15 (loại tụ, khô >50 MΩ); thứ cấp >200 MΩ; tgδ khối tụ N.1–N.4 (mới 0,5 / 0,2 / 0,2 / 0,1 %; vận hành 0,8 / 0,3 / 0,3 / 0,15 %), toàn TU ≤1 %; điện dung lệch xuất xưởng ≤5 % và trong −5…+10 % nameplate; R một chiều ≤5 %; thử cảm ứng 80 % Bảng 18, thời gian 100/f × 60 s (≥15 s); rỉ điện môi → thay ngay |
+| **TI** (Bảng 9–13) | IR sơ cấp theo Bảng 10; IR thứ cấp theo hãng (mặc định ≥200 MΩ); tgδ ≤0,5 % (mới) / ≤1 % (vận hành), ≥0,7 % → đo 1 năm/lần; R một chiều lệch xuất xưởng ≤5 %; từ hóa ≤3000 V / ≤2400 V; cao áp thứ cấp 3 kV/1 phút (80 %); SF6 <200 ppmv, độ tinh khiết >98,5 / 97 %; DGA Bảng 12 |
+| **TU** (Bảng 14–18) | IR sơ cấp theo Bảng 15 (loại tụ, khô >50 MΩ); thứ cấp theo hãng (mặc định >200 MΩ); tgδ khối tụ N.1–N.4 (mới 0,5 / 0,2 / 0,2 / 0,1 %; vận hành 0,8 / 0,3 / 0,3 / 0,15 %), toàn TU ≤1 %; điện dung lệch xuất xưởng ≤5 % và trong −5…+10 % nameplate; R một chiều ≤5 %; thử cảm ứng 80 % Bảng 18, thời gian 100/f × 60 s (≥15 s); rỉ điện môi → thay ngay |
 | **KH dầu** (Bảng 3, Điều 57–69) | Như MBA với IR, PI, tgδ, R một chiều, sứ, DFR, BCT, độ ẩm, dầu, PD, FRA; IR lõi/gông >500 MΩ (mới), >100 MΩ (vận hành); trở kháng ±5 % nameplate và ±2 % trung bình 3 pha |
-| **MC** (Bảng 19–21) | IR sơ cấp ≥1000 MΩ (2500 V); mạch điều khiển ≥2 MΩ; độ không đồng thời Bảng 20 (đóng 5 / 3,3 ms, có PIR 10 / 6,7 ms; cắt 3,3 / 2,5 ms); R tiếp xúc giữa pha ≤50 %; tiếp điểm phụ ≤50 Ω hoặc ≤1 Ω; thao tác 85 % / 70 %; SF6 <200 ppmv hoặc điểm sương ≤−5 °C, độ tinh khiết 98,5 / 97 %, SO₂ 2 / 12 ppmv; thời gian, cuộn đóng/cắt, động cơ theo NSX |
+| **MC** (Bảng 19–21) | IR sơ cấp ≥1000 MΩ (2500 V); mạch điều khiển ≥2 MΩ; độ không đồng thời Bảng 20 (đóng 5 / 3,3 ms, có PIR 10 / 6,7 ms; cắt 3,3 / 2,5 ms); R tiếp xúc giữa pha ≤50 %; tiếp điểm phụ ≤50 Ω hoặc ≤1 Ω; thao tác 85 % / 70 % (template ghi đóng 75 %, cần đối chiếu PDF gốc); SF6 <200 ppmv hoặc điểm sương ≤−5 °C, độ tinh khiết 98,5 / 97 %, SO₂ 2 / 12 ppmv; thời gian, cuộn đóng/cắt, động cơ theo NSX |
 | **DCL** (Bảng 22–23) | IR sơ cấp ≥1000 MΩ; mạch điều khiển ≥2 MΩ; R tiếp xúc mạch chính và dao tiếp địa lệch giữa pha ≤50 %; tiếp điểm phụ ≤50 Ω / ≤1 Ω; thao tác 3 lần tay, 3 lần từ xa; liên động; cao áp Bảng 23 (≤35 kV) |
 | **CSV** (Bảng 26) | IR phần chính ≥1000 MΩ (2500 V), đế ≥2 MΩ (1000 V); Irò ≤2 mA hoặc ≤1,3 × Irò* bình thường, 2–2,8 mA cảnh báo, >2,8 mA tách khỏi vận hành; dòng rò thành phần điện trở ≤4 lần giá trị khởi đầu; nhiệt độ 3 pha lệch ≤10 °C; bộ đếm sét |
 
 > Bảng 3, 9, 14, 19, 22, 26 trong bản QĐ 1901 dạng văn bản bị vỡ cột. Ma trận hạng mục × chu kỳ phải đối chiếu với **bản PDF gốc** trước khi viết mã.
 
 ## 7. Thông tin chủ dự án cần chuẩn bị
+
+**Đã nhận (08/12/2026):** template TI 110 / 220 / 500 kV, TU 220 kV (sơ đồ 1, 2), TU 500 kV, Kháng 500 kV (3 pha chung, 1 pha), MC 220 kV, MC 500 kV 2 chỗ cắt (có / không tụ phân áp) và 4 chỗ cắt; file trả lời `chuanbi.docx`. Chi tiết ở mục 5.
+
+**Còn thiếu:** file xuất mẫu Megger MRCT và CPC 100 (TI, TU); định dạng file TM1800 (MC); quy trình thí nghiệm của đơn vị; mẫu TU sơ đồ 3, 4 (nếu dùng); BBTN xuất xưởng (khi có).
 
 Đặt trong `Test/Template/<Loại>/`, **không đưa lên Git**. BBTN mẫu cần xóa hoặc thay số chế tạo và tên trạm.
 
