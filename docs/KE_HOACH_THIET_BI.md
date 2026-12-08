@@ -1,6 +1,6 @@
 # Kế hoạch mở rộng loại thiết bị: TI, TU, MC, Kháng dầu, DCL, CSV và các loại sau
 
-Trạng thái: **đã duyệt hướng làm (08/12/2026)**, đang thực hiện Giai đoạn 0. Căn cứ: QĐ 1901/QĐ-EVNNPT, Điều 9 (Bảng 3, kháng dầu), 10 (TI), 11 (TU), 12 (MC), 13 (DCL), 15 (CSV); Chương VII (Điều 57–69, kháng dầu).
+Trạng thái: **đã duyệt hướng làm (08/12/2026)**, đang thực hiện Giai đoạn 0 (xong 0.1). Nhánh: `claude/thiet-bi-chung`. Kế hoạch chi tiết từng bước: mục 5. Căn cứ: QĐ 1901/QĐ-EVNNPT, Điều 9 (Bảng 3, kháng dầu), 10 (TI), 11 (TU), 12 (MC), 13 (DCL), 15 (CSV); Chương VII (Điều 57–69, kháng dầu).
 
 **Mục tiêu**
 - Mỗi loại thiết bị là một "gói" cắm vào lõi chung.
@@ -79,8 +79,7 @@ Hạng mục giống nhau giữa các loại được viết **một lần**. M�
   - R một chiều: TI so với XX ≤5 % (Điều 10); BCT chỉ ghi nhận (Điều 39).
   - Sai số tỷ số: TI có giới hạn theo cấp chính xác **từng cuộn**; BCT dùng một giới hạn chung.
   - Từ hóa: TI định kỳ đo 3 điểm, so XX và lần trước (QĐ không nêu % → ghi nhận, xem xu hướng).
-  - Bố trí cột theo loại: **TI** chỉ có A, B, C; **BCT kháng 3 pha rời** A, B, C + N máy A/B/C; **BCT kháng 3 pha chung** A, B, C, N.
-  - Bố trí: TI chỉ có 3 cột pha A, B, C (mỗi pha một S/N), **không có trung tính**; BCT theo phía HV/MV/N/LV (có cột N).
+  - Bố trí cột theo loại: **TI** chỉ có A, B, C (mỗi pha một S/N, **không có trung tính**); **BCT MBA** theo phía HV/MV/N/LV như hiện nay; **BCT kháng 3 pha rời** A, B, C + N máy A/B/C; **BCT kháng 3 pha chung** A, B, C, N.
 - Hộp nhập MRCT (`mrct-dialog.js`) dùng chung: TI gán file theo pha, BCT theo phía và pha như hiện nay.
 
 **MBA không chuyển các hạng mục khác sang khối dùng chung trong đợt này**, để không thay đổi kết quả đánh giá MBA hiện có. Kháng dầu dùng lại trực tiếp các mô-đun MBA: cách điện, tgδ, R một chiều, sứ xuyên, DFR, BCT, độ ẩm.
@@ -133,7 +132,167 @@ Thứ tự TI → TU → KH → MC lý giải như sau:
 
 Đến lượt loại nào mà đã có đủ template thì có thể làm trước.
 
-## 5. Tóm tắt hạng mục và tiêu chí (khi NSX không quy định)
+## 5. Kế hoạch chi tiết
+
+Quy ước:
+- Mỗi bước là một hoặc vài commit trên `claude/thiet-bi-chung`.
+- Xong bước nào thì chạy `npm test`. **Ảnh chụp test của MBA không được đổi** (trừ khi chủ dự án duyệt).
+- Bước có giao diện thì chạy thử trên localhost và chụp ảnh cho Hướng dẫn.
+- Gộp vào nhánh triển khai khi chủ dự án nói "gộp".
+
+Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chờ tài liệu · ⬜ chưa làm.
+
+### GĐ 0. Lõi dùng chung (không cần template)
+
+**0.1 Khai báo mở rộng ✅** (commit `1314a1a`)
+- `EquipmentTypes.register` nhận thêm `features`, `units`, `variants`, `cycleMatrix`, `nameplate`, `criteriaKeys`, có kiểm tra khai báo sai.
+- Hàm mới: `feature(code, tên)`, `itemsFor(code, lần TN)`, `catalog()` (loại đã có + loại "sắp có").
+- MBA khai báo `features` đủ 6 chức năng, `units: ['single', 'set3']`.
+- Migration `20261208000100_equipment_set_3p.sql` (nhóm `SET_3P`). **Chủ dự án chạy.**
+- Test `test/loai-thiet-bi.test.js` (5 test).
+
+**0.2 Gỡ `'MBA'` ghi cứng trong giao diện ⬜**
+
+| Chỗ | Hiện tại | Đổi thành |
+|---|---|---|
+| `app.js` mục 3D, QLTN, phụ lục | Luôn có (QLTN kiểm `MbaQltn.supports`) | Chỉ hiện khi `EquipmentTypes.feature(loại, 'model3d' / 'qltn' / 'appendix')` |
+| `app.js:1109` số liệu xuất xưởng | `T().code !== 'MBA'` | `feature(loại, 'factory')` |
+| `app.js:1376` | `DB.equipmentRated('MBA', sn)` | `DB.equipmentRated(T().classCode, sn)` |
+| `catalog-ui.js:172` thêm thiết bị | `class_code: 'MBA'` | Chọn loại từ `equipment_classes`, mặc định loại đang mở |
+| `factory-ui.js:397, 407, 626, 631` | Lọc `class_code === 'MBA'` | Lọc theo `classCode` của loại đang mở |
+| `factory-ui.js:435` tạo tổ máy | `BANK_1P`, `'MBA'` | `BANK_1P` (MBA, KH) hoặc `SET_3P` (TI, TU, MC 1 pha, CSV) theo `units` của loại |
+| `import-report-ui.js:13, 69, 177, 238` | `EquipmentTypes.get('MBA')` | Loại của biên bản đang nhập; chưa nhận ra thì mặc định MBA |
+| `standards-ui.js:50, 75` | Chỉ ô `MBA` | Danh sách loại từ `catalog()` |
+| `library.js:8` | Chỉ nhận "máy biến áp", "dầu cách điện" | Thêm tên nhóm của TI, TU, MC, KH, DCL, CSV |
+| `appendix-ui.js:12` | Thư mục mặc định `'MBA'` | **Giữ nguyên** để không đổi đường dẫn phụ lục của biên bản cũ |
+
+- Test mới: quét mã giao diện, báo lỗi nếu còn chuỗi `'MBA'` ngoài danh sách cho phép.
+- Test loại giả: đăng ký loại `ZZ` không có 3D, QLTN, xuất xưởng → sidebar không hiện các mục đó và app không lỗi.
+- **Xong khi:** `npm test` đạt, ảnh chụp MBA không đổi, mở bản nháp MBA cũ đúng như trước.
+
+**0.3 Khối Lõi TI `js/domain/blocks/ct-core.js` ⬜**
+
+Tách phần BCT trong `types/mba/schema.js` (`bctGrids`, `exGrid`, `bctTapRows`, `bctPhases`, `bctNeutral`) và `types/mba/evaluate.js` (đoạn BCT).
+
+Tham số của khối:
+
+| Tham số | MBA (BCT) | TI | BCT kháng |
+|---|---|---|---|
+| `prefix` (tiền tố khóa) | `bct.<phía>` (giữ khóa cũ) | `ti` | `bct.<phía>` |
+| `phases` (cột) | Theo phía, có N như hiện nay | A, B, C | 3 pha rời: A, B, C, NA, NB, NC; 3 pha chung: A, B, C, N |
+| `cores`, đầu phân dòng | Theo cấu hình | Theo nameplate từng máy | Theo cấu hình |
+| R một chiều | Ghi nhận, quy về 75 °C (Điều 39) | So XX, lệch ≤5 % (Điều 10) | Ghi nhận như MBA |
+| Sai số tỷ số | Một giới hạn chung (`BCT_ERR`) | Theo cấp chính xác từng cuộn | Một giới hạn chung |
+| Từ hóa | Ghi nhận | 3 điểm, so XX và lần trước (ghi nhận, xu hướng) | Ghi nhận |
+| R cách điện thứ cấp | ≥ `BCT_IR_MIN` | ≥200 MΩ | ≥ `BCT_IR_MIN` |
+
+- API: `CtCore.grids(opts)`, `CtCore.evaluate(state, opts)`, `CtCore.rows(state, opts)` (dòng `measurements`), `CtCore.cells(state, opts)` (ô BBTN).
+- MBA gọi khối với tham số MBA. Hộp nhập MRCT (`mrct-dialog.js`) nhận danh sách pha từ khối: TI gán file theo pha, BCT theo phía và pha.
+- Test `test/ct-core.test.js`:
+  - Ba kiểu bố trí cột (TI; kháng 3 pha rời; kháng 3 pha chung).
+  - R một chiều TI ở 4,9 %, 5 % và 5,1 %.
+  - Sai số tỷ số theo cấp 0,2 / 0,5 / 5P.
+  - Thiếu số liệu XX → "chưa đủ dữ liệu", không báo đạt.
+- **Xong khi:** mọi test BCT, MRCT và ảnh chụp MBA hiện có đạt mà không sửa.
+
+**0.4 Trang chính "Thí nghiệm hiện trường" và khung trang con ⬜**
+- Trang chính:
+  - Lưới ô loại lấy từ `catalog()`. Loại chưa có hiện mờ, ghi "sắp có".
+  - Danh sách biên bản gần đây của mọi loại, có lọc theo loại.
+- Khung trang con: đường dẫn `Thí nghiệm hiện trường › <Loại> › <Thiết bị – Trạm>`; sidebar Chuẩn bị · Nhập số liệu · Đánh giá · Báo cáo; các mục lấy từ khai báo của loại.
+- Tự vào đúng trang con khi:
+  - mở biên bản trong CSDL (theo `equipment.class_code`);
+  - chọn thiết bị trong Danh mục;
+  - nhập BBTN cũ (nhận loại từ file).
+  Không xác định được loại thì mở thành MBA.
+- Bản nháp lưu trên máy: thêm trường `type`. Bản nháp cũ không có trường này thì là MBA.
+- Lưu biên bản: `test_sessions` ghi loại qua thiết bị; không thêm cột mới.
+- Test: điều hướng trang chính → MBA → biên bản; mở bản nháp cũ; ô "sắp có" không bấm được.
+- **Xong khi:** người dùng MBA chỉ thấy thêm một trang chọn loại; mọi chức năng MBA giữ nguyên.
+
+**0.5 Hướng dẫn và bàn giao GĐ 0 ⬜**
+- Cập nhật `docs/HUONG_DAN_SU_DUNG.md` và trang Trợ giúp: trang chính, chọn loại, ảnh chụp mới.
+- Cập nhật `docs/PHAN_CONG.md` (C107).
+- Chạy thử trên localhost, rồi báo chủ dự án để quyết định gộp.
+
+### GĐ 1. TI kín dầu ≥110 kV ⏳ (chờ template TI)
+
+| Bước | Việc |
+|---|---|
+| 1.1 | Đối chiếu Bảng 9 (QĐ 1901, Điều 10) với **bản PDF gốc**, lập `cycleMatrix` |
+| 1.2 | Gói `types/ti/`: `index.js` (mã `TI`, `units: ['set3']`, biến thể `oil110`), `nameplate` (Um, số cuộn, tỷ số, cấp chính xác, công suất, ALF/FS từng cuộn) |
+| 1.3 | `schema.js`: 3 cột A, B, C, mỗi pha một S/N; số cuộn và đầu phân dòng theo nameplate |
+| 1.4 | Hạng mục dùng **Lõi TI**: R cách điện thứ cấp, tỷ số và sai số, R một chiều, từ hóa, cực tính |
+| 1.5 | Hạng mục riêng TI: R cách điện sơ cấp (Bảng 10), tgδ và C sơ cấp (≤0,5 % mới, ≤1 % vận hành, ≥0,7 % → đo hằng năm), cao áp thứ cấp 3 kV/1 phút, dầu và DGA (Bảng 12, liên kết app DGA) |
+| 1.6 | `to-rows.js`: mã `TI:IR`, `TI:TGD`, `TI:RATIO`, `TI:DCR`, `TI:EXC`, `TI:POL`, `TI:HV`, `TI:OIL`; xu hướng và đối chiếu dùng lại nguyên vẹn |
+| 1.7 | `report.js`: ghi vào template BBTN TI 3 pha |
+| 1.8 | Nhập MRCT theo pha; tgδ từ file máy đo (nếu có mẫu) |
+| 1.9 | `criteriaKeys`: `TI_IR2_MIN`, `TI_TGD_NEW_MAX`, `TI_TGD_SVC_MAX`, `TI_TGD_WATCH`, `TI_DCR_XX_MAX`… |
+| 1.10 | Test (fixture giả, từng ngưỡng, `cycleMatrix`, xuất BBTN), Hướng dẫn, mở ô TI trên trang chính |
+
+**Cần từ chủ dự án:** template TI 3 pha; 1–2 BBTN TI đã điền (lắp mới và định kỳ); test report xuất xưởng; file MRCT mẫu của TI.
+
+### GĐ 2. TU kiểu tụ (CVT) ⏳ (chờ template TU)
+
+| Bước | Việc |
+|---|---|
+| 2.1 | Đối chiếu Bảng 14 với PDF gốc, lập `cycleMatrix` |
+| 2.2 | Gói `types/tu/`, `units: ['set3']`, biến thể `cvt`; `nameplate`: Um, tỷ số, số cuộn, cấp chính xác, C1, C2, Ctổng, số tầng tụ, loại điện môi (N.1–N.4) |
+| 2.3 | IR sơ cấp (Bảng 15) và thứ cấp (>200 MΩ) |
+| 2.4 | tgδ và C **từng tầng tụ**: giới hạn tgδ theo loại điện môi; C lệch XX ≤5 % và trong −5…+10 % nameplate; tgδ toàn TU ≤1 % |
+| 2.5 | Tỷ số; R một chiều thứ cấp (≤5 %); thử cảm ứng 80 % Bảng 18 (thời gian 100/f × 60 s, ≥15 s) |
+| 2.6 | `to-rows.js` (`TU:IR`, `TU:TGD`, `TU:CAP`, `TU:RATIO`, `TU:DCR`, `TU:HV`), `report.js`, `criteriaKeys` (`TU_*`) |
+| 2.7 | Test, Hướng dẫn, mở ô TU |
+
+**Cần từ chủ dự án:** template TU CVT; BBTN đã điền; số tầng tụ thường gặp; file CPC 100 hoặc máy đo tgδ.
+
+### GĐ 3. Kháng dầu 500 kV ⏳ (chờ template KH cả hai cấu hình)
+
+| Bước | Việc |
+|---|---|
+| 3.1 | Đối chiếu Bảng 3 và Điều 57–69 với PDF gốc, lập `cycleMatrix` |
+| 3.2 | Gói `types/kh/`: hai cấu hình **3 pha rời** (nhóm `BANK_1P`, 3 máy) và **3 pha chung** (một máy), `units: ['single', 'set3']` |
+| 3.3 | Dùng lại mô-đun MBA: IR, PI, tgδ, R một chiều, sứ xuyên, DFR, độ ẩm, dầu, PD, FRA. Không đổi mã MBA; chỉ gọi lại |
+| 3.4 | **BCT kháng** qua Lõi TI: 3 pha rời → A, B, C + N máy A/B/C; 3 pha chung → A, B, C, N |
+| 3.5 | Hạng mục mới: trở kháng (±5 % nameplate, ±2 % trung bình 3 pha); IR lõi/gông (>500 MΩ mới, >100 MΩ vận hành) |
+| 3.6 | `to-rows.js` (`KH:*`), `report.js` cho hai template, `criteriaKeys` (`KH_*`) |
+| 3.7 | Test cả hai cấu hình, Hướng dẫn, mở ô Kháng dầu |
+
+**Cần từ chủ dự án:** template và BBTN đã điền cho **cả hai cấu hình**; nameplate kháng; sơ đồ và máy đo trở kháng; có kháng trung tính hay không.
+
+### GĐ 4. MC SF6 ≥110 kV ⏳ (chờ template MC và file máy đo)
+
+| Bước | Việc |
+|---|---|
+| 4.1 | Đối chiếu Bảng 19–21 với PDF gốc, lập `cycleMatrix` |
+| 4.2 | Gói `types/mc/`, cấu hình **số chỗ cắt mỗi pha**: 1 (110–220 kV), 2 hoặc 4 (500 kV); 1 hay 3 bộ truyền động |
+| 4.3 | IR sơ cấp (≥1000 MΩ, 2500 V); mạch điều khiển (≥2 MΩ) |
+| 4.4 | R tiếp xúc **từng chỗ cắt** và cả pha; lệch giữa các pha ≤50 %; giới hạn NSX nhập theo thiết bị |
+| 4.5 | Thời gian đóng/cắt từng chỗ cắt; độ không đồng thời giữa các pha và trong một pha (Bảng 20: đóng 5 / 3,3 ms, có PIR 10 / 6,7 ms; cắt 3,3 / 2,5 ms) |
+| 4.6 | Tụ phân áp (C, tgδ) và điện trở đóng trước theo chỗ cắt, nếu có |
+| 4.7 | Cuộn đóng/cắt (R, điện áp thao tác 85 % / 70 %), động cơ tích năng, tiếp điểm phụ (≤50 Ω / ≤1 Ω) |
+| 4.8 | SF6: độ ẩm (<200 ppmv hoặc điểm sương ≤−5 °C), độ tinh khiết 98,5 / 97 %, SO₂ 2 / 12 ppmv (khối SF6 dùng chung) |
+| 4.9 | Nhập file CIBANO 500 / TM1800 / EGIL và máy đo R tiếp xúc (khi có file mẫu) |
+| 4.10 | `to-rows.js` (`MC:RC`, `MC:T`, `MC:SYNC`, `MC:SF6`…), `report.js` cho 3 template, `criteriaKeys` (`MC_*`), test, Hướng dẫn, mở ô MC |
+
+**Cần từ chủ dự án:** template và BBTN đã điền cho MC 1, 2 và 4 chỗ cắt; giới hạn NSX (thời gian, R tiếp xúc, R cuộn); file xuất máy đo thời gian và R tiếp xúc.
+
+### GĐ 5–6. DCL, CSV và các loại khác ⬜
+- DCL: IR, R tiếp xúc mạch chính và dao tiếp địa, tiếp điểm phụ, thao tác, liên động, cao áp (≤35 kV).
+- CSV: IR phần chính và đế, dòng rò tổng và thành phần điện trở, nhiệt độ 3 pha, bộ đếm sét.
+- Các loại khác làm theo quy trình 2.3.
+
+### Rủi ro và cách xử lý
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| Tách Lõi TI làm đổi kết quả BCT của MBA | Giữ khóa cũ; ảnh chụp test MBA là điều kiện chặn; tách trong commit riêng, dễ hoàn lại |
+| Ma trận chu kỳ trong bản văn bản QĐ 1901 bị vỡ cột | Đối chiếu PDF gốc trước mỗi GĐ; ghi số trang vào chú thích mã |
+| Template mỗi đơn vị khác nhau | Ánh xạ ô nằm riêng trong `report.js` của từng gói |
+| Chưa có file máy đo | Nhập tay trước; thêm bộ nhập file khi có mẫu |
+| Migration chưa chạy | App kiểm tra; khi thiếu `SET_3P` thì báo rõ, không tạo nhóm |
+
+## 6. Tóm tắt hạng mục và tiêu chí (khi NSX không quy định)
 
 App có ô nhập giới hạn NSX cho từng thiết bị; ô trống thì dùng QĐ 1901. Nơi QĐ không có con số, app không tự đặt ngưỡng.
 
@@ -148,11 +307,11 @@ App có ô nhập giới hạn NSX cho từng thiết bị; ô trống thì dùn
 
 > Bảng 3, 9, 14, 19, 22, 26 trong bản QĐ 1901 dạng văn bản bị vỡ cột. Ma trận hạng mục × chu kỳ phải đối chiếu với **bản PDF gốc** trước khi viết mã.
 
-## 6. Thông tin chủ dự án cần chuẩn bị
+## 7. Thông tin chủ dự án cần chuẩn bị
 
 Đặt trong `Test/Template/<Loại>/`, **không đưa lên Git**. BBTN mẫu cần xóa hoặc thay số chế tạo và tên trạm.
 
-### 6.1 Chung cho mọi loại
+### 7.1 Chung cho mọi loại
 
 | # | Tài liệu | Dùng để |
 |---|---|---|
@@ -166,7 +325,7 @@ App có ô nhập giới hạn NSX cho từng thiết bị; ô trống thì dùn
 | 8 | ~~Quyết định phạm vi BBTN và biến thể làm trước~~ — đã chốt (xem đầu file) | Thiết kế biểu mẫu |
 | 9 | (Tùy chọn) Ảnh thiết bị hoặc bản vẽ | Chế độ ảnh, bấm bộ phận để mở hạng mục |
 
-### 6.2 Riêng từng loại
+### 7.2 Riêng từng loại
 
 | Loại | Thông số nameplate cần có | Biến thể / mẫu cần | Máy đo và file thường gặp |
 |---|---|---|---|
@@ -177,8 +336,8 @@ App có ô nhập giới hạn NSX cho từng thiết bị; ô trống thì dùn
 | **DCL** | Ur, Ir, kiểu (quay giữa, hai trụ, pantograph…), có dao tiếp địa, truyền động; giới hạn R tiếp xúc NSX | Theo cấp điện áp | Máy đo R tiếp xúc |
 | **CSV** | Ur, Uc (MCOV), dòng phóng định mức, cấp năng lượng, có khe hở không, loại bộ đếm sét / đồng hồ dòng rò, Irò* sau lần đóng điện đầu | Có khe hở; không khe hở | Máy đo dòng rò thành phần điện trở (LCM…), camera nhiệt |
 
-## 7. Kiểm thử
+## 8. Kiểm thử
 
 - **GĐ 0**: `npm test` giữ nguyên ảnh chụp MBA; test loại giả xác nhận lõi không còn phụ thuộc MBA; test từng khối dùng chung.
-- **Mỗi loại**: fixture số liệu giả có test từng ngưỡng ở mục 5 (dưới, đúng và vượt ngưỡng); test `cycleMatrix` theo lý do thí nghiệm; test xuất BBTN; test mục Hướng dẫn.
+- **Mỗi loại**: fixture số liệu giả có test từng ngưỡng ở mục 6 (dưới, đúng và vượt ngưỡng); test `cycleMatrix` theo lý do thí nghiệm; test xuất BBTN; test mục Hướng dẫn.
 - Chạy thử trên localhost bằng Playwright trước khi đẩy lên nhánh triển khai.
