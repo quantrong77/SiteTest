@@ -248,6 +248,21 @@
       TI_EXC_U_OPER: 2400, // … không quá 2400 V (TI đã vận hành)
       TI_SEC_HV_KV: 3,     // thử điện áp xoay chiều cuộn thứ cấp 3 kV / 1 phút (TI mới)
       TI_HV_OPER_PCT: 80,  // TI đã vận hành: 80 % mức điện áp thử
+      // ---- Biến điện áp kiểu tụ (TU), Điều 11 ----
+      TU_PRI_IR_MIN: 50,   // R cách điện sơ cấp loại tụ điện / cách điện khô > 50 MΩ
+      TU_SEC_IR_MIN: 200,  // R cách điện cuộn thứ cấp > 200 MΩ khi NSX không quy định
+      TU_DCR_DEV: 5,       // R một chiều quy cùng nhiệt độ lệch ≤5 % so với xuất xưởng
+      TU_TGD_N1_NEW: 0.5,  // Bảng 16 — khối tụ TU mới, điện môi N.1 (giấy)
+      TU_TGD_N23_NEW: 0.2, // Bảng 16 — N.2, N.3 (film-giấy-film, giấy-film-giấy)
+      TU_TGD_N4_NEW: 0.1,  // Bảng 16 — N.4 (film)
+      TU_TGD_N1_OPER: 0.8, // TU đã vận hành — N.1
+      TU_TGD_N23_OPER: 0.3,// TU đã vận hành — N.2, N.3
+      TU_TGD_N4_OPER: 0.15,// TU đã vận hành — N.4
+      TU_TGD_TOTAL: 1,     // tgδ toàn bộ TU (gồm khối điện từ EMU) ≤1 %
+      TU_TGD_YEARLY: 0.7,  // tgδ ≥ 0,7 % → đo tgδ 1 năm/lần
+      TU_C_DEV: 5,         // điện dung lệch ≤5 % so với xuất xưởng / giá trị khởi đầu
+      TU_C_NP_LOW: -5,     // điện dung trong −5 % … +10 % giá trị định mức (nameplate)
+      TU_C_NP_HIGH: 10,
     },
     // Mô tả từng ngưỡng cho trang Bộ tiêu chí (Admin chỉnh theo đơn vị; giá trị trong LIMITS luôn là giá trị gốc QĐ 1901)
     LIMIT_INFO: {
@@ -286,6 +301,20 @@
       TI_EXC_U_OPER: { type: 'TI', sec: 'ex', label: 'Từ hóa V~A — điện áp nâng tối đa, TI đã vận hành', unit: 'V', source: 'Điều 10' },
       TI_SEC_HV_KV: { type: 'TI', sec: 'hv', label: 'Điện áp thử xoay chiều cuộn thứ cấp 1 phút — TI mới', unit: 'kV', source: 'Điều 10' },
       TI_HV_OPER_PCT: { type: 'TI', sec: 'hv', label: 'Điện áp thử TI đã vận hành so với mức TI mới', unit: '%', source: 'Điều 10' },
+      TU_PRI_IR_MIN: { type: 'TU', sec: 'ir', label: 'R cách điện sơ cấp tối thiểu — TU kiểu tụ (khi NSX không quy định)', unit: 'MΩ', source: 'Điều 11' },
+      TU_SEC_IR_MIN: { type: 'TU', sec: 'ir', label: 'R cách điện cuộn thứ cấp tối thiểu (khi NSX không quy định)', unit: 'MΩ', source: 'Điều 11' },
+      TU_DCR_DEV: { type: 'TU', sec: 'dcr', label: 'R một chiều (quy cùng nhiệt độ) lệch tối đa so với xuất xưởng / giá trị khởi đầu', unit: '%', source: 'Điều 11' },
+      TU_TGD_N1_NEW: { type: 'TU', sec: 'tgd', label: 'tgδ khối tụ tối đa — TU mới, điện môi N.1', unit: '%', source: 'Điều 11 Bảng 16' },
+      TU_TGD_N23_NEW: { type: 'TU', sec: 'tgd', label: 'tgδ khối tụ tối đa — TU mới, điện môi N.2 / N.3', unit: '%', source: 'Điều 11 Bảng 16' },
+      TU_TGD_N4_NEW: { type: 'TU', sec: 'tgd', label: 'tgδ khối tụ tối đa — TU mới, điện môi N.4', unit: '%', source: 'Điều 11 Bảng 16' },
+      TU_TGD_N1_OPER: { type: 'TU', sec: 'tgd', label: 'tgδ khối tụ tối đa — TU đã vận hành, N.1', unit: '%', source: 'Điều 11' },
+      TU_TGD_N23_OPER: { type: 'TU', sec: 'tgd', label: 'tgδ khối tụ tối đa — TU đã vận hành, N.2 / N.3', unit: '%', source: 'Điều 11' },
+      TU_TGD_N4_OPER: { type: 'TU', sec: 'tgd', label: 'tgδ khối tụ tối đa — TU đã vận hành, N.4', unit: '%', source: 'Điều 11' },
+      TU_TGD_TOTAL: { type: 'TU', sec: 'tgd', label: 'tgδ toàn bộ TU (gồm khối điện từ) tối đa', unit: '%', source: 'Điều 11' },
+      TU_TGD_YEARLY: { type: 'TU', sec: 'tgd', label: 'tgδ từ mức này: đo tgδ 1 năm/lần để đánh giá xu hướng', unit: '%', source: 'Điều 11' },
+      TU_C_DEV: { type: 'TU', sec: 'tgd', label: 'Điện dung lệch tối đa so với xuất xưởng / giá trị khởi đầu', unit: '%', source: 'Điều 11' },
+      TU_C_NP_LOW: { type: 'TU', sec: 'tgd', label: 'Điện dung — lệch dưới tối đa so với định mức (nameplate)', unit: '%', source: 'Điều 11' },
+      TU_C_NP_HIGH: { type: 'TU', sec: 'tgd', label: 'Điện dung — lệch trên tối đa so với định mức (nameplate)', unit: '%', source: 'Điều 11' },
     },
     REF: {
       visual: 'Điều 9 Bảng 1',

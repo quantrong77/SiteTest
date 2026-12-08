@@ -1,0 +1,162 @@
+// Biến điện áp kiểu tụ (TU, CVT) — biểu mẫu nhập liệu theo template BBTN TU của đơn vị (một BBTN cho bộ 3 máy 1 pha A, B, C;
+// TU 500 kV có BBTN chỉ một pha). Hạng mục theo QĐ 1901 Điều 11 Bảng 14 mục II. Số cuộn thứ cấp 1–4; tgδ / điện dung theo
+// sơ đồ 1 (cả TU) hoặc sơ đồ 2 (C1, C2, Ctổng). Kế hoạch: docs/KE_HOACH_THIET_BI.md, GĐ 2.
+(function () {
+  'use strict';
+
+  const col = (k, label, doc, o = {}) => Object.assign({ k, label, doc }, o);
+  const PH3 = ['A', 'B', 'C'];
+  const MAX_WINDINGS = 4, MIN_WINDINGS = 1;
+  // Sơ đồ đo tgδ: 1 = cả TU (GND); 2 = từng tầng tụ C1, C2 và Ctổng (GST)
+  const DIAGRAMS = { 1: 'Sơ đồ 1 — cả TU', 2: 'Sơ đồ 2 — C1, C2, Ctổng' };
+  const CAPS = [['c1', 'C1'], ['c2', 'C2'], ['ct', 'Ctổng']];
+  const DIELECTRICS = ['N.1', 'N.2', 'N.3', 'N.4'];
+
+  const REASONS = ['Sau lắp đặt', '1 năm sau lắp đặt', 'Định kỳ 3 năm', 'Định kỳ 6 năm', 'Tăng cường', 'Đột xuất', 'Sau sửa chữa/đại tu'];
+
+  // Thông tin chung (trang 1 của template). Số chế tạo pha A là máy chính của biên bản (meta.serial).
+  const META = [
+    { k: 'meta.project', label: 'Tên dự án / tên trạm' },
+    { k: 'meta.site', label: 'Vị trí lắp đặt' },
+    { k: 'meta.manuf', label: 'Hãng sản xuất' },
+    { k: 'meta.serial', label: 'Số chế tạo pha A', serial: true },
+    { k: 'meta.serialB', label: 'Số chế tạo pha B', serial: true },
+    { k: 'meta.serialC', label: 'Số chế tạo pha C', serial: true },
+    { k: 'meta.year', label: 'Năm sản xuất' },
+    { k: 'meta.type', label: 'Kiểu loại' },
+    { k: 'meta.class', label: 'Cấp chính xác', placeholder: 'vd: 0,2-0,5-3P' },
+    { k: 'meta.burden', label: 'Công suất (VA)', placeholder: 'vd: 200-200-200' },
+    { k: 'meta.voltage', label: 'Điện áp định mức (kV)', placeholder: 'vd: 220/√3' },
+    { k: 'meta.cap', label: 'Điện dung (pF)', placeholder: 'vd: 4400 (+10%;-5%)' },
+    { k: 'meta.ratio', label: 'Tỷ số biến', placeholder: 'vd: 220000:√3/110:√3/110:√3/110:√3' },
+    { k: 'meta.reason', label: 'Lý do thí nghiệm', type: 'select', options: REASONS },
+    { k: 'meta.date', label: 'Ngày thí nghiệm' },
+    { k: 'meta.ambT', label: 'Nhiệt độ môi trường (°C)', num: true },
+    { k: 'meta.hum', label: 'Độ ẩm (%)', num: true },
+  ];
+  const CLOSING = [
+    { k: 'meta.remark', label: 'Ghi chú (Remark)', type: 'textarea' },
+    { k: 'meta.conclusion', label: 'Kết luận (Conclusion)', type: 'textarea' },
+  ];
+
+  const clampWindings = n => Math.min(MAX_WINDINGS, Math.max(MIN_WINDINGS, Math.round(+n) || 3));
+  const phasesOf = cfg => (cfg && cfg.onePhase ? ['A'] : PH3.slice());
+  const diagramOf = cfg => (String((cfg && cfg.tgdDiag) || '1') === '2' ? 2 : 1);
+  // Ký hiệu đầu cuộn mặc định như template: cuộn cuối là cuộn tam giác hở "dadn"; 2 cuộn: "an", "dadn"; còn lại "1a1n", "2a2n"…
+  function defaultTerm(n, w) {
+    if (w === n && n > 1) return 'dadn';
+    return n === 2 ? 'an' : `${w}a${w}n`;
+  }
+  const termOf = (cfg, w) => String(((cfg && cfg.term) || {})[`w${w}`] || '').trim() || defaultTerm(clampWindings(cfg && cfg.windings), w);
+  const ORD = ['1st', '2nd', '3rd', '4th'];
+
+  // Tỷ số định mức theo cuộn từ ô "Tỷ số biến" của nameplate: "220000:√3/110:√3/110:3", "500/√3 / 0,1/√3 / 0,1" →
+  // [Up/Us1, Up/Us2…]. ":√3" hoặc "/√3" sau một số = chia √3; ":3" = chia 3. Không đọc được → [].
+  function nominals(text) {
+    const s = String(text || '').replace(/\(.*?\)/g, ' ').replace(/[Vv]|kV/g, ' ').replace(/,/g, '.').replace(/sqrt\s*\(?3\)?|√\s*3|V3/gi, 'R');
+    const tok = s.split(/[/]/).map(x => x.trim()).filter(Boolean);
+    const vals = [];
+    tok.forEach(t => {
+      if (/^R$/.test(t)) { if (vals.length) vals[vals.length - 1] /= Math.sqrt(3); return; }
+      const m = /^(\d+(?:\.\d+)?)\s*(?::\s*(R|3))?$/.exec(t);
+      if (!m) { vals.push(NaN); return; }
+      vals.push(+m[1] / (m[2] === 'R' ? Math.sqrt(3) : m[2] === '3' ? 3 : 1));
+    });
+    if (vals.length < 2 || vals.some(x => !Number.isFinite(x) || x <= 0)) return [];
+    let p = vals[0];
+    // sơ cấp ghi kV, thứ cấp ghi V (vd "220/√3 / 110/√3"): tỷ số quá nhỏ → đổi sơ cấp sang V
+    if (vals.slice(1).every(x => p / x < 50) && p < 1000) p *= 1000;
+    return vals.slice(1).map(x => p / x);
+  }
+  // Cấp chính xác theo cuộn từ nameplate "0,2-0,5-3P" (tách "-", "/", ";")
+  const classes = text => String(text || '').split(/[-/;]+/).map(x => x.trim()).filter(Boolean);
+
+  function build(cfg) {
+    const n = clampWindings(cfg.windings);
+    const PH = phasesOf(cfg);
+    const diag = diagramOf(cfg);
+    const hdrOf = p => ((cfg.hdr || {})[`tu.${p}`]) || `Pha ${p}`;
+    const pcol = (p, doc) => col(p, hdrOf(p), doc, { phase: true, defLabel: `Pha ${p}`, hk: `tu.${p}` });
+    const ws = Array.from({ length: n }, (_, i) => i + 1);
+    const lbl = (kind, k, def) => (((cfg[`lbl_${kind}`] || {})[k]) || def);
+
+    // Cách điện: sơ cấp – (thứ cấp + vỏ); thứ cấp i – (các thứ cấp khác + vỏ)
+    const irRow = w => {
+      const others = ws.filter(j => j !== w).map(j => `Thứ cấp ${j}`);
+      return `Thứ cấp ${w} – ${others.length ? others.join(' + ') + ' + ' : ''}vỏ`;
+    };
+    const ir = {
+      id: 'tu.ir', title: `Điện trở cách điện (MΩ) — TU có ${n} cuộn thứ cấp`, editHdr: true, editLabels: true, labelCfg: 'lbl_ir',
+      rows: [{ k: 'p', label: lbl('ir', 'p', 'Sơ cấp – Thứ cấp + vỏ'), defLabel: 'Sơ cấp – Thứ cấp + vỏ', primary: true, doc: 1 }]
+        .concat(ws.map(w => ({ k: `w${w}`, label: lbl('ir', `w${w}`, irRow(w)), defLabel: irRow(w), w, doc: w + 1 }))),
+      cols: PH.map((p, i) => pcol(p, i + 1)),
+    };
+    const dcr = {
+      id: 'tu.dcr', title: 'Điện trở một chiều cuộn thứ cấp (mΩ)', editHdr: true,
+      rows: ws.map(w => ({ k: `w${w}`, label: `Thứ cấp ${w}: ${termOf(cfg, w)}`, w, doc: w })),
+      cols: PH.map((p, i) => pcol(p, i + 1)),
+    };
+    // Tỷ số: hàng = pha; cột = tỷ số đo và sai số (%) từng cuộn. Sai số tự tính từ tỷ số định mức khi để trống.
+    const ratio = {
+      id: 'tu.ratio', title: 'Tỷ số biến (V/V) & sai số (%)',
+      rows: PH.map((p, i) => ({ k: p, label: `Pha ${p}`, doc: i + 1 })),
+      cols: ws.flatMap(w => [col(`w${w}`, `Usc / Utc${w}`, 2 * w - 1), col(`w${w}e`, `Sai số cuộn ${w} (%)`, 2 * w, { auto: true })]),
+    };
+    const tgdCols = d => [col('tgd', 'tgδ (%)', 1), col('cn', 'C nhà chế tạo (pF)', 2), col('c', 'C đo (pF)', 3),
+      col('d', 'Sơ đồ đo', 4, { text: true, placeholder: d })];
+    const tgd = diag === 1
+      ? { id: 'tgd.s1', title: 'Sơ đồ 1 — cả TU', diagram: 1, rows: PH.map((p, i) => ({ k: p, label: `Pha ${p}`, ph: p, doc: i + 1 })), cols: tgdCols('GND') }
+      : {
+        id: 'tgd.s2', title: 'Sơ đồ 2 — C1, C2, Ctổng', diagram: 2,
+        rows: PH.flatMap((p, i) => CAPS.map(([c, name], j) => ({ k: `${p}${c}`, label: `Pha ${p} – ${name}`, ph: p, cap: c, capName: name, doc: 3 * i + j + 1 }))),
+        cols: tgdCols('GST'),
+      };
+    const sections = [
+      {
+        id: 'visual', no: 1, title: 'Kiểm tra bên ngoài', en: 'Visual inspection',
+        fields: [
+          { k: 'visual.text', label: 'Kết quả kiểm tra', type: 'textarea' },
+          { k: 'visual.eval', label: 'Đánh giá', type: 'select', options: ['', 'Đạt', 'Không đạt'] },
+        ],
+      },
+      {
+        id: 'ir', no: 2, title: 'Điện trở cách điện', en: 'Insulation resistance',
+        fields: [
+          { k: 'ir.t', label: 'Nhiệt độ đo (°C)', num: true },
+          { k: 'ir.u', label: 'Điện áp đo cuộn thứ cấp (V DC)', placeholder: '1000' },
+          { k: 'ir.recheck', label: 'Thứ cấp không đạt — xử lý', type: 'select', options: ['', 'Kiểm tra lại (đã vệ sinh, sấy, chờ đo lại)'] },
+        ],
+        grids: [ir],
+      },
+      {
+        id: 'dcr', no: 3, title: 'Điện trở một chiều cuộn dây nhị thứ', en: 'Secondary winding resistance',
+        fields: [{ k: 'dcr.t', label: 'Nhiệt độ đo (°C)', num: true }],
+        grids: [dcr],
+      },
+      {
+        id: 'pol', no: 4, title: 'Kiểm tra ký hiệu đầu cực tính các pha', en: 'Verification of terminal markings',
+        fields: [
+          { k: 'pol.text', label: 'Kết quả', placeholder: 'Ký hiệu cực tính cuộn sơ cấp: +A ; N- , thứ cấp: + (a, da) ; (n, dn) -' },
+          { k: 'pol.eval', label: 'Đánh giá', type: 'select', options: ['', 'Đạt', 'Không đạt'] },
+        ],
+      },
+      {
+        id: 'ratio', no: 5, title: 'Tỷ số biến', en: 'Voltage ratio',
+        // trống: tính từ ô "Tỷ số biến" của thông tin chung (TuSchema.nominals)
+        fields: ws.map(w => ({ k: `tu.ratio.n.w${w}`, label: `Tỷ số định mức cuộn ${w}`, placeholder: 'trống = theo tỷ số nameplate' })),
+        grids: [ratio],
+      },
+      {
+        id: 'tgd', no: 6, title: 'Hệ số tổn hao điện môi tgδ và điện dung của tụ', en: 'Capacitance and dissipation factor',
+        fields: [{ k: 'tgd.t', label: 'Nhiệt độ đo (°C)', num: true }],
+        grids: [tgd],
+      },
+    ];
+    return { sections, head: META, tail: CLOSING, layout: 'TU', windings: n, phases: PH, diagram: diag, termOf: w => termOf(cfg, w) };
+  }
+
+  window.TuSchema = {
+    build, nominals, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
+    META, CLOSING, REASONS, PH3, CAPS, DIAGRAMS, DIELECTRICS, MAX_WINDINGS, MIN_WINDINGS, ORD,
+  };
+})();

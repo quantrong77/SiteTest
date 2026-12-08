@@ -1,0 +1,77 @@
+// Đăng ký loại thiết bị Biến điện áp (TU). Biến thể đầu tiên: TU kiểu tụ (CVT), kín cách điện dầu (QĐ 1901 Điều 11 Bảng 14 mục II).
+// Một BBTN cho bộ 3 máy 1 pha A, B, C cùng ngăn (nhóm SET_3P); TU 500 kV có BBTN một pha (cfg.onePhase). Kế hoạch: docs/KE_HOACH_THIET_BI.md, GĐ 2.
+(function () {
+  'use strict';
+
+  function defaultCfg() {
+    return {
+      template: 'TU', variant: 'cvt', windings: 3, onePhase: false,
+      // sơ đồ đo tgδ: '1' cả TU (GND) · '2' C1, C2, Ctổng (GST); loại điện môi khối tụ (Bảng 16), mặc định N.1
+      tgdDiag: '1', diel: 'N.1',
+      // ký hiệu đầu cuộn ("1a1n", "dadn"), cấp chính xác từng cuộn (trống: theo nameplate)
+      term: {}, cls: {},
+      // giới hạn R cách điện của NSX nhập theo thiết bị (MΩ); trống → >50 MΩ (sơ cấp) / theo hãng, >200 MΩ (thứ cấp)
+      irPriMin: '', irSecMin: '',
+      skip: {}, hdr: {}, decSep: ',',
+    };
+  }
+
+  function normalizeCfg(saved) {
+    const cfg = Object.assign(defaultCfg(), saved || {});
+    cfg.template = 'TU';
+    cfg.variant = 'cvt';
+    cfg.windings = TuSchema.clampWindings(cfg.windings);
+    cfg.onePhase = cfg.onePhase === true;
+    cfg.tgdDiag = String(TuSchema.diagramOf(cfg));
+    cfg.diel = TuSchema.DIELECTRICS.includes(cfg.diel) ? cfg.diel : 'N.1';
+    ['term', 'cls', 'hdr'].forEach(k => { cfg[k] = cfg[k] && typeof cfg[k] === 'object' ? Object.assign({}, cfg[k]) : {}; });
+    cfg.skip = cfg.skip && typeof cfg.skip === 'object' ? Object.fromEntries(Object.entries(cfg.skip).filter(([, x]) => x === true)) : {};
+    return cfg;
+  }
+
+  // Bảng 14 mục II — TU kiểu tụ, kín cách điện dầu (đối chiếu bản PDF gốc QĐ 1901, trang 30): cột Sau lắp đặt (SAT),
+  // Sau 1 năm lắp đặt (Y1), Định kỳ 1 / 3 / 6 năm (P1, P3, P6). Định kỳ 1 năm không có hạng mục nào.
+  // Thử AC cuộn thứ cấp (mục 10, chỉ sau lắp đặt): template của đơn vị không có — chưa đưa vào biểu mẫu.
+  // Dầu khối điện từ theo NSX (ghi chú a); kiểm tra đo lường (ghi chú b) không thuộc BBTN này.
+  const cycleMatrix = {
+    visual: ['SAT', 'Y1', 'P3', 'P6'],
+    ir: ['SAT', 'Y1', 'P3', 'P6'],
+    dcr: ['SAT', 'P3', 'P6'],
+    pol: ['SAT'],
+    ratio: ['SAT', 'P3', 'P6'],
+    tgd: ['SAT', 'Y1', 'P3'],
+  };
+
+  const R = Object.fromEntries(Object.entries(TuEvaluate.REF).map(([k, x]) => [k, x.replace(/^QĐ 1901 /, '')]));
+  const references = {
+    visual: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tu }],
+    ir: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuIr }],
+    dcr: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuDcr }],
+    pol: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tu }],
+    ratio: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tu }, { source: 'IEC 61869-3', cite: 'Giới hạn sai số tỷ số theo cấp chính xác — QĐ 1901 không nêu ngưỡng' }],
+    tgd: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuTgd }, { source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuCap }],
+  };
+
+  EquipmentTypes.register({
+    code: 'TU', label: 'Biến điện áp', classCode: 'TU',
+    // GĐ 2 đang làm: tầng nghiệp vụ xong, giao diện / xuất BBTN / nhập BBTN cũ làm tiếp → preview (ô TU chưa mở trên trang chính)
+    preview: true,
+    features: {},
+    units: ['set3', 'single'], groupKind: 'SET_3P',
+    variants: [{ id: 'cvt', label: 'TU kiểu tụ (CVT), kín cách điện dầu', qd1901: 'Điều 11 Bảng 14 mục II' }],
+    cycleMatrix,
+    nameplate: ['meta.manuf', 'meta.type', 'meta.year', 'meta.voltage', 'meta.ratio', 'meta.class', 'meta.burden', 'meta.cap'],
+    criteriaKeys: Object.keys(QD.LIMIT_INFO).filter(k => QD.LIMIT_INFO[k].type === 'TU'),
+    defaultCfg, normalizeCfg,
+    buildSchema: cfg => TuSchema.build(cfg),
+    evaluate: (state, FX, schema, opts) => TuEvaluate.evaluate(state, FX, schema, opts),
+    autoConclusion: (res, schema, state) => TuEvaluate.autoConclusion(res, schema, state),
+    toRows: TuRows,
+    // Xuất BBTN: mẫu trống của đơn vị (Template/TU, ngoài repo); bảng số liệu sinh theo số cuộn và sơ đồ đo tgδ (tu/report.js)
+    report: {
+      fill: (tpl, o) => TuReport.fill(tpl, o), check: tpl => TuReport.check(tpl),
+      filePrefix: 'TU', defaultReason: 'Sau lắp đặt', templateLabel: 'biến điện áp', minTables: 1, stdTables: 1,
+    },
+    references,
+  });
+})();

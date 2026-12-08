@@ -68,6 +68,12 @@ const legacyScripts = [
   'js/domain/types/ti/import-mrct.js',
   'js/domain/types/ti/qltn.js',
   'js/domain/types/ti/index.js',
+  // Biến điện áp kiểu tụ (C107 GĐ 2): đang phát triển (preview)
+  'js/domain/types/tu/schema.js',
+  'js/domain/types/tu/evaluate.js',
+  'js/domain/types/tu/to-rows.js',
+  'js/domain/types/tu/report.js',
+  'js/domain/types/tu/index.js',
   'js/data/local-store.js',
   'js/data/docx.js',
   'js/data/bct-docx.js',

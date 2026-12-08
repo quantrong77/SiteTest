@@ -29,6 +29,8 @@ TEMPLATES = {
     "110": tpl("Mau BBTN MBA 110-220 (trong).docx"),
     # Biến dòng điện bộ 3 pha (bản trống tạo ngoài repo, Template/TI)
     "TI": ROOT / "Template" / "TI" / "BBTN_TI.docx",
+    # Biến điện áp kiểu tụ (bản trống tạo ngoài repo, Template/TU)
+    "TU": ROOT / "Template" / "TU" / "BBTN_TU.docx",
 }
 FACTORY = ROOT / "ThinghiemHientruongMBA" / "Bao_Cao_Thu_Nghiem_3_MBA_500kV_Di_Linh-v4.xlsx"
 # Test report sứ RIP Hitachi + bảng hệ số quy đổi (sheet TestReport, TraCuu)
