@@ -54,7 +54,6 @@
         Các máy được gắn vào ngăn lộ chọn ở mục “Biên bản đang mở” phía trên.
         <div class="row-actions"><button class="btn" data-act="dbImportFactory" ${DB.canEdit() ? '' : 'disabled'}>Nhập Test report vào CSDL</button></div></div>`;
       h += `<h3>Biên bản đã lưu</h3><div class="row-actions"><button class="btn small" data-act="dbRefresh">Tải lại danh sách</button></div><div id="dbSessions">${sessionsHTML()}</div>`;
-      h += UsersUI.render();
     }
     return `<section class="panel">${h}</section>`;
   }
@@ -318,7 +317,6 @@
     // rời trang Xu hướng: bỏ điểm "biên bản đang nhập" và nút quay lại (mở lại từ icon ô sẽ lấy số mới)
     if (page !== 'trend') { T.current = null; T.back = null; }
     if (page === 'db' && DB.user && DB.role !== 'none' && !sessions && !busy) loadSessions();
-    if (page === 'db' || page === 'users') UsersUI.load(false);
     if (page === 'db' && DB.user) {
       await Catalog.load(false);
       const w = $('#bayPicker'); if (w) { w.innerHTML = Catalog.bayPickerHTML(); Catalog.bindBayPicker(); }
@@ -348,7 +346,6 @@
 
   // ------------------------------------------------------------------ hành động
   async function action(act, btn) {
-    if (/^dbUser/.test(act)) return UsersUI.action(act, btn);
     if (busy) return;
     if (/^dbSave/.test(act) && !DB.user) {
       if (DB.client) { Notify.show({ type: 'info', msg: 'Đăng nhập để lưu biên bản lên CSDL.' }); AuthUI.openDialog('signin'); }
@@ -453,7 +450,7 @@
     try { App.download(await DB.downloadDoc(a.dataset.dl), a.dataset.name); } catch (err) { App.toast('Lỗi tải tài liệu: ' + err.message, true); }
   });
 
-  function reset() { UsersUI.reset(); sessions = null; docs = {}; T.equipment = null; T.data = null; T.loadedFor = ''; T.eqId = ''; }
+  function reset() { sessions = null; docs = {}; T.equipment = null; T.data = null; T.loadedFor = ''; T.eqId = ''; }
   // Mở trang Xu hướng cho chuỗi số liệu của một ô (icon xu hướng tại ô): target { item, param, config, tap, serial_no, phase }
   function openSeries(target, back, current) {
     T.pending = { serial_no: target.serial_no, series: seriesKey(target) };

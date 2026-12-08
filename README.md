@@ -203,7 +203,7 @@ Tài liệu tiêu chuẩn, quy trình của đơn vị và hướng dẫn máy �
    ```sql
    update public.app_users set role = 'admin' where email = 'ban@donvi.vn';
    ```
-   Từ đó quản trị viên duyệt / đổi quyền người khác ngay trong app: trang **CSDL** → khối **Người dùng**.
+   Từ đó quản trị viên duyệt / đổi quyền người khác ngay trong app: nhóm **Quản trị** → **Người dùng & phân quyền** trên thanh bên.
 
 ### Triển khai trên Cloudflare (Workers / Pages)
 
@@ -232,7 +232,7 @@ Cấu hình một lần:
    - *Redirect URLs*: thêm `http://127.0.0.1:5173/**` và `https://quantrong77.github.io/SiteTest/**`.
 4. Chạy thêm migration `20261023000300_auth_profile.sql` để lưu tên & ảnh đại diện Google.
 
-Người đăng nhập Google lần đầu cũng ở trạng thái **chờ duyệt**; admin duyệt ở trang CSDL → Người dùng.
+Người đăng nhập Google lần đầu cũng ở trạng thái **chờ duyệt**; admin duyệt ở nhóm Quản trị → Người dùng & phân quyền.
 Đèn trên nút tài khoản: xanh = được nhập liệu, hổ phách = chỉ xem, xám = chưa đăng nhập, nhấp nháy = đang xử lý.
 
 ### Dữ liệu lưu trữ

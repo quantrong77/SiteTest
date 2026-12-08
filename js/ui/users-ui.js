@@ -1,4 +1,4 @@
-// Quản lý người dùng (chỉ admin, hiện trên trang CSDL): duyệt tài khoản mới đăng ký, đổi / thu hồi quyền.
+// Quản lý người dùng (chỉ admin, trang riêng ở nhóm Quản trị trên thanh bên): duyệt tài khoản mới đăng ký, đổi / thu hồi quyền.
 // Tài khoản mới ở trạng thái 'none' (chờ duyệt) — không xem được số liệu cho tới khi được cấp quyền.
 (function () {
   'use strict';
@@ -15,8 +15,8 @@
     const self = DB.user && u.user_id === DB.user.id;
     const opts = Object.keys(ROLE_LABEL).map(r => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('');
     const quick = u.role === 'none'
-      ? `<button class="btn small primary" data-act="dbUserRole" data-id="${esc(u.user_id)}" data-role="viewer">Duyệt · Chỉ xem</button>
-         <button class="btn small" data-act="dbUserRole" data-id="${esc(u.user_id)}" data-role="editor">Duyệt · Nhập liệu</button>`
+      ? `<button class="btn small primary" data-act="usrRole" data-id="${esc(u.user_id)}" data-role="viewer">Duyệt · Chỉ xem</button>
+         <button class="btn small" data-act="usrRole" data-id="${esc(u.user_id)}" data-role="editor">Duyệt · Nhập liệu</button>`
       : '';
     return `<tr class="${u.role === 'none' ? 'usr-pending' : ''}">
       <td><b>${esc(u.full_name || (u.email || '').split('@')[0])}</b>${self ? ' <span class="badge st-missing">bạn</span>' : ''}<div class="note">${esc(u.email || '')}</div></td>
@@ -41,25 +41,18 @@
   /** Số tài khoản mới đang chờ duyệt (null: chưa tải) — hiện trên thanh bên */
   const pendingCount = () => (users ? pendingOf(users).length : null);
 
-  // Trang Người dùng (thanh bên, nhóm Cơ sở dữ liệu — chỉ admin)
+  // Trang Người dùng & phân quyền (thanh bên, nhóm Quản trị — chỉ admin)
   function renderPage() {
-    const head = '<div class="panel-head"><span class="secno">ND</span><h2>Người dùng</h2><span class="en">duyệt tài khoản, phân quyền</span></div>';
+    const head = '<div class="panel-head"><span class="secno">ND</span><h2>Người dùng &amp; phân quyền</h2><span class="en">duyệt tài khoản, phân quyền</span></div>';
     if (!isAdmin()) {
       return `<section class="panel">${head}<div class="callout warn">${window.DB && DB.user ? 'Chỉ quản trị viên xem được trang này.' : 'Đăng nhập bằng tài khoản quản trị để duyệt người dùng.'}</div></section>`;
     }
     return `<section class="panel">${head}${body()}</section>`;
   }
-  // Trang CSDL: chỉ nhắc admin có tài khoản chờ duyệt
-  function render() {
-    if (!isAdmin()) return '';
-    const n = pendingCount();
-    return `<h3>Người dùng</h3><div class="callout${n ? ' warn' : ''}">${n ? `<b>${n}</b> tài khoản mới đang chờ duyệt. ` : ''}Duyệt tài khoản và phân quyền ở trang
-      <button type="button" class="btn small" data-nav="users">Người dùng ›</button></div>`;
-  }
   function body() {
     return `<p class="hint-text">Tài khoản mới đăng ký (email hoặc Google) ở trạng thái <b>Chờ duyệt</b>: không xem được số liệu. Cấp <b>Chỉ xem</b> để xem,
         <b>Nhập liệu</b> để lưu biên bản, <b>Quản trị</b> để quản lý danh mục, tiêu chí và người dùng. Chọn <b>Chờ duyệt / thu hồi</b> để khóa lại một tài khoản.</p>
-      <div class="row-actions"><button class="btn small" data-act="dbUsersRefresh">Tải lại danh sách người dùng</button></div>
+      <div class="row-actions"><button class="btn small" data-act="usrRefresh">Tải lại danh sách người dùng</button></div>
       <div id="dbUsers">${listHTML()}</div>`;
   }
   const paint = () => { const el = $('#dbUsers'); if (el) el.innerHTML = listHTML(); };
@@ -88,8 +81,8 @@
   }
 
   async function action(act, btn) {
-    if (act === 'dbUsersRefresh') await load(true);
-    else if (act === 'dbUserRole') await setRole(btn.dataset.id, btn.dataset.role);
+    if (act === 'usrRefresh') await load(true);
+    else if (act === 'usrRole') await setRole(btn.dataset.id, btn.dataset.role);
   }
 
   document.addEventListener('change', e => {
@@ -101,5 +94,5 @@
   // đăng nhập bằng tài khoản quản trị: tải danh sách để thanh bên báo số tài khoản chờ duyệt
   document.addEventListener('auth:changed', () => { reset(); if (isAdmin()) load(true); });
 
-  window.UsersUI = { render, renderPage, load, action, reset, pendingCount };
+  window.UsersUI = { renderPage, load, action, reset, pendingCount };
 })();

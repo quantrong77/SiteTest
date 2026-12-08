@@ -412,15 +412,15 @@ Bước 8: tệp `.docx` riêng chỉ có phụ lục chụp sóng OLTC, để �
 ![Trang CSDL: kết nối, biên bản đang mở (gắn ngăn, lưu), test report, biên bản đã lưu](img/11-csdl.webp)
 
 - **Đăng nhập** (email hoặc Google). Tài khoản mới ở trạng thái **Chờ duyệt**: chưa xem được số liệu trong CSDL (app vẫn lập và xuất BBTN trên máy). Báo quản trị viên để được cấp quyền.
-- **Người dùng** (chỉ quản trị viên): xem mục [Người dùng (quản trị)](#nd-nguoi-dung-quan-tri) bên dưới.
+- **Người dùng** (chỉ quản trị viên): xem mục [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) bên dưới.
 - **Lưu lên CSDL (bản nháp)** · **Lưu & chốt (final)** · **Lưu thành biên bản mới** (tách khỏi phiên đang mở).
 - **Biên bản đã lưu**: **Mở**, **Tài liệu**, **Xu hướng**, **Xuất BBTN**, **Xóa**; BBTN PDF có **Mở cùng PDF**.
 
 > **Lưu ý:** không nhập `service_role` key vào app; chỉ dùng anon / publishable key.
 
-## `ND` Người dùng (quản trị)
+## `ND` Người dùng & phân quyền (quản trị)
 
-Chỉ tài khoản **Quản trị** thấy mục **Người dùng** ở nhóm **Cơ sở dữ liệu** trên thanh bên. Khi có tài khoản mới, tên mục ghi kèm số đang chờ, vd *Người dùng (2 chờ duyệt)*. Trang **Biên bản đã lưu** cũng nhắc và có nút mở trang này.
+Chỉ tài khoản **Quản trị** thấy nhóm **Quản trị** cuối thanh bên, mục **Người dùng & phân quyền** — tách riêng khỏi các trang dữ liệu. Khi có tài khoản mới, tên mục ghi kèm số đang chờ, vd *Người dùng & phân quyền (2 chờ duyệt)*.
 
 - Tài khoản mới đăng ký (email hoặc Google) ở trạng thái **Chờ duyệt**: không xem được số liệu trong CSDL. Họ xếp đầu bảng, nền vàng.
 - Bấm **Duyệt · Chỉ xem** hoặc **Duyệt · Nhập liệu**; hoặc dùng ô chọn vai trò: **Chỉ xem** (xem biên bản, xu hướng, thư viện), **Nhập liệu** (thêm lưu biên bản, nhập Test report, sửa danh mục), **Quản trị** (toàn quyền, duyệt người dùng), **Chờ duyệt / thu hồi** (khóa lại).

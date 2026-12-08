@@ -197,6 +197,7 @@
     ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no, collapsible: st.id === 'f4' }])),
     db: { label: 'Cơ sở dữ liệu', collapsible: true },
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
+    admin: { label: 'Quản trị' },
     help: { label: 'Trợ giúp' },
   };
   // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
@@ -228,12 +229,12 @@
         .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat([{ id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' }]).map(g('f8')))
-      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }]
-        // quản trị viên: duyệt tài khoản mới, phân quyền (kèm số tài khoản đang chờ duyệt)
-        .concat(window.DB && DB.user && DB.role === 'admin'
-          ? [{ id: 'users', no: 'ND', title: `Người dùng${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('db')))
+      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
+      // Quản trị (nhóm riêng, chỉ admin): duyệt tài khoản mới, phân quyền — kèm số tài khoản đang chờ duyệt
+      .concat((window.DB && DB.user && DB.role === 'admin'
+        ? [{ id: 'users', no: 'ND', title: `Người dùng & phân quyền${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('admin')))
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
   }
   // Thanh điều hướng vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, trạng thái là ký hiệu máy cắt
@@ -1044,6 +1045,7 @@
     DbUI.afterRender(current); // trang khác: chỉ bỏ điểm “biên bản đang nhập” đã gửi sang trang Xu hướng
     if (current === 'model3d') MbaModel3DUI.init(main);
     if (current === 'catalog') Catalog.afterRender();
+    if (current === 'users') UsersUI.load(false);
     if (current === 'general' && (setupStep === 'device' || setupStep === 'specs')) SetupUI.afterRender(App);
     if (current === 'factory') FactoryUI.afterRender(App);
     if (current === 'kconf') KConf.afterRender();
@@ -1557,6 +1559,7 @@
         await DbUI.action('dbOpen', b);
       }
       else if (act && act.startsWith('db')) await DbUI.action(act, b);
+      else if (act && act.startsWith('usr')) await UsersUI.action(act, b);
       else if (act && /^(appx|dfr)/.test(act)) await AppendixUI.action(act, b, App);
       else if (act && act.startsWith('imp')) await ImportReportUI.action(act, b, App);
       else if (act && TU().actions && TU().actions[act]) await track(b.textContent.trim() || act, () => TU().actions[act](b, App));
