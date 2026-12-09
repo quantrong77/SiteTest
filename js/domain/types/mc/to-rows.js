@@ -115,6 +115,8 @@
     }));
     put(mainRef, 'MC_HV', 'U', { value: v['hv.u'], unit: 'kV' });
     put(mainRef, 'MC_HV', 'EVAL', { value: v['hv.eval'], key: 'hv.eval', note: str(v['hv.text']) || null });
+    put(mainRef, 'MC_HV', 'U', { config: 'OPEN', value: v['hv.ou'], unit: 'kV' });
+    put(mainRef, 'MC_HV', 'EVAL', { config: 'OPEN', value: v['hv.oeval'], key: 'hv.oeval' });
     const hyd = findGrid(schema, 'mc.hyd');
     if (hyd) hyd.rows.forEach(r => hyd.cols.forEach(c => {
       const k = `mc.hyd.${r.k}.${c.k}`;

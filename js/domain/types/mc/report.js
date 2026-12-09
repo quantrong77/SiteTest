@@ -242,9 +242,10 @@
     // 9. Cao áp
     if (schema.sections.some(s => s.id === 'hv')) {
       if (skipped('hv')) blocks.hv = NOT_DONE;
-      else if (has('hv.u') || has('hv.text')) {
+      else if (has('hv.u') || has('hv.text') || has('hv.ou')) {
         const line = [has('hv.u') ? `Điện áp thử: ${out(txt('hv.u'))} kV, thời gian ${out(txt('hv.time') || '60')} s.` : '', txt('hv.text'), has('hv.eval') ? `Đánh giá: ${txt('hv.eval')}.` : ''].filter(Boolean).join(' ');
-        blocks.hv = [p(line)];
+        const open = has('hv.ou') ? `Giữa 2 tiếp điểm ở trạng thái mở: ${out(txt('hv.ou'))} kV, thời gian ${out(txt('hv.otime') || '60')} s.${has('hv.oeval') ? ` Đánh giá: ${txt('hv.oeval')}.` : ''}` : '';
+        blocks.hv = [line, open].filter(Boolean).map(x => p(x));
       }
     }
 

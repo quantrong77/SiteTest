@@ -191,6 +191,12 @@
       add('hv', '09_dienapxoaychieu_Tgthu_dandiensc', '9. Thời gian thử (s)', numText(txt('hv.time') || (txt('hv.u') ? '60' : '')));
       [['A', '02_04'], ['B', '02_05'], ['C', '02_06']].forEach(([ph, s]) => add('hv', `09_DanDienSoCap_Dat_Pha${ph}_${s}`, `9. Đánh giá pha ${ph}`, txt('hv.eval')));
     }
+    // 9. hàng "giữa 2 tiếp điểm ở trạng thái mở"
+    if (schema.sections.some(s => s.id === 'hv') && !off('hv') && (txt('hv.ou') || txt('hv.oeval'))) {
+      add('hv', '09_dienapxoaychieu_Dienapdo_2tiepdiemmo', '9. Tiếp điểm mở: điện áp thử (kV)', numText(v['hv.ou']));
+      add('hv', '09_dienapxoaychieu_Tgthu_2tiepdiemmo', '9. Tiếp điểm mở: thời gian thử (s)', numText(txt('hv.otime') || (txt('hv.ou') ? '60' : '')));
+      [['A', '03_04'], ['B', '03_05'], ['C', '03_06']].forEach(([ph, s]) => add('hv', `09_2TiepDiem_TrangThaiMo_Pha${ph}_${s}`, `9. Tiếp điểm mở: đánh giá pha ${ph}`, txt('hv.oeval')));
+    }
     // 10. Áp lực truyền động: ô số của phiếu — ô ghi dạng "20/15" (∆P/t) phải nhập tay
     const hyd = grid('mc.hyd');
     if (hyd && !off('hyd')) hyd.rows.forEach(r => hyd.cols.forEach(c => {
@@ -228,7 +234,7 @@
     statusOf: (x, sent) => MbaQltn.statusOf(x, sent), defaultPick: (l, s) => MbaQltn.defaultPick(l, s), markSent: (s, l, n, at) => MbaQltn.markSent(s, l, n, at),
     note: 'Phiếu có bảng riêng theo số chỗ cắt và số bộ truyền động: tích “Không thực hiện” ở các bảng không dùng trên QLTN. '
       + 'Phiếu không có ô cho: thời gian / độ không đồng thời điện trở đóng trước của MC 1 chỗ cắt, cuộn trụ 2 (trừ MC 4 chỗ cắt ở bảng cách điện), '
-      + 'tiếp điểm phụ quá 12 dòng — app liệt kê để nhập tay. Dòng thử cao áp “giữa 2 tiếp điểm ở trạng thái mở” (mục 9) app chưa có số liệu: nhập tay nếu có.',
+      + 'tiếp điểm phụ quá 12 dòng — app liệt kê để nhập tay.',
   };
   window.QltnForms = Object.assign(window.QltnForms || {}, { MC: window.McQltn });
 })();

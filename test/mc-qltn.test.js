@@ -130,3 +130,21 @@ test('MC QLTN: tiếp điểm phụ quá 12 dòng ghi vào danh sách nhập tay
   assert.equal(C.QltnForms.MC, C.McQltn);
   assert.equal(C.EquipmentTypes.get('MC').features.qltn, true);
 });
+
+test('MC QLTN: cao áp mục 9 — hàng sơ cấp–đất và hàng giữa 2 tiếp điểm mở', () => {
+  const C = ctx();
+  const { state, schema, res } = make(C, { drives: '3' }, {
+    'meta.serial': 'SN-A1', 'hv.u': '28', 'hv.eval': 'Đạt', 'hv.ou': '32', 'hv.oeval': 'Đạt',
+  });
+  const list = C.McQltn.values(state, res, schema);
+  const m = byName(list);
+  assert.equal(m[F('09_dienapxoaychieu_Dienapdo_dandiensc')], '28');
+  assert.equal(m[F('09_dienapxoaychieu_Dienapdo_2tiepdiemmo')], '32');
+  assert.equal(m[F('09_dienapxoaychieu_Tgthu_2tiepdiemmo')], '60');
+  ['A_03_04', 'B_03_05', 'C_03_06'].forEach(s => assert.equal(m[F(`09_2TiepDiem_TrangThaiMo_Pha${s}`)], 'Đạt'));
+  const items = res.findings.filter(x => x.sec === 'hv');
+  assert.equal(items.length, 2);
+  assert.ok(items.some(x => /tiếp điểm/.test(x.loc) && x.status === 'pass'));
+  const rows = C.McRows.fieldRows(state, res, schema).rows.filter(r => r.item === 'MC_HV' && r.config === 'OPEN');
+  assert.equal(rows.map(r => r.param).sort().join(), 'EVAL,U');
+});

@@ -155,7 +155,10 @@
       fields: [{ k: 'cap.cn', label: 'Điện dung định mức mỗi tụ (pF)', num: true }, { k: 'cap.tol', label: 'Sai lệch cho phép của NSX (± %)', num: true }], grids: [capG] });
     sections.push({ id: 'hv', no: 9, title: 'Thí nghiệm điện áp xoay chiều tăng cao tần số công nghiệp', en: 'Power frequency withstand voltage',
       fields: [{ k: 'hv.u', label: 'Điện áp thử (kV)', num: true }, { k: 'hv.time', label: 'Thời gian (s)', num: true, placeholder: '60' },
-        { k: 'hv.text', label: 'Kết quả', type: 'textarea' }, { k: 'hv.eval', label: 'Đánh giá', type: 'select', options: EVAL }] });
+        { k: 'hv.text', label: 'Kết quả', type: 'textarea' }, { k: 'hv.eval', label: 'Đánh giá', type: 'select', options: EVAL },
+        // dòng thứ hai của phiếu QLTN: giữa 2 tiếp điểm ở trạng thái mở
+        { k: 'hv.ou', label: 'Giữa 2 tiếp điểm mở: điện áp thử (kV)', num: true }, { k: 'hv.otime', label: 'Giữa 2 tiếp điểm mở: thời gian (s)', num: true, placeholder: '60' },
+        { k: 'hv.oeval', label: 'Giữa 2 tiếp điểm mở: đánh giá', type: 'select', options: EVAL }] });
     if (mech !== 'spring') sections.push({ id: 'hyd', no: 10, title: 'Kiểm tra đặc tính áp lực làm việc của bộ truyền động thủy lực, khí nén', en: 'Hydraulic / pneumatic pressure characteristic', grids: [hyd] });
     return { sections, head: META, tail: CLOSING, layout: 'MC', breaks: n, trips, pir, cap, mech, drives: drivesOf(cfg), phases: PH3.slice(), coils, driveCols: dcols };
   }

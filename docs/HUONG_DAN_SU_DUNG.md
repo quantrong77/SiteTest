@@ -639,7 +639,7 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm máy cắt SF
 - 1 bộ truyền động: mạch điều khiển, cuộn, động cơ, SF6 có một ô chung, app lấy pha đầu tiên có số.
 - Độ không đồng thời trống thì app điền giá trị tự tính.
 - **Không có ô trên phiếu** (hộp thoại liệt kê kèm giá trị để nhập tay): thời gian và độ không đồng thời điện trở đóng trước của MC 1 chỗ cắt; cách điện cuộn trụ 2 (trừ MC 4 chỗ cắt); tiếp điểm phụ quá 12 dòng; ∆P/t ghi dạng “20/15”.
-- Mục 9: app điền hàng sơ cấp – đất. Hàng “giữa 2 tiếp điểm ở trạng thái mở” nhập tay nếu có.
+- Mục 9: app điền hàng sơ cấp – đất và hàng “giữa 2 tiếp điểm ở trạng thái mở” (nhập điện áp, thời gian, đánh giá ở 3 ô “Giữa 2 tiếp điểm mở” của mục 9). Đã đối chiếu đủ tên ô với phiếu thật ngày 09/12/2026.
 - Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
 
 ## `ĐC` Bảng đối chiếu

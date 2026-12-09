@@ -248,6 +248,13 @@
         limit: `Bảng 21${isNew ? '' : ' × 80 % (MC đã vận hành)'}; không phóng điện`, status: e === 'Đạt' ? 'pass' : e === 'Không đạt' ? 'fail' : 'missing', basis: R.hv,
         note: e ? '' : 'Chưa chọn kết luận', keys: ['hv.eval'] });
     }
+    if (txt('hv.oeval') || ok(val('hv.ou'))) {
+      const e = txt('hv.oeval');
+      add({ sec: 'hv', item: 'Thử điện áp xoay chiều tăng cao', loc: 'Giữa 2 tiếp điểm ở trạng thái mở',
+        meas: ok(val('hv.ou')) ? `${fmt(val('hv.ou'), 1)} kV / ${fmt(ok(val('hv.otime')) ? val('hv.otime') : 60, 0)} s` : '—',
+        limit: `Bảng 21${isNew ? '' : ' × 80 % (MC đã vận hành)'}; không phóng điện`, status: e === 'Đạt' ? 'pass' : e === 'Không đạt' ? 'fail' : 'missing', basis: R.hv,
+        note: e ? '' : 'Chưa chọn kết luận', keys: ['hv.oeval'] });
+    }
 
     // 10. Bộ truyền động thủy lực / khí nén: theo NSX
     const hyd = findGrid(schema, 'mc.hyd');
