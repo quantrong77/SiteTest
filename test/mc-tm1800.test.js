@@ -41,7 +41,9 @@ function archive() {
   const close = (base, time) => pfile(per((ph, i) => [1, 2].flatMap(b => [param(1, `Close time ${ph} 0${b}M `, (base + i + b / 10).toFixed(3), `C${ph} 0${b}M`),
     param(1, `Close time ${ph} 0${b}R `, (base - 8 + i).toFixed(3), `C${ph} 0${b}R`)]))
     .concat(per(ph => [param(406, `Cls Coil R ${ph}CCIR1`, '150.5', `O${ph}CCIR1`)]), [param(404, 'C contr. V  CCMD1', '     220.4', 'O CCMD1')]), time);
-  const open = (coil, base, time) => pfile(per((ph, i) => [1, 2].map(b => param(4, `Open time  ${ph} 0${b}M `, (base + i + b / 10).toFixed(3), `C${ph} 0${b}M`)))
+  // thời gian cắt của tiếp điểm điện trở (…R) có trong file nhưng không phải cột PIR — app phải bỏ
+  const open = (coil, base, time) => pfile(per((ph, i) => [1, 2].flatMap(b => [param(4, `Open time  ${ph} 0${b}M `, (base + i + b / 10).toFixed(3), `C${ph} 0${b}M`),
+    param(4, `Open time  ${ph} 0${b}R `, '77.000', `C${ph} 0${b}R`)]))
     .concat(per(ph => [param(54, `Pk current ${ph}TCIR${coil}`, '1.5', `O${ph}TCIR${coil}`), param(407, `Opn Coil R ${ph}TCIR${coil}`, String(140 + coil), `O${ph}TCIR${coil}`)])), time);
   const buf = Buffer.concat([
     Buffer.from('header junk'),
@@ -58,6 +60,7 @@ function archive() {
     rec(T, 'NOTEBOOK.TXT', null),
     rec('test\\1\\', 'test.id', testId('MC 271', 'Dinh ky', '5', '3', '2026')),
     rec('test\\1\\', 'breaker.spc', spc(2, 1)),
+    rec('TEST\\1\\', 'BREAKER.ID', '\r\nID_SECTION BEGIN\r\n  COMPARTMENT = "E07 " \r\n  BREAKER = "SN 1234 " \r\nID_SECTION END\r\n'),
     rec(U, 'CLOSE.P01', pfile([param(1, 'Close time A 01M ', '30.050', 'CA 01M'), param(406, 'Cls Coil R  CCIR1', '215.5', 'O CCIR1')], '10:00:00')),
     rec(U, 'OPEN.P01', pfile([param(4, 'Open time  A 01M ', '25.100', 'CA 01M'), param(407, 'Opn Coil R  TCIR1', '223.0', 'O TCIR1')], '10:01:00')),
     rec(U, 'O-C-O.P01', pfile([param(92, 'OC time    A 01M ', '-- -- --', 'CA 01M', 0)], '10:02:00')),
@@ -84,6 +87,8 @@ test('TM1800: đọc file .arc — trạm, lần thử, thao tác, tham số', (
   assert.equal(t1.recs[1].at, '09:10:00');
   const p = t1.recs[1].params.find(x => x.label === 'Close time B 02M');
   assert.equal(p.value, 61.2);
+  assert.equal(t1.serial, 'SN 1234');
+  assert.equal(t1.bay, 'E07');
   assert.equal(t2.id, 'MC 272');
   assert.throws(() => C.Tm1800.parse(new Uint8Array(200), 'y.arc'), /không phải file lưu trữ TM1800/);
 });
@@ -103,6 +108,7 @@ test('TM1800: điền 2 chỗ cắt, 2 cuộn cắt, PIR; mặc định lần gh
   assert.equal(w['mc.t.B2.pir'], '53.0');
   assert.equal(w['mc.t.A1.o1'], '20.1');
   assert.equal(w['mc.t.B2.o2'], '23.2');
+  assert.ok(!Object.values(w).includes('77.0'), 'thời gian cắt tiếp điểm điện trở không ghi vào cột PIR');
   // CO chỉ có theo pha → ghi cho mọi chỗ cắt, có ghi chú; O–C–O cho thời gian ngừng, không đè CO của lần ghi C–O
   assert.equal(w['mc.t.C1.co'], '42.0');
   assert.equal(w['mc.t.C2.co'], '42.0');
@@ -138,4 +144,6 @@ test('TM1800: lần thử 1 pha ghi vào pha chọn; O–C thay O–C–O hỏng
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'Ngăn MC-272' }), 1);
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'khác' }), 1, 'không khớp → lần thử cuối có số liệu');
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'MC271' }), 0);
+  assert.equal(M.guessTest(a.tests, { 'meta.serial': 'SN1234', 'meta.site': 'MC 272' }), 0, 'số chế tạo ưu tiên hơn tên');
+  assert.equal(M.guessTest(a.tests, { 'meta.site': 'Ngăn E07' }), 0, 'theo ngăn');
 });

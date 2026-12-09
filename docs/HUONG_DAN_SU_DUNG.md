@@ -597,7 +597,8 @@ Trang **Nhập BBTN cũ** (`NB`) của máy cắt nhận **PDF**: mẫu BBTN má
 
 Mục 5 (thời gian vận hành) có nút **Nhập file TM1800 (.arc)…**: chọn file lưu trữ .arc xuất từ máy TM1800. Một file chứa nhiều lần thử, thường mỗi lần một máy cắt.
 
-- **Chọn lần thử:** app chọn sẵn lần thử có mã (vd “MC 171”) trùng vị trí lắp đặt hoặc tên trạm trên trang 1. Không khớp thì chọn lần thử cuối có số liệu.
+- **Chọn lần thử:** app chọn sẵn lần thử có số chế tạo trùng số chế tạo trên trang 1 (file TM1800 có ghi). Không có thì chọn lần thử có mã (vd “MC 171”) hoặc tên ngăn nằm trong vị trí lắp đặt / tên trạm. Không khớp thì chọn lần thử cuối có số liệu.
+- **Tiếp điểm điện trở đóng trước (…R):** chỉ lấy thời gian khi đóng (cột PIR); thời gian cắt và chu trình của tiếp điểm điện trở bỏ qua.
 - **Chọn lần ghi:** mỗi thao tác có thể đo nhiều lần (P01, P02…). App lấy sẵn lần ghi cuối có số; lần ghi hỏng (“-- -- --”) không chọn được. Bỏ tích thao tác nào thì thao tác đó không điền.
 - **Ô được điền:**
   - đóng (C): thời gian đóng; tiếp điểm điện trở đóng trước điền vào cột PIR;

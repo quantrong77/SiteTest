@@ -2,9 +2,10 @@
 // Cấu trúc file (tự giải, không có tài liệu hãng): đầu file mô tả trạm, sau đó là chuỗi bản ghi nối tiếp
 //   [01 00 00 00 01 00][u32 tổng độ dài bản ghi][u32 độ dài sau giải nén][đường dẫn 80 byte][tên 14 byte][ngày DOS][giờ DOS][dữ liệu]
 // dữ liệu nén PKWARE DCL "implode" (giải bằng blast bên dưới, chuyển từ zlib/contrib/blast của Mark Adler).
-// Thư mục "test\<n>\" chứa test.id (mã máy cắt, mô tả, ngày, người đo) và breaker.spc (số chỗ cắt, số bộ truyền động…);
-// "test\<n>\test\" chứa kết quả từng lần đo: <THAO TÁC>.P0k (tham số máy tính: thời gian đóng/cắt từng tiếp điểm,
-// R cuộn dây, điện áp điều khiển), .o0k, .X0k (sóng — không đọc). THAO TÁC: CLOSE, OPEN, CLS-OPN (CO), OPN-CLS (OC), O-C-O.
+// Thư mục "test\<n>\" chứa test.id (mã lần thử, mô tả, ngày, người đo), breaker.id (số chế tạo, ngăn — nếu có) và
+// breaker.spc (số chỗ cắt, số bộ truyền động…); "test\<n>\test\" chứa kết quả từng lần đo: <THAO TÁC>.P0k (tham số máy tính:
+// thời gian đóng/cắt từng tiếp điểm, R cuộn dây, điện áp điều khiển), .o0k, .X0k / .D0k (sóng — không đọc).
+// THAO TÁC: CLOSE, OPEN, CLS-OPN (CO), OPN-CLS (OC), O-C-O. Bản TM1800 cũ ghi đường dẫn, tên file chữ hoa, không ghi ngày.
 (function () {
   'use strict';
 
@@ -133,7 +134,7 @@
   /**
    * Đọc file .arc.
    * @param {ArrayBuffer|Uint8Array} buf
-   * @returns {{ file, station, tests: [{ folder, id, desc, operator, date, time, spc: {breaks, resistors, mechs, poles}, recs: [{ op, stem, n, at, params }] }], warnings: string[] }}
+   * @returns {{ file, station, tests: [{ folder, id, desc, operator, date, time, serial, bay, spc: {breaks, resistors, mechs, poles}, recs: [{ op, stem, n, at, params }] }], warnings: string[] }}
    *   recs sắp theo thao tác rồi số thứ tự lần đo (P01, P02…); at = "hh:mm:ss" lúc ghi.
    */
   function parse(buf, fileName) {
@@ -144,7 +145,7 @@
     if (res.broken) warnings.push('File bị cắt cụt hoặc có đoạn không đọc được; chỉ lấy phần đọc được');
     if (res.recs.some(r => r.text === null)) warnings.push('Có bản ghi không giải nén được');
     const tests = new Map();
-    const T = n => { if (!tests.has(n)) tests.set(n, { folder: n, id: '', desc: '', operator: '', date: '', time: '', spc: null, recs: [] }); return tests.get(n); };
+    const T = n => { if (!tests.has(n)) tests.set(n, { folder: n, id: '', desc: '', operator: '', date: '', time: '', serial: '', bay: '', spc: null, recs: [] }); return tests.get(n); };
     let station = '';
     res.recs.forEach(r => {
       const path = r.path.replace(/\//g, '\\');
@@ -158,6 +159,7 @@
           t.date = y ? `${pad2(field(r.text, 'DAY'))}/${pad2(field(r.text, 'MONTH'))}/${y}` : '';
           t.time = field(r.text, 'TIME');
         }
+        if (/breaker\.id$/i.test(r.name) && r.text) { t.serial = field(r.text, 'BREAKER') || field(r.text, 'SERIAL_NO'); t.bay = field(r.text, 'COMPARTMENT'); }
         if (/breaker\.spc$/i.test(r.name) && r.text) {
           t.spc = { breaks: +field(r.text, 'NR_OF_BREAKS') || 1, resistors: +field(r.text, 'NR_OF_RESISTORS') || 0,
             mechs: +field(r.text, 'NR_OF_OP_MECHS') || 0, poles: +field(r.text, 'NR_OF_POLES') || 3 };

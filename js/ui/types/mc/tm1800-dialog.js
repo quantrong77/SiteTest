@@ -49,7 +49,7 @@
       <p class="ad-lead">File <b>${esc(arc.file)}</b>${arc.station ? ` · trạm “${esc(arc.station)}”` : ''} có ${arc.tests.length} lần thử. Chọn lần thử của máy cắt đang mở,
       rồi chọn lần ghi cho từng thao tác (mặc định lần ghi cuối có số). App điền thời gian đóng, cắt, tiếp xúc CO và ngừng tiếp xúc O–0,3 s–CO;
       độ không đồng thời tự tính. TM1800 không đo R tiếp xúc.</p>
-      <div class="fields"><div class="field" style="grid-column:span 2"><label>Lần thử</label><select data-mctm="test" aria-label="Lần thử" style="width:100%">${arc.tests.map((x, i) => `<option value="${i}" ${i === ti ? 'selected' : ''} ${x.recs.length ? '' : 'disabled'}>${esc([x.id || `Lần thử ${x.folder}`, x.desc, x.date].filter(Boolean).join(' — '))} (${x.recs.length} lần ghi)</option>`).join('')}</select></div>`;
+      <div class="fields"><div class="field" style="grid-column:span 2"><label>Lần thử</label><select data-mctm="test" aria-label="Lần thử" style="width:100%">${arc.tests.map((x, i) => `<option value="${i}" ${i === ti ? 'selected' : ''} ${x.recs.length ? '' : 'disabled'}>${esc([x.id || `Lần thử ${x.folder}`, x.serial && `SCT ${x.serial}`, x.bay, x.desc, x.date].filter(Boolean).join(' — '))} (${x.recs.length} lần ghi)</option>`).join('')}</select></div>`;
     if (ch.length === 1) {
       h += `<div class="field"><label>Kênh ${ch[0]} của TM1800 ghi vào</label><select data-mctm="ph" aria-label="Pha đích">${PH.map(p => `<option value="${p}" ${p === chMap ? 'selected' : ''}>Pha ${p}</option>`).join('')}</select></div>`;
     }

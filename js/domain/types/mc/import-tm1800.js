@@ -41,7 +41,9 @@
       let m = TIME_RE.exec(label);
       if (m) {
         const col = (KIND[rec.op] || {})[m[1].toLowerCase()];
-        if (col) times.push({ col, ph: m[2].toUpperCase(), b: m[3] ? +m[3] : 0, res: (m[4] || '').toUpperCase() === 'R', v: p.value });
+        const res = (m[4] || '').toUpperCase() === 'R';
+        // tiếp điểm điện trở (…01R) chỉ lấy khi đóng (thời gian tham gia PIR); các thao tác khác bỏ
+        if (col && (!res || rec.op === 'C')) times.push({ col, ph: m[2].toUpperCase(), b: m[3] ? +m[3] : 0, res, v: p.value });
         return;
       }
       m = COIL_RE.exec(label);
@@ -82,14 +84,20 @@
     return PH.filter(p => s.has(p));
   }
 
-  // Chọn lần thử khớp vị trí / tên thiết bị đang mở (so mã "MC 171" với vị trí lắp đặt), không khớp → lần thử cuối có số liệu
+  // Chọn lần thử của thiết bị đang mở: số chế tạo trùng (BREAKER trong breaker.id của lần thử), rồi mã lần thử / ngăn
+  // ("MC 171", "B15") nằm trong vị trí lắp đặt / tên trạm; không khớp → lần thử cuối có số liệu
   function guessTest(tests, v) {
+    v = v || {};
     const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const where = norm([(v || {})['meta.site'], (v || {})['meta.project']].join(' '));
+    const serials = ['meta.serial', 'meta.serialB', 'meta.serialC'].map(k => norm(v[k])).filter(Boolean);
+    const where = norm([v['meta.site'], v['meta.project']].join(' '));
     const withData = (tests || []).filter(t => t.recs && t.recs.length);
-    const hit = where && withData.filter(t => norm(t.id) && where.includes(norm(t.id)));
-    if (hit && hit.length) return tests.indexOf(hit[hit.length - 1]);
-    return withData.length ? tests.indexOf(withData[withData.length - 1]) : 0;
+    const last = arr => tests.indexOf(arr[arr.length - 1]);
+    const bySerial = withData.filter(t => norm(t.serial) && serials.includes(norm(t.serial)));
+    if (bySerial.length) return last(bySerial);
+    const byName = where ? withData.filter(t => [t.id, t.bay].some(x => norm(x) && where.includes(norm(x)))) : [];
+    if (byName.length) return last(byName);
+    return withData.length ? last(withData) : 0;
   }
 
   /**
