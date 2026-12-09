@@ -496,6 +496,49 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điệ
 - Mục 4 (ký hiệu cực tính) giữ ký hiệu có sẵn trên phiếu. Sơ đồ tgδ 3, 4 trên phiếu (tụ C1 chia 2, 3 phần) app chưa có.
 - Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
 
+## `KH` Kháng điện dầu
+
+Biên bản kháng dầu 500 kV, đánh giá theo QĐ 1901 Điều 9 (Bảng 3) và Chương VII. Hai cấu hình: **kháng 3 pha** (một máy, cột A, B, C, N) và **3 pha rời** (tổ 3 máy 1 pha, mỗi máy một BBTN với cột pha của máy và N). Trên trang chính bấm ô **Kháng điện dầu**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của kháng.
+
+- **Chưa có với kháng:** nhập BBTN kháng cũ (`NB`), số liệu xuất xưởng (`XX`), nhập file máy đo. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL.
+
+### KH · Khởi tạo (mục 0)
+
+Bước ④ **Mẫu & cấu hình**:
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 và các đề mục). Bảng số liệu app dựng khi xuất |
+| **Máy trong biên bản** | Kháng 3 pha chung (cột A, B, C, N); hoặc máy 1 pha A / B / C của tổ 3 pha rời |
+| **Điểm nối đất lõi từ / gông từ** | Mặc định không đưa ra ngoài vỏ. Chọn có thì hiện bảng cách điện lõi–vỏ, gông–vỏ, lõi–gông |
+| **Số cuộn nhị thứ BCT** | 4–7 cuộn nhị thứ mỗi pha; trung tính tối đa 3 cuộn |
+
+Bước ② **Thông số kỹ thuật**: công suất (MVAr), điện áp, dòng điện, tổ đấu dây, **trở kháng định mức (Ω)** (dùng để đánh giá mục 6).
+
+### KH · Các hạng mục
+
+| Mục | Nhập | Đánh giá |
+|---|---|---|
+| 1. Kiểm tra bên ngoài | Kết quả, Đạt / Không đạt | |
+| 2. Điện trở cách điện | (A,B,C,N)–vỏ: R15, R60, R600, điện áp đo; lõi / gông (nếu có) | Quy về 20 °C (hệ số K); R60@20 theo Bảng 5; giảm ≤30 % so với lần trước; Kht ≥1,3; PI. Lõi / gông >500 MΩ (mới), >100 MΩ (vận hành) |
+| 3. tgδ sứ đầu vào | Sứ A, B, C, N: kiểu, hãng, S/N; C1 (tgδ, C1, Rcđ — UST 10 kV); tap–vỏ (tgδ, C2, Rcđ — GAR 0,5 kV); C1, tgδ nhãn sứ | Quy về 20 °C theo loại sứ (Bảng 52); C1 lệch ≤5 % nhãn sứ |
+| 4. tgδ cuộn dây | (A,B,C,N)–vỏ: tgδ, C | Quy về 20 °C (K2); tgδ ≤1 %; C lệch ≤5 % lần đầu |
+| 5. R một chiều | AN, BN, CN (mΩ) | ΔR giữa các pha ≤2 %; so XX quy về 75 °C ≤2 % |
+| 6. Trở kháng | AN, BN, CN (Ω) | ±5 % định mức; ±2 % trung bình 3 pha |
+| 7. Độ ẩm cách điện cứng | % | Như MBA |
+| 8. BCT chân sứ | Kiểm tra bên ngoài, cách điện, từ hóa (3 mốc), cực tính, tỷ số và sai số, R một chiều; cột theo kiểu máy | Như [TI](#ti-bien-dong-dien): sai số theo IEC 61869, giới hạn theo cấp chính xác của cuộn |
+
+Máy 3 pha rời: ở bảng R một chiều và trở kháng có thể nhập số đo của 2 máy còn lại trong tổ để so sánh giữa 3 máy (±2 %); số liệu đó không lưu vào máy này.
+
+### KH · Gửi sang QLTN
+
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm kháng dầu”. Riêng kháng:
+
+- Phiếu có bảng BCT riêng cho 4, 5, 6, 7 cuộn: app điền bảng đúng số cuộn. Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng. Máy 3 pha rời: chỉ điền cột pha của máy và N.
+- Từ hóa: phiếu có 3 mốc, không có điểm khuỷu. Ô “mặc định” của bảng từ hóa giữ nguyên.
+- **BCT 7 cuộn:** trên phiếu, ô sai số pha B cuộn 1 S1-S4 trùng tên với ô pha A. App không điền hai ô này, báo trong hộp thoại (“Không có ô trên phiếu”) kèm giá trị để nhập tay.
+- Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
+
 ## `ĐC` Bảng đối chiếu
 
 [Mở trang →](#app:compare)
@@ -553,7 +596,7 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 3. Trên QLTN: mở phiếu → bấm dấu trang → **Ctrl+V** vào khung góc dưới.
 4. Kiểm tra ô viền xanh rồi **tự bấm Ghi phiếu**.
 
-Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI, TU: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn), [TU · Gửi sang QLTN](#tu-gui-sang-qltn).
+Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI, TU, kháng: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn), [TU · Gửi sang QLTN](#tu-gui-sang-qltn), [KH · Gửi sang QLTN](#kh-gui-sang-qltn).
 
 > **Lưu ý:** dấu trang chỉ điền ô như gõ tay; app không lưu, không chuyển hoàn thành, không ký phiếu.
 

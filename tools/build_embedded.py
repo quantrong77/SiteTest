@@ -31,6 +31,8 @@ TEMPLATES = {
     "TI": ROOT / "Template" / "TI" / "BBTN_TI.docx",
     # Biến điện áp kiểu tụ (bản trống tạo ngoài repo, Template/TU)
     "TU": ROOT / "Template" / "TU" / "BBTN_TU.docx",
+    # Kháng điện dầu (bản trống của mẫu BBTN kháng 500 kV, tạo ngoài repo, Template/KH)
+    "KH": ROOT / "Template" / "KH" / "BBTN_KH.docx",
 }
 FACTORY = ROOT / "ThinghiemHientruongMBA" / "Bao_Cao_Thu_Nghiem_3_MBA_500kV_Di_Linh-v4.xlsx"
 # Test report sứ RIP Hitachi + bảng hệ số quy đổi (sheet TestReport, TraCuu)

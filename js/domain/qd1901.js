@@ -263,6 +263,9 @@
       TU_C_DEV: 5,         // điện dung lệch ≤5 % so với xuất xưởng / giá trị khởi đầu
       TU_C_NP_LOW: -5,     // điện dung trong −5 % … +10 % giá trị định mức (nameplate)
       TU_C_NP_HIGH: 10,
+      // ---- Kháng điện dầu (KH), Điều 9 Bảng 3 (các tiêu chí khác như MBA: Chương VII áp dụng tương tự) ----
+      KH_IMP_NP: 5,        // ghi chú c — trở kháng đo lệch ≤ ±5 % trở kháng định mức (nameplate)
+      KH_IMP_PHASE: 2,     // ghi chú c — lệch ≤ ±2 % trở kháng trung bình 3 pha
     },
     // Mô tả từng ngưỡng cho trang Bộ tiêu chí (Admin chỉnh theo đơn vị; giá trị trong LIMITS luôn là giá trị gốc QĐ 1901)
     LIMIT_INFO: {
@@ -315,6 +318,8 @@
       TU_C_DEV: { type: 'TU', sec: 'tgd', label: 'Điện dung lệch tối đa so với xuất xưởng / giá trị khởi đầu', unit: '%', source: 'Điều 11' },
       TU_C_NP_LOW: { type: 'TU', sec: 'tgd', label: 'Điện dung — lệch dưới tối đa so với định mức (nameplate)', unit: '%', source: 'Điều 11' },
       TU_C_NP_HIGH: { type: 'TU', sec: 'tgd', label: 'Điện dung — lệch trên tối đa so với định mức (nameplate)', unit: '%', source: 'Điều 11' },
+      KH_IMP_NP: { type: 'KH', sec: 'imp', label: 'Trở kháng — lệch tối đa so với trở kháng định mức (nameplate)', unit: '%', source: 'Điều 9 Bảng 3 ghi chú c' },
+      KH_IMP_PHASE: { type: 'KH', sec: 'imp', label: 'Trở kháng — lệch tối đa so với trung bình 3 pha', unit: '%', source: 'Điều 9 Bảng 3 ghi chú c' },
     },
     REF: {
       visual: 'Điều 9 Bảng 1',
