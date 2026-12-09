@@ -548,7 +548,7 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm kháng dầu�
 Biên bản máy cắt SF6 ≥110 kV, đánh giá theo QĐ 1901 Điều 12 (Bảng 19 mục II, Bảng 20). Một BBTN cho một máy cắt 3 pha: số chế tạo chung, hoặc ghi riêng pha B, C khi mỗi pha có số chế tạo (MC 500 kV). Trên trang chính bấm ô **Máy cắt**. Thanh bên, tổng hợp, lưu CSDL và xuất BBTN dùng như các loại khác; dưới đây chỉ ghi điều riêng của máy cắt.
 
 - QĐ 1901 quy định kết quả máy cắt **đánh giá theo NSX**. Ngưỡng QĐ 1901 (bảng dưới) chỉ dùng khi NSX không quy định. Thời gian đóng/cắt, R tiếp xúc tối đa, R cuộn đóng/cắt, thời gian tích năng, áp lực SF6: app lấy giới hạn **nhập cho thiết bị** → **Tiêu chuẩn theo hãng** (trang Bộ tiêu chí) → không có thì chỉ ghi nhận số đo, không tự đặt ngưỡng.
-- **Chưa có với máy cắt:** nhập BBTN MC cũ dạng .docx, nhập file máy chụp sóng (TM1800, chờ định dạng file), số liệu xuất xưởng.
+- **Chưa có với máy cắt:** nhập BBTN MC cũ dạng .docx, số liệu xuất xưởng.
 
 ### MC · Khởi tạo (mục 0)
 
@@ -592,6 +592,26 @@ Trang **Nhập BBTN cũ** (`NB`) của máy cắt nhận **PDF**: mẫu BBTN má
   - kiểu truyền động: theo dòng “Kiểu truyền động” trên trang 1 (thủy lực, khí nén), hoặc bảng đặc tính áp lực có số liệu.
 - **Đọc được:** trang 1 (số chế tạo riêng từng pha dạng “X (A), Y (B), Z (C)”, số biên bản), kiểm tra bên ngoài và bảng thao tác (mức % UĐK), cách điện kèm điện áp đo, R cuộn, động cơ, thời gian và R tiếp xúc, độ không đồng thời trong pha / giữa các pha, tiếp điểm phụ (tối đa 40 dòng, giữ nguyên cách ghi như “0,3/0,3/0,5”), SF6, tụ phân áp, đặc tính áp lực. Mục 9 chỉ chép chữ.
 - **Soát lại khi có cảnh báo:** cách điện mạch điều khiển ghi một ô chung cho 3 pha (app đưa vào pha A); số chỗ cắt theo đề mục khác số liệu; ô không khớp cấu hình (đã bỏ).
+
+### MC · Nhập file TM1800
+
+Mục 5 (thời gian vận hành) có nút **Nhập file TM1800 (.arc)…**: chọn file lưu trữ .arc xuất từ máy TM1800. Một file chứa nhiều lần thử, thường mỗi lần một máy cắt.
+
+- **Chọn lần thử:** app chọn sẵn lần thử có mã (vd “MC 171”) trùng vị trí lắp đặt hoặc tên trạm trên trang 1. Không khớp thì chọn lần thử cuối có số liệu.
+- **Chọn lần ghi:** mỗi thao tác có thể đo nhiều lần (P01, P02…). App lấy sẵn lần ghi cuối có số; lần ghi hỏng (“-- -- --”) không chọn được. Bỏ tích thao tác nào thì thao tác đó không điền.
+- **Ô được điền:**
+  - đóng (C): thời gian đóng; tiếp điểm điện trở đóng trước điền vào cột PIR;
+  - cắt (O): cột cắt cuộn 1 hoặc cuộn 2, theo kênh cuộn cắt TM1800 ghi;
+  - C–O: thời gian tiếp xúc CO;
+  - O–0,3 s–CO: thời gian ngừng tiếp xúc. Khi không có lần ghi C–O, app lấy cả thời gian tiếp xúc CO;
+  - O–C: thời gian ngừng tiếp xúc, chỉ dùng khi không có O–C–O hợp lệ;
+  - ngày thí nghiệm, nếu trang 1 còn trống.
+- **Cấu hình:** file có nhiều chỗ cắt hơn, có cuộn cắt 2 hoặc có điện trở đóng trước mà cấu hình chưa có → app tự mở thêm.
+- **Lần thử 1 pha:** TM1800 chỉ ghi kênh A. Chọn pha đích ở ô **Kênh A của TM1800 ghi vào**.
+- **Không điền:**
+  - R tiếp xúc: TM1800 không đo, nhập tay.
+  - R cuộn đóng/cắt: TM1800 tính từ U/I. Chỉ ghi khi tích ô tương ứng, vì khác phép đo bằng cầu một chiều.
+- Độ không đồng thời app tự tính từ bảng thời gian như khi nhập tay.
 
 ### MC · Gửi sang QLTN
 

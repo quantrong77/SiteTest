@@ -275,7 +275,7 @@ Các file mẫu đều là BBTN đã điền số liệu thật, nên **không �
 | Nội dung | Chốt |
 |---|---|
 | Số liệu xuất xưởng | Tạm chưa có. Dùng **BBTN sau lắp đặt làm giá trị tham chiếu** (giá trị khởi đầu) khi thiếu BBTN xuất xưởng |
-| Máy đo, file | CPC 100, Megger MRCT. MC dùng TM1800, định dạng file gửi sau |
+| Máy đo, file | CPC 100, Megger MRCT. MC dùng TM1800 (file lưu trữ .arc) |
 | Phiếu QLTN | Không có → `features.qltn = false` cho các loại mới |
 | Quy trình đơn vị | Gửi sau. Phần Hướng dẫn đo viết sau |
 | Thông số nameplate | Đọc từ thông số kỹ thuật, BBTN xuất xưởng, **BBTN lịch sử** (nhập file cũ), hoặc người dùng nhập/sửa |
@@ -502,9 +502,9 @@ Template: `KH500KV_3P` (một máy 3 pha) và `KH500kV_phaA` (máy 1 pha, kèm P
 | 3.6 | `report.js` cho 2 template (sinh bảng BCT 4–7 cuộn), nhập BBTN KH cũ, `to-rows.js` (`KH:*`), `criteriaKeys` (`KH_*`) |
 | 3.7 | Test cả hai cấu hình, Hướng dẫn, mở ô Kháng dầu |
 
-### GĐ 4. MC SF6 ≥110 kV ⏳ (đã có template; chờ định dạng file TM1800)
+### GĐ 4. MC SF6 ≥110 kV ⏳ (còn nhập BBTN .docx)
 
-**Trạng thái (09/12/2026):** xong 4.1 (Bảng 19 mục II đối chiếu PDF gốc trang 35–36; mức thao tác theo QĐ 1901 là đóng 85 %, cắt 70 % DC / 85 % AC — template ghi 75 % là mức thử thấp hơn, app chấp nhận; cao hơn → cần xem xét), 4.2 (gói `types/mc/`, cấu hình ở dưới), 4.3 (giới hạn NSX nhập cho thiết bị và khóa `maker_criteria` của MC: `T_OPEN_*`, `T_CLOSE_*`, `RC_MAX`, `COIL_R_*`, `MOTOR_T_MAX`, `SF6_P_ALARM`), 4.4 (ngưỡng `MC_*`), 4.5 phần xuất BBTN và `to-rows.js` (mẫu trống `Template/MC/BBTN_MC.docx` ngoài repo, tạo từ mẫu 500 kV 4 chỗ cắt), 4.7 (test, hướng dẫn, mở ô MC). Gửi sang QLTN xong (phiếu “Thí nghiệm máy cắt SF6”, `mc/qltn.js`, tên ô đối chiếu phiếu thật 09/12/2026). Nhập BBTN MC cũ dạng PDF xong (`mc/import-report.js`, đọc toạ độ chữ, nhận cả mẫu cũ của đơn vị và BBTN app xuất; thử trên 4 BBTN mẫu: 220 kV 1 chỗ cắt, 500 kV 2 chỗ cắt có / không tụ phân áp, 500 kV 4 chỗ cắt hai trụ thủy lực). Còn: nhập BBTN MC .docx, 4.6 nhập file TM1800.
+**Trạng thái (09/12/2026):** xong 4.1 (Bảng 19 mục II đối chiếu PDF gốc trang 35–36; mức thao tác theo QĐ 1901 là đóng 85 %, cắt 70 % DC / 85 % AC — template ghi 75 % là mức thử thấp hơn, app chấp nhận; cao hơn → cần xem xét), 4.2 (gói `types/mc/`, cấu hình ở dưới), 4.3 (giới hạn NSX nhập cho thiết bị và khóa `maker_criteria` của MC: `T_OPEN_*`, `T_CLOSE_*`, `RC_MAX`, `COIL_R_*`, `MOTOR_T_MAX`, `SF6_P_ALARM`), 4.4 (ngưỡng `MC_*`), 4.5 phần xuất BBTN và `to-rows.js` (mẫu trống `Template/MC/BBTN_MC.docx` ngoài repo, tạo từ mẫu 500 kV 4 chỗ cắt), 4.7 (test, hướng dẫn, mở ô MC). Gửi sang QLTN xong (phiếu “Thí nghiệm máy cắt SF6”, `mc/qltn.js`, tên ô đối chiếu phiếu thật 09/12/2026). Nhập BBTN MC cũ dạng PDF xong (`mc/import-report.js`, đọc toạ độ chữ, nhận cả mẫu cũ của đơn vị và BBTN app xuất; thử trên 4 BBTN mẫu: 220 kV 1 chỗ cắt, 500 kV 2 chỗ cắt có / không tụ phân áp, 500 kV 4 chỗ cắt hai trụ thủy lực). Nhập file TM1800 xong (4.6: `js/data/instruments/tm1800.js` đọc file lưu trữ .arc — bản ghi nén PKWARE DCL, tự giải; `mc/import-tm1800.js` điền bảng thời gian; thử trên file .arc thật 8 lần thử). Còn: nhập BBTN MC .docx.
 
 Template: `MC_SF6_220kV` (1 chỗ cắt), `MC_SF6_500kV_2 buong cat`, `..._co tu phan ap`, `MC_SF6_500kV_4 buong cat`. Dùng **một template MC chung**.
 
@@ -534,7 +534,7 @@ Template: `MC_SF6_220kV` (1 chỗ cắt), `MC_SF6_500kV_2 buong cat`, `..._co tu
 | 4.3 | **Tiêu chuẩn theo hãng và cấp điện áp** (bảng `maker_criteria`): t đóng / cắt, R tiếp xúc tối đa, R cuộn, thời gian tích năng; ưu tiên số liệu BBTN xuất xưởng của máy |
 | 4.4 | Đánh giá: IR ≥1000 MΩ, mạch điều khiển ≥2 MΩ; R tiếp xúc lệch giữa pha ≤50 % và ≤ giới hạn NSX; không đồng thời theo Bảng 20 (có / không PIR); SF6 theo Bảng 21; tiếp điểm phụ |
 | 4.5 | `report.js` (sinh bảng theo số chỗ cắt và số bộ truyền động, ghi ô `A1:…`), nhập BBTN MC cũ, `to-rows.js` (`MC:IR`, `MC:COIL`, `MC:MOTOR`, `MC:RC`, `MC:T`, `MC:SYNC`, `MC:AUX`, `MC:SF6`, `MC:CAP`, `MC:HYD`) |
-| 4.6 | Nhập file TM1800 (khi có định dạng) |
+| 4.6 | Nhập file TM1800 (.arc) ✅ |
 | 4.7 | Test 4 cấu hình mẫu, Hướng dẫn, mở ô MC |
 
 ### GĐ 5–6. DCL, CSV và các loại khác ⬜
@@ -573,7 +573,7 @@ App có ô nhập giới hạn NSX cho từng thiết bị; ô trống thì dùn
 
 **Đã nhận (08/12/2026):** template TI 110 / 220 / 500 kV, TU 220 kV (sơ đồ 1, 2), TU 500 kV, Kháng 500 kV (3 pha chung, 1 pha), MC 220 kV, MC 500 kV 2 chỗ cắt (có / không tụ phân áp) và 4 chỗ cắt; file trả lời `chuanbi.docx`. Chi tiết ở mục 5.
 
-**Còn thiếu:** file xuất mẫu Megger MRCT và CPC 100 (TI, TU); định dạng file TM1800 (MC); quy trình thí nghiệm của đơn vị; mẫu TU sơ đồ 3, 4 (nếu dùng); BBTN xuất xưởng (khi có).
+**Còn thiếu:** file xuất mẫu Megger MRCT và CPC 100 (TI, TU); quy trình thí nghiệm của đơn vị; mẫu TU sơ đồ 3, 4 (nếu dùng); BBTN xuất xưởng (khi có).
 
 Đặt trong `Test/Template/<Loại>/`, **không đưa lên Git**. BBTN mẫu cần xóa hoặc thay số chế tạo và tên trạm.
 

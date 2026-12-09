@@ -43,7 +43,28 @@
     return h;
   }
 
+  // Mục 5 (thời gian vận hành): nhập file lưu trữ máy đo TM1800 (.arc) — js/ui/types/mc/tm1800-dialog.js
+  function sectionTools(id) {
+    if (id !== 'timing') return '';
+    return '<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><div class="row-actions">'
+      + '<button class="btn primary" data-act="loadMcTm">Nhập file TM1800 (.arc)…</button></div></div></div>'
+      + '<div class="hint-text">Chọn file lưu trữ .arc xuất từ TM1800 (một file có thể chứa nhiều máy cắt). App điền thời gian đóng, cắt theo cuộn cắt, '
+      + 'tiếp xúc CO và ngừng tiếp xúc O–0,3 s–CO của lần thử bạn chọn; R tiếp xúc nhập tay.</div></div>';
+  }
+
+  const actions = {
+    loadMcTm: () => { document.getElementById('fileMcTm').click(); },
+  };
+
+  function init(A) {
+    const inp = document.getElementById('fileMcTm');
+    if (inp) inp.addEventListener('change', e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (f) McTm1800Import.open(f, A).catch(err => A.toast('Lỗi đọc file TM1800: ' + err.message, true));
+    });
+  }
+
   window.TypeUI = window.TypeUI || {};
   // khóa cấu hình làm đổi biểu mẫu (lõi dựng lại schema khi đổi)
-  window.TypeUI.MC = { configStep, rebuildCfg: /^(breaks|drives|mech|trips|pir|gradCap|auxRows)$/ };
+  window.TypeUI.MC = { configStep, sectionTools, actions, init, rebuildCfg: /^(breaks|drives|mech|trips|pir|gradCap|auxRows)$/ };
 })();
