@@ -44,4 +44,6 @@ const TI = ['js/domain/types/ti/schema.js', 'js/domain/types/ti/evaluate.js', 'j
 const TU = ['js/domain/types/tu/schema.js', 'js/domain/types/tu/evaluate.js', 'js/domain/types/tu/to-rows.js', 'js/domain/types/tu/report.js', 'js/domain/types/tu/import-report.js', 'js/domain/types/tu/qltn.js', 'js/domain/types/tu/index.js'];
 // Gói Kháng điện dầu (GĐ 3): nạp riêng (load(CORE.concat(KH)))
 const KH = ['js/domain/types/kh/schema.js', 'js/domain/types/kh/evaluate.js', 'js/domain/types/kh/to-rows.js', 'js/domain/types/kh/report.js', 'js/domain/types/kh/import-report.js', 'js/domain/types/kh/qltn.js', 'js/domain/types/kh/index.js'];
-module.exports = { load, CORE, DOMAIN, ROOT, TI, TU, KH };
+// Gói Máy cắt SF6 (GĐ 4): nạp riêng (load(CORE.concat(MC)))
+const MC = ['js/domain/types/mc/schema.js', 'js/domain/types/mc/evaluate.js', 'js/domain/types/mc/to-rows.js', 'js/domain/types/mc/report.js', 'js/domain/types/mc/index.js'];
+module.exports = { load, CORE, DOMAIN, ROOT, TI, TU, KH, MC };

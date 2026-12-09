@@ -681,9 +681,14 @@
         const cellXml = (t, w, bold, span = 1, vMerge = '', left = false) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${vMerge ? `<w:vMerge w:val="${vMerge}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>${paraXml(t, { align: left ? 'left' : 'center', bold, size: sz / 2, after: 0 })}</w:tc>`;
         const rowXml = (cells, head, rowIndex = 0) => `<w:tr>${head ? '<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>' : '<w:trPr><w:cantSplit/></w:trPr>'}${cells.map((t, k) => {
           if (head && b.mergeHead && rowIndex === 0) { const m = b.mergeHead.find(x => x[0] === k); if (m) return cellXml(t, widths.slice(k, k + m[1]).reduce((a, x) => a + x, 0), true, m[1]); }
-          if (head && b.head2 && rowIndex === 0 && b.mergeHead && b.mergeHead.some(x => k > x[0] && k < x[0] + x[1])) return '';
+          if (head && rowIndex === 0 && b.mergeHead && b.mergeHead.some(x => k > x[0] && k < x[0] + x[1])) return '';
           if (head && b.head2 && rowIndex === 0 && !b.mergeHead?.some(x => x[0] === k)) return cellXml(t, widths[k], true, 1, 'restart');
           if (head && b.head2 && rowIndex === 1 && !b.mergeHead?.some(x => k >= x[0] && k < x[0] + x[1])) return cellXml(t, widths[k], true, 1, 'continue');
+          // ô dữ liệu gộp ngang: { t, span } — các ô bị gộp sau nó ghi { skip: true }
+          if (!head && t && typeof t === 'object') {
+            if (t.skip) return '';
+            return cellXml(t.t, widths.slice(k, k + (t.span || 1)).reduce((a, x) => a + x, 0), !!t.bold, t.span || 1, '', !!t.left);
+          }
           if (b.mergeFirstColumnPairs && !head && k === 0 && rowIndex % 2 === 0) return cellXml(t, widths[k], false, 1, 'restart');
           if (b.mergeFirstColumnPairs && !head && k === 0 && rowIndex % 2 === 1) return cellXml('', widths[k], false, 1, 'continue');
           return cellXml(t, widths[k], head, 1, '', !head && !!b.left && b.left.includes(k));

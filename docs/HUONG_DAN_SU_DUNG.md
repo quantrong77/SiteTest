@@ -543,6 +543,44 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm kháng dầu�
 - **BCT 7 cuộn:** trên phiếu, ô sai số pha B cuộn 1 S1-S4 trùng tên với ô pha A. App không điền hai ô này, báo trong hộp thoại (“Không có ô trên phiếu”) kèm giá trị để nhập tay.
 - Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
 
+## `MC` Máy cắt
+
+Biên bản máy cắt SF6 ≥110 kV, đánh giá theo QĐ 1901 Điều 12 (Bảng 19 mục II, Bảng 20). Một BBTN cho một máy cắt 3 pha: số chế tạo chung, hoặc ghi riêng pha B, C khi mỗi pha có số chế tạo (MC 500 kV). Trên trang chính bấm ô **Máy cắt**. Thanh bên, tổng hợp, lưu CSDL và xuất BBTN dùng như các loại khác; dưới đây chỉ ghi điều riêng của máy cắt.
+
+- QĐ 1901 quy định kết quả máy cắt **đánh giá theo NSX**. Ngưỡng QĐ 1901 (bảng dưới) chỉ dùng khi NSX không quy định. Thời gian đóng/cắt, R tiếp xúc tối đa, R cuộn đóng/cắt, thời gian tích năng, áp lực SF6: app lấy giới hạn **nhập cho thiết bị** → **Tiêu chuẩn theo hãng** (trang Bộ tiêu chí) → không có thì chỉ ghi nhận số đo, không tự đặt ngưỡng.
+- **Chưa có với máy cắt:** gửi sang QLTN, nhập BBTN MC cũ, nhập file máy chụp sóng (TM1800, chờ định dạng file), số liệu xuất xưởng.
+
+### MC · Khởi tạo (mục 0)
+
+Bước ④ **Mẫu & cấu hình**:
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 và các đề mục). Bảng số liệu app dựng khi xuất |
+| **Số chỗ cắt mỗi pha** | 1–4. MC 110–220 kV thường 1; MC 500 kV 2 hoặc 4. Bảng thời gian có một hàng cho mỗi chỗ cắt (A1, A2…); BBTN ghi “A1:… A2:…” trong ô pha |
+| **Bộ truyền động** | 3 pha 1 bộ (bảng cuộn, động cơ một cột chung); 3 bộ (theo pha); 3 bộ hai trụ mỗi pha (cuộn đóng/cắt trụ 1, trụ 2) |
+| **Kiểu truyền động** | Lò xo (mặc định), thủy lực, khí nén. Thủy lực / khí nén thêm hạng mục 10 |
+| **Số cuộn cắt, PIR, tụ phân áp** | 1 hoặc 2 cuộn cắt; có điện trở đóng trước thì thêm cột thời gian PIR và hàng độ không đồng thời PIR; có tụ phân áp thì thêm hạng mục 8 (mỗi chỗ cắt một tụ) |
+| **Tiếp điểm phụ** | Loại 2–10 A (≤50 Ω) hoặc 200 mA (≤1 Ω); số dòng của bảng |
+| **Giới hạn NSX** | Thời gian cắt / đóng tối thiểu, tối đa; R tiếp xúc tối đa mỗi chỗ cắt; R cuộn tối thiểu, tối đa; thời gian tích năng tối đa; áp lực SF6 cảnh báo |
+
+### MC · Các hạng mục
+
+| Mục | Nhập | Đánh giá |
+|---|---|---|
+| 1. Kiểm tra sơ bộ | Kết quả bên ngoài; thao tác bằng tay 3 lần, đóng / cắt bằng điện ở % UĐK (Đạt / Không đạt); nguồn điều khiển DC / AC | Thao tác ở mức cao hơn 85 % (đóng), 70 % (cắt, nguồn DC) hoặc 85 % (cắt, nguồn AC): cần xem xét |
+| 2. Điện trở cách điện | Sơ cấp – đất, giữa tiếp điểm khi cắt (từng chỗ cắt), mạch điều khiển, cuộn đóng / cắt, động cơ; điện áp đo (mặc định 5000 / 500 V) | Sơ cấp – đất ≥1000 MΩ; mạch điều khiển, cuộn, động cơ ≥2 MΩ; giữa tiếp điểm: ghi nhận |
+| 3. R cuộn đóng, cuộn cắt | Ω theo pha / trụ | Theo giới hạn NSX; chênh lệch giữa các pha: ghi nhận |
+| 4. Động cơ tích năng | R một chiều, dòng, thời gian tích năng | Thời gian tích năng theo giới hạn NSX |
+| 5. Thời gian, R tiếp xúc | Mỗi chỗ cắt: R tiếp xúc (µΩ), t cắt cuộn 1, 2, t đóng, t PIR, CO, O–0,3 s–CO. Độ không đồng thời trong pha / giữa các pha: **ô trống app tự tính** (max − min các chỗ cắt), nhập tay thì dùng số nhập | Bảng 20: đóng ≤5 ms giữa các pha, ≤3,3 ms trong pha; cắt ≤3,3 / ≤2,5 ms; PIR ≤10 / ≤6,7 ms. R tiếp xúc cùng chỗ cắt lệch giữa các pha (Rmax − Rmin)/Rmin ≤50 %. Thời gian, R tiếp xúc tối đa theo NSX |
+| 6. Tiếp điểm phụ | Hàng kẹp, a / b, Ω (một ô có thể ghi nhiều giá trị, vd 0,3/0,3/0,5) | Giá trị lớn nhất ≤50 Ω hoặc ≤1 Ω theo loại |
+| 7. Khí SF6 | Áp lực, độ ẩm (ppmv), điểm sương, độ tinh khiết, SO2 + SOF2, HF, tiếp điểm áp lực cấp 1, 2 | Độ ẩm <200 ppmv; điểm sương ≤ −5 °C; tinh khiết >98,5 % (mới) / >97 % (vận hành); SO2 <2 / <12 ppmv; áp lực > mức cảnh báo NSX |
+| 8. Tụ phân áp | C từng tụ (pF); điện dung định mức, sai lệch cho phép của NSX | Lệch so với định mức trong sai lệch NSX |
+| 9. Cao áp xoay chiều | Điện áp thử, thời gian, kết quả | Chỉ MC ≤35 kV khi thay buồng dập hồ quang (Bảng 21); MC ≥110 kV không có trong chu kỳ |
+| 10. Áp lực truyền động | ∆P/t mỗi chu trình, thời gian nạp 0 → Pđm (thủy lực / khí nén) | Theo NSX, ghi nhận |
+
+Chu kỳ (Bảng 19 mục II): sau lắp đặt và 1 năm sau lắp đặt làm đủ; định kỳ 3 năm: mục 1–5, 7 (đồng hồ áp lực), 8, 10; định kỳ 6 năm: mục 1, 6, 7 (độ ẩm, tinh khiết, SO2).
+
 ## `ĐC` Bảng đối chiếu
 
 [Mở trang →](#app:compare)

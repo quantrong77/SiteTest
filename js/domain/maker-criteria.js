@@ -8,6 +8,16 @@
   // Khóa giới hạn theo loại thiết bị (cột key)
   const KEYS = {
     SEC_IR_MIN: { label: 'R cách điện cuộn thứ cấp tối thiểu', unit: 'MΩ', classes: ['TI', 'TU'] },
+    // Máy cắt (GĐ 4): thời gian, R tiếp xúc mỗi chỗ cắt, R cuộn đóng/cắt, thời gian tích năng, áp lực SF6 cảnh báo
+    T_OPEN_MIN: { label: 'Thời gian cắt tối thiểu', unit: 'ms', classes: ['MC'] },
+    T_OPEN_MAX: { label: 'Thời gian cắt tối đa', unit: 'ms', classes: ['MC'] },
+    T_CLOSE_MIN: { label: 'Thời gian đóng tối thiểu', unit: 'ms', classes: ['MC'] },
+    T_CLOSE_MAX: { label: 'Thời gian đóng tối đa', unit: 'ms', classes: ['MC'] },
+    RC_MAX: { label: 'R tiếp xúc tiếp điểm chính tối đa (mỗi chỗ cắt)', unit: 'µΩ', classes: ['MC'] },
+    COIL_R_MIN: { label: 'R một chiều cuộn đóng/cắt tối thiểu', unit: 'Ω', classes: ['MC'] },
+    COIL_R_MAX: { label: 'R một chiều cuộn đóng/cắt tối đa', unit: 'Ω', classes: ['MC'] },
+    MOTOR_T_MAX: { label: 'Thời gian tích năng tối đa', unit: 's', classes: ['MC'] },
+    SF6_P_ALARM: { label: 'Áp lực SF6 cảnh báo (bar, 20 °C)', unit: 'bar', classes: ['MC'] },
   };
 
   const row = (class_code, maker, model_pattern, key, value, note) => ({ class_code, maker, model_pattern, voltage_kv: null, key, value, note });

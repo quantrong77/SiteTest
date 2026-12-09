@@ -266,6 +266,26 @@
       // ---- Kháng điện dầu (KH), Điều 9 Bảng 3 (các tiêu chí khác như MBA: Chương VII áp dụng tương tự) ----
       KH_IMP_NP: 5,        // ghi chú c — trở kháng đo lệch ≤ ±5 % trở kháng định mức (nameplate)
       KH_IMP_PHASE: 2,     // ghi chú c — lệch ≤ ±2 % trở kháng trung bình 3 pha
+      // ---- Máy cắt SF6 (MC), Điều 12 (sau Bảng 19, Bảng 20) — chỉ dùng khi NSX không quy định ----
+      MC_IR_MAIN_MIN: 1000, // R cách điện đường dẫn sơ cấp – đất (Mêgômmet ≥2500 V) ≥1000 MΩ
+      MC_IR_CTRL_MIN: 2,   // R cách điện mạch điều khiển – đất (Mêgômmet 500 V) ≥2 MΩ
+      MC_SYNC_C_PH: 5,     // Bảng 20 — đóng: không đồng thời giữa các pha ≤5 ms
+      MC_SYNC_C_IN: 3.3,   // Bảng 20 — đóng: giữa các tiếp điểm trong một pha ≤3,3 ms
+      MC_SYNC_PIR_PH: 10,  // Bảng 20 — tiếp điểm điện trở đóng trước giữa các pha ≤10 ms
+      MC_SYNC_PIR_IN: 6.7, // Bảng 20 — nhiều tiếp điểm điện trở đóng trước nối tiếp, trong một pha ≤6,7 ms
+      MC_SYNC_O_PH: 3.3,   // Bảng 20 — cắt: giữa các pha ≤3,3 ms
+      MC_SYNC_O_IN: 2.5,   // Bảng 20 — cắt: giữa các tiếp điểm trong một pha ≤2,5 ms
+      MC_RC_PHASE: 50,     // R tiếp xúc tiếp điểm chính giữa các pha lệch ≤50 %
+      MC_AUX_R_A: 50,      // R tiếp xúc tiếp điểm phụ loại 2–10 A (cầu đo 10 mA, 6 V DC) ≤50 Ω
+      MC_AUX_R_B: 1,       // … loại 200 mA (≤10 mA, ≤30 mV DC) ≤1 Ω
+      MC_OP_CLOSE: 85,     // đóng bằng điện ở 85 % điện áp định mức
+      MC_OP_OPEN: 70,      // cắt bằng điện ở 70 % (nguồn DC; 85 % với nguồn AC)
+      MC_SF6_PPM: 200,     // độ ẩm khí SF6 < 200 ppmv
+      MC_SF6_DEW: -5,      // hoặc nhiệt độ điểm sương (20 °C, áp suất định mức) ≤ −5 °C
+      MC_SF6_PUR_NEW: 98.5,// độ tinh khiết > 98,5 % — MC mới
+      MC_SF6_PUR_OPER: 97, // > 97 % — MC đã qua vận hành
+      MC_SO2_NEW: 2,       // SO2 < 2 ppmv — MC mới
+      MC_SO2_OPER: 12,     // SO2 < 12 ppmv — MC đã qua vận hành
     },
     // Mô tả từng ngưỡng cho trang Bộ tiêu chí (Admin chỉnh theo đơn vị; giá trị trong LIMITS luôn là giá trị gốc QĐ 1901)
     LIMIT_INFO: {
@@ -320,6 +340,25 @@
       TU_C_NP_HIGH: { type: 'TU', sec: 'tgd', label: 'Điện dung — lệch trên tối đa so với định mức (nameplate)', unit: '%', source: 'Điều 11' },
       KH_IMP_NP: { type: 'KH', sec: 'imp', label: 'Trở kháng — lệch tối đa so với trở kháng định mức (nameplate)', unit: '%', source: 'Điều 9 Bảng 3 ghi chú c' },
       KH_IMP_PHASE: { type: 'KH', sec: 'imp', label: 'Trở kháng — lệch tối đa so với trung bình 3 pha', unit: '%', source: 'Điều 9 Bảng 3 ghi chú c' },
+      MC_IR_MAIN_MIN: { type: 'MC', sec: 'ir', label: 'R cách điện đường dẫn sơ cấp – đất tối thiểu (Mêgômmet ≥2500 V)', unit: 'MΩ', source: 'Điều 12' },
+      MC_IR_CTRL_MIN: { type: 'MC', sec: 'ir', label: 'R cách điện mạch điều khiển, cuộn đóng/cắt, động cơ – đất tối thiểu (500 V)', unit: 'MΩ', source: 'Điều 12' },
+      MC_SYNC_C_PH: { type: 'MC', sec: 'timing', label: 'Đóng — không đồng thời giữa các pha tối đa', unit: 'ms', source: 'Điều 12 Bảng 20' },
+      MC_SYNC_C_IN: { type: 'MC', sec: 'timing', label: 'Đóng — không đồng thời giữa các tiếp điểm trong một pha tối đa', unit: 'ms', source: 'Điều 12 Bảng 20' },
+      MC_SYNC_PIR_PH: { type: 'MC', sec: 'timing', label: 'Tiếp điểm điện trở đóng trước — không đồng thời giữa các pha tối đa', unit: 'ms', source: 'Điều 12 Bảng 20' },
+      MC_SYNC_PIR_IN: { type: 'MC', sec: 'timing', label: 'Tiếp điểm điện trở đóng trước nối tiếp — không đồng thời trong một pha tối đa', unit: 'ms', source: 'Điều 12 Bảng 20' },
+      MC_SYNC_O_PH: { type: 'MC', sec: 'timing', label: 'Cắt — không đồng thời giữa các pha tối đa', unit: 'ms', source: 'Điều 12 Bảng 20' },
+      MC_SYNC_O_IN: { type: 'MC', sec: 'timing', label: 'Cắt — không đồng thời giữa các tiếp điểm trong một pha tối đa', unit: 'ms', source: 'Điều 12 Bảng 20' },
+      MC_RC_PHASE: { type: 'MC', sec: 'timing', label: 'R tiếp xúc tiếp điểm chính — lệch giữa các pha tối đa (khi NSX không quy định)', unit: '%', source: 'Điều 12' },
+      MC_AUX_R_A: { type: 'MC', sec: 'aux', label: 'R tiếp xúc tiếp điểm phụ tối đa — loại dòng định mức 2–10 A', unit: 'Ω', source: 'Điều 12' },
+      MC_AUX_R_B: { type: 'MC', sec: 'aux', label: 'R tiếp xúc tiếp điểm phụ tối đa — loại dòng định mức 200 mA', unit: 'Ω', source: 'Điều 12' },
+      MC_OP_CLOSE: { type: 'MC', sec: 'visual', label: 'Thao tác đóng bằng điện ở điện áp thấp — mức điện áp tối đa (khi NSX không quy định)', unit: '% Uđm', source: 'Điều 12' },
+      MC_OP_OPEN: { type: 'MC', sec: 'visual', label: 'Thao tác cắt bằng điện ở điện áp thấp — mức điện áp tối đa, nguồn DC (AC: theo mức đóng)', unit: '% Uđm', source: 'Điều 12' },
+      MC_SF6_PPM: { type: 'MC', sec: 'sf6', label: 'Độ ẩm khí SF6 tối đa (khi NSX không quy định)', unit: 'ppmv', source: 'Điều 12' },
+      MC_SF6_DEW: { type: 'MC', sec: 'sf6', label: 'Nhiệt độ điểm sương khí SF6 tối đa (ở 20 °C, áp suất định mức)', unit: '°C', source: 'Điều 12' },
+      MC_SF6_PUR_NEW: { type: 'MC', sec: 'sf6', label: 'Độ tinh khiết khí SF6 tối thiểu — MC mới', unit: '%', source: 'Điều 12' },
+      MC_SF6_PUR_OPER: { type: 'MC', sec: 'sf6', label: 'Độ tinh khiết khí SF6 tối thiểu — MC đã qua vận hành', unit: '%', source: 'Điều 12' },
+      MC_SO2_NEW: { type: 'MC', sec: 'sf6', label: 'Nồng độ SO2 tối đa — MC mới', unit: 'ppmv', source: 'Điều 12' },
+      MC_SO2_OPER: { type: 'MC', sec: 'sf6', label: 'Nồng độ SO2 tối đa — MC đã qua vận hành', unit: 'ppmv', source: 'Điều 12' },
     },
     REF: {
       visual: 'Điều 9 Bảng 1',

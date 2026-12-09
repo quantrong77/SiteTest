@@ -33,6 +33,8 @@ TEMPLATES = {
     "TU": ROOT / "Template" / "TU" / "BBTN_TU.docx",
     # Kháng điện dầu (bản trống của mẫu BBTN kháng 500 kV, tạo ngoài repo, Template/KH)
     "KH": ROOT / "Template" / "KH" / "BBTN_KH.docx",
+    # Máy cắt SF6 (bản trống của mẫu BBTN MC 500 kV 4 chỗ cắt, tạo ngoài repo, Template/MC)
+    "MC": ROOT / "Template" / "MC" / "BBTN_MC.docx",
 }
 FACTORY = ROOT / "ThinghiemHientruongMBA" / "Bao_Cao_Thu_Nghiem_3_MBA_500kV_Di_Linh-v4.xlsx"
 # Test report sứ RIP Hitachi + bảng hệ số quy đổi (sheet TestReport, TraCuu)

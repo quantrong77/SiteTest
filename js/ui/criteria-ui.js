@@ -54,12 +54,18 @@
   // giới hạn nhập riêng, không khớp dòng nào thì dùng ngưỡng QĐ 1901 ở bảng trên
   const mkKey = k => MakerCriteria.KEYS[k] || { label: k, unit: '' };
   const mkInp = (f, v, ph, w) => `<input data-mkf="${f}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" aria-label="${esc(w)}"${f === 'value' || f === 'voltage_kv' ? ' inputmode="decimal"' : ''}>`;
+  // Ô tiêu chí: loại có một khóa (TI, TU) → chữ; nhiều khóa (MC) → ô chọn
+  const mkKeySel = key => {
+    const keys = MakerCriteria.keysFor(typeCode());
+    if (keys.length < 2) return esc(mkKey(key).label);
+    return `<select data-mkf="key" aria-label="Tiêu chí">${keys.map(k => `<option value="${esc(k)}"${k === key ? ' selected' : ''}>${esc(MakerCriteria.KEYS[k].label)} (${esc(MakerCriteria.KEYS[k].unit)})</option>`).join('')}</select>`;
+  };
   // Một dòng của bảng (ed: ô nhập cho Admin)
   function mkRowHTML(r, i, ed) {
     const k = mkKey(r.key), kv = r.voltage_kv === null || r.voltage_kv === undefined ? '' : fmtV(r.voltage_kv), val = r.value === '' ? '' : fmtV(r.value);
     return ed
       ? `<tr data-mkrow="${i}" data-id="${esc(r.id || '')}" data-key="${esc(r.key)}"><td>${mkInp('maker', r.maker, 'vd ABB, Hitachi', 'Hãng')}</td><td>${mkInp('model_pattern', r.model_pattern, 'mọi kiểu', 'Kiểu')}</td>
-        <td>${mkInp('voltage_kv', kv, 'mọi cấp', 'Cấp điện áp')}</td><td>${esc(k.label)}</td><td class="num">${mkInp('value', val, '', 'Giới hạn')} ${esc(k.unit)}</td>
+        <td>${mkInp('voltage_kv', kv, 'mọi cấp', 'Cấp điện áp')}</td><td>${mkKeySel(r.key)}</td><td class="num">${mkInp('value', val, '', 'Giới hạn')} ${esc(k.unit)}</td>
         <td>${mkInp('note', r.note, '', 'Ghi chú')}</td><td><input type="checkbox" data-mkf="drop" aria-label="Bỏ dòng này khi lưu"></td></tr>`
       : `<tr><td>${esc(r.maker)}</td><td>${esc(r.model_pattern || 'mọi kiểu')}</td><td>${kv || 'mọi cấp'}</td><td>${esc(k.label)}</td><td class="num"><b>${val}</b> ${esc(k.unit)}</td><td>${esc(r.note || '')}</td></tr>`;
   }
@@ -99,7 +105,7 @@
       const maker = f('maker'), value = num(f('value')), kv = num(f('voltage_kv'));
       if (!id && !maker && value === '') return; // dòng mới để trống
       if (!maker || value === '' || !Number.isFinite(value) || value < 0 || (kv !== '' && (!Number.isFinite(kv) || kv <= 0))) { bad.push(maker || `dòng ${+tr.dataset.mkrow + 1}`); return; }
-      keep.push({ id: id || undefined, class_code: typeCode(), maker, model_pattern: f('model_pattern') || null, voltage_kv: kv === '' ? null : kv, key: tr.dataset.key, value, note: f('note') || null });
+      keep.push({ id: id || undefined, class_code: typeCode(), maker, model_pattern: f('model_pattern') || null, voltage_kv: kv === '' ? null : kv, key: f('key') || tr.dataset.key, value, note: f('note') || null });
     });
     if (bad.length) throw new Error('Dòng chưa hợp lệ (cần tên hãng, giới hạn là số ≥ 0, cấp điện áp là số > 0 hoặc để trống): ' + bad.join('; '));
     if (dropIds.length && !confirm(`Bỏ ${dropIds.length} dòng tiêu chuẩn theo hãng khỏi CSDL? Không khôi phục được.`)) return;
