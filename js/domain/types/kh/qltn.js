@@ -170,7 +170,7 @@
       });
       add('dcr', D('DeltaRabc_dt1chieu'), '5. ∆R(A,B,C) (%)', numText(both('kh.dcr.m.dabc'), 3));
     }
-    if (!off('imp')) KhSchema.PH3.filter(own).forEach(ph => add('imp', P(`06_dotrokhang_${ph}N_trokhang`), `6. Trở kháng ${ph}N (Ω)`, numText(v[`kh.imp.z.${ph}`], 3)));
+    if (!off('imp')) KhSchema.PH3.filter(own).forEach(ph => add('imp', P(`06_dotrokhang_${ph}N_trokhang`), `6. Trở kháng ${ph}N (Ω)`, numText(both(`kh.imp.z.${ph}`), 3)));
 
     // 7. Độ ẩm
     if (!off('moisture')) add('moisture', P('07_Dohamluongam'), '7. Độ ẩm cách điện cứng (%)', numText(v['moist.val'], 2));

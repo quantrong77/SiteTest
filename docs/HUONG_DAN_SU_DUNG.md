@@ -517,7 +517,7 @@ Bước ④ **Mẫu & cấu hình**:
 | **Điểm nối đất lõi từ / gông từ** | Mặc định không đưa ra ngoài vỏ. Chọn có thì hiện bảng cách điện lõi–vỏ, gông–vỏ, lõi–gông |
 | **Số cuộn nhị thứ BCT** | 4–7 cuộn nhị thứ mỗi pha; trung tính tối đa 3 cuộn |
 
-Bước ② **Thông số kỹ thuật**: công suất (MVAr), điện áp, dòng điện, tổ đấu dây, **trở kháng định mức (Ω)** (dùng để đánh giá mục 6).
+Bước ② **Thông số kỹ thuật**: công suất (MVAr), điện áp, dòng điện, tổ đấu dây, **trở kháng định mức (Ω)** (dùng để đánh giá mục 6). Nameplate chỉ ghi điện cảm: nhập **điện cảm định mức L (H)**, app lấy Zđm = 2π·50·L.
 
 ### KH · Các hạng mục
 
@@ -527,8 +527,8 @@ Bước ② **Thông số kỹ thuật**: công suất (MVAr), điện áp, dòn
 | 2. Điện trở cách điện | (A,B,C,N)–vỏ: R15, R60, R600, điện áp đo; lõi / gông (nếu có) | Quy về 20 °C (hệ số K); R60@20 theo Bảng 5; giảm ≤30 % so với lần trước; Kht ≥1,3; PI. Lõi / gông >500 MΩ (mới), >100 MΩ (vận hành) |
 | 3. tgδ sứ đầu vào | Sứ A, B, C, N: kiểu, hãng, S/N; C1 (tgδ, C1, Rcđ — UST 10 kV); tap–vỏ (tgδ, C2, Rcđ — GAR 0,5 kV); C1, tgδ nhãn sứ | Quy về 20 °C theo loại sứ (Bảng 52); C1 lệch ≤5 % nhãn sứ |
 | 4. tgδ cuộn dây | (A,B,C,N)–vỏ: tgδ, C | Quy về 20 °C (K2); tgδ ≤1 %; C lệch ≤5 % lần đầu |
-| 5. R một chiều | AN, BN, CN (mΩ) | ΔR giữa các pha ≤2 %; so XX quy về 75 °C ≤2 % |
-| 6. Trở kháng | AN, BN, CN (Ω) | ±5 % định mức; ±2 % trung bình 3 pha |
+| 5. R một chiều | AN, BN, CN (mΩ); vật liệu cuộn dây đồng / nhôm | ΔR giữa các pha ≤2 %; so XX quy về 75 °C ≤2 %. Bảng tự tính hiện R quy về 75 °C (đồng: R × (235 + 75)/(235 + t); nhôm: hằng số 245) |
+| 6. Trở kháng | AN, BN, CN: Z (Ω); hoặc điện cảm L (H) khi máy đo cho L; tanφ (%) | ±5 % định mức; ±2 % trung bình 3 pha. Tự tính: XL = 2π·50·L (có Z đo: XL = Z/√(1 + tan²φ)), Z = XL·√(1 + tan²φ), R = XL·tanφ. Z tính từ L in vào BBTN và điền phiếu QLTN |
 | 7. Độ ẩm cách điện cứng | % | Như MBA |
 | 8. BCT chân sứ | Kiểm tra bên ngoài, cách điện, từ hóa (3 mốc), cực tính, tỷ số và sai số, R một chiều; cột theo kiểu máy | Như [TI](#ti-bien-dong-dien): sai số theo IEC 61869, giới hạn theo cấp chính xác của cuộn |
 

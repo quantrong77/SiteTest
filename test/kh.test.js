@@ -82,3 +82,32 @@ test('Dòng CSDL: một thiết bị KH|số chế tạo, R một chiều quy v�
   assert.ok(out.rows.every(x => x.equipment_ref === undefined || /^KH\|KH-X1/.test(x.equipment_ref)));
   assert.ok(out.rows.some(x => /KH_DCR/.test(x.item_code || x.item || '')));
 });
+
+test('Trở kháng từ điện cảm (như app mobile): XL = 2π·50·L, R = XL·tanφ; định mức từ L khi nameplate không ghi Ω', () => {
+  const { c, state, res } = setup({ 'meta.imp': '', 'meta.L': '11,8', 'kh.imp.l.A': '11,8', 'kh.imp.tan.A': '0,2', 'kh.imp.z.B': '3708', 'kh.imp.tan.B': '0,2' });
+  const r = res();
+  const W = 2 * Math.PI * 50;
+  assert.ok(Math.abs(num(r.calc['meta.imp']) - W * 11.8) < 0.01);              // 3707,079 Ω
+  assert.ok(Math.abs(num(r.calc['kh.impc.xl.A']) - W * 11.8) < 0.01);
+  assert.ok(Math.abs(num(r.calc['kh.impc.r.A']) - W * 11.8 * 0.002) < 0.01);  // R = XL·tanφ
+  // Z từ L: XL·√(1 + tan²φ); Z đo trực tiếp thì XL = Z / √(1 + tan²φ)
+  assert.ok(Math.abs(num(r.calc['kh.imp.z.A']) - W * 11.8 * Math.sqrt(1 + 0.002 ** 2)) < 0.01);
+  assert.ok(Math.abs(num(r.calc['kh.impc.xl.B']) - 3708 / Math.sqrt(1 + 0.002 ** 2)) < 0.01);
+  assert.equal(r.calc['kh.imp.z.B'], undefined);
+  const fA = r.findings.find(f => f.sec === 'imp' && /^AN/.test(f.loc));
+  assert.match(fA.conv, /từ L = 11,8/);
+  assert.match(fA.ref, /2π·50·L/);
+  assert.equal(r.sec.imp.text, 'Đạt');
+  // QLTN điền trở kháng tính từ L
+  const m = Object.fromEntries([...c.KhQltn.values(state, r, c.EquipmentTypes.get('KH').buildSchema(state.cfg))].map(x => [x.name, x.value]));
+  assert.equal(m['LAB_KHANG_DAU_06_dotrokhang_AN_trokhang'], String(+(W * 11.8 * Math.sqrt(1 + 0.002 ** 2)).toFixed(3)));
+});
+
+test('R một chiều quy về 75 °C theo vật liệu cuộn dây: đồng 235, nhôm 245 (như app mobile)', () => {
+  const v = { 'dcr.t': '50', 'kh.dcr.m.A': '1000', 'kh.dcrxx.xx.A': '1100' };
+  let r = setup(v).res();
+  assert.ok(Math.abs(num(r.calc['kh.dcrc.c.A']) - 1000 * 310 / 285) < 0.01);
+  r = setup(Object.assign({ 'dcr.mat': 'Nhôm (Al)' }, v)).res();
+  assert.ok(Math.abs(num(r.calc['kh.dcrc.c.A']) - 1000 * 320 / 295) < 0.01);
+  assert.ok(Math.abs(num(r.calc['kh.dcr.m.dA']) - (1000 * 320 / 295 / 1100 - 1) * 100) < 0.01);
+});

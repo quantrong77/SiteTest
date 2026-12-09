@@ -68,11 +68,11 @@
 
     // R một chiều (mΩ) quy về 75 °C; trở kháng (Ω). 3 pha rời: chỉ pha của máy
     const own = ph => !unit || ph === unit;
-    const tD = toNum(v['dcr.t']);
+    const tD = toNum(v['dcr.t']), kMat = KhSchema.matK(v['dcr.mat']);
     KhSchema.PH3.filter(own).forEach(ph => {
       const k = `kh.dcr.m.${ph}`, m = toNum(v[k]);
-      put('KH_DCR', 'R', { config: `${ph}N`, phase: ph, value: v[k], unit: 'mΩ', temp: tD, norm: ok(m) && ok(tD) ? QD.convDCR(m, tD, 75) : NaN, normT: 75, key: k });
-      put('KH_IMP', 'Z', { config: `${ph}N`, phase: ph, value: v[`kh.imp.z.${ph}`], unit: 'Ω', key: `kh.imp.z.${ph}` });
+      put('KH_DCR', 'R', { config: `${ph}N`, phase: ph, value: v[k], unit: 'mΩ', temp: tD, norm: ok(m) && ok(tD) ? m * (kMat + 75) / (kMat + tD) : NaN, normT: 75, note: kMat !== 235 ? 'Cuộn nhôm (245)' : null, key: k });
+      put('KH_IMP', 'Z', { config: `${ph}N`, phase: ph, value: str(v[`kh.imp.z.${ph}`]) || res.calc[`kh.imp.z.${ph}`], unit: 'Ω', note: str(v[`kh.imp.z.${ph}`]) ? null : (str(v[`kh.imp.l.${ph}`]) ? `từ L = ${v[`kh.imp.l.${ph}`]} H` : null), key: `kh.imp.z.${ph}` });
     });
     put('KH_MOIST', 'PCT', { value: v['moist.val'], unit: '%', note: str(v['moist.method']) || null, key: 'moist.val' });
 

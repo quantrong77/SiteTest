@@ -164,19 +164,27 @@
 
     // 5. R một chiều (mΩ): ∆R pha = lệch so với xuất xưởng quy cùng nhiệt độ; ∆R(A,B,C) = (Rmax − Rmin)/RTB ≤2 %
     const tD = val('dcr.t'), tX = ok(val('dcr.txx')) ? val('dcr.txx') : 75;
+    // cuộn nhôm: hằng số 245 thay 235 (R2 = R1 × (245 + t2) / (245 + t1)); cuộn đồng giữ phép quy đổi chung
+    const kMat = KhSchema.matK(v['dcr.mat']), al = kMat !== 235;
+    const dcrAt = (m, xr) => {
+      if (!al) return TestItems.dcr({ m, t: tD, ref: xr, refT: tX, lim: L.DCR_DEV });
+      const atRef = ok(tD) ? m * (kMat + tX) / (kMat + tD) : NaN, dev = devPct(atRef, xr);
+      return { atRef, dev, status: !ok(tD) ? 'missing' : TestItems.judgeDev(dev, L.DCR_DEV) || 'info' };
+    };
     const meas = {};
     KhSchema.PH3.forEach(ph => {
       const k = `kh.dcr.m.${ph}`, m = val(k);
       if (!ok(m)) return;
       meas[ph] = m;
       const xr = val(`kh.dcrxx.xx.${ph}`);
-      const rd = TestItems.dcr({ m, t: tD, ref: xr, refT: tX, lim: L.DCR_DEV });
+      const rd = dcrAt(m, xr);
       if (ok(rd.dev)) calc[`kh.dcr.m.d${ph}`] = fmt(rd.dev, 3);
+      if (ok(rd.atRef)) calc[`kh.dcrc.c.${ph}`] = fmt(rd.atRef, 3);
       const other = unit && ph !== unit;
       add({ sec: 'dcr', item: 'R một chiều', loc: other ? `${ph}N – máy pha ${ph} của tổ (so sánh)` : `${ph}N – ${serial}`, meas: `${fmt(m, 1)} mΩ @${ok(tD) ? fmt(tD, 1) : '?'} °C`,
         conv: ok(rd.atRef) ? `${fmt(rd.atRef, 1)} mΩ @${fmt(tX, 0)} °C` : '', ref: ok(xr) ? `${fmt(xr, 1)} mΩ @${fmt(tX, 0)} °C (XX)` : '', dev: ok(rd.dev) ? `${sgn(rd.dev, 2)} %` : '',
         limit: `|lệch| ≤ ${fmt(L.DCR_DEV, 0)} % so với NSX cùng nhiệt độ`, status: other ? 'info' : rd.status, basis: R.dcr,
-        note: !ok(tD) ? 'Thiếu nhiệt độ đo' : ok(xr) ? '' : 'Chưa có số liệu xuất xưởng → lưu làm giá trị khởi đầu', keys: [k] });
+        note: [!ok(tD) ? 'Thiếu nhiệt độ đo' : ok(xr) ? '' : 'Chưa có số liệu xuất xưởng → lưu làm giá trị khởi đầu', al ? 'Cuộn nhôm: hằng số 245.' : ''].filter(Boolean).join(' '), keys: [k] });
     });
     const sp = TestItems.spread(Object.values(meas), L.DCR_DEV);
     if (sp) {
@@ -187,8 +195,21 @@
     }
 
     // 6. Trở kháng (Ω): ±5 % so với định mức nameplate; ±2 % so với trung bình 3 pha (3 pha rời: 3 máy của tổ)
-    const zr = val('meta.imp'), zs = {};
-    KhSchema.PH3.forEach(ph => { const z = val(`kh.imp.z.${ph}`); if (ok(z)) zs[ph] = z; });
+    // Trung gian: XL = 2π·50·L; Z = XL·√(1 + tan²φ) khi chỉ có L; có Z đo và tanφ thì XL = Z / √(1 + tan²φ); R = XL·tanφ
+    const W = 2 * Math.PI * 50;
+    const zr = ok(val('meta.imp')) ? val('meta.imp') : ok(val('meta.L')) ? W * val('meta.L') : NaN;
+    if (!ok(val('meta.imp')) && ok(zr)) calc['meta.imp'] = fmt(zr, 3);
+    const zs = {}, zFromL = {};
+    KhSchema.PH3.forEach(ph => {
+      const zm = val(`kh.imp.z.${ph}`), l = val(`kh.imp.l.${ph}`), tp = val(`kh.imp.tan.${ph}`);
+      const q = ok(tp) ? Math.sqrt(1 + (tp / 100) ** 2) : 1;
+      const xl = ok(zm) ? zm / q : ok(l) ? W * l : NaN;
+      const z = ok(zm) ? zm : ok(xl) ? xl * q : NaN;
+      if (ok(xl)) calc[`kh.impc.xl.${ph}`] = fmt(xl, 3);
+      if (ok(xl) && ok(tp)) calc[`kh.impc.r.${ph}`] = fmt(xl * tp / 100, 3);
+      if (!ok(zm) && ok(z)) { calc[`kh.imp.z.${ph}`] = fmt(z, 3); zFromL[ph] = true; }
+      if (ok(z)) zs[ph] = z;
+    });
     const zv = Object.values(zs), zAvg = zv.length >= 2 ? zv.reduce((a, x) => a + x, 0) / zv.length : NaN;
     Object.entries(zs).forEach(([ph, z]) => {
       const other = unit && ph !== unit;
@@ -196,11 +217,12 @@
       const stN = ok(dN) ? (Math.abs(dN) <= L.KH_IMP_NP ? 'pass' : 'fail') : null;
       const stA = ok(dA) ? (Math.abs(dA) <= L.KH_IMP_PHASE ? 'pass' : 'fail') : null;
       add({ sec: 'imp', item: 'Trở kháng', loc: other ? `${ph}N – máy pha ${ph} của tổ (so sánh)` : `${ph}N – ${serial}`, meas: `${fmt(z, 3)} Ω`,
-        ref: [ok(zr) ? `định mức ${fmt(zr, 3)} Ω` : '', ok(zAvg) ? `TB ${zv.length} ${unit ? 'máy' : 'pha'} ${fmt(zAvg, 3)} Ω` : ''].filter(Boolean).join('; '),
+        conv: zFromL[ph] ? `từ L = ${fmt(val(`kh.imp.l.${ph}`), 4)} H` : '',
+        ref: [ok(zr) ? `định mức ${fmt(zr, 3)} Ω${ok(val('meta.imp')) ? '' : ' (2π·50·L)'}` : '', ok(zAvg) ? `TB ${zv.length} ${unit ? 'máy' : 'pha'} ${fmt(zAvg, 3)} Ω` : ''].filter(Boolean).join('; '),
         dev: [ok(dN) ? `${sgn(dN, 2)} % / định mức` : '', ok(dA) ? `${sgn(dA, 2)} % / TB` : ''].filter(Boolean).join('; '),
         limit: `±${fmt(L.KH_IMP_NP, 0)} % định mức; ±${fmt(L.KH_IMP_PHASE, 0)} % trung bình 3 pha`,
         status: other ? 'info' : (worst(stN, stA) || 'missing'), basis: R.imp,
-        note: [!ok(zr) ? 'Chưa nhập trở kháng định mức (thông tin chung).' : '', !ok(zAvg) ? `Chưa đủ ${unit ? '3 máy' : '3 pha'} để so với trung bình.` : ''].filter(Boolean).join(' '), keys: [`kh.imp.z.${ph}`] });
+        note: [!ok(zr) ? 'Chưa nhập trở kháng định mức hoặc điện cảm định mức (thông tin chung).' : '', !ok(zAvg) ? `Chưa đủ ${unit ? '3 máy' : '3 pha'} để so với trung bình.` : ''].filter(Boolean).join(' '), keys: [zFromL[ph] ? `kh.imp.l.${ph}` : `kh.imp.z.${ph}`] });
     });
 
     // 7. Độ ẩm cách điện cứng

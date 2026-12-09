@@ -10,6 +10,9 @@
   const MIN_CORES = 4, MAX_CORES = 7, N_CORES = 3; // BCT: 4–7 cuộn nhị thứ như template; trung tính tối đa 3 cuộn
   const BTYPES = ['OIP', 'RIP', 'RIS', 'RBP', 'GIF', 'Khác'];
   const TGD_MODES = ['UST', 'GAR', 'GND'];
+  // Vật liệu cuộn dây → hằng số quy đổi R một chiều theo nhiệt độ: R2 = R1 × (K + t2) / (K + t1)
+  const MATS = ['Đồng (Cu)', 'Nhôm (Al)'];
+  const matK = m => (/^Nhôm|Al/i.test(String(m || '')) ? 245 : 235);
   // Sứ: điện áp đo (kV) và sơ đồ đo mặc định theo hàng như template
   const UD = { tgd1: ['10', 'UST'], r1: ['2.5', ''], tgd2: ['0.5', 'GAR'], r2: ['1', ''] };
   const REASONS = ['Sau lắp đặt', '1 năm sau lắp đặt', 'Định kỳ 3 năm', 'Định kỳ 6 năm', 'Tăng cường', 'Đột xuất', 'Sau sửa chữa/đại tu'];
@@ -27,6 +30,7 @@
     { k: 'meta.current', label: 'Dòng định mức (A)' },
     { k: 'meta.vector', label: 'Tổ đấu dây', placeholder: 'YN' },
     { k: 'meta.imp', label: 'Trở kháng định mức (Ω)', num: true, placeholder: 'theo nameplate' },
+    { k: 'meta.L', label: 'Điện cảm định mức (H) — khi nameplate không ghi Ω', num: true, placeholder: 'Zđm = 2π·50·L' },
     { k: 'meta.reason', label: 'Lý do thí nghiệm', type: 'select', options: REASONS },
     { k: 'meta.date', label: 'Ngày thí nghiệm' },
     { k: 'meta.ambT', label: 'Nhiệt độ môi trường (°C)', num: true },
@@ -100,7 +104,22 @@
       id: 'kh.dcrxx', title: 'Xuất xưởng / giá trị khởi đầu (mΩ) — để so sánh, không in', nodoc: true,
       rows: [{ k: 'xx', label: 'Xuất xưởng' }], cols: PH3.map(p => pairCol('kh.dcrxx', p)),
     };
-    const imp = { id: 'kh.imp', title: 'Trở kháng (Ω)', editHdr: true, rows: [{ k: 'z', label: 'Trở kháng (Ω)' }], cols: PH3.map(p => pairCol('kh.imp', p)) };
+    // R một chiều quy về nhiệt độ so sánh (mặc định 75 °C) theo vật liệu cuộn dây — số trung gian, không in
+    const dcrConv = {
+      id: 'kh.dcrc', title: 'Quy đổi nhiệt độ (tự tính, không in)', readonly: true, nodoc: true,
+      rows: [{ k: 'c', label: 'R quy về nhiệt độ so sánh (mΩ)' }], cols: PH3.map(p => col(p, `${p}N`, undefined, { calc: true })),
+    };
+    // Trở kháng: nhập Z (Ω) đo trực tiếp, hoặc điện cảm L (H) đo được → Z = 2π·50·L·√(1 + tan²φ); tanφ (%) → R tác dụng
+    const imp = {
+      id: 'kh.imp', title: 'Trở kháng (Ω)', editHdr: true,
+      rows: [{ k: 'z', label: 'Trở kháng Z (Ω)' }, { k: 'l', label: 'Điện cảm L đo (H) — khi máy đo cho L', nodoc: true }, { k: 'tan', label: 'tanφ (%)', nodoc: true }],
+      cols: PH3.map(p => pairCol('kh.imp', p, { auto: true })),
+    };
+    const impc = {
+      id: 'kh.impc', title: 'Tính trung gian (tự tính, không in)', readonly: true, nodoc: true,
+      rows: [{ k: 'xl', label: 'Điện kháng XL (Ω)' }, { k: 'r', label: 'Điện trở tác dụng R = XL·tanφ (Ω)' }],
+      cols: PH3.map(p => col(p, `${p}N`, undefined, { calc: true })),
+    };
 
     // Biến dòng chân sứ: tỷ số định mức và cấp chính xác theo đầu phân dòng (không in), rồi lưới Lõi TI (cách điện, tỷ số, R một chiều, từ hóa)
     const taps = tapsOf(cores);
@@ -144,8 +163,9 @@
         grids: [wtgd, wtgd20],
       },
       { id: 'dcr', no: 5, title: 'Điện trở một chiều các cuộn dây', en: 'Winding resistance', fields: [{ k: 'dcr.t', label: 'Nhiệt độ đo (°C)', num: true },
-        { k: 'dcr.txx', label: 'Nhiệt độ đo xuất xưởng (°C)', num: true, placeholder: '75' }], grids: [dcr, dcrxx] },
-      { id: 'imp', no: 6, title: 'Đo trở kháng', en: 'Impedance', grids: [imp] },
+        { k: 'dcr.txx', label: 'Nhiệt độ đo xuất xưởng (°C)', num: true, placeholder: '75' },
+        { k: 'dcr.mat', label: 'Vật liệu cuộn dây (hằng số quy đổi 235 / 245)', type: 'select', options: MATS }], grids: [dcr, dcrConv, dcrxx] },
+      { id: 'imp', no: 6, title: 'Đo trở kháng', en: 'Impedance', grids: [imp, impc] },
       {
         id: 'moisture', no: 7, title: 'Đo hàm lượng ẩm trong cách điện cứng', en: 'Moisture in solid insulation',
         fields: [{ k: 'moist.val', label: 'Độ ẩm cách điện cứng (%)', num: true }, { k: 'moist.method', label: 'Phương pháp / thiết bị', placeholder: 'vd: FDS/PDC – Omicron Dirana' }],
@@ -164,5 +184,5 @@
     return { sections, head: META, tail: CLOSING, layout: 'KH', unit, phases: PH, cols: COLS, cores, coreGround: coreOn(cfg) };
   }
 
-  window.KhSchema = { build, UD, clampCores, unitOf, phasesOf, colsOf, objText, coreOn, tapsOf, META, CLOSING, REASONS, BTYPES, PH3, MIN_CORES, MAX_CORES, N_CORES };
+  window.KhSchema = { build, UD, MATS, matK, clampCores, unitOf, phasesOf, colsOf, objText, coreOn, tapsOf, META, CLOSING, REASONS, BTYPES, PH3, MIN_CORES, MAX_CORES, N_CORES };
 })();

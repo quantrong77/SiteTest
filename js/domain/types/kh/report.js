@@ -169,8 +169,9 @@
 
     // 6. Trở kháng
     if (skipped('imp')) blocks.imp = NOT_DONE;
-    else if (PH3.some(ph => has(`kh.imp.z.${ph}`))) {
-      blocks.imp = [table(['Đối tượng đo\n(Tested terminals)'].concat(PH3.map(ph => `${ph}N`)), [['Trở kháng (Ω)\n(Impedance)'].concat(PH3.map(ph => cell(`kh.imp.z.${ph}`)))],
+    else if (PH3.some(ph => has(`kh.imp.z.${ph}`) || calcOf(`kh.imp.z.${ph}`))) {
+      // trở kháng đo trực tiếp, hoặc tính từ điện cảm L đo được
+      blocks.imp = [table(['Đối tượng đo\n(Tested terminals)'].concat(PH3.map(ph => `${ph}N`)), [['Trở kháng (Ω)\n(Impedance)'].concat(PH3.map(ph => cellOrCalc(`kh.imp.z.${ph}`)))],
         [3000, 2200, 2200, 2200], { left: [0] })];
     }
 
