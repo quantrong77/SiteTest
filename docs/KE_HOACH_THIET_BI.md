@@ -475,7 +475,7 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 ### GĐ 3. Kháng dầu 500 kV ✅ phần chính (09/12/2026)
 
 **Đã xong:** gói `types/kh/` (3.1–3.5, 3.7): biểu mẫu 3 pha / 3 pha rời, BCT 4–7 cuộn, đánh giá (ngưỡng mới `KH_IMP_NP` 5 %, `KH_IMP_PHASE` 2 %), `to-rows.js`, xuất BBTN (mẫu trống ngoài repo, `Template/KH/BBTN_KH.docx`), ô Kháng điện dầu mở trên trang chính, gửi sang QLTN (phiếu `LAB_KHANG_DAU`, tên ô đối chiếu phiếu thật). Phiếu QLTN đặt tên lệch: bảng 7 cuộn R một chiều dùng chữ `6cuon`; R một chiều 6 cuộn, ô đầu phân dòng cuộn 6 là `5S1S1`; từ hóa 6 cuộn pha C cuộn 4 là `Phac_3S1_4S4`; tỷ số 7 cuộn, ô sai số pha B cuộn 1 S1-S4 trùng tên ô pha A (app bỏ qua, báo nhập tay).
-**Còn lại:** nhập BBTN KH cũ (3.6), quy tắc xu hướng riêng, kiểm tra tỷ số BCT theo đầu phân dòng.
+Nhập BBTN KH cũ dạng PDF (3.6, `kh/import-report.js`, đọc theo toạ độ chữ vì bảng sứ có ô gộp nhiều tầng; thử trên 4 BBTN mẫu: 3 pha chung, pha A, B, C). **Còn lại:** nhập BBTN KH .docx, đọc bảng từ hóa BCT, quy tắc xu hướng riêng, kiểm tra tỷ số BCT theo đầu phân dòng.
 
 (Ban đầu: đã có template; đã chốt: 3 pha rời mỗi máy một BBTN)
 

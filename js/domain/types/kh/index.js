@@ -60,13 +60,15 @@
   EquipmentTypes.register({
     code: 'KH', label: 'Kháng điện dầu', classCode: 'KH',
     // chưa có: số liệu xuất xưởng, nhập BBTN cũ, nhập file máy đo, hướng dẫn đo. Phiếu QLTN: js/domain/types/kh/qltn.js
-    features: { qltn: true },
+    features: { qltn: true, importReport: true },
     units: ['single'], groupKind: 'BANK_1P',
     variants: [{ id: '3p', label: 'Kháng 3 pha chung một máy' }, { id: 'bank', label: 'Tổ 3 máy 1 pha rời (mỗi máy một BBTN)' }],
     cycleMatrix,
     nameplate: ['meta.manuf', 'meta.type', 'meta.year', 'meta.power', 'meta.voltage', 'meta.current', 'meta.vector', 'meta.imp'],
     criteriaKeys: Object.keys(QD.LIMIT_INFO).filter(k => QD.LIMIT_INFO[k].type === 'KH').concat(SHARED),
     defaultCfg, normalizeCfg,
+    importReport: (tpl, fileName) => KhImportReport.read(tpl, fileName),
+    importPdfReport: (pages, fileName, opts) => KhImportReport.readPdf(pages, fileName, opts),
     buildSchema: cfg => KhSchema.build(cfg),
     evaluate: (state, FX, schema, opts) => KhEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => KhEvaluate.autoConclusion(res, schema, state),

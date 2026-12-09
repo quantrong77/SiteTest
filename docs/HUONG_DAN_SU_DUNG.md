@@ -500,7 +500,11 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điệ
 
 Biên bản kháng dầu 500 kV, đánh giá theo QĐ 1901 Điều 9 (Bảng 3) và Chương VII. Hai cấu hình: **kháng 3 pha** (một máy, cột A, B, C, N) và **3 pha rời** (tổ 3 máy 1 pha, mỗi máy một BBTN với cột pha của máy và N). Trên trang chính bấm ô **Kháng điện dầu**. Thanh bên, đối chiếu, tổng hợp, xu hướng, lưu CSDL và xuất BBTN dùng như máy biến áp; dưới đây chỉ ghi điều riêng của kháng.
 
-- **Chưa có với kháng:** nhập BBTN kháng cũ (`NB`), số liệu xuất xưởng (`XX`), nhập file máy đo. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL.
+- **Nhập BBTN kháng cũ (`NB`):** nhận **PDF** theo mẫu đơn vị (bản .docx: lưu sang PDF rồi chọn lại). App tự nhận kháng 3 pha chung hay máy của tổ 3 pha rời (theo pha có số liệu R một chiều, trở kháng, sứ, BCT), số cuộn BCT, có điểm nối đất lõi / gông. Bảng quy đổi 20 °C, Kht, PI, ∆R không đọc (app tự tính). Soát lại khi có cảnh báo:
+  - cuộn cuối của BCT ghi đầu phân dòng khác S1-S2 (biểu mẫu chỉ có một hàng): số liệu đưa vào hàng đó;
+  - bảng từ hóa BCT có số liệu: chưa đọc, nhập tay;
+  - BBTN không ghi trở kháng định mức: nhập ở Thông số kỹ thuật.
+- **Chưa có với kháng:** số liệu xuất xưởng (`XX`), nhập file máy đo. Giá trị tham chiếu lấy từ các lần thí nghiệm trước đã lưu CSDL.
 
 ### KH · Khởi tạo (mục 0)
 

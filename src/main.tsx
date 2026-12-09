@@ -82,6 +82,7 @@ const legacyScripts = [
   'js/domain/types/kh/evaluate.js',
   'js/domain/types/kh/to-rows.js',
   'js/domain/types/kh/report.js',
+  'js/domain/types/kh/import-report.js',
   'js/domain/types/kh/qltn.js',
   'js/domain/types/kh/index.js',
   'js/data/local-store.js',
