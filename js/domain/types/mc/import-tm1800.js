@@ -85,7 +85,7 @@
   }
 
   // Chọn lần thử của thiết bị đang mở: số chế tạo trùng (BREAKER trong breaker.id của lần thử), rồi mã lần thử / ngăn
-  // ("MC 171", "B15") nằm trong vị trí lắp đặt / tên trạm; không khớp → lần thử cuối có số liệu
+  // ("MC 171", "E07") nằm trong vị trí lắp đặt / tên trạm; không khớp → lần thử cuối có số liệu
   function guessTest(tests, v) {
     v = v || {};
     const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
