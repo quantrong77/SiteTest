@@ -28,18 +28,38 @@
     const f = (lbl, val) => `<span class="home-f"><small>${lbl}</small><b>${esc(val)}</b></span>`;
     return '<h3>Biên bản đang mở</h3>'
       + `<div class="home-current"><span class="home-type">${esc(T.label)}</span>`
-      + f('S/N', serial || 'chưa có') + f('Trạm', st.v['meta.project'] || '—') + f('Ngày', st.v['meta.date'] || 'chưa có') + f('Lý do', st.v['meta.reason'] || 'chưa chọn')
+      + f('S/N', serial || 'chưa có') + f('Trạm', st.v['meta.project'] || '—') + f('Ngày', st.v['meta.date'] ? `${st.v['meta.date']}${st.v['meta.time'] ? ' ' + st.v['meta.time'] : ''}` : 'chưa có') + f('Lý do', st.v['meta.reason'] || 'chưa chọn')
       + `<span class="badge ${saved ? 'st-pass' : 'st-info'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
       + '<span class="spacer"></span><button type="button" class="btn primary" data-nav="general">Tiếp tục ›</button></div>';
   }
 
+  // Biểu tượng loại thiết bị (ký hiệu sơ đồ điện đơn giản hóa, nét theo màu chữ của ô)
+  const ICON_PATHS = {
+    // MBA: hai cuộn dây ghép (hai vòng tròn giao nhau)
+    MBA: '<circle cx="15" cy="20" r="9"/><circle cx="25" cy="20" r="9"/><path d="M2 20h4M34 20h4"/>',
+    // TI: dây sơ cấp xuyên qua lõi vòng, hai cực thứ cấp
+    TI: '<path d="M2 18h36"/><circle cx="20" cy="18" r="8"/><path d="M16 26v8M24 26v8"/>',
+    // TU: hai cuộn dây theo chiều đứng, nối đất
+    TU: '<path d="M20 2v5"/><circle cx="20" cy="12.5" r="5.5"/><circle cx="20" cy="21.5" r="5.5"/><path d="M20 27v5M13 32h14M16 35h8M19 38h2"/>',
+    // Kháng điện dầu: cuộn cảm có lõi
+    KH: '<path d="M3 26h4a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0h2"/><path d="M7 16h26M7 12h26"/>',
+    // Máy cắt: tiếp điểm mở có dấu ×
+    MC: '<path d="M20 2v10M17 9l6 6M23 9l-6 6M20 30L11 15M20 30v8"/><circle cx="20" cy="30" r="1.6"/>',
+    // Dao cách ly: lưỡi dao mở, tiếp điểm tĩnh
+    DCL: '<path d="M20 2v10M15 12h10M20 30L11 15M20 30v8"/><circle cx="20" cy="30" r="1.6"/>',
+    // Chống sét van: thân điện trở, mũi tên phóng điện, nối đất
+    CSV: '<path d="M20 2v6"/><rect x="14" y="8" width="12" height="18" rx="1"/><path d="M20 12v9M17 18l3 3 3-3M20 26v6M13 32h14M16 35h8M19 38h2"/>',
+  };
+  const DEFAULT_ICON = '<path d="M22 3L9 22h10l-2 15 14-20H21z"/>'; // tia sét
+  const iconOf = code => `<svg class="home-ico" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[code] || DEFAULT_ICON}</svg>`;
+
   function tilesHTML(A) {
     const cur = EquipmentTypes.codeOf(A.state);
     const tiles = EquipmentTypes.catalog().map(t => (t.ready
-      ? `<button type="button" class="type-opt home-tile" data-newtype="${esc(t.code)}" title="Lập biên bản ${esc(t.label)} mới">`
-        + `<b>${esc(t.label)}</b><span>${t.code === cur ? 'Giữ cấu hình của biên bản đang mở' : 'Lập biên bản mới'}</span></button>`
-      : `<span class="type-opt home-tile off" aria-disabled="true" title="Đang phát triển — ${esc(t.qd1901 || '')}">`
-        + `<b>${esc(t.label)}</b><span>${t.dev ? 'Đang phát triển' : 'Sắp có'}${t.qd1901 ? ` · QĐ 1901 ${esc(t.qd1901)}` : ''}</span></span>`)).join('');
+      ? `<button type="button" class="type-opt home-tile" data-newtype="${esc(t.code)}" title="Lập biên bản ${esc(t.label)} mới">${iconOf(t.code)}`
+        + `<span class="home-txt"><b>${esc(t.label)}</b><span>${t.code === cur ? 'Giữ cấu hình của biên bản đang mở' : 'Lập biên bản mới'}</span></span></button>`
+      : `<span class="type-opt home-tile off" aria-disabled="true" title="Đang phát triển — ${esc(t.qd1901 || '')}">${iconOf(t.code)}`
+        + `<span class="home-txt"><b>${esc(t.label)}</b><span>${t.dev ? 'Đang phát triển' : 'Sắp có'}${t.qd1901 ? ` · QĐ 1901 ${esc(t.qd1901)}` : ''}</span></span></span>`)).join('');
     return '<h3>Lập biên bản mới</h3>'
       + '<p class="hint-text">Chọn loại thiết bị. Biên bản đang mở chưa lưu file .json hoặc CSDL sẽ bị thay thế.</p>'
       + `<div class="type-grid home-grid">${tiles}</div>`;

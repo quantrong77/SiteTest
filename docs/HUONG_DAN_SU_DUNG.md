@@ -124,7 +124,7 @@ Mở app, bấm **Mới**, hoặc bấm **Thí nghiệm hiện trường** ở d
 | Phần | Dùng để |
 |---|---|
 | **Biên bản đang mở** | Loại thiết bị, S/N, trạm, ngày, lý do, đã lưu CSDL chưa. Bấm **Tiếp tục ›** để nhập tiếp |
-| **Lập biên bản mới** | Bấm ô loại thiết bị (hiện có **Máy biến áp**, **Biến dòng điện**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
+| **Lập biên bản mới** | Bấm ô loại thiết bị (có biểu tượng: **Máy biến áp**, **Biến dòng điện**, **Biến điện áp**, **Kháng điện dầu**, **Máy cắt**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
 | **Biên bản gần đây** | 12 biên bản mới nhất trong CSDL (cần đăng nhập), mọi loại thiết bị. Có nhiều loại thì có nút lọc. **Mở** để mở biên bản; **Tất cả biên bản ›** sang trang `DB` |
 
 - Mở biên bản (CSDL, file .json, BBTN cũ) là vào đúng trang con của loại thiết bị. Biên bản cũ chưa ghi loại mở thành máy biến áp.
@@ -153,7 +153,7 @@ Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 |---|---|
 | ① **Thiết bị** | Trạm → Ngăn → Thiết bị (tổ 1 pha: chọn **Pha** hoặc **Cả tổ**); chưa đăng nhập: nhập S/N |
 | ② **Thông số** | Tự điền: CSDL → test report → BBTN gần nhất; ô vàng tự điền, ô đỏ thiếu; **Nhập ảnh nameplate…** |
-| ③ **Lần thí nghiệm** | Lý do, ngày, nhiệt độ, độ ẩm, hạng mục; *Sau sửa chữa*: có lấy làm **giá trị khởi đầu mới** không |
+| ③ **Lần thí nghiệm** | Lý do, ngày giờ, nhiệt độ, độ ẩm, hạng mục; *Sau sửa chữa*: có lấy làm **giá trị khởi đầu mới** không. **Ngày thí nghiệm**: biên bản mới mặc định là thời điểm hiện tại; bấm biểu tượng lịch để chọn ngày, giờ, phút; **kéo thanh** bên dưới để chỉnh giờ phút; **Bây giờ** đặt lại thời điểm hiện tại. BBTN và CSDL vẫn ghi ngày (dd/mm/yyyy); giờ phút lưu kèm biên bản |
 | ④ **Mẫu & cấu hình** | Template BBTN, file xuất xưởng, phạm vi xuất, phụ lục, cách đo cuộn cao áp |
 
 Đầu trang có khung **Sẵn sàng so sánh**: ✓ đủ · ! cần xem · ○ thiếu, kèm nút sửa nhanh.

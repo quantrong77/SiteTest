@@ -997,6 +997,17 @@ table.ftable td { line-height: 1.4; }
 .home-f { display: flex; flex-direction: column; font-size: 13px; }
 .home-f small { color: var(--faint); font-size: 11px; }
 .home-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-.home-tile { min-height: 64px; justify-content: center; }
+.home-tile { min-height: 72px; flex-direction: row; align-items: center; gap: 12px; }
 .home-tile b { font-size: 14px; }
+.home-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.type-opt .home-txt { font-size: inherit; color: inherit; }
+.home-ico { flex: none; width: 40px; height: 40px; padding: 4px; box-sizing: content-box; border-radius: 10px; color: var(--accent); background: var(--brand-100); transition: transform .15s ease, background .15s ease; }
+button.home-tile:hover .home-ico { transform: scale(1.06); background: var(--panel); }
+.home-tile.off .home-ico { color: var(--muted); background: var(--surface-2); filter: grayscale(1); opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .home-ico { transition: none; } button.home-tile:hover .home-ico { transform: none; } }
+/* Ngày, giờ thí nghiệm: lịch chọn ngày giờ + nút Bây giờ + thanh kéo chỉnh giờ phút */
+.dt-field input[type="datetime-local"] { width: 100%; min-width: 0; box-sizing: border-box; }
+.dt-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.dt-slide { flex: 1; min-width: 0; margin: 0; accent-color: var(--accent); cursor: ew-resize; }
+.dt-slide:disabled { cursor: not-allowed; opacity: .5; }
 .home-filter { margin: 4px 0 8px; }

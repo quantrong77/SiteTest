@@ -162,6 +162,8 @@
       state.v['meta.serial'] = state.cfg.ps.A;
     }
     if (!state.v['meta.reason']) state.v['meta.reason'] = T().report.defaultReason || '';
+    // biên bản mới: ngày, giờ thí nghiệm mặc định là thời điểm hiện tại (sửa được ở mục Lần thí nghiệm)
+    Object.assign(state.v, { 'meta.date': DT.now().date, 'meta.time': DT.now().time });
     rememberTemplateHead();
     // biên bản mới: chưa gắn ngăn / thiết bị của danh mục
     ['bayId', 'pickSub', 'pickBay', 'pickEq', 'pickPhase', 'pickOrphan'].forEach(k => { delete state.cfg[k]; });
@@ -329,7 +331,7 @@
       + `<button type="button" class="record-edit sess-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
       + 'title="Sửa thông tin chung & cấu hình biên bản" aria-label="Phiên hiện tại — sửa thông tin chung & cấu hình biên bản">'
       + `<span class="sess-dev">${esc(T().label)}</span>${sn}`
-      + f('Ngày', esc(v['meta.date'] || 'chưa có'))
+      + f('Ngày', esc(v['meta.date'] ? `${v['meta.date']}${v['meta.time'] ? ' ' + v['meta.time'] : ''}` : 'chưa có'))
       + f('Loại', esc(v['meta.reason'] || 'chưa chọn'))
       + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
       + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>'
@@ -391,9 +393,64 @@
   }
 
   // ---------------------------------------------------------------- render primitives
+  // Ngày thí nghiệm: chọn ngày + giờ phút (lịch của trình duyệt), nút "Bây giờ", thanh kéo chỉnh giờ phút.
+  // meta.date giữ dạng dd/mm/yyyy như cũ (BBTN, CSDL, nhập BBTN cũ dùng chuỗi này); giờ phút lưu riêng ở meta.time (HH:MM).
+  // Ngày dạng khác (vd "12–14/05/2025" đọc từ BBTN cũ) → giữ ô chữ để không mất giá trị.
+  const DT = {
+    pad: n => String(n).padStart(2, '0'),
+    time: s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? `${DT.pad(m[1])}:${m[2]}` : ''; },
+    mins: t => (t ? +t.slice(0, 2) * 60 + +t.slice(3) : 0),
+    hm: n => `${DT.pad(Math.floor(n / 60))}:${DT.pad(n % 60)}`,
+    vn: iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; },
+    now: () => { const d = new Date(); return { date: `${DT.pad(d.getDate())}/${DT.pad(d.getMonth() + 1)}/${d.getFullYear()}`, time: DT.hm(d.getHours() * 60 + d.getMinutes()) }; },
+  };
+  function dateTimeHTML(f, id) {
+    const val = String(state.v['meta.date'] ?? '').trim();
+    const iso = Common.isoDate(val);
+    if (val && !iso) return null;
+    const tm = DT.time(state.v['meta.time']);
+    const fl = flagHTML(f.k);
+    return `<div class="field dt-field${fl.cls}"><label for="${id}">${esc(f.label)} (ngày, giờ)</label>`
+      + `<input id="${id}" type="datetime-local" step="60" data-k="meta.date" data-dt value="${iso ? `${iso}T${tm || '00:00'}` : ''}">`
+      + `<div class="dt-row"><input type="range" class="dt-slide" min="0" max="1439" step="1" value="${DT.mins(tm)}" data-dtslide aria-label="Kéo chỉnh giờ phút thí nghiệm"${iso ? '' : ' disabled'}>`
+      + '<button type="button" class="btn small" data-act="dtNow" title="Đặt ngày, giờ hiện tại">Bây giờ</button></div>'
+      + `<span class="note">Kéo thanh để chỉnh giờ: <b data-dtshow>${tm || '--:--'}</b></span>${fl.note}</div>`;
+  }
+  // ô ngày giờ → meta.date (dd/mm/yyyy) + meta.time; trả về giá trị meta.date
+  function dtFromInput(el) {
+    const [d, t] = String(el.value || '').split('T');
+    state.v['meta.time'] = d ? DT.time(t) : '';
+    syncDtSlide(el);
+    return DT.vn(d);
+  }
+  function syncDtSlide(dtEl) {
+    const box = dtEl.closest('.dt-field');
+    if (!box) return;
+    const tm = DT.time(state.v['meta.time']), s = $('[data-dtslide]', box), show = $('[data-dtshow]', box);
+    if (s) { s.value = DT.mins(tm); s.disabled = !dtEl.value; }
+    if (show) show.textContent = tm || '--:--';
+  }
+  function onDtSlide(el, e) {
+    const box = el.closest('.dt-field'), dtEl = box && $('[data-dt]', box);
+    if (!dtEl || !dtEl.value) return;
+    const tm = DT.hm(+el.value);
+    dtEl.value = `${dtEl.value.split('T')[0]}T${tm}`;
+    state.v['meta.time'] = tm;
+    const show = $('[data-dtshow]', box);
+    if (show) show.textContent = tm;
+    if (e.type === 'change') persist();
+  }
+  function setDtNow() {
+    const n = DT.now();
+    state.v['meta.date'] = n.date; state.v['meta.time'] = n.time;
+    clearFlag('meta.date');
+    renderMain(); scheduleEval();
+  }
+
   function fieldHTML(f, opts = {}) {
     const k = f.k, val = state.v[k] ?? '';
     const id = 'f_' + k.replace(/\W/g, '_');
+    if (k === 'meta.date' && !opts.calc) { const dt = dateTimeHTML(f, id); if (dt) return dt; }
     let ctrl;
     if (f.type === 'select') {
       // giá trị cũ không còn trong danh sách (vd lý do "Định kỳ" trước đây, chữ đọc từ PDF) vẫn hiện và giữ nguyên
@@ -1255,13 +1312,15 @@
 
   async function onInput(e) {
     const el = e.target;
+    if (el.dataset.dtslide !== undefined) { onDtSlide(el, e); return; }
     if (el.dataset.k) {
-      state.v[el.dataset.k] = el.value;
+      const val = el.dataset.dt !== undefined ? dtFromInput(el) : el.value;
+      state.v[el.dataset.k] = val;
       if (e.type === 'change') clearFlag(el.dataset.k, el);
       // mỗi lần sửa xong một ô (change) là một bước hoàn tác của hạng mục chứa ô đó
       if (e.type === 'change' && editStart && editStart.k === el.dataset.k) {
         EditHistory.record('Sửa ô', { v: Object.assign({}, state.v, { [el.dataset.k]: editStart.v }), att: null }, state, secOf());
-        editStart.v = el.value;
+        editStart.v = val;
         updateEditTools();
       }
       if (TU().rerenderOn && TU().rerenderOn.test(el.dataset.k)) { recompute(); renderMain(); persist(); return; }
@@ -1559,6 +1618,7 @@
     const act = b.dataset.act;
     try {
       if (act === 'new') { current = 'home'; renderNav(); renderMain(); window.scrollTo(0, 0); }
+      else if (act === 'dtNow') setDtNow();
       else if (act === 'closePdfReview') closePdfReview();
       else if (act === 'refsToggle') toggleRefs();
       else if (act === 'setupStep') setupGo(b.dataset.step);

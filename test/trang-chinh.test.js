@@ -24,7 +24,9 @@ test('Ô loại thiết bị: MBA lập mới được; loại chưa có gói hi
   const h = html();
   assert.match(h, /data-newtype="MBA"/);
   assert.doesNotMatch(h, /data-newtype="TI"/);
-  assert.match(h, /aria-disabled="true"[^>]*><b>Biến dòng điện<\/b><span>Sắp có/);
+  assert.match(h, /aria-disabled="true"[^>]*><svg class="home-ico"[\s\S]*?<\/svg><span class="home-txt"><b>Biến dòng điện<\/b><span>Sắp có/);
+  // mỗi ô có biểu tượng thiết bị (ẩn với trình đọc màn hình)
+  assert.equal((h.match(/<svg class="home-ico"[^>]*aria-hidden="true"/g) || []).length, (h.match(/home-tile/g) || []).length);
   assert.match(h, /Biên bản đang mở/);
   assert.match(h, /SN-TEST/);
   assert.match(h, /Đăng nhập CSDL để xem/); // chưa đăng nhập
