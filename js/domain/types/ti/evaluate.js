@@ -105,7 +105,7 @@
     // 6. Tỷ số biến: sai số so với tỷ số định mức; giới hạn theo cấp chính xác của cuộn (IEC 61869-2)
     CtCore.evaluate({ val, txt, add, calc }, {
       prefix: 'ti', sec: 'ratio', basis: 'QĐ 1901 Điều 10 Bảng 9; cấp chính xác IEC 61869-2', phases: PH,
-      grids: { ratio: ratioG }, items: { ratio: 'Tỷ số biến' }, where, termOf, serialOf, nameplateRatio: true,
+      grids: { ratio: ratioG }, items: { ratio: 'Tỷ số biến' }, where, termOf, serialOf, nameplateRatio: true, iecErr: true,
       refOf: (ph, term) => nomOf.get(term) || null,
       irMin: () => secLim, ratioLimit: row => CtCore.classLimit(clsOf(row.w)), tDcr: NaN,
       noRefNote: term => `Chưa nhập tỷ số định mức cho ${term}`,

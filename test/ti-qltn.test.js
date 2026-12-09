@@ -62,7 +62,7 @@ test('TI QLTN: điền đầu phiếu, trang 1, cách điện, từ hóa 3 đi�
   assert.ok(!Object.values(w).includes('420'), 'điểm khuỷu không có ô trên phiếu');
   assert.equal(w['LAB_CAP_LUC_18_kyhieucuctinh'], 'P1+, S1+');
   assert.equal(w[P('20_tysobien_3cuon_PhaA_tyso_cuon1_S1S3')], '1198.8');
-  assert.equal(w[P('20_tysobien_3cuon_PhaA_saiso_cuon1_S1S3')], '-0.1');
+  assert.equal(w[P('20_tysobien_3cuon_PhaA_saiso_cuon1_S1S3')], '0.1'); // IEC: 1200 / 1198,8 − 1
   assert.equal(w[P('20_tysobien_3cuon_Dauphandong_cuon1_S1S3')], '1S1-1S3');
   assert.equal(w[P('26_dientro1chieu_3cuon_PhaB_cuon2_S1S2')], String(+(2.7 * 310 / 270).toFixed(3)));
   assert.equal(w[P('25_Nhietdo')], '35');

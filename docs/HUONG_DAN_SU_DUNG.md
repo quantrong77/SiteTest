@@ -395,7 +395,7 @@ Ghi ký hiệu cực tính, chọn Đạt / Không đạt. Nhập MRCT điền s
 
 ### TI · Mục 6: Tỷ số biến
 
-- Hàng theo cuộn và đầu phân dòng (vd *2 · S1-S3*); cột **Tỷ số định mức** (vd `1200/1`) để app tính sai số; sai số so với giới hạn cấp chính xác của cuộn.
+- Hàng theo cuộn và đầu phân dòng (vd *2 · S1-S3*); cột **Tỷ số định mức** (vd `1200/1`) để app tính sai số theo IEC 61869-2: ε = (Kđm / Kđo − 1) × 100 % (dương khi dòng thứ cấp lớn hơn định mức); sai số so với giới hạn cấp chính xác của cuộn. Sai số nhập tay hoặc lấy từ file máy đo được giữ nguyên.
 - **CPC 100**: card tỷ số không ghi đầu cuộn đã đo → chọn hàng ở cột **Điền vào hàng**; app gợi ý hàng có tỷ số định mức trùng.
 - **Megger MRCT**: chọn một hay nhiều file (.pdbxml hoặc báo cáo PDF "CT TEST REPORT"). Hộp thoại:
   - mỗi CT gán **pha** (theo tên file, vd "…A-Core2TSB": pha A, lõi 2, tỷ số; không có thì theo tên CT);

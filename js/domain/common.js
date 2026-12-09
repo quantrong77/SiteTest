@@ -21,6 +21,8 @@
   }
   const sgn = (x, d = 2) => (ok(x) ? (x > 0 ? '+' : '') + fmt(x, d) : '');
   const devPct = (a, ref) => (ok(a) && ok(ref) && ref !== 0 ? (a - ref) / ref * 100 : NaN);
+  // Sai số tỷ số máy biến đo lường (TI, TU) theo IEC 61869: ε = (Kđm · Uthứ cấp − Usơ cấp) / Usơ cấp × 100 = (Kđm / Kđo − 1) × 100
+  const ratioErr = (m, nom) => (ok(m) && ok(nom) && m > 0 ? (nom / m - 1) * 100 : NaN);
   const str = v => (v === undefined || v === null ? '' : String(v).trim());
 
   // Duyệt biểu mẫu: schema = { sections: [{ fields, grids, groups: [{ fields, grids }] }] }, cộng các trường
@@ -97,5 +99,5 @@
     return t.replace(PHASE_IN_SITE, ' ').replace(/\s+([)\],.;])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
 
-  window.Common = { RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
+  window.Common = { RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
 })();

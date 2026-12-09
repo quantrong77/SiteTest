@@ -76,9 +76,11 @@ test('TI: thiếu tham chiếu → không báo đạt (lưu làm giá trị kh�
 test('TI: sai số tỷ số theo giới hạn; R cách điện theo giới hạn truyền vào', () => {
   const { found, calc } = run({ 'ti.ratio.w1s2.A': 803, 'ti.ratio.w1s2.B': 805, 'ti.ir.w1.A': 199, 'ti.ir.w1.B': '> 2000' });
   const by = (item, ph) => found.find(f => f.item === item && f.loc.includes(`pha ${ph}`));
-  assert.equal(by('Tỷ số biến', 'A').status, 'pass'); // +0,375 %
+  assert.equal(by('Tỷ số biến', 'A').status, 'pass'); // +0,375 % — mặc định (TI chân sứ MBA) giữ (Kđo − Kđm) / Kđm
   assert.equal(by('Tỷ số biến', 'B').status, 'fail'); // +0,625 %
   assert.equal(calc['ti.ratio.w1s2.Ae'], '0,375');
+  // TI (iecErr): IEC 61869-2 (Kđm / Kđo − 1) × 100 = 800 / 803 − 1
+  assert.equal(run({ 'ti.ratio.w1s2.A': 803 }, { iecErr: true }).calc['ti.ratio.w1s2.Ae'], '-0,374');
   assert.equal(by('R cách điện thứ cấp', 'A').status, 'fail');
   assert.equal(by('R cách điện thứ cấp', 'B').status, 'pass');
   // không có giới hạn (cấp PX): chỉ tham khảo

@@ -91,7 +91,7 @@ test('Bảng tỷ số: hàng theo cuộn / đầu phân dòng đã cấu hình,
   assert.equal(tbl.type, 'table');
   assert.deepEqual(Array.from(tbl.rows, r => r[0] + '|' + r[1]), ['1|1S1-1S2', '|1S1-1S3', '2|2S1-2S2']);
   assert.equal(tbl.rows[1][2], '601,2');
-  assert.equal(tbl.rows[1][3], '0,200'); // (601,2 − 600) / 600
+  assert.equal(tbl.rows[1][3], '-0,200'); // IEC 61869-2: 600 / 601,2 − 1
   assert.deepEqual(Array.from(tbl.mergeHead, x => Array.from(x)), [[2, 2], [4, 2], [6, 2]]);
   assert.equal(tbl.head2.length, 8);
 });

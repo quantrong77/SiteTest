@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  const { worst, toNum, ok, fmt, sgn, devPct, findGrid } = Common;
+  const { worst, toNum, ok, fmt, sgn, devPct, ratioErr, findGrid } = Common;
   const REF = {
     tu: 'QĐ 1901 Điều 11 Bảng 14 mục II',
     tuIr: 'QĐ 1901 Điều 11 (sơ cấp loại tụ >50 MΩ; thứ cấp theo NSX, không có thì >200 MΩ)',
@@ -29,8 +29,6 @@
     const g = d === 'N.4' ? 'N4' : d === 'N.2' || d === 'N.3' ? 'N23' : 'N1';
     return { max: L[`TU_TGD_${g}_${isNew ? 'NEW' : 'OPER'}`], label: `điện môi ${d === 'N.2' || d === 'N.3' || d === 'N.4' ? d : 'N.1'}, ${isNew ? 'TU mới' : 'TU đã vận hành'}` };
   }
-  // Sai số tỷ số theo IEC 61869-1/-3: ε = (Kđm · Uthứ cấp − Usơ cấp) / Usơ cấp × 100 = (Kđm / Kđo − 1) × 100
-  const ratioErr = (m, nom) => (ok(m) && ok(nom) && m > 0 ? (nom / m - 1) * 100 : NaN);
   // Đo tỷ số ở điện áp thấp (bảng tu.rlv): U thứ cấp đo lần 1, 2 → trung bình; tỷ số đo = U thí nghiệm / U trung bình;
   // U thứ cấp quy đổi = U trung bình × U sơ cấp định mức / U thí nghiệm. Ghi kết quả tính vào calc; trả { 'A.w1': tỷ số đo }.
   function lowVoltage(v, schema, calc) {

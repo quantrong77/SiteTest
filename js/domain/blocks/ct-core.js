@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const { toNum, ok, fmt, sgn, devPct } = Common;
+  const { toNum, ok, fmt, sgn, devPct, ratioErr } = Common;
   const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
   const col = (k, label, doc, o = {}) => Object.assign({ k, label, doc }, o);
 
@@ -135,7 +135,8 @@
       if (!ok(m)) return;
       const term = o.termOf(row, ph), s = o.serialOf(ph);
       const fb = o.refOf(ph, term);
-      const eAuto = fb && fb.ratio ? devPct(m, fb.ratio) : NaN;
+      // o.iecErr (TI): IEC 61869-2 (Kđm / Kđo − 1) × 100; không có (TI chân sứ MBA): giữ cách tính cũ (Kđo − Kđm) / Kđm
+      const eAuto = fb && fb.ratio ? (o.iecErr ? ratioErr(m, fb.ratio) : devPct(m, fb.ratio)) : NaN;
       if (ok(eAuto)) calc[`${k}e`] = fmt(eAuto, 3);
       const e = ok(val(`${k}e`)) ? val(`${k}e`) : eAuto;
       const lim = o.ratioLimit(row, ph);

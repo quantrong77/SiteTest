@@ -86,7 +86,7 @@ test('Tỷ số: sai số so với tỷ số định mức, giới hạn theo c�
     { cls: { w1: '0,2' } });
   const r = res();
   const f = find(r, x => x.sec === 'ratio');
-  assert.equal(r.calc['ti.ratio.w1s2.Ae'], '0,100');
+  assert.equal(r.calc['ti.ratio.w1s2.Ae'], '-0,100'); // IEC 61869-2: 600 / 600,6 − 1
   assert.deepEqual(f.map(x => x.status), ['pass', 'fail', 'info']);
   assert.equal(f[0].ref, 'Định mức 600/1');
   assert.match(f[2].note, /Chưa nhập tỷ số định mức cho 2S1-2S2/);
