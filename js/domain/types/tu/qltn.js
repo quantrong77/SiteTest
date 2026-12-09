@@ -258,7 +258,7 @@
     FORM: IFORM, title: 'Thí nghiệm biến điện áp kiểu cảm ứng', values: iValues, groups: iGroups, payload: iPayload,
     supports: schema => !!schema && schema.layout === 'TU' && schema.variant === 'ind', irName: iIrName, dcName: iDcName, rtName: iRtName, polParts,
     statusOf: (x, sent) => MbaQltn.statusOf(x, sent), defaultPick: (l, s) => MbaQltn.defaultPick(l, s), markSent: (s, l, n, at) => MbaQltn.markSent(s, l, n, at),
-    note: 'Phiếu có bảng riêng cho TU 2 và 3 cuộn thứ cấp: tích “Không thực hiện” ở các bảng không dùng trên QLTN. TU 1 pha: app ghi vào cột pha A, '
-      + 'nếu TU là pha B hoặc C thì chép tay sang đúng cột. TU 4 cuộn thứ cấp: phiếu không có bảng, nhập tay.',
+    note: 'Phiếu có bảng riêng cho TU 2 và 3 cuộn thứ cấp: tích “Không thực hiện” ở các bảng không dùng trên QLTN. Bộ 3 pha chỉ thử một pha: chỉ nhập cột pha đó, app điền đúng cột. '
+      + 'TU 4 cuộn thứ cấp: phiếu không có bảng, nhập tay.',
   };
 })();

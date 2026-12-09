@@ -220,6 +220,11 @@ test('TU cảm ứng: phiếu QLTN riêng (LAB_BIEN_DIEN_AP_KIEU_CAM_UNG) — t�
   assert.equal(m2['03_1_Thucap2_Thucap1_vo_PhaB'], '3000');
   assert.equal(m2['06_Pha_B_Usocap_Uthucap2'], '346');
   assert.equal(m2['04_1_Cuonday_Thucap2_PhaB'], '0.2');
+  // bộ 3 pha chỉ thử pha B (thay TU sau lắp đặt): chỉ cột B, mục 6 chỉ pha B
+  const pb = setup({ 'tu.ir.p.B': '9000', 'tu.ratio.B.w1': '200', 'ind.u': '190', 'ind.eval': 'Đạt' }, { windings: 2 });
+  const mb = Object.fromEntries([...pb.c.TuIndQltn.values(pb.state, pb.res(), pb.schema)].map(x => [x.name.replace('LAB_BIEN_DIEN_AP_KIEU_CAM_UNG_', ''), x.value]));
+  assert.equal(mb['07_Pha_B_Dienapduavao'], '190');
+  assert.ok(!('07_Pha_A_Dienapduavao' in mb) && !('03_1_Socap_Thucap_vo_PhaA' in mb));
   // TU 4 cuộn: phiếu không có bảng → danh sách nhập tay
   const four = setup({ 'tu.ir.w4.A': '3000' }, { windings: 4 });
   const l4 = four.c.TuIndQltn.values(four.state, four.res(), four.schema);
