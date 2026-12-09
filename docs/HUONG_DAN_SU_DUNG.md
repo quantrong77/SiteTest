@@ -115,6 +115,23 @@ MBA tự ngẫu: R cuộn cao áp tự đổi giữa A-N và A-Am + Am-N để s
 4. Nhận được: **bíp cao**, ô nháy xanh. Không hiểu: **hai bíp thấp**.
 5. **Đọc lại**: máy đọc "tên ô: số".
 
+### Dùng trên điện thoại (iPhone, Android)
+
+**Cài ra màn hình chính** (mở toàn màn hình như app, không có thanh địa chỉ):
+
+| Máy | Cách cài |
+|---|---|
+| iPhone / iPad | Mở trang bằng **Safari** → nút **Chia sẻ** (ô vuông mũi tên lên) → **Thêm vào MH chính** → **Thêm** |
+| Android | Mở trang bằng **Chrome** → menu **⋮** → **Cài đặt ứng dụng** (hoặc **Thêm vào màn hình chính**) |
+
+Trên điện thoại:
+
+- Thanh đầu trang gọn: thiết bị · S/N · ngày giờ · loại trên một dòng (vuốt ngang để xem hết), **⋯** mở phiên khác; **BBTN** = Xuất BBTN .docx.
+- Cuộn xuống để nhập: thanh đầu trang **tự ẩn**; cuộn lên một chút là hiện lại.
+- Bảng số đo rộng: **vuốt ngang** trong bảng, cột tên hàng giữ nguyên bên trái.
+- Chạm ô số: hiện bàn phím số; màn hình không tự phóng to.
+- Nhập nhiều ô liên tiếp bằng một tay: dùng trang `HT` Nhập hiện trường (một ô lớn, nút **Trước / Đọc số / Tiếp** ở đáy).
+
 ## `TN` Trang chính: Thí nghiệm hiện trường
 
 ![Trang chính: biên bản đang mở, ô chọn loại thiết bị (loại chưa có ghi Sắp có), biên bản gần đây](img/26-trang-chinh.webp)

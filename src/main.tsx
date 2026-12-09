@@ -149,6 +149,7 @@ const legacyScripts = [
   'js/ui/trend-inline-ui.js',
   'js/ui/help-ui.js',
   'js/ui/back-to-top.js',
+  'js/ui/mobile-ui.js',
   'js/ui/guide-ui.js',
   'js/ui/home-ui.js',
   'js/ui/react-bridge.js',

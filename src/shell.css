@@ -848,3 +848,71 @@ button.sess-item:hover { background: var(--evn-navy-50); }
 .sess-f { flex-shrink: 0; }
 .sess-f b { overflow: visible; text-overflow: clip; }
 .sess-list { left: auto; right: 0; }
+
+/* =====================================================================================================
+   Điện thoại (iOS, Android) — dùng tại hiện trường
+   - Thanh đầu trang gọn (~3 hàng thấp thay vì 6 hàng), tự ẩn khi cuộn xuống (js/ui/mobile-ui.js), hiện khi cuộn lên
+   - Ô nhập chữ ≥ 16 px trên màn cảm ứng: iPhone không tự phóng to khi chạm ô
+   - Bảng số đo cuộn ngang giữ cột tên hàng; vùng chạm ≥ 40 px; chừa tai thỏ / thanh home (safe-area)
+   ===================================================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.shell-header { transition: transform 200ms ease; will-change: transform; }
+.shell-header.hdr-hidden { transform: translateY(-100%); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .shell-header { transition: none; } }
+
+@media (max-width: 700px) {
+  .shell-header { padding-top: env(safe-area-inset-top); }
+  .header-main { padding-top: 6px; padding-bottom: 2px; gap: 6px; }
+  .header-main > .menu-toggle { width: 40px; height: 40px; }
+  .header-actions { padding-top: 4px; padding-bottom: 6px; gap: 6px; border-top: 0; }
+  .header-actions .actions { gap: 6px; }
+  .header-actions .btn, .header-actions button { min-height: 38px; }
+  /* nút Xuất BBTN: chữ ngắn "BBTN" */
+  .actions [data-act='docx'] .btn-label { font-size: 0; }
+  .actions [data-act='docx'] .btn-label::after { content: 'BBTN'; font-size: 13px; }
+
+  /* Thanh phiên: một dòng giá trị (bỏ nhãn nhỏ), cuộn ngang nếu dài */
+  .record { margin: 0; }
+  .sess-bar { flex-wrap: nowrap; gap: 6px; }
+  .sess-now { display: none; }
+  .record .sess-edit { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 6px; min-width: 0; flex: 1 1 auto; }
+  .record .sess-edit::-webkit-scrollbar { display: none; }
+  .sess-dev { padding: 3px 8px; margin-right: 6px; font-size: 12px; }
+  .sess-f { padding: 0 7px; }
+  .sess-f small { display: none; }
+  .sess-f b { font-size: 12.5px; }
+  .sess-db { margin-left: 4px; padding: 2px 6px; font-size: 10.5px; }
+  .sess-menu > summary { padding: 6px 8px; font-size: 0; }
+  .sess-menu > summary::after { font-size: 13px; content: '⋯'; }
+  .sess-list { width: min(300px, calc(100vw - 24px)); }
+
+  /* nội dung: lề hẹp, khối dính trên cùng đặt dưới thanh đầu trang */
+  .page-wrap { padding: 12px 10px calc(48px + env(safe-area-inset-bottom)); }
+  main.legacy-main .panel { padding: 12px 11px; border-radius: 12px; }
+  .panel-head h2 { font-size: 19px; line-height: 1.25; }
+  [data-k], [data-cfg] { scroll-margin-top: calc(var(--hdr-h, 0px) + 12px); scroll-margin-bottom: 96px; }
+
+  /* các trường nhập: một cột, vùng chạm lớn */
+  .fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .field input, .field select, .field textarea { min-height: 42px; }
+  .row-actions .btn, .btn.small { min-height: 36px; }
+
+  /* bảng số đo: cột tên hàng dính trái khi cuộn ngang, chữ gọn */
+  .grid-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  table.grid tbody th { position: sticky; left: 0; z-index: 2; white-space: normal; min-width: 96px; max-width: 132px; font-size: 12px; line-height: 1.25; padding: 4px 8px; box-shadow: 1px 0 0 var(--line-soft); }
+  table.grid thead th:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface-2); }
+  table.grid td { min-width: 84px; }
+
+  /* thanh nút dính đáy (Nhập hiện trường) và thông báo: chừa thanh home của iPhone */
+  .fe-nav { padding-bottom: calc(8px + env(safe-area-inset-bottom)) !important; }
+  .toasts { bottom: calc(12px + env(safe-area-inset-bottom)); left: 10px; right: 10px; }
+  .btt { bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
+
+/* màn cảm ứng: chữ ô nhập ≥ 16 px (iOS Safari tự phóng to khi chữ < 16 px) */
+html.is-touch input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.is-touch select, html.is-touch textarea { font-size: 16px; }
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px; }
+  input[type='checkbox'], input[type='radio'] { min-width: 20px; min-height: 20px; }
+}
