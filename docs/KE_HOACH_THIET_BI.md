@@ -504,7 +504,7 @@ Template: `KH500KV_3P` (một máy 3 pha) và `KH500kV_phaA` (máy 1 pha, kèm P
 
 ### GĐ 4. MC SF6 ≥110 kV ⏳ (đã có template; chờ định dạng file TM1800)
 
-**Trạng thái (09/12/2026):** xong 4.1 (Bảng 19 mục II đối chiếu PDF gốc trang 35–36; mức thao tác theo QĐ 1901 là đóng 85 %, cắt 70 % DC / 85 % AC — template ghi 75 % là mức thử thấp hơn, app chấp nhận; cao hơn → cần xem xét), 4.2 (gói `types/mc/`, cấu hình ở dưới), 4.3 (giới hạn NSX nhập cho thiết bị và khóa `maker_criteria` của MC: `T_OPEN_*`, `T_CLOSE_*`, `RC_MAX`, `COIL_R_*`, `MOTOR_T_MAX`, `SF6_P_ALARM`), 4.4 (ngưỡng `MC_*`), 4.5 phần xuất BBTN và `to-rows.js` (mẫu trống `Template/MC/BBTN_MC.docx` ngoài repo, tạo từ mẫu 500 kV 4 chỗ cắt), 4.7 (test, hướng dẫn, mở ô MC). Còn: nhập BBTN MC cũ, gửi sang QLTN (cần mở phiếu MC trên QLTN để đọc tên ô), 4.6 nhập file TM1800.
+**Trạng thái (09/12/2026):** xong 4.1 (Bảng 19 mục II đối chiếu PDF gốc trang 35–36; mức thao tác theo QĐ 1901 là đóng 85 %, cắt 70 % DC / 85 % AC — template ghi 75 % là mức thử thấp hơn, app chấp nhận; cao hơn → cần xem xét), 4.2 (gói `types/mc/`, cấu hình ở dưới), 4.3 (giới hạn NSX nhập cho thiết bị và khóa `maker_criteria` của MC: `T_OPEN_*`, `T_CLOSE_*`, `RC_MAX`, `COIL_R_*`, `MOTOR_T_MAX`, `SF6_P_ALARM`), 4.4 (ngưỡng `MC_*`), 4.5 phần xuất BBTN và `to-rows.js` (mẫu trống `Template/MC/BBTN_MC.docx` ngoài repo, tạo từ mẫu 500 kV 4 chỗ cắt), 4.7 (test, hướng dẫn, mở ô MC). Gửi sang QLTN xong (phiếu “Thí nghiệm máy cắt SF6”, `mc/qltn.js`, tên ô đối chiếu phiếu thật 09/12/2026). Còn: nhập BBTN MC cũ, 4.6 nhập file TM1800.
 
 Template: `MC_SF6_220kV` (1 chỗ cắt), `MC_SF6_500kV_2 buong cat`, `..._co tu phan ap`, `MC_SF6_500kV_4 buong cat`. Dùng **một template MC chung**.
 

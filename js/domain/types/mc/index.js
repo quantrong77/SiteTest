@@ -67,8 +67,8 @@
 
   EquipmentTypes.register({
     code: 'MC', label: 'Máy cắt', classCode: 'MC',
-    // chưa có: phiếu QLTN, nhập BBTN cũ, nhập file máy đo thời gian (TM1800), số liệu xuất xưởng
-    features: {},
+    // chưa có: nhập BBTN cũ, nhập file máy đo thời gian (TM1800), số liệu xuất xưởng
+    features: { qltn: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'sf6', label: 'Máy cắt SF6 ≥110 kV', qd1901: 'Điều 12 Bảng 19 mục II' }],
     cycleMatrix,

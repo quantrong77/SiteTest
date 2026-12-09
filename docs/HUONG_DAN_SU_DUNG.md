@@ -548,7 +548,7 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm kháng dầu�
 Biên bản máy cắt SF6 ≥110 kV, đánh giá theo QĐ 1901 Điều 12 (Bảng 19 mục II, Bảng 20). Một BBTN cho một máy cắt 3 pha: số chế tạo chung, hoặc ghi riêng pha B, C khi mỗi pha có số chế tạo (MC 500 kV). Trên trang chính bấm ô **Máy cắt**. Thanh bên, tổng hợp, lưu CSDL và xuất BBTN dùng như các loại khác; dưới đây chỉ ghi điều riêng của máy cắt.
 
 - QĐ 1901 quy định kết quả máy cắt **đánh giá theo NSX**. Ngưỡng QĐ 1901 (bảng dưới) chỉ dùng khi NSX không quy định. Thời gian đóng/cắt, R tiếp xúc tối đa, R cuộn đóng/cắt, thời gian tích năng, áp lực SF6: app lấy giới hạn **nhập cho thiết bị** → **Tiêu chuẩn theo hãng** (trang Bộ tiêu chí) → không có thì chỉ ghi nhận số đo, không tự đặt ngưỡng.
-- **Chưa có với máy cắt:** gửi sang QLTN, nhập BBTN MC cũ, nhập file máy chụp sóng (TM1800, chờ định dạng file), số liệu xuất xưởng.
+- **Chưa có với máy cắt:** nhập BBTN MC cũ, nhập file máy chụp sóng (TM1800, chờ định dạng file), số liệu xuất xưởng.
 
 ### MC · Khởi tạo (mục 0)
 
@@ -580,6 +580,17 @@ Bước ④ **Mẫu & cấu hình**:
 | 10. Áp lực truyền động | ∆P/t mỗi chu trình, thời gian nạp 0 → Pđm (thủy lực / khí nén) | Theo NSX, ghi nhận |
 
 Chu kỳ (Bảng 19 mục II): sau lắp đặt và 1 năm sau lắp đặt làm đủ; định kỳ 3 năm: mục 1–5, 7 (đồng hồ áp lực), 8, 10; định kỳ 6 năm: mục 1, 6, 7 (độ ẩm, tinh khiết, SO2).
+
+### MC · Gửi sang QLTN
+
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm máy cắt SF6”. Riêng máy cắt:
+
+- Phiếu có bảng riêng theo cấu hình: cách điện (1 chỗ cắt 1 bộ / 3 bộ truyền động; 2, 3, 4 chỗ cắt), R cuộn (1 bộ, 3 bộ, 3 bộ hai trụ), động cơ và SF6 (1 bộ, 3 bộ), thời gian (1–4 chỗ cắt). App điền bảng đúng cấu hình của biên bản. Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng.
+- 1 bộ truyền động: mạch điều khiển, cuộn, động cơ, SF6 có một ô chung, app lấy pha đầu tiên có số.
+- Độ không đồng thời trống thì app điền giá trị tự tính.
+- **Không có ô trên phiếu** (hộp thoại liệt kê kèm giá trị để nhập tay): thời gian và độ không đồng thời điện trở đóng trước của MC 1 chỗ cắt; cách điện cuộn trụ 2 (trừ MC 4 chỗ cắt); tiếp điểm phụ quá 12 dòng; ∆P/t ghi dạng “20/15”.
+- Mục 9: app điền hàng sơ cấp – đất. Hàng “giữa 2 tiếp điểm ở trạng thái mở” nhập tay nếu có.
+- Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
 
 ## `ĐC` Bảng đối chiếu
 
@@ -638,7 +649,7 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 3. Trên QLTN: mở phiếu → bấm dấu trang → **Ctrl+V** vào khung góc dưới.
 4. Kiểm tra ô viền xanh rồi **tự bấm Ghi phiếu**.
 
-Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI, TU, kháng: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn), [TU · Gửi sang QLTN](#tu-gui-sang-qltn), [KH · Gửi sang QLTN](#kh-gui-sang-qltn).
+Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI, TU, kháng, máy cắt: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn), [TU · Gửi sang QLTN](#tu-gui-sang-qltn), [KH · Gửi sang QLTN](#kh-gui-sang-qltn), [MC · Gửi sang QLTN](#mc-gui-sang-qltn).
 
 > **Lưu ý:** dấu trang chỉ điền ô như gõ tay; app không lưu, không chuyển hoàn thành, không ký phiếu.
 
