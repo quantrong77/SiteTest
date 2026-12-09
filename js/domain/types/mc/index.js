@@ -67,8 +67,8 @@
 
   EquipmentTypes.register({
     code: 'MC', label: 'Máy cắt', classCode: 'MC',
-    // chưa có: nhập BBTN cũ, nhập file máy đo thời gian (TM1800), số liệu xuất xưởng
-    features: { qltn: true },
+    // chưa có: nhập file máy đo thời gian (TM1800), số liệu xuất xưởng
+    features: { qltn: true, importReport: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'sf6', label: 'Máy cắt SF6 ≥110 kV', qd1901: 'Điều 12 Bảng 19 mục II' }],
     cycleMatrix,
@@ -79,6 +79,9 @@
     evaluate: (state, FX, schema, opts) => McEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => McEvaluate.autoConclusion(res, schema, state),
     toRows: McRows,
+    // Nhập BBTN máy cắt cũ dạng PDF (mẫu cũ của đơn vị hoặc BBTN app xuất): đọc toạ độ chữ (mc/import-report.js)
+    importReport: (tpl, fileName) => McImportReport.read(tpl, fileName),
+    importPdfReport: (pages, fileName, opts) => McImportReport.readPdf(pages, fileName, opts),
     // Xuất BBTN: mẫu trống của đơn vị (Template/MC, ngoài repo); bảng số liệu sinh theo cấu hình (mc/report.js)
     report: {
       fill: (tpl, o) => McReport.fill(tpl, o), check: tpl => McReport.check(tpl),

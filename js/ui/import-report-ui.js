@@ -3,7 +3,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   let items = [], busy = false;
-  const LAYOUT_NAME = { '1P': 'MBA 500 kV theo pha', '3P': 'MBA 500 kV chung 3 pha', '110': 'MBA 3 pha 110–220 kV' };
+  const LAYOUT_NAME = { '1P': 'MBA 500 kV theo pha', '3P': 'MBA 500 kV chung 3 pha', '110': 'MBA 3 pha 110–220 kV', KH: 'Kháng dầu', MC: 'Máy cắt SF6' };
 
   function activeState(it, A) {
     return it && A.state && A.state.imported && A.state.imported.importId === it.id ? A.state : it && it.state;

@@ -548,7 +548,7 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm kháng dầu�
 Biên bản máy cắt SF6 ≥110 kV, đánh giá theo QĐ 1901 Điều 12 (Bảng 19 mục II, Bảng 20). Một BBTN cho một máy cắt 3 pha: số chế tạo chung, hoặc ghi riêng pha B, C khi mỗi pha có số chế tạo (MC 500 kV). Trên trang chính bấm ô **Máy cắt**. Thanh bên, tổng hợp, lưu CSDL và xuất BBTN dùng như các loại khác; dưới đây chỉ ghi điều riêng của máy cắt.
 
 - QĐ 1901 quy định kết quả máy cắt **đánh giá theo NSX**. Ngưỡng QĐ 1901 (bảng dưới) chỉ dùng khi NSX không quy định. Thời gian đóng/cắt, R tiếp xúc tối đa, R cuộn đóng/cắt, thời gian tích năng, áp lực SF6: app lấy giới hạn **nhập cho thiết bị** → **Tiêu chuẩn theo hãng** (trang Bộ tiêu chí) → không có thì chỉ ghi nhận số đo, không tự đặt ngưỡng.
-- **Chưa có với máy cắt:** nhập BBTN MC cũ, nhập file máy chụp sóng (TM1800, chờ định dạng file), số liệu xuất xưởng.
+- **Chưa có với máy cắt:** nhập BBTN MC cũ dạng .docx, nhập file máy chụp sóng (TM1800, chờ định dạng file), số liệu xuất xưởng.
 
 ### MC · Khởi tạo (mục 0)
 
@@ -580,6 +580,18 @@ Bước ④ **Mẫu & cấu hình**:
 | 10. Áp lực truyền động | ∆P/t mỗi chu trình, thời gian nạp 0 → Pđm (thủy lực / khí nén) | Theo NSX, ghi nhận |
 
 Chu kỳ (Bảng 19 mục II): sau lắp đặt và 1 năm sau lắp đặt làm đủ; định kỳ 3 năm: mục 1–5, 7 (đồng hồ áp lực), 8, 10; định kỳ 6 năm: mục 1, 6, 7 (độ ẩm, tinh khiết, SO2).
+
+### MC · Nhập BBTN cũ
+
+Trang **Nhập BBTN cũ** (`NB`) của máy cắt nhận **PDF**: mẫu BBTN máy cắt cũ của đơn vị hoặc BBTN do app xuất. Bản .docx thì lưu sang PDF rồi chọn lại. PDF scan được OCR như các loại khác.
+
+- **Cấu hình tự nhận:**
+  - số chỗ cắt: theo nhãn “A1:… A4:…” trong bảng thời gian và cách điện giữa tiếp điểm; đề mục “Máy cắt có n tiếp điểm/1 pha” dùng khi không có nhãn;
+  - bộ truyền động: hai trụ khi bảng cuộn đóng/cắt có “A2”; 1 bộ khi có cột “Bộ truyền động chung”; còn lại theo đề mục con nằm ngay trên bảng;
+  - số cuộn cắt, PIR, tụ phân áp: theo hàng có số liệu;
+  - kiểu truyền động: theo dòng “Kiểu truyền động” trên trang 1 (thủy lực, khí nén), hoặc bảng đặc tính áp lực có số liệu.
+- **Đọc được:** trang 1 (số chế tạo riêng từng pha dạng “X (A), Y (B), Z (C)”, số biên bản), kiểm tra bên ngoài và bảng thao tác (mức % UĐK), cách điện kèm điện áp đo, R cuộn, động cơ, thời gian và R tiếp xúc, độ không đồng thời trong pha / giữa các pha, tiếp điểm phụ (tối đa 40 dòng, giữ nguyên cách ghi như “0,3/0,3/0,5”), SF6, tụ phân áp, đặc tính áp lực. Mục 9 chỉ chép chữ.
+- **Soát lại khi có cảnh báo:** cách điện mạch điều khiển ghi một ô chung cho 3 pha (app đưa vào pha A); số chỗ cắt theo đề mục khác số liệu; ô không khớp cấu hình (đã bỏ).
 
 ### MC · Gửi sang QLTN
 
