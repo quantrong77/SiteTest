@@ -67,6 +67,11 @@ function archive() {
     rec(U, 'OPN-CLS.P01', pfile([param(65, 'OC time    A     ', '283.700', 'CA')], '10:03:00')),
     rec('test\\2\\', 'test.id', testId('MC 272', 'Sau lap dat', '6', '3', '2026')),
     rec('test\\2\\', 'breaker.spc', spc(1)),
+    // lần thử 3: máy cắt 2 cuộn cắt, cả hai lần đo cắt đều qua kênh TCIR1 (TM1800 không phân biệt cuộn)
+    rec('test\\3\\test\\', 'OPEN.P01', open(1, 30, '11:00:00')),
+    rec('test\\3\\test\\', 'OPEN.P02', pfile([param(4, 'Open time  A 01M ', '-- -- --', 'CA 01M', 0)], '11:01:00')),
+    rec('test\\3\\test\\', 'OPEN.P03', open(1, 33, '11:02:00')),
+    rec('test\\3\\', 'test.id', testId('MC 273', 'Dinh ky', '7', '3', '2026')),
     rec('test\\', 'EMPTY_DIR', null),
   ]);
   return new Uint8Array(buf);
@@ -77,7 +82,7 @@ test('TM1800: đọc file .arc — trạm, lần thử, thao tác, tham số', (
   const a = C.Tm1800.parse(archive(), 'x.arc');
   assert.deepEqual([...a.warnings], []);
   assert.equal(a.station, 'TRAM X');
-  assert.equal(a.tests.length, 2);
+  assert.equal(a.tests.length, 3);
   const [t1, t2] = a.tests;
   assert.equal(t1.id, 'MC 271');
   assert.equal(t1.date, '05/03/2026');
@@ -142,8 +147,31 @@ test('TM1800: lần thử 1 pha ghi vào pha chọn; O–C thay O–C–O hỏng
   assert.equal(res.writes['mc.t.A1.c'], undefined);
   assert.equal(res.writes['mc.coil.close.ABC'], '215.5', '1 bộ truyền động → cột chung');
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'Ngăn MC-272' }), 1);
-  assert.equal(M.guessTest(a.tests, { 'meta.site': 'khác' }), 1, 'không khớp → lần thử cuối có số liệu');
+  assert.equal(M.guessTest(a.tests, { 'meta.site': 'khác' }), 2, 'không khớp → lần thử cuối có số liệu');
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'MC271' }), 0);
   assert.equal(M.guessTest(a.tests, { 'meta.serial': 'SN1234', 'meta.site': 'MC 272' }), 0, 'số chế tạo ưu tiên hơn tên');
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'Ngăn E07' }), 0, 'theo ngăn');
+});
+
+test('TM1800: 2 cuộn cắt cùng kênh TCIR1 — cuộn 1 lần ghi đầu, cuộn 2 lần ghi cuối; 1 cuộn — lần ghi cuối', () => {
+  const C = ctx();
+  const M = C.McImportTm1800;
+  const t = C.Tm1800.parse(archive(), 'x.arc').tests[2];
+  assert.equal(M.groups(t, 1).O2, undefined);
+  assert.deepEqual([...M.groups(t, 2).O2], [0, 1, 2], 'cuộn 2 chọn trong cùng danh sách lần ghi cắt');
+  assert.ok(M.sharedTrip(t, 2));
+  const p1 = M.defaults(t, 1);
+  assert.equal(p1.O1, 2);
+  assert.equal(p1.O2, undefined);
+  const p2 = M.defaults(t, 2);
+  assert.equal(p2.O1, 0, 'cuộn 1: lần ghi hợp lệ đầu');
+  assert.equal(p2.O2, 2, 'cuộn 2: lần ghi hợp lệ cuối (bỏ lần ghi hỏng)');
+  const res = M.writes(t, p2, { breaks: '2', trips: '2', drives: '3' }, {}, { coilR: true });
+  assert.equal(res.writes['mc.t.A1.o1'], '30.1');
+  assert.equal(res.writes['mc.t.C2.o2'], '35.2');
+  assert.equal(res.writes['mc.coil.trip1.A'], '141.0');
+  assert.equal(res.writes['mc.coil.trip2.A'], '141.0', 'R cuộn của lần ghi cuộn 2 ghi vào cuộn 2');
+  assert.deepEqual({ ...res.cfg }, {});
+  const same = M.writes(t, { O1: 2, O2: 2 }, { breaks: '2', trips: '2', drives: '3' }, {}, {});
+  assert.ok(same.skipped.some(s => /cùng một lần ghi/.test(s)));
 });

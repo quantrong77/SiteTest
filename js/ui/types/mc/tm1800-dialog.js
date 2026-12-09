@@ -10,13 +10,14 @@
   const PH = ['A', 'B', 'C'];
   // cột hiển thị trong bảng xem trước của từng nhóm
   const SHOW = { C: ['c'], O1: ['o'], O2: ['o'], CO: ['co'], OCO: ['dead', 'co'], OC: ['dead'] };
-  let A = null, arc = null, ti = 0, picks = {}, use = {}, coilR = false, chMap = 'A';
+  let A = null, arc = null, ti = 0, picks = {}, use = {}, coilR = false, chMap = 'A', trips = 2;
 
   async function open(file, app) {
     A = app;
     arc = Tm1800.parse(await file.arrayBuffer(), file.name);
     arc.warnings.forEach(w => A.toast(w, true));
     if (!arc.tests.some(t => t.recs.length)) return;
+    trips = McSchema.tripsOf(A.state.cfg);
     selectTest(McImportTm1800.guessTest(arc.tests, A.state.v));
     coilR = false;
     $('#tmDialog').showModal();
@@ -25,7 +26,7 @@
   function selectTest(i) {
     ti = i;
     const t = arc.tests[ti];
-    picks = McImportTm1800.defaults(t);
+    picks = McImportTm1800.defaults(t, trips);
     use = {};
     Object.keys(picks).forEach(k => { use[k] = picks[k] >= 0; });
     chMap = 'A';
@@ -43,7 +44,7 @@
 
   function render() {
     const t = arc.tests[ti];
-    const g = McImportTm1800.groups(t);
+    const g = McImportTm1800.groups(t, trips);
     const ch = McImportTm1800.channels(t);
     let h = `<div class="ad-body cpc"><h2 id="tmTitle">Nhập kết quả TM1800 — thời gian vận hành máy cắt</h2>
       <p class="ad-lead">File <b>${esc(arc.file)}</b>${arc.station ? ` · trạm “${esc(arc.station)}”` : ''} có ${arc.tests.length} lần thử. Chọn lần thử của máy cắt đang mở,
@@ -53,7 +54,11 @@
     if (ch.length === 1) {
       h += `<div class="field"><label>Kênh ${ch[0]} của TM1800 ghi vào</label><select data-mctm="ph" aria-label="Pha đích">${PH.map(p => `<option value="${p}" ${p === chMap ? 'selected' : ''}>Pha ${p}</option>`).join('')}</select></div>`;
     }
+    h += `<div class="field"><label>Số cuộn cắt</label><select data-mctm="trips" aria-label="Số cuộn cắt">${[1, 2].map(n => `<option value="${n}" ${n === trips ? 'selected' : ''}>${n} cuộn cắt</option>`).join('')}</select></div>`;
     h += '</div>';
+    if (McImportTm1800.sharedTrip(t, trips)) {
+      h += '<div class="callout warn">TM1800 ghi cuộn cắt 1 và cuộn cắt 2 cùng một kênh, file không phân biệt được. App lấy sẵn lần ghi cắt <b>đầu</b> cho cuộn 1 và lần ghi cắt <b>cuối</b> cho cuộn 2 — chọn lại theo thứ tự đã đo.</div>';
+    }
     if (t.operator || t.spc) h += `<div class="hint-text">${t.operator ? `Người đo: ${esc(t.operator)}. ` : ''}${t.spc ? `Khai báo trên TM1800: ${t.spc.poles} pha, ${t.spc.breaks} chỗ cắt mỗi pha${t.spc.resistors ? ', có điện trở đóng trước' : ''}.` : ''}</div>`;
     h += '<table class="ftable cpc-tbl"><thead><tr><th></th><th>Thao tác</th><th>Lần ghi</th>' + PH.map(p => `<th>Pha ${p} (ms)</th>`).join('') + '<th>U điều khiển (V)</th></tr></thead><tbody>';
     McImportTm1800.GROUPS.filter(k => g[k]).forEach(k => {
@@ -82,7 +87,8 @@
     Object.keys(picks).forEach(k => { chosen[k] = use[k] ? picks[k] : -1; });
     const ch = McImportTm1800.channels(t);
     const phaseMap = ch.length === 1 ? { [ch[0]]: chMap } : {};
-    const res = McImportTm1800.writes(t, chosen, st.cfg, st.v, { coilR, phaseMap });
+    const res = McImportTm1800.writes(t, chosen, Object.assign({}, st.cfg, { trips: String(trips) }), st.v, { coilR, phaseMap });
+    if (trips !== McSchema.tripsOf(st.cfg)) res.cfg.trips = String(trips);
     const keys = Object.keys(res.writes);
     if (!keys.some(k => k.startsWith('mc.'))) { A.toast('Chưa chọn thao tác nào có số liệu để điền', true); return; }
     const changed = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== res.writes[k]);
@@ -96,7 +102,7 @@
     A.rebuild(cfgKeys.length > 0);
     const more = [];
     if (res.cfg.breaks) more.push(`mở ${res.cfg.breaks} chỗ cắt mỗi pha`);
-    if (res.cfg.trips) more.push('thêm cuộn cắt 2');
+    if (res.cfg.trips) more.push(`đổi thành ${res.cfg.trips} cuộn cắt`);
     if (res.cfg.pir) more.push('bật điện trở đóng trước');
     A.toast(`Đã điền ${keys.filter(k => k.startsWith('mc.')).length} ô từ TM1800 (${t.id || `lần thử ${t.folder}`})${more.length ? `; đã ${more.join(', ')}` : ''}.${res.skipped.length ? ` Lưu ý: ${res.skipped.join('; ')}.` : ''}`, !!res.skipped.length);
   }
@@ -109,6 +115,12 @@
     else if (el.dataset.mctm === 'ph') chMap = el.value;
     else if (el.dataset.mctm === 'use') use[k] = el.checked;
     else if (el.dataset.mctm === 'coil') coilR = el.checked;
+    else if (el.dataset.mctm === 'trips') {
+      trips = +el.value;
+      const d = McImportTm1800.defaults(arc.tests[ti], trips);
+      ['O1', 'O2'].forEach(x => { if (x in d) { picks[x] = d[x]; use[x] = d[x] >= 0; } else { delete picks[x]; delete use[x]; } });
+      render();
+    }
     else if (el.dataset.mctm === 'rec') { picks[k] = +el.value; use[k] = true; render(); }
   });
   document.addEventListener('click', e => {

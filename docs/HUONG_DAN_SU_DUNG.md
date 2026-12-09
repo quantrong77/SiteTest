@@ -602,7 +602,7 @@ Mục 5 (thời gian vận hành) có nút **Nhập file TM1800 (.arc)…**: ch�
 - **Chọn lần ghi:** mỗi thao tác có thể đo nhiều lần (P01, P02…). App lấy sẵn lần ghi cuối có số; lần ghi hỏng (“-- -- --”) không chọn được. Bỏ tích thao tác nào thì thao tác đó không điền.
 - **Ô được điền:**
   - đóng (C): thời gian đóng; tiếp điểm điện trở đóng trước điền vào cột PIR;
-  - cắt (O): cột cắt cuộn 1 hoặc cuộn 2, theo kênh cuộn cắt TM1800 ghi;
+  - cắt (O): cột cắt cuộn 1 / cuộn 2. TM1800 thường ghi cả hai cuộn cắt qua cùng một kênh nên file không phân biệt được cuộn. Với **2 cuộn cắt** (ô “Số cuộn cắt” trong hộp thoại, lấy theo cấu hình), app lấy sẵn lần ghi cắt đầu cho cuộn 1, lần ghi cắt cuối cho cuộn 2 — chọn lại theo thứ tự đã đo. Với 1 cuộn cắt, lấy lần ghi cắt cuối;
   - C–O: thời gian tiếp xúc CO;
   - O–0,3 s–CO: thời gian ngừng tiếp xúc. Khi không có lần ghi C–O, app lấy cả thời gian tiếp xúc CO;
   - O–C: thời gian ngừng tiếp xúc, chỉ dùng khi không có O–C–O hợp lệ;

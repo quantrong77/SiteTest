@@ -62,18 +62,30 @@
   const GROUPS = ['C', 'O1', 'O2', 'CO', 'OCO', 'OC'];
   const GROUP_NAME = { C: 'Đóng (C)', O1: 'Cắt — cuộn cắt 1 (O)', O2: 'Cắt — cuộn cắt 2 (O)', CO: 'Đóng–cắt (C–O)', OCO: 'Cắt–đóng–cắt (O–0,3 s–CO)', OC: 'Cắt–đóng (O–C)' };
 
-  // Nhóm các lần ghi: { C: [idx…], O1: […] … } (idx trong test.recs); mặc định lấy lần ghi cuối có số hợp lệ
-  function groups(test) {
+  // Nhóm các lần ghi: { C: [idx…], O1: […] … } (idx trong test.recs).
+  // Thường TM1800 đo cuộn cắt 2 vẫn qua kênh TCIR1 (đổi dây lệnh cắt, không đổi kênh) → file không phân biệt được cuộn.
+  // Máy cắt 2 cuộn cắt (trips = 2) mà file không có kênh TCIR2: cuộn 2 chọn trong cùng danh sách lần ghi cắt với cuộn 1.
+  function groups(test, trips) {
     const g = {};
     (test.recs || []).forEach((r, i) => { const k = groupOf(r); (g[k] = g[k] || []).push(i); });
+    if (trips === 2 && g.O1 && !g.O2) g.O2 = g.O1.slice();
     return g;
   }
-  function defaults(test) {
-    const g = groups(test), out = {};
+  // cuộn 2 dùng chung danh sách với cuộn 1 (không có kênh TCIR2 riêng)
+  const sharedTrip = (test, trips) => trips === 2 && !(test.recs || []).some(r => groupOf(r) === 'O2');
+  // Mặc định: lần ghi cuối có số hợp lệ. Cuộn cắt dùng chung danh sách: cuộn 1 = lần ghi hợp lệ đầu, cuộn 2 = lần ghi
+  // hợp lệ cuối (thứ tự đo thường gặp: cuộn 1 trước, cuộn 2 sau) — người dùng soát lại trong hộp thoại.
+  function defaults(test, trips) {
+    const g = groups(test, trips), out = {};
     Object.keys(g).forEach(k => {
       const valid = g[k].filter(i => extract(test.recs[i]).n > 0);
       out[k] = valid.length ? valid[valid.length - 1] : -1;
     });
+    if (sharedTrip(test, trips)) {
+      const valid = g.O1.filter(i => extract(test.recs[i]).n > 0);
+      out.O1 = valid.length ? valid[0] : -1;
+      out.O2 = valid.length > 1 ? valid[valid.length - 1] : -1;
+    }
     return out;
   }
 
@@ -146,6 +158,7 @@
     apply('C', ['c'], 'thời gian đóng');
     apply('O1', ['o'], 'thời gian cắt', () => 'o1');
     apply('O2', ['o'], 'thời gian cắt', () => (trips === 2 ? 'o2' : 'o1'));
+    if (got.O1 && got.O2 && picks.O1 === picks.O2) skipped.push('Cuộn cắt 1 và cuộn cắt 2 đang lấy cùng một lần ghi — kiểm tra lại');
     apply('CO', ['co'], 'thời gian tiếp xúc CO');
     if (got.OCO) {
       const cols = got.CO && got.CO.times.some(t => t.col === 'co') ? ['dead'] : ['dead', 'co'];
@@ -159,7 +172,10 @@
       const coilKeys = new Set(McSchema.coilsOf(Object.assign({}, cfg, patch)).map(c => c.k));
       ['C', 'O1', 'O2'].forEach(k => (got[k] ? got[k].coils : []).forEach(c => {
         if (drives === '3x2') { skipped.push('R cuộn dây: máy cắt hai trụ truyền động mỗi pha — TM1800 không ghi trụ, nhập tay'); return; }
-        const coil = c.coil === 'trip2' && trips === 1 ? 'trip1' : c.coil;
+        // lần ghi chọn làm cuộn 2 ghi R vào cuộn 2 dù kênh ghi TCIR1
+        let coil = c.coil;
+        if (k === 'O2' && trips === 2 && coil.startsWith('trip')) coil = 'trip2';
+        else if (coil === 'trip2' && trips === 1) coil = 'trip1';
         if (!coilKeys.has(coil)) return;
         const colK = drives === '1' ? 'ABC' : map[c.ph || 'A'];
         out[`mc.coil.${coil}.${colK}`] = fmt(c.v);
@@ -170,5 +186,5 @@
     return { writes: out, cfg: patch, filled: [...new Set(filled)], skipped: [...new Set(skipped)] };
   }
 
-  window.McImportTm1800 = { extract, groups, defaults, channels, guessTest, writes, GROUPS, GROUP_NAME };
+  window.McImportTm1800 = { extract, groups, defaults, channels, guessTest, writes, sharedTrip, GROUPS, GROUP_NAME };
 })();
