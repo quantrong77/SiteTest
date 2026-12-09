@@ -237,6 +237,21 @@ test('Xuất BBTN sơ đồ 2: mỗi pha 3 hàng C1, C2, Ctổng; hạng mục k
   assert.equal(log.cells['15,3'], '');
 });
 
+test('Xuất BBTN sơ đồ 4: mỗi pha 5 hàng C11, C12, C13, C2, Ctổng; đối tượng đo theo tên trên máy', () => {
+  const { T, state, schema } = setup({ 'tgd.s4.Ac11.tgd': '0.483', 'tgd.s4.Ac11.c': '18770.15', 'tgd.s4.Ac11.d': 'GAR-R', 'tgd.s4.Ac11.o': 'C11+C2',
+    'tgd.s4.Ac12.tgd': '0.134', 'tgd.s4.Ac12.o': 'C12' }, { tgdDiag: '4', windings: 2 });
+  const r = T.evaluate(state, null, schema);
+  const { tpl, log } = fakeTpl();
+  T.report.fill(tpl, { state, res: r, schema });
+  const tg = blocksOf(log, /^Hệ số tổn hao/);
+  assert.ok(tg.some(b => b.text === 'Sơ đồ 4.'));
+  const t = tg[tg.length - 1];
+  assert.equal(t.rows.length, 15);
+  assert.equal(t.rows[0].join('|'), 'A|0,483|C11+C2||18770,15|GAR-R');
+  assert.equal(t.rows[1].join('|'), '|0,134|C12|||GST');
+  assert.equal(t.rows[3].join('|'), '|||||');
+});
+
 test('Khởi tạo: cấu hình cuộn, 1 pha, sơ đồ tgδ, điện môi lấy theo BBTN TU gần nhất; ô đã nhập giữ nguyên', () => {
   const { c, T } = setup();
   const cfg = T.normalizeCfg({ cls: { w1: '0,2' } });

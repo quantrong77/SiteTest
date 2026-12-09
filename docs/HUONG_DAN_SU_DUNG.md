@@ -440,7 +440,7 @@ Bước ④ **Mẫu & cấu hình**:
 | **Số cuộn thứ cấp** | 1–4 |
 | **Ký hiệu đầu cuộn** | Ghi ở bảng R một chiều. Trống = như mẫu: 2 cuộn `an`, `dadn`; 3–4 cuộn `1a1n`, `2a2n`…, cuộn cuối `dadn` |
 | **Cấp chính xác** | Từng cuộn; trống = tách từ ô Cấp chính xác của thông tin chung (vd `0,2-0,5-3P`) |
-| **Sơ đồ đo tgδ** | Sơ đồ 1: đo cả TU (GND). Sơ đồ 2: đo C1, C2 và Ctổng từng pha (GST) |
+| **Sơ đồ đo tgδ** | Sơ đồ 1: đo cả TU (GND). Sơ đồ 2: đo C1, C2 và Ctổng từng pha (GST). Sơ đồ 3, 4, 5: TU nhiều tầng tụ, C1 chia 2, 3, 4 phần (C11 là tầng dưới cùng). Nhập file Doble M4000 thì app tự chọn sơ đồ |
 | **Loại điện môi** | N.1 (giấy, mặc định) … N.4 (film), quyết định giới hạn tgδ khối tụ (Bảng 16) |
 | **Giới hạn NSX** | R cách điện sơ cấp / thứ cấp tối thiểu. Trống: sơ cấp >50 MΩ; thứ cấp theo [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) phần *Tiêu chuẩn theo hãng*, không có thì >200 MΩ |
 
@@ -484,8 +484,15 @@ Ghi ký hiệu (vd “+A ; N- , thứ cấp: + (a, da) ; (n, dn) -”), chọn �
 
 - **Sơ đồ 1**: tgδ, C nhà chế tạo, C đo, sơ đồ đo từng pha. tgδ toàn bộ TU ≤1 %.
 - **Sơ đồ 2**: mỗi pha 3 hàng C1, C2, Ctổng. tgδ khối tụ theo loại điện môi: TU mới N.1 ≤0,5 %, N.2/N.3 ≤0,2 %, N.4 ≤0,1 %; đã vận hành 0,8 / 0,3 / 0,15 %.
+- **Sơ đồ 3, 4, 5** (TU nhiều tầng tụ): mỗi pha các hàng C11, C12 (C13, C14), C2, Ctổng. Cột **Đối tượng đo** ghi tên tầng như trên máy (vd “C11+C2”: tầng dưới đo chung khối C2). Giới hạn tgδ như sơ đồ 2. Phiếu QLTN có sơ đồ 3, 4; sơ đồ 5 (C1 chia 4 phần) phiếu không có, nhập tay trên QLTN.
 - tgδ ≥0,7 %: **Cần xem xét**, đo 1 năm/lần. NSX không hướng dẫn quy đổi về 20 °C thì đánh giá theo giá trị đo.
 - Điện dung trong −5 … +10 % định mức (cột C nhà chế tạo; sơ đồ 1 và Ctổng để trống thì lấy ô Điện dung của nameplate); so với giá trị khởi đầu ≤5 % (dòng Xu hướng).
+
+**Nhập file Doble M4000 (.txt).** Bấm **Nhập file Doble M4000 (.txt)…** ở đầu mục 6, chọn file “M4000 - Clipboard”. Đề mục “PHA A / B / C” trong file cho biết pha.
+- **Xếp tầng theo số trong tên:** C11 / C1-1 → hàng C11 (tầng dưới), C12 / C1-2 → C12… “C2” riêng → hàng C2; “tổng / total” → Ctổng. Tên thiếu số (vd pha B gõ “C1”) vào tầng còn trống, có nhắc soát.
+- **Sơ đồ:** app chọn theo số tầng mỗi pha (1 dòng → sơ đồ 1; 3 tầng → sơ đồ 4; 4 tầng → sơ đồ 5); đổi được trong hộp thoại.
+- **Số liệu điền:** tgδ = %PF đo (không lấy %PF hiệu chỉnh của máy), C đo, sơ đồ đo (GAR-R, UST-R), tên tầng; nhiệt độ đo (dầu), nhiệt độ, độ ẩm môi trường và ngày thí nghiệm chỉ điền khi ô còn trống. Ô đã có số khác: app hỏi trước khi ghi đè.
+- **Biên bản một máy:** chọn pha của file cần lấy; ghi vào pha A.
 
 ### TU · Gửi sang QLTN
 

@@ -75,6 +75,7 @@ const legacyScripts = [
   'js/domain/types/tu/to-rows.js',
   'js/domain/types/tu/report.js',
   'js/domain/types/tu/import-report.js',
+  'js/domain/types/tu/import-m4000.js',
   'js/domain/types/tu/qltn.js',
   'js/domain/types/tu/index.js',
   // Kháng điện dầu (C107 GĐ 3)
@@ -140,6 +141,7 @@ const legacyScripts = [
   'js/ui/types/tu/ui.js',
   'js/ui/types/kh/ui.js',
   'js/ui/types/mc/tm1800-dialog.js',
+  'js/ui/types/tu/m4000-dialog.js',
   'js/ui/types/mc/ui.js',
   'js/ui/types/mba/model3d-ui.js',
   'js/ui/voice-input.js',

@@ -41,7 +41,7 @@ const CORE = ['js/vendor/xlsx.full.min.js'].concat(DOMAIN, ['js/data/instruments
 // Gói Biến dòng điện (GĐ 1): nạp riêng (load(CORE.concat(TI))) — các test lõi khác dùng loại 'TI' giả
 const TI = ['js/domain/types/ti/schema.js', 'js/domain/types/ti/evaluate.js', 'js/domain/types/ti/to-rows.js', 'js/domain/types/ti/report.js', 'js/domain/types/ti/import-report.js', 'js/domain/types/ti/import-cpc.js', 'js/domain/types/ti/import-mrct.js', 'js/domain/types/ti/qltn.js', 'js/domain/types/ti/index.js'];
 // Gói Biến điện áp kiểu tụ (GĐ 2): nạp riêng (load(CORE.concat(TU)))
-const TU = ['js/domain/types/tu/schema.js', 'js/domain/types/tu/evaluate.js', 'js/domain/types/tu/to-rows.js', 'js/domain/types/tu/report.js', 'js/domain/types/tu/import-report.js', 'js/domain/types/tu/qltn.js', 'js/domain/types/tu/index.js'];
+const TU = ['js/domain/types/tu/schema.js', 'js/domain/types/tu/evaluate.js', 'js/domain/types/tu/to-rows.js', 'js/domain/types/tu/report.js', 'js/domain/types/tu/import-report.js', 'js/data/instruments/doble-m4000.js', 'js/domain/types/tu/import-m4000.js', 'js/domain/types/tu/qltn.js', 'js/domain/types/tu/index.js'];
 // Gói Kháng điện dầu (GĐ 3): nạp riêng (load(CORE.concat(KH)))
 const KH = ['js/domain/types/kh/schema.js', 'js/domain/types/kh/evaluate.js', 'js/domain/types/kh/to-rows.js', 'js/domain/types/kh/report.js', 'js/domain/types/kh/import-report.js', 'js/domain/types/kh/qltn.js', 'js/domain/types/kh/index.js'];
 // Gói Máy cắt SF6 (GĐ 4): nạp riêng (load(CORE.concat(MC)))

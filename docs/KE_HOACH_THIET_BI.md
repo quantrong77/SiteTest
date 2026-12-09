@@ -432,7 +432,7 @@ Template: `TI_dau_110kV`, `TI_dau_220kV`, `TI_dau_500kV`. Cùng một bố cục
 - 1.9 Hướng dẫn, mở ô TI ✅.
 - Gửi sang QLTN ✅ (08/12/2026): phiếu “Thí nghiệm biến dòng điện” (`LAB_BIEN_DONG_DIEN_…`), bảng theo số cuộn ở mục 2, 4, 6, 7 — tên ô đối chiếu đủ trên phiếu thật TI 220 kV và 500 kV — cùng một mẫu (`js/domain/types/ti/qltn.js`); giao diện và dấu trang dùng chung với MBA (`QltnForms` theo loại thiết bị).
 
-### GĐ 2. TU kiểu tụ (CVT) ⏳ (ô TU đã mở, nhập BBTN TU cũ .docx / PDF, gửi sang QLTN; còn file máy đo)
+### GĐ 2. TU kiểu tụ (CVT) ⏳ (ô TU đã mở, nhập BBTN TU cũ .docx / PDF, gửi sang QLTN, nhập Doble M4000; còn file CPC 100 + TD1)
 
 Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 
@@ -455,7 +455,8 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 | 2.6 ✅ | Test (`test/tu.test.js`), Hướng dẫn phần `TU`, F1, mở ô TU |
 | 2.8 ✅ | Tỷ số đo ở điện áp thấp (máy chỉ tạo ~10 kV): bảng `tu.rlv` — U thứ cấp lần 1, 2 → trung bình, tỷ số đo, quy đổi về U sơ cấp định mức (như PTRatio của app Android); sai số tỷ số theo IEC 61869 (Kđm / Kđo − 1), áp dụng cho cả TI và TI chân sứ MBA (`CtCore` tùy chọn `iecErr`; chủ dự án chốt 09/12/2026, ảnh chụp `evaluate.json`, `to-rows.json` cập nhật — chỉ dòng BCT) |
 | 2.9 ✅ | Tỷ số định mức TU từ điện áp: bảng `tu.rated` — Uđm HV (kV) ÷ √3; Uđm LVk (V) ÷ √3 (mặc định) hoặc ÷ 3; Kđm = Uđm HV pha / Uđm LVk pha; ô trống theo nameplate (thay ô “Tỷ số định mức cuộn k”, ô cũ chỉ còn đọc khi không có nameplate) |
-| 2.7 ✅ | Gửi sang QLTN: phiếu “Thí nghiệm biến điện áp kiểu tụ” (`LAB_BIEN_DIEN_AP_KIEU_TU_…`, `tu/qltn.js`) — bảng 2 / 3 / 4 cuộn, sơ đồ tgδ 1 / 2; tên ô đối chiếu đủ trên phiếu thật (09/12/2026). Sơ đồ 3, 4 của phiếu (C11, C12, C13) chưa có |
+| 2.7 ✅ | Gửi sang QLTN: phiếu “Thí nghiệm biến điện áp kiểu tụ” (`LAB_BIEN_DIEN_AP_KIEU_TU_…`, `tu/qltn.js`) — bảng 2 / 3 / 4 cuộn, sơ đồ tgδ 1 / 2; tên ô đối chiếu đủ trên phiếu thật (09/12/2026). Sơ đồ 3, 4 (C11, C12, C13 + cột đối tượng đo) thêm 09/12/2026 |
+| 2.10 ✅ | TU nhiều tầng tụ: sơ đồ tgδ 3, 4 (như phiếu QLTN) và 5 (C1 chia 4 phần, chỉ trong app); nhập file .txt Doble M4000 (`tu/import-m4000.js`, hộp thoại `ui/types/tu/m4000-dialog.js`) — xếp tầng theo số trong tên (C11+C2 / C1-1+C2 là tầng dưới), tự chọn sơ đồ. Thử trên 2 file thật (3 tầng, 4 tầng) |
 
 **Kết quả GĐ 2 (09/12/2026):**
 - **2.1 Ma trận Bảng 14 mục II** (PDF gốc trang 30), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:
@@ -470,7 +471,7 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 - **Xuất BBTN**: mẫu trống `Template/TU/BBTN_TU.docx` (ngoài repo) tạo từ BBTN 220 kV sơ đồ 2: giữ trang 1, 6 đề mục, thiết bị thí nghiệm; bỏ số liệu, tên, chữ ký, số biên bản; chân trang NUMPAGES. App chèn dòng "Biến điện áp có n cuộn nhị thứ.", "Đo ở nhiệt độ", bảng theo số cuộn / sơ đồ; TU 1 pha để trống cột B, C như mẫu 500 kV. Thử trên localhost (1 pha, 2 cuộn, sơ đồ 2): bố cục khớp mẫu.
 - **Giao diện**: bước ④ (1 pha / 3 pha, số cuộn, ký hiệu đầu cuộn, cấp chính xác, sơ đồ, điện môi, giới hạn NSX). Lõi thêm `TypeUI[code].rebuildCfg` để loại thiết bị khai báo khóa cấu hình làm đổi biểu mẫu. Cấu hình lấy theo BBTN TU gần nhất (`cfgFromHist`).
 
-**Còn thiếu:** mẫu sơ đồ 3, 4 (nếu dùng); file CPC 100 + TD1 mẫu.
+**Còn thiếu:** file CPC 100 + TD1 mẫu.
 
 ### GĐ 3. Kháng dầu 500 kV ✅ phần chính (09/12/2026)
 

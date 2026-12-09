@@ -198,16 +198,17 @@
       });
     }
 
-    // 6. tgδ và điện dung: sơ đồ 1 — cả TU ≤1 %; sơ đồ 2 — khối tụ theo loại điện môi (Bảng 16). ≥0,7 % → đo 1 năm/lần.
+    // 6. tgδ và điện dung: sơ đồ 1 — cả TU ≤1 %; sơ đồ 2, 3, 4 — từng tầng / khối tụ theo loại điện môi (Bảng 16). ≥0,7 % → đo 1 năm/lần.
     // Điện dung so với định mức −5 … +10 %; so với xuất xưởng / giá trị khởi đầu ≤5 % (dòng Xu hướng).
-    const g = findGrid(schema, schema.diagram === 2 ? 'tgd.s2' : 'tgd.s1');
+    const g = findGrid(schema, `tgd.s${schema.diagram}`);
     const capLim = capTgdMax(cfg.diel, isNew, L);
     const tT = val('tgd.t');
     g.rows.forEach(r => {
       const base = `${g.id}.${r.k}`, m = val(`${base}.tgd`), c = val(`${base}.c`);
       const diag = txt(`${base}.d`) || g.cols.find(x => x.k === 'd').placeholder;
       const whole = schema.diagram === 1;
-      const loc = `${where(r.ph)}${r.capName ? ` – ${r.capName}` : ''} (${diag}) – ${serialOf(r.ph)}`;
+      const obj = txt(`${base}.o`), capLbl = r.capName ? (obj && obj !== r.capName ? `${r.capName} (${obj})` : r.capName) : '';
+      const loc = `${where(r.ph)}${capLbl ? ` – ${capLbl}` : ''} (${diag}) – ${serialOf(r.ph)}`;
       if (ok(m)) {
         const max = whole ? L.TU_TGD_TOTAL : capLim.max;
         const st = m > max ? 'fail' : m >= L.TU_TGD_YEARLY ? 'warn' : 'pass';

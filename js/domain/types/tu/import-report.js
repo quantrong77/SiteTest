@@ -80,8 +80,9 @@
   ];
   // "Đo ở nhiệt độ: t= 34 oC" / "Đo ở nhiệt độ: 34 oC" (PDF tách chữ "o" lên dòng trên → "34 C")
   const T_LINE = /nhiệt độ\s*:?\s*(?:t\s*=\s*)?([-\d.,]+)/i;
-  const CAP = /^(C1|C2|Ctotal|Ctổng|Ct)$/i;
-  const capKey = t => ({ c1: 'c1', c2: 'c2' }[t.toLowerCase()] || 'ct');
+  // ô đối tượng đo: C1, C2, Ctổng (sơ đồ 2); C11, C12, C13 (sơ đồ 3, 4); tên tầng như trên máy (vd C1-4, C1-1+C2) → theo thứ tự
+  const CAP = /^(C1[1-4]?|C2|Ctotal|Ctổng|Ct|C\d[-.]\d(?:\+C2)?)$/i;
+  const capKey = t => { const s = t.toLowerCase(); return /^(c1[1-4]?|c2)$/.test(s) ? s : /^(ctotal|ctổng|ct)$/.test(s) ? 'ct' : ''; };
 
   function parse(blocks, fileName) {
     const v = {}, cfg = EquipmentTypes.get('TU').defaultCfg(), warnings = [], sumEval = {};
@@ -152,10 +153,11 @@
         const phTok = PH.find(p => toks[0] && toks[0].toUpperCase() === p);
         if (ci >= 0) {
           const cap = capKey(toks[ci]);
-          if (cap === 'c1' || !groups.length) groups.push({ ph: null, rows: [] });
+          const cur = groups[groups.length - 1];
+          if (cap === 'c1' || cap === 'c11' || !cur || (phTok && cur.ph && cur.ph !== phTok)) groups.push({ ph: null, rows: [] });
           const g = groups[groups.length - 1];
           if (phTok) g.ph = phTok;
-          g.rows.push({ cap, toks, ci });
+          g.rows.push({ cap, name: toks[ci], toks, ci });
           return;
         }
         if (!phTok) return;
@@ -168,16 +170,23 @@
       });
     });
 
-    // sơ đồ 2: gán pha cho từng nhóm (chữ pha có thể ở hàng giữa nhóm; không ghi pha → theo thứ tự A, B, C)
+    // sơ đồ 2, 3, 4: gán pha cho từng nhóm (chữ pha có thể ở hàng giữa nhóm; không ghi pha → theo thứ tự A, B, C).
+    // Sơ đồ theo tên tầng (C14 → 5, C13 → 4, C11 / C12 → 3) hoặc số hàng của nhóm (4 hàng → 3, 5 → 4, 6 → 5); tên lạ xếp theo thứ tự hàng.
+    const caps = groups.flatMap(g => g.rows.map(r => r.cap)), most = Math.max(0, ...groups.map(g => g.rows.length));
+    const diag = caps.includes('c14') || most >= 6 ? 5 : caps.includes('c13') || most === 5 ? 4 : caps.some(c => c === 'c11' || c === 'c12') || most === 4 ? 3 : 2;
+    const order = TuSchema.capsOf(diag).map(([c]) => c);
     const used = new Set(groups.map(g => g.ph).filter(Boolean));
     groups.forEach(g => {
       const ph = g.ph || PH.find(p => !used.has(p));
       if (!ph) return;
       used.add(ph);
-      g.rows.forEach(({ cap, toks, ci }) => {
+      g.rows.forEach(({ cap: named, name, toks, ci }, i) => {
+        const cap = order.includes(named) ? named : order[i];
+        if (!cap) return;
         const pre = toks.slice(0, ci).filter(isNum), post = toks.slice(ci + 1).filter(isNum);
-        const d = toks.slice(ci + 1).find(x => /^(GND|GST|UST)/i.test(x)) || '';
-        const base = `tgd.s2.${ph}${cap}`;
+        const d = toks.slice(ci + 1).find(x => /^(GND|GST|UST|GAR)/i.test(x)) || '';
+        const base = `tgd.s${diag}.${ph}${cap}`;
+        if (diag >= 3 && !named) put(`${base}.o`, name);
         if (pre.length) put(`${base}.tgd`, pre[pre.length - 1]);
         if (post.length >= 2) { put(`${base}.cn`, post[0]); put(`${base}.c`, post[1]); } else if (post.length) put(`${base}.c`, post[0]);
         if (pre.length || post.length) put(`${base}.d`, d);
@@ -186,7 +195,7 @@
 
     // cấu hình theo số liệu đọc được
     if (maxW) cfg.windings = TuSchema.clampWindings(maxW);
-    cfg.tgdDiag = groups.length ? '2' : '1';
+    cfg.tgdDiag = groups.length ? String(diag) : '1';
     Object.entries(terms).forEach(([w, t]) => { if (t !== TuSchema.defaultTerm(cfg.windings, +w)) cfg.term[`w${w}`] = t; });
     const dataKeys = Object.keys(v).filter(k => /^(tu\.|tgd\.s)/.test(k) && !/\.d$/.test(k));
     const phOf = k => { const m = k.match(/^tu\.(?:ir|dcr)\.\w+\.([ABC])$/) || k.match(/^tu\.ratio\.([ABC])\./) || k.match(/^tgd\.s\d\.([ABC])/); return m ? m[1] : ''; };

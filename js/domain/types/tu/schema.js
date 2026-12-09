@@ -7,9 +7,20 @@
   const col = (k, label, doc, o = {}) => Object.assign({ k, label, doc }, o);
   const PH3 = ['A', 'B', 'C'];
   const MAX_WINDINGS = 4, MIN_WINDINGS = 1;
-  // Sơ đồ đo tgδ: 1 = cả TU (GND); 2 = từng tầng tụ C1, C2 và Ctổng (GST)
-  const DIAGRAMS = { 1: 'Sơ đồ 1 — cả TU', 2: 'Sơ đồ 2 — C1, C2, Ctổng' };
+  // Sơ đồ đo tgδ (như phiếu QLTN): 1 = cả TU (GND); 2 = từng tầng tụ C1, C2 và Ctổng; 3 = C1 chia 2 phần (C11, C12);
+  // 4 = C1 chia 3 phần (C11, C12, C13); 5 = C1 chia 4 phần (C11…C14, chỉ trong app — phiếu QLTN không có). C11 là tầng dưới cùng,
+  // thường đo chung khối C2 (tên trên máy "C11+C2", "C1-1+C2"). Sơ đồ 3–5 có cột "Đối tượng đo" ghi tên tầng như trên máy.
+  const DIAGRAMS = { 1: 'Sơ đồ 1 — cả TU', 2: 'Sơ đồ 2 — C1, C2, Ctổng', 3: 'Sơ đồ 3 — C11, C12, C2, Ctổng', 4: 'Sơ đồ 4 — C11, C12, C13, C2, Ctổng',
+    5: 'Sơ đồ 5 — C11, C12, C13, C14, C2, Ctổng (C1 chia 4 phần, phiếu QLTN không có)' };
   const CAPS = [['c1', 'C1'], ['c2', 'C2'], ['ct', 'Ctổng']];
+  const STACKS = {
+    2: CAPS,
+    3: [['c11', 'C11'], ['c12', 'C12'], ['c2', 'C2'], ['ct', 'Ctổng']],
+    4: [['c11', 'C11'], ['c12', 'C12'], ['c13', 'C13'], ['c2', 'C2'], ['ct', 'Ctổng']],
+    5: [['c11', 'C11'], ['c12', 'C12'], ['c13', 'C13'], ['c14', 'C14'], ['c2', 'C2'], ['ct', 'Ctổng']],
+  };
+  const MAX_DIAGRAM = 5;
+  const capsOf = diag => STACKS[diag] || [];
   const DIELECTRICS = ['N.1', 'N.2', 'N.3', 'N.4'];
   // Uđm LV pha: chia √3 (mặc định, ô trống) hoặc chia 3 (cuộn tam giác hở da-dn)
   const LV_DIV = ['÷ √3', '÷ 3'];
@@ -44,7 +55,7 @@
 
   const clampWindings = n => Math.min(MAX_WINDINGS, Math.max(MIN_WINDINGS, Math.round(+n) || 3));
   const phasesOf = cfg => (cfg && (cfg.onePhase === true || cfg.onePhase === '1') ? ['A'] : PH3.slice());
-  const diagramOf = cfg => (String((cfg && cfg.tgdDiag) || '1') === '2' ? 2 : 1);
+  const diagramOf = cfg => { const d = +String((cfg && cfg.tgdDiag) || '1'); return d >= 1 && d <= MAX_DIAGRAM ? d : 1; };
   // Ký hiệu đầu cuộn mặc định như template: cuộn cuối là cuộn tam giác hở "dadn"; 2 cuộn: "an", "dadn"; còn lại "1a1n", "2a2n"…
   function defaultTerm(n, w) {
     if (w === n && n > 1) return 'dadn';
@@ -134,9 +145,10 @@
     const tgd = diag === 1
       ? { id: 'tgd.s1', title: 'Sơ đồ 1 — cả TU', diagram: 1, rows: PH.map((p, i) => ({ k: p, label: `Pha ${p}`, ph: p, doc: i + 1 })), cols: tgdCols('GND') }
       : {
-        id: 'tgd.s2', title: 'Sơ đồ 2 — C1, C2, Ctổng', diagram: 2,
-        rows: PH.flatMap((p, i) => CAPS.map(([c, name], j) => ({ k: `${p}${c}`, label: `Pha ${p} – ${name}`, ph: p, cap: c, capName: name, doc: 3 * i + j + 1 }))),
-        cols: tgdCols('GST'),
+        id: `tgd.s${diag}`, title: DIAGRAMS[diag], diagram: diag,
+        rows: PH.flatMap((p, i) => capsOf(diag).map(([c, name], j) => ({ k: `${p}${c}`, label: `Pha ${p} – ${name}`, ph: p, cap: c, capName: name, doc: capsOf(diag).length * i + j + 1 }))),
+        // sơ đồ 3, 4: tên tầng tụ trên máy (trống = C11, C12…)
+        cols: (diag >= 3 ? [col('o', 'Đối tượng đo', 0, { text: true, placeholder: 'vd C1-4' })] : []).concat(tgdCols('GST')),
       };
     const sections = [
       {
@@ -183,6 +195,6 @@
 
   window.TuSchema = {
     build, nominals, primaryV, plate, LV_DIV, lvDivisor, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
-    META, CLOSING, REASONS, PH3, CAPS, DIAGRAMS, DIELECTRICS, MAX_WINDINGS, MIN_WINDINGS, ORD,
+    META, CLOSING, REASONS, PH3, CAPS, STACKS, capsOf, MAX_DIAGRAM, DIAGRAMS, DIELECTRICS, MAX_WINDINGS, MIN_WINDINGS, ORD,
   };
 })();

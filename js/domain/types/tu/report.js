@@ -152,8 +152,8 @@
     // 6. tgδ và điện dung theo sơ đồ đã chọn
     if (skipped('tgd')) blocks.tgd = NOT_DONE;
     else {
-      const g = grid(schema.diagram === 2 ? 'tgd.s2' : 'tgd.s1');
-      if (anyIn(g)) {
+      const g = grid(`tgd.s${schema.diagram}`);
+      if (anyIn(g, g.cols.filter(c => c.k !== 'o'))) {
         const dflt = g.cols.find(c => c.k === 'd').placeholder;
         const list = tempLine('tgd.t', 'tgδ');
         if (schema.diagram === 1) {
@@ -164,12 +164,13 @@
             { head2: ['', '', 'Nhà chế tạo\n(Manufacturer value)', 'Số liệu đo\n(Meas. value)', ''], mergeHead: [[2, 2]] }));
         } else {
           const rows = [];
-          COLS.forEach(ph => TuSchema.CAPS.forEach(([c, name], j) => {
-            const base = `tgd.s2.${ph}${c}`;
-            const on = PH.includes(ph) && g.cols.some(x => has(`${base}.${x.k}`));
-            rows.push([j ? '' : ph, on ? cell(`${base}.tgd`) : '', on ? name : '', on ? cell(`${base}.cn`) : '', on ? cell(`${base}.c`) : '', on ? (txt(`${base}.d`) || dflt) : '']);
+          // sơ đồ 3, 4: đối tượng đo ghi tên tầng như trên máy (vd C1-4) khi có, trống thì C11, C12…
+          COLS.forEach(ph => TuSchema.capsOf(schema.diagram).forEach(([c, name], j) => {
+            const base = `${g.id}.${ph}${c}`;
+            const on = PH.includes(ph) && g.cols.some(x => x.k !== 'o' && has(`${base}.${x.k}`));
+            rows.push([j ? '' : ph, on ? cell(`${base}.tgd`) : '', on ? (txt(`${base}.o`) || name) : '', on ? cell(`${base}.cn`) : '', on ? cell(`${base}.c`) : '', on ? (txt(`${base}.d`) || dflt) : '']);
           }));
-          list.push(p('Sơ đồ 2.', { keepNext: true }), table(
+          list.push(p(`Sơ đồ ${schema.diagram}.`, { keepNext: true }), table(
             ['Pha\n(Phase)', 'Tgδ%\n(%DF)', 'Đối tượng đo', 'Điện dung C (pF)\n(Capacitance)', '', 'Sơ đồ đo\n(Diagram)'],
             rows, [1100, 1500, 1500, 2000, 2000, 1500],
             { head2: ['', '', '', 'Nhà chế tạo\n(Manufacturer value)', 'Số liệu đo\n(Meas. value)', ''], mergeHead: [[3, 2]] }));

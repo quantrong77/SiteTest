@@ -37,6 +37,11 @@
       <button class="ad-x" onclick="this.closest('dialog').close()" aria-label="Đóng">×</button></div>
     <div id="doblePanel"></div>
   </dialog>
+  <dialog class="auth-dialog cpc-dialog" id="tuDobleDialog" aria-labelledby="tuDobleTitle">
+    <div class="ad-band"><span>Biến điện áp — Doble M4000</span>
+      <button class="ad-x" onclick="this.closest('dialog').close()" aria-label="Đóng">×</button></div>
+    <div id="tuDoblePanel"></div>
+  </dialog>
   <dialog class="auth-dialog cpc-dialog" id="tmDialog" aria-labelledby="tmTitle">
     <div class="ad-band"><span>Máy cắt — TM1800</span>
       <button class="ad-x" onclick="this.closest('dialog').close()" aria-label="Đóng">×</button></div>
@@ -54,6 +59,7 @@
   <input type="file" id="fileCpc" accept=".xml" multiple hidden>
   <input type="file" id="fileTiCpc" accept=".xml" multiple hidden>
   <input type="file" id="fileMcTm" accept=".arc" hidden>
+  <input type="file" id="fileTuDoble" accept=".txt,text/plain" hidden>
   <input type="file" id="fileTiMrct" accept=".pdbxml,.pdf" multiple hidden>
   <input type="file" id="fileMrct" accept=".pdbxml,.pdf" multiple hidden>
   <input type="file" id="fileBctTpl" accept=".docx" hidden>

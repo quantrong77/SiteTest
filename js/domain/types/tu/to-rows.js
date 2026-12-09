@@ -70,13 +70,14 @@
       put(refOf(ph), 'TU_RATIO', 'RATIO', { config: `W${w}`, phase: ph, value: val(k), key: k, note: str(res.calc[`tu.rated.w${w}.kn`]) ? `Kđm ${res.calc[`tu.rated.w${w}.kn`]}` : null });
       put(refOf(ph), 'TU_RATIO', 'ERR', { config: `W${w}`, phase: ph, value: val(`${k}e`), unit: '%', key: k });
     });
-    // tgδ và điện dung: sơ đồ 1 (cả TU) config "TU"; sơ đồ 2 config "C1" / "C2" / "CT"
+    // tgδ và điện dung: sơ đồ 1 (cả TU) config "TU"; sơ đồ 2 config "C1" / "C2" / "CT"; sơ đồ 3, 4 "C11" / "C12" / "C13" / "C2" / "CT"
+    // (ghi chú: sơ đồ đo; tên tầng trên máy kèm sau)
     const tT = toNum(v['tgd.t']);
-    const g = findGrid(schema, schema.diagram === 2 ? 'tgd.s2' : 'tgd.s1');
+    const g = findGrid(schema, `tgd.s${schema.diagram}`);
     g.rows.forEach(r => {
       const base = `${g.id}.${r.k}`;
       const config = r.cap ? r.cap.toUpperCase() : 'TU';
-      const diag = str(v[`${base}.d`]) || g.cols.find(c => c.k === 'd').placeholder;
+      const diag = [str(v[`${base}.d`]) || g.cols.find(c => c.k === 'd').placeholder, str(v[`${base}.o`])].filter(Boolean).join(' · ');
       put(refOf(r.ph), 'TU_TGD', 'TGD', { config, note: diag, phase: r.ph, value: v[`${base}.tgd`], unit: '%', temp: tT, key: `${base}.tgd` });
       put(refOf(r.ph), 'TU_TGD', 'C', { config, note: diag, phase: r.ph, value: v[`${base}.c`], unit: 'pF', temp: tT, key: `${base}.c` });
       put(refOf(r.ph), 'TU_TGD', 'CN', { config, phase: r.ph, value: v[`${base}.cn`], unit: 'pF' });

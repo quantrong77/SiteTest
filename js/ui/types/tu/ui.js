@@ -32,6 +32,7 @@
       + A.cfgField('tgdDiag', 'Sơ đồ đo', { options: Object.entries(TuSchema.DIAGRAMS) })
       + A.cfgField('diel', 'Loại điện môi khối tụ (Bảng 16)', { options: [['N.1', 'N.1 — giấy'], ['N.2', 'N.2 — film-giấy-film'], ['N.3', 'N.3 — giấy-film-giấy'], ['N.4', 'N.4 — film']] })
       + '</div><div class="hint-text">Sơ đồ 1: đo cả TU (GND), giới hạn tgδ toàn bộ TU ≤1 %. Sơ đồ 2: đo từng tầng tụ C1, C2 và Ctổng (GST), giới hạn theo loại điện môi. '
+      + 'Sơ đồ 3, 4, 5: TU nhiều tầng tụ, C1 chia 2, 3, 4 phần (C11 tầng dưới cùng, thường đo chung C2); sơ đồ 5 phiếu QLTN không có. '
       + 'Phần lớn TU của đơn vị dùng điện môi N.1.</div>';
     h += '<h3>Giới hạn của nhà sản xuất (nếu có)</h3><div class="fields">'
       + A.cfgField('irPriMin', 'R cách điện sơ cấp tối thiểu (MΩ)', { num: true, note: 'Trống: >50 MΩ (QĐ 1901 Điều 11, TU kiểu tụ)' })
@@ -40,7 +41,26 @@
     return h;
   }
 
+  // Mục 6 (tgδ, điện dung): nhập file .txt máy Doble M4000 — js/ui/types/tu/m4000-dialog.js
+  function sectionTools(id) {
+    if (id !== 'tgd') return '';
+    return '<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><div class="row-actions">'
+      + '<button class="btn primary" data-act="loadTuDoble">Nhập file Doble M4000 (.txt)…</button></div></div></div>'
+      + '<div class="hint-text">Chọn file .txt (M4000 - Clipboard). App xếp tầng tụ theo tên (C11+C2, C12, C13… hoặc C1-1+C2, C1-2…), '
+      + 'tự chọn sơ đồ theo số tầng và điền tgδ (%PF đo), C đo, sơ đồ đo, nhiệt độ đo.</div></div>';
+  }
+  const actions = {
+    loadTuDoble: () => { document.getElementById('fileTuDoble').click(); },
+  };
+  function init(A) {
+    const inp = document.getElementById('fileTuDoble');
+    if (inp) inp.addEventListener('change', e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (f) TuM4000Import.open(f, A).catch(err => A.toast('Lỗi đọc file Doble: ' + err.message, true));
+    });
+  }
+
   window.TypeUI = window.TypeUI || {};
   // khóa cấu hình làm đổi biểu mẫu (lõi dựng lại schema khi đổi)
-  window.TypeUI.TU = { configStep, rebuildCfg: /^(windings|onePhase|tgdDiag|term\.)/ };
+  window.TypeUI.TU = { configStep, sectionTools, actions, init, rebuildCfg: /^(windings|onePhase|tgdDiag|term\.)/ };
 })();

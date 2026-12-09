@@ -2,8 +2,8 @@
 // (mã ô LAB_BIEN_DIEN_AP_KIEU_TU_…). Hàm thuần: trả danh sách { name, label, value, group } — giá trị như ghi vào BBTN
 // (R một chiều là số đo kèm nhiệt độ đo, sai số tỷ số app tính khi không nhập). Điền vào trang QLTN do dấu trang
 // "Điền từ SiteTest" (js/ui/qltn-ui.js) làm trong trình duyệt của người dùng; app không gửi gì tới QLTN.
-// Phiếu có bảng riêng cho 2, 3, 4 cuộn nhị thứ ở mục 2, 3, 5 (TU 1 cuộn dùng bảng 2 cuộn) và bảng tgδ cho sơ đồ 1, 2
-// (sơ đồ 3, 4 — tụ C1 chia 2, 3 phần — app chưa có). Tên ô đã đối chiếu đủ 342 ô trên phiếu thật (09/12/2026); tên ô của
+// Phiếu có bảng riêng cho 2, 3, 4 cuộn nhị thứ ở mục 2, 3, 5 (TU 1 cuộn dùng bảng 2 cuộn) và bảng tgδ cho sơ đồ 1, 2,
+// 3, 4 (tụ C1 chia 2, 3 phần; tên ô theo quy luật như sơ đồ 2, thấy trên phiếu thật: 07_3_Sodo3_tgd_PhaAC11, …_PhaACTotal). Tên ô đã đối chiếu đủ 342 ô trên phiếu thật (09/12/2026); tên ô của
 // một số bảng không theo quy luật (bảng tỷ số 2 cuộn, mã cuộn bảng R 4 cuộn) nên viết riêng dưới đây.
 // Ô "Không thực hiện" của từng bảng do máy chủ QLTN sinh tên → người dùng tự tích các bảng không dùng.
 (function () {
@@ -35,8 +35,9 @@
     return `${pre}Saiso_Pha${ph}${k < 4 ? k : ''}`;
   }
   // tgδ: q = tgd | nhact (C nhà chế tạo) | solieudo (C đo) | sodo (sơ đồ đo, chữ); sơ đồ 2 thêm đối tượng C1 / C2 / CTotal
-  const S2 = { c1: 'C1', c2: 'C2', ct: 'CTotal' };
-  const tgdName = (diag, ph, q, cap) => diag === 1 ? `07_1_Sodo1_${q}_Pha${ph}` : `07_2_Sodo2_${q}_Pha${ph}${S2[cap]}`;
+  // sơ đồ 3, 4 (tụ C1 chia 2, 3 phần) thêm cột doituongdo (tên tầng, chữ)
+  const S2 = { c1: 'C1', c11: 'C11', c12: 'C12', c13: 'C13', c2: 'C2', ct: 'CTotal' };
+  const tgdName = (diag, ph, q, cap) => diag === 1 ? `07_1_Sodo1_${q}_Pha${ph}` : `07_${diag}_Sodo${diag}_${q}_Pha${ph}${S2[cap]}`;
 
   // Ô đầu phiếu (PrimeFaces, theo id) — như phiếu MBA, TI
   const HEADER = [['#formDlg:txtWt_input', 'meta.ambT', 'Nhiệt độ môi trường'], ['#formDlg:txtWh_input', 'meta.hum', 'Độ ẩm'],
@@ -96,7 +97,7 @@
       add('ratio', P(rtName(n, k, ph)), `5. Thứ cấp ${k} pha ${ph} tỷ số đo`, numText(txt(key) || ((res.calc || {})[key]), 3));
       add('ratio', P(rtName(n, k, ph, true)), `5. Thứ cấp ${k} pha ${ph} sai số (%)`, numText(txt(`${key}e`) || ((res.calc || {})[`${key}e`]), 3));
     });
-    // 6. tgδ và điện dung: sơ đồ 1 (cả TU) hoặc sơ đồ 2 (C1, C2, Ctổng)
+    // 6. tgδ và điện dung: sơ đồ 1 (cả TU), 2 (C1, C2, Ctổng), 3 (C11, C12, C2, Ctổng), 4 (C11, C12, C13, C2, Ctổng)
     if (!off('tgd')) {
       const cols = [['tgd', 'tgd', 'tgδ (%)'], ['cn', 'nhact', 'C nhà chế tạo (pF)'], ['c', 'solieudo', 'C đo (pF)']];
       const row = (diag, ph, cap, base, lbl) => {
@@ -105,7 +106,11 @@
       };
       phases.forEach(ph => {
         row(1, ph, null, `tgd.s1.${ph}`, `Sơ đồ 1 pha ${ph}`);
-        ['c1', 'c2', 'ct'].forEach(cap => row(2, ph, cap, `tgd.s2.${ph}${cap}`, `Sơ đồ 2 pha ${ph} ${S2[cap].replace('CTotal', 'Ctổng')}`));
+        [2, 3, 4].forEach(d => TuSchema.capsOf(d).forEach(([cap, name]) => {
+          const base = `tgd.s${d}.${ph}${cap}`;
+          row(d, ph, cap, base, `Sơ đồ ${d} pha ${ph} ${name}`);
+          if (d >= 3 && cols.some(([c]) => txt(`${base}.${c}`))) add('tgd', P(tgdName(d, ph, 'doituongdo', cap)), `6. Sơ đồ ${d} pha ${ph} ${name} đối tượng đo`, txt(`${base}.o`) || name);
+        }));
       });
     }
     out.skipped = [];
@@ -137,7 +142,7 @@
     FORM, title: 'Thí nghiệm biến điện áp kiểu tụ', values, groups, payload, supports, blockOf, irName, dcName, rtName, tgdName,
     // trạng thái đã chép / chọn mặc định: như MBA
     statusOf: (x, sent) => MbaQltn.statusOf(x, sent), defaultPick: (l, s) => MbaQltn.defaultPick(l, s), markSent: (s, l, n, at) => MbaQltn.markSent(s, l, n, at),
-    note: 'Phiếu có bảng riêng cho 2, 3, 4 cuộn và cho từng sơ đồ tgδ: tích “Không thực hiện” ở các bảng không dùng trên QLTN. Mục 4 (ký hiệu cực tính) giữ ký hiệu có sẵn trên phiếu; sơ đồ tgδ 3, 4 chưa hỗ trợ.',
+    note: 'Phiếu có bảng riêng cho 2, 3, 4 cuộn và cho từng sơ đồ tgδ: tích “Không thực hiện” ở các bảng không dùng trên QLTN. Mục 4 (ký hiệu cực tính) giữ ký hiệu có sẵn trên phiếu. Sơ đồ tgδ 5 (C1 chia 4 phần) phiếu không có: nhập tay.',
   };
   window.QltnForms = Object.assign(window.QltnForms || {}, { TU: window.TuQltn });
 })();
