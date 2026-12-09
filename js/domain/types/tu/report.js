@@ -169,7 +169,7 @@
     if (ind) {
       if (skipped('ind')) blocks.ind = NOT_DONE;
       else {
-        const cond = [has('ind.u') && `U thử = ${out(txt('ind.u'))} V`, has('ind.f') && `f = ${out(txt('ind.f'))} Hz`, has('ind.time') && `t = ${out(txt('ind.time'))} s`, has('ind.i') && `I = ${out(txt('ind.i'))} A`].filter(Boolean).join(', ');
+        const cond = [has('ind.u') && `U thử = ${out(txt('ind.u'))} V${has('ind.term') ? ` (đặt vào ${txt('ind.term')})` : ''}`, has('ind.f') && `f = ${out(txt('ind.f'))} Hz`, has('ind.time') && `t = ${out(txt('ind.time'))} s`, has('ind.i') && `I = ${out(txt('ind.i'))} A`].filter(Boolean).join(', ');
         const list = [cond && p(`${cond}.`), has('ind.text') && p(txt('ind.text'))].filter(Boolean);
         if (list.length) blocks.ind = list;
       }

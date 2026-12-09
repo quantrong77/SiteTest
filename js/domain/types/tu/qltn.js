@@ -226,7 +226,7 @@
     if (!off('ind') && (txt('ind.u') || txt('ind.i') || txt('ind.eval'))) {
       const has = ph => ['tu.ir.p', 'tu.dcr.p', 'tu.dcr.w1'].some(k => txt(`${k}.${ph}`)) || txt(`tu.ratio.${ph}.w1`);
       const used = phases.filter(has);
-      add('ind', IP('07_an_txt'), '6. Cuộn đặt điện áp', txt('ind.u') ? TuSchema.termOf(cfg, 1) : '');
+      add('ind', IP('07_an_txt'), '6. Cuộn đặt điện áp', txt('ind.u') ? (txt('ind.term') || TuSchema.termOf(cfg, 1)) : '');
       (used.length ? used : phases).forEach(ph => {
         add('ind', IP(`07_Pha_${ph}_Dienapduavao`), `6. Pha ${ph}: điện áp đưa vào (V)`, numText(v['ind.u']));
         add('ind', IP(`07_Pha_${ph}_Diendoduoc`), `6. Pha ${ph}: dòng điện đo được (A)`, numText(v['ind.i']));

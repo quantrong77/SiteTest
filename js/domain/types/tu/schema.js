@@ -196,6 +196,7 @@
         // Bảng 14 mục I.10 — thử sau lắp đặt; điện áp, tần số, thời gian theo NSX
         id: 'ind', no: 6, title: 'Thử nghiệm cách điện vòng dây bằng điện áp cảm ứng', en: 'Induced over-voltage withstand test',
         fields: [
+          { k: 'ind.term', label: 'Cuộn đặt điện áp thử', placeholder: termOf(cfg, 1) },
           { k: 'ind.u', label: 'Điện áp thử đặt vào cuộn thứ cấp 1 (V)', num: true },
           { k: 'ind.f', label: 'Tần số (Hz, >50)', num: true },
           { k: 'ind.time', label: 'Thời gian (s)', num: true, placeholder: '60; f >100 Hz: 100/f × 60 (≥15)' },
