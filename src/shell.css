@@ -916,3 +916,33 @@ html.is-touch select, html.is-touch textarea { font-size: 16px; }
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px; }
   input[type='checkbox'], input[type='radio'] { min-width: 20px; min-height: 20px; }
 }
+
+/* Thanh điều hướng đáy (điện thoại): Trang chính · Nhập số · Đánh giá · Báo cáo · Menu */
+.bnav { display: none; }
+@media (max-width: 700px) {
+  html.has-bnav { --bnav-h: calc(58px + env(safe-area-inset-bottom)); }
+  html.has-bnav.kb-open { --bnav-h: 0px; }
+  .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr);
+    height: var(--bnav-h); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line-strong);
+    background: rgb(255 255 255 / 96%); backdrop-filter: blur(12px); box-shadow: 0 -2px 12px rgb(16 40 63 / 6%); }
+  html.kb-open .bnav { display: none; }
+  .bnav-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0;
+    border: 0; background: none; color: var(--muted); font: 600 10.5px var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bnav-btn svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .bnav-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .bnav-btn.on { color: var(--accent); }
+  .bnav-btn.on::before { content: ''; position: absolute; top: 0; left: 26%; right: 26%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+  .bnav-btn:active { background: var(--brand-100); }
+  .bnav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+  .bnav-badge { position: absolute; top: 5px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: var(--fail, #c62828); color: #fff; font: 700 10.5px/17px var(--font); text-align: center; }
+  /* chừa chỗ cho thanh đáy: nội dung, nút dính đáy của Nhập hiện trường, nút về đầu trang, thông báo */
+  html.has-bnav .page-wrap { padding-bottom: calc(var(--bnav-h, 0px) + 28px); }
+  html.has-bnav .fe-nav { bottom: var(--bnav-h, 0px) !important; }
+  html.has-bnav .btt { bottom: calc(var(--bnav-h, 0px) + 12px); }
+  html.has-bnav .btt.lift { bottom: calc(var(--bnav-h, 0px) + 92px); }
+  html.has-bnav .toasts { bottom: calc(var(--bnav-h, 0px) + 10px); }
+  /* Menu (thanh điều hướng đầy đủ) kết thúc ngay trên thanh đáy: mục cuối không bị che */
+  html.has-bnav .workspace-sidebar { bottom: var(--bnav-h, 0px); }
+}
+@media print { .bnav { display: none !important; } }

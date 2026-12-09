@@ -128,6 +128,7 @@ Trên điện thoại:
 
 - Thanh đầu trang gọn: thiết bị · S/N · ngày giờ · loại trên một dòng (vuốt ngang để xem hết), **⋯** mở phiên khác; **BBTN** = Xuất BBTN .docx.
 - Cuộn xuống để nhập: thanh đầu trang **tự ẩn**; cuộn lên một chút là hiện lại.
+- **Thanh điều hướng đáy** (5 nút cho ngón cái): **Trang chính** · **Nhập số** (Nhập hiện trường, các hạng mục) · **Đánh giá** (Tổng hợp & kết luận; số đỏ = số hạng mục không đạt) · **Báo cáo** (Báo cáo hiện trường) · **Menu** (danh sách đầy đủ các trang). Nút sáng theo trang đang mở; thanh ẩn khi bàn phím đang mở.
 - Bảng số đo rộng: **vuốt ngang** trong bảng, cột tên hàng giữ nguyên bên trái.
 - Chạm ô số: hiện bàn phím số; màn hình không tự phóng to.
 - Nhập nhiều ô liên tiếp bằng một tay: dùng trang `HT` Nhập hiện trường (một ô lớn, nút **Trước / Đọc số / Tiếp** ở đáy).
