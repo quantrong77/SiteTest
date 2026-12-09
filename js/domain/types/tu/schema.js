@@ -199,6 +199,7 @@
           { k: 'ind.u', label: 'Điện áp thử đặt vào cuộn thứ cấp 1 (V)', num: true },
           { k: 'ind.f', label: 'Tần số (Hz, >50)', num: true },
           { k: 'ind.time', label: 'Thời gian (s)', num: true, placeholder: '60; f >100 Hz: 100/f × 60 (≥15)' },
+          { k: 'ind.i', label: 'Dòng điện đo được (A)', num: true },
           { k: 'ind.text', label: 'Kết quả', type: 'textarea', placeholder: 'vd: Không phóng điện, không đánh thủng' },
           { k: 'ind.eval', label: 'Đánh giá', type: 'select', options: ['', 'Đạt', 'Không đạt'] },
         ],

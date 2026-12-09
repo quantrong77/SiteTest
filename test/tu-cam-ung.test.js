@@ -174,3 +174,56 @@ test('Nhập BBTN TU cảm ứng cũ: tiêu đề → kiểu cảm ứng, R mộ
   assert.equal(cvt.state.cfg.variant, 'cvt');
   assert.equal(cvt.state.v['ind.eval'], undefined);
 });
+
+test('TU cảm ứng: phiếu QLTN riêng (LAB_BIEN_DIEN_AP_KIEU_CAM_UNG) — tên ô theo số cuộn, cực tính, thử cảm ứng', () => {
+  const v = {
+    'meta.ambT': '30', 'visual.text': 'Bình thường', 'visual.eval': 'Đạt',
+    'ir.t': '26', 'tu.ir.p.A': '20000', 'tu.ir.w1.A': '5000', 'tu.ir.w2.A': '5000', 'tu.ir.w3.A': '4000',
+    'dcr.t': '26', 'tu.dcr.p.A': '1234,5', 'tu.dcr.w1.A': '0,123', 'tu.dcr.w3.A': '0,456',
+    'pol.text': 'Ký hiệu cực tính cuộn sơ cấp: +A ; N- , thứ cấp: + (a, da) ; (n, dn) -', 'pol.eval': 'Đạt',
+    'tu.ratio.A.w1': '200,1', 'tu.ratio.A.w3': '346,5',
+    'ind.u': '200', 'ind.f': '150', 'ind.time': '40', 'ind.i': '0,85', 'ind.eval': 'Đạt',
+  };
+  const { c, state, schema, res } = setup(v, { windings: 3, onePhase: '1' });
+  const r = res();
+  assert.equal(c.TuQltn.formFor(schema), c.TuIndQltn);
+  assert.equal(c.TuIndQltn.supports(schema), true);
+  const list = c.TuIndQltn.values(state, r, schema);
+  const m = Object.fromEntries([...list].map(x => [x.name.replace('LAB_BIEN_DIEN_AP_KIEU_CAM_UNG_', ''), x.value]));
+  assert.equal(m['DANH_GIA_KTBN_02_02_1'], true);
+  assert.equal(m['DANH_GIA_KTBN_02_02'], 'Đạt');
+  assert.equal(m['DANH_GIA_TNCDVDBDCU_07_02_1'], true);
+  assert.equal(m['02'], 'Bình thường');
+  assert.equal(m['03_2_nhietdo'], '26');
+  assert.equal(m['03_2_Socap_Thucap_vo_PhaA'], '20000');
+  assert.equal(m['03_2_Thucap2_Thucap1_Thucap3_vo_PhaA'], '5000');
+  assert.equal(m['03_2_Thucap3_Thucap1_Thucap2_vo_PhaA'], '4000');
+  assert.equal(m['04_2_Cuonday_Socap'], 'A-N');
+  assert.equal(m['04_2_Cuonday_Socap_PhaA'], '1234.5');
+  assert.equal(m['04_2_Cuonday_Thucap3_PhaA'], '0.456');
+  assert.ok(m['04_2_Cuonday_Thucap1']);
+  assert.ok(!('04_2_Cuonday_Thucap2' in m));                 // cuộn không có số đo: bỏ
+  assert.equal(m['05_Cuonsocap'], '+A ; N-');
+  assert.equal(m['05_Cuonthucap'], '+ (a, da) ; (n, dn) -');
+  assert.equal(m['06_2_Pha_A_Usocap_Uthucap1'], '200.1');
+  assert.equal(m['06_2_Pha_A_Usocap_Uthucap3'], '346.5');
+  assert.ok('06_2_Pha_A_Saiso' in m);                           // sai số app tính từ tỷ số định mức
+  assert.equal(m['07_Pha_A_Dienapduavao'], '200');
+  assert.equal(m['07_Pha_A_Diendoduoc'], '0.85');
+  assert.equal(m['07_Pha_A_Ketqua'], 'Đạt');
+  assert.ok(!('07_Pha_B_Dienapduavao' in m));                 // TU 1 pha: chỉ pha có số liệu
+  assert.ok(!Object.keys(m).some(k => /undefined|null/.test(k)));
+  assert.equal(c.TuIndQltn.groups(list, schema).map(x => x.id).join(), 'head,visual,ir,dcr,pol,ratio,ind');
+  // TU 2 cuộn: bảng _1 và bảng tỷ số 06_
+  const two = setup({ 'tu.ir.w2.B': '3000', 'tu.ratio.B.w2': '346', 'tu.dcr.w2.B': '0,2' }, { windings: 2 });
+  const m2 = Object.fromEntries([...two.c.TuIndQltn.values(two.state, two.res(), two.schema)].map(x => [x.name.replace('LAB_BIEN_DIEN_AP_KIEU_CAM_UNG_', ''), x.value]));
+  assert.equal(m2['03_1_Thucap2_Thucap1_vo_PhaB'], '3000');
+  assert.equal(m2['06_Pha_B_Usocap_Uthucap2'], '346');
+  assert.equal(m2['04_1_Cuonday_Thucap2_PhaB'], '0.2');
+  // TU 4 cuộn: phiếu không có bảng → danh sách nhập tay
+  const four = setup({ 'tu.ir.w4.A': '3000' }, { windings: 4 });
+  const l4 = four.c.TuIndQltn.values(four.state, four.res(), four.schema);
+  assert.ok(l4.skipped.some(s => /Thứ cấp 4 pha A: 3000/.test(s)), l4.skipped.join(' | '));
+  const pay = c.TuIndQltn.payload(state, r, schema);
+  assert.equal(pay.form, 'LAB_BIEN_DIEN_AP_KIEU_CAM_UNG');
+});

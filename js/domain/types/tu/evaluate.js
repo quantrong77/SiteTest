@@ -242,7 +242,8 @@
       const e = txt('ind.eval'), u = val('ind.u'), f = val('ind.f'), tm = val('ind.time');
       const rq = inducedReq(kv, f), kn1 = rated(v, schema.windings).kn[0];
       const up = ok(u) && ok(kn1) ? u * kn1 / 1000 : NaN;
-      const cond = [ok(u) && `${fmt(u, 0)} V${ok(up) ? ` (sơ cấp ≈ ${fmt(up, 1)} kV)` : ''}`, ok(f) && `${fmt(f, 0)} Hz`, ok(tm) && `${fmt(tm, 0)} s`].filter(Boolean).join(', ');
+      const cond = [ok(u) && `${fmt(u, 0)} V${ok(up) ? ` (sơ cấp ≈ ${fmt(up, 1)} kV)` : ''}`, ok(f) && `${fmt(f, 0)} Hz`, ok(tm) && `${fmt(tm, 0)} s`,
+        ok(val('ind.i')) && `I = ${fmt(val('ind.i'), 3)} A`].filter(Boolean).join(', ');
       const issues = [];
       if (ok(f) && f <= 50) issues.push('tần số thử phải lớn hơn 50 Hz');
       if (ok(tm) && ok(rq.time) && tm < rq.time - 1e-9) issues.push(`thời gian thử ${fmt(tm, 0)} s < ${fmt(rq.time, 0)} s`);

@@ -499,18 +499,20 @@ Ghi ký hiệu (vd “+A ; N- , thứ cấp: + (a, da) ; (n, dn) -”), chọn �
 
 ### TU · Mục 6 (kiểu cảm ứng): Thử cách điện vòng dây bằng điện áp cảm ứng
 
-Nhập điện áp thử đặt vào cuộn thứ cấp 1 (V), tần số, thời gian, kết quả, chọn Đạt / Không đạt. App kiểm điều kiện thử theo Điều 11:
+Nhập điện áp thử đặt vào cuộn thứ cấp 1 (V), tần số, thời gian, dòng điện đo được (A), kết quả, chọn Đạt / Không đạt. App kiểm điều kiện thử theo Điều 11:
 - **Điện áp:** U cảm ứng sơ cấp = U thử × tỷ số định mức cuộn 1, phải ≥80 % mức Bảng 18 theo Um (ô Điện áp định mức; vd Um 24 kV → 50 kV → ≥40 kV).
 - **Tần số:** >50 Hz. **Thời gian:** 60 s; tần số >100 Hz → 100/f × 60 s, tối thiểu 15 s.
 - Người thử chọn Đạt nhưng điều kiện chưa đủ → **Cần xem xét**, kèm lý do.
 
 ### TU · Gửi sang QLTN
 
-Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điện áp kiểu tụ” (chỉ TU kiểu tụ; TU kiểu cảm ứng chưa có phiếu). Riêng TU:
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điện áp kiểu tụ” cho TU kiểu tụ, phiếu “biến điện áp kiểu cảm ứng” cho TU kiểu cảm ứng (app tự chọn theo **Kiểu TU**). Riêng TU:
 
 - Phiếu có bảng riêng cho 2, 3, 4 cuộn nhị thứ ở mục 2, 3, 5 và cho từng sơ đồ tgδ ở mục 6. App điền vào bảng đúng số cuộn và sơ đồ của biên bản (TU 1 cuộn: bảng 2 cuộn). Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng.
 - R một chiều ghi số đo và nhiệt độ đo như BBTN (không quy về 75 °C); ô mã cuộn điền nhãn đầu cuộn (1a1n, dadn…). Sai số tỷ số: số nhập tay, không có thì app tính.
-- Mục 4 (ký hiệu cực tính) giữ ký hiệu có sẵn trên phiếu. Sơ đồ tgδ 3, 4 trên phiếu (tụ C1 chia 2, 3 phần) app chưa có.
+- Mục 4 (ký hiệu cực tính) phiếu kiểu tụ giữ ký hiệu có sẵn trên phiếu. Sơ đồ tgδ 5 (C1 chia 4 phần) phiếu không có, nhập tay.
+- **Phiếu kiểu cảm ứng** (đã đối chiếu đủ 108 ô với phiếu thật ngày 09/12/2026): bảng riêng cho TU 2 và 3 cuộn thứ cấp (TU 1 cuộn dùng bảng 2 cuộn; TU 4 cuộn phiếu không có bảng, app liệt kê để nhập tay). R một chiều điền cả cuộn sơ cấp (Ω) kèm ký hiệu đầu cuộn. Mục 4 app tách dòng kết quả cực tính thành ô sơ cấp và ô thứ cấp (dạng “…sơ cấp: +A ; N- , thứ cấp: + (a, da) ; (n, dn) -”). Mục 6: điện áp đưa vào, dòng điện đo, kết quả điền vào các pha có số liệu; ô tên cuộn đặt điện áp lấy ký hiệu cuộn thứ cấp 1.
+- TU 1 pha: app ghi vào cột pha A. TU là pha B hoặc C thì chép tay sang đúng cột trên QLTN.
 - Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
 
 ## `KH` Kháng điện dầu

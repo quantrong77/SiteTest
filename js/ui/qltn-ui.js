@@ -176,7 +176,8 @@
 
   // Phiếu QLTN của loại thiết bị đang lập (MBA: MbaQltn, TI: TiQltn, TU: TuQltn); không có / mẫu không hỗ trợ → null
   function formOf(state, schema) {
-    const Q = window.QltnForms && QltnForms[EquipmentTypes.codeOf(state)];
+    const Q0 = window.QltnForms && QltnForms[EquipmentTypes.codeOf(state)];
+    const Q = Q0 && Q0.formFor ? Q0.formFor(schema) : Q0;   // TU: phiếu kiểu tụ / kiểu cảm ứng
     return Q && Q.supports(schema) ? Q : null;
   }
   let Q = null;
@@ -185,7 +186,7 @@
     const { state, res, schema } = App;
     Q = formOf(state, schema);
     if (!Q) {
-      App.toast('Gửi sang QLTN chưa có cho loại thiết bị / mẫu biên bản này (có: MBA 3 pha 110–220 kV, biến dòng điện, biến điện áp kiểu tụ).', true); return;
+      App.toast('Gửi sang QLTN chưa có cho loại thiết bị / mẫu biên bản này (có: MBA 3 pha 110–220 kV, biến dòng điện, biến điện áp kiểu tụ và kiểu cảm ứng).', true); return;
     }
     const list = Q.values(state, res, schema);
     const key = recKey(state), sent = sentOf(key);

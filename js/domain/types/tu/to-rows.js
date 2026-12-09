@@ -73,7 +73,7 @@
     // tgδ và điện dung: sơ đồ 1 (cả TU) config "TU"; sơ đồ 2 config "C1" / "C2" / "CT"; sơ đồ 3, 4 "C11" / "C12" / "C13" / "C2" / "CT"
     // (ghi chú: sơ đồ đo; tên tầng trên máy kèm sau)
     // TU cảm ứng: thử cách điện vòng dây bằng điện áp cảm ứng
-    put(mainRef, 'TU_IND', 'RESULT', { value: [str(v['ind.u']) && `${str(v['ind.u'])} V`, str(v['ind.f']) && `${str(v['ind.f'])} Hz`, str(v['ind.time']) && `${str(v['ind.time'])} s`, str(v['ind.text'])].filter(Boolean).join('; ') });
+    put(mainRef, 'TU_IND', 'RESULT', { value: [str(v['ind.u']) && `${str(v['ind.u'])} V`, str(v['ind.f']) && `${str(v['ind.f'])} Hz`, str(v['ind.time']) && `${str(v['ind.time'])} s`, str(v['ind.i']) && `${str(v['ind.i'])} A`, str(v['ind.text'])].filter(Boolean).join('; ') });
     put(mainRef, 'TU_IND', 'EVAL', { value: v['ind.eval'], key: 'ind.eval' });
     const tT = toNum(v['tgd.t']);
     const g = schema.variant === 'ind' ? null : findGrid(schema, `tgd.s${schema.diagram}`);
