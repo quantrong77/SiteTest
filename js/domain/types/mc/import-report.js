@@ -229,7 +229,7 @@
     }
     cfg.drives = drives || '3';
     const hasRow = (tb, k) => tb && (tb.plain.some(x => x.row.k === k) || tb.tagged.some(x => x.row.k === k));
-    cfg.trips = hasRow(coilT, 'trip2') || hasRow(irT, 'trip2') || hasRow(tT, 'o2') || hasRow(tT, 's_o2') ? 2 : 1;
+    cfg.trips = 2; // máy cắt luôn 2 cuộn cắt; BBTN chỉ ghi một cột cắt thì cột cuộn 2 để trống
     cfg.pir = hasRow(tT, 'pir') || hasRow(tT, 's_pir') ? '1' : '';
     cfg.gradCap = capT && capT.plain.length ? '1' : '';
     const mt = String(v['meta.mech'] || '');

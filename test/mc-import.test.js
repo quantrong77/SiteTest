@@ -235,7 +235,7 @@ test('MC nhập PDF: BBTN app xuất — 1 bộ truyền động (cột chung), 
   const out = C.McImportReport.parseLines(lines, 'mc-app.pdf'), v = out.state.v, cfg = out.state.cfg;
   assert.equal(cfg.breaks, 2);
   assert.equal(cfg.drives, '1');
-  assert.equal(cfg.trips, 1);
+  assert.equal(cfg.trips, 2, 'BBTN một cột cắt: máy cắt vẫn 2 cuộn cắt, cột cuộn 2 trống');
   assert.equal(cfg.gradCap, '1');
   assert.equal(v['ir.t'], '25');
   assert.equal(v['mc.ir.main.B'], '60000');

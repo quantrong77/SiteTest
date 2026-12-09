@@ -17,7 +17,6 @@
       + A.cfgField('breaks', 'Số chỗ cắt (tiếp điểm) mỗi pha', { options: Array.from({ length: McSchema.MAX_BREAKS }, (_, i) => [String(i + 1), `${i + 1} chỗ cắt`]) })
       + A.cfgField('drives', 'Bộ truyền động', { options: Object.entries(McSchema.DRIVES) })
       + A.cfgField('mech', 'Kiểu truyền động', { options: Object.entries(McSchema.MECHS) })
-      + A.cfgField('trips', 'Số cuộn cắt', { options: [['2', '2 cuộn cắt'], ['1', '1 cuộn cắt']] })
       + A.cfgField('pir', 'Điện trở đóng trước (PIR)', { options: [['', 'Không có'], ['1', 'Có']] })
       + A.cfgField('gradCap', 'Tụ phân áp', { options: [['', 'Không có'], ['1', 'Có (đo điện dung từng tụ)']] })
       + '</div><div class="hint-text">MC 110–220 kV thường 1 chỗ cắt; MC 500 kV 2 hoặc 4 chỗ cắt mỗi pha. Nhiều chỗ cắt: bảng thời gian có một hàng cho mỗi chỗ cắt '
@@ -66,5 +65,5 @@
 
   window.TypeUI = window.TypeUI || {};
   // khóa cấu hình làm đổi biểu mẫu (lõi dựng lại schema khi đổi)
-  window.TypeUI.MC = { configStep, sectionTools, actions, init, rebuildCfg: /^(breaks|drives|mech|trips|pir|gradCap|auxRows)$/ };
+  window.TypeUI.MC = { configStep, sectionTools, actions, init, rebuildCfg: /^(breaks|drives|mech|pir|gradCap|auxRows)$/ };
 })();

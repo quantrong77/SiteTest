@@ -560,7 +560,7 @@ Bước ④ **Mẫu & cấu hình**:
 | **Số chỗ cắt mỗi pha** | 1–4. MC 110–220 kV thường 1; MC 500 kV 2 hoặc 4. Bảng thời gian có một hàng cho mỗi chỗ cắt (A1, A2…); BBTN ghi “A1:… A2:…” trong ô pha |
 | **Bộ truyền động** | 3 pha 1 bộ (bảng cuộn, động cơ một cột chung); 3 bộ (theo pha); 3 bộ hai trụ mỗi pha (cuộn đóng/cắt trụ 1, trụ 2) |
 | **Kiểu truyền động** | Lò xo (mặc định), thủy lực, khí nén. Thủy lực / khí nén thêm hạng mục 10 |
-| **Số cuộn cắt, PIR, tụ phân áp** | 1 hoặc 2 cuộn cắt; có điện trở đóng trước thì thêm cột thời gian PIR và hàng độ không đồng thời PIR; có tụ phân áp thì thêm hạng mục 8 (mỗi chỗ cắt một tụ) |
+| **PIR, tụ phân áp** | Máy cắt luôn có 2 cuộn cắt (bảng có cột cắt cuộn 1, cuộn 2; không có ô chọn số cuộn); có điện trở đóng trước thì thêm cột thời gian PIR và hàng độ không đồng thời PIR; có tụ phân áp thì thêm hạng mục 8 (mỗi chỗ cắt một tụ) |
 | **Tiếp điểm phụ** | Loại 2–10 A (≤50 Ω) hoặc 200 mA (≤1 Ω); số dòng của bảng |
 | **Giới hạn NSX** | Thời gian cắt / đóng tối thiểu, tối đa; R tiếp xúc tối đa mỗi chỗ cắt; R cuộn tối thiểu, tối đa; thời gian tích năng tối đa; áp lực SF6 cảnh báo |
 
@@ -588,7 +588,7 @@ Trang **Nhập BBTN cũ** (`NB`) của máy cắt nhận **PDF**: mẫu BBTN má
 - **Cấu hình tự nhận:**
   - số chỗ cắt: theo nhãn “A1:… A4:…” trong bảng thời gian và cách điện giữa tiếp điểm; đề mục “Máy cắt có n tiếp điểm/1 pha” dùng khi không có nhãn;
   - bộ truyền động: hai trụ khi bảng cuộn đóng/cắt có “A2”; 1 bộ khi có cột “Bộ truyền động chung”; còn lại theo đề mục con nằm ngay trên bảng;
-  - số cuộn cắt, PIR, tụ phân áp: theo hàng có số liệu;
+  - PIR, tụ phân áp: theo hàng có số liệu. Máy cắt luôn 2 cuộn cắt; BBTN chỉ ghi một cột thời gian cắt thì số liệu vào cuộn 1, cuộn 2 để trống;
   - kiểu truyền động: theo dòng “Kiểu truyền động” trên trang 1 (thủy lực, khí nén), hoặc bảng đặc tính áp lực có số liệu.
 - **Đọc được:** trang 1 (số chế tạo riêng từng pha dạng “X (A), Y (B), Z (C)”, số biên bản), kiểm tra bên ngoài và bảng thao tác (mức % UĐK), cách điện kèm điện áp đo, R cuộn, động cơ, thời gian và R tiếp xúc, độ không đồng thời trong pha / giữa các pha, tiếp điểm phụ (tối đa 40 dòng, giữ nguyên cách ghi như “0,3/0,3/0,5”), SF6, tụ phân áp, đặc tính áp lực. Mục 9 chỉ chép chữ.
 - **Soát lại khi có cảnh báo:** cách điện mạch điều khiển ghi một ô chung cho 3 pha (app đưa vào pha A); số chỗ cắt theo đề mục khác số liệu; ô không khớp cấu hình (đã bỏ).
@@ -602,12 +602,12 @@ Mục 5 (thời gian vận hành) có nút **Nhập file TM1800 (.arc)…**: ch�
 - **Chọn lần ghi:** mỗi thao tác có thể đo nhiều lần (P01, P02…). App lấy sẵn lần ghi cuối có số; lần ghi hỏng (“-- -- --”) không chọn được. Bỏ tích thao tác nào thì thao tác đó không điền.
 - **Ô được điền:**
   - đóng (C): thời gian đóng; tiếp điểm điện trở đóng trước điền vào cột PIR;
-  - cắt (O): cột cắt cuộn 1 / cuộn 2. TM1800 thường ghi cả hai cuộn cắt qua cùng một kênh nên file không phân biệt được cuộn. Với **2 cuộn cắt** (ô “Số cuộn cắt” trong hộp thoại, lấy theo cấu hình), app lấy sẵn lần ghi cắt đầu cho cuộn 1, lần ghi cắt cuối cho cuộn 2 — chọn lại theo thứ tự đã đo. Với 1 cuộn cắt, lấy lần ghi cắt cuối;
+  - cắt (O): cột cắt cuộn 1 / cuộn 2. TM1800 thường ghi cả hai cuộn cắt qua cùng một kênh nên file không phân biệt được cuộn. App lấy sẵn lần ghi cắt đầu cho cuộn 1, lần ghi cắt cuối cho cuộn 2 — chọn lại theo thứ tự đã đo. Chỉ có một lần ghi cắt hợp lệ thì cuộn 2 để trống;
   - C–O: thời gian tiếp xúc CO;
   - O–0,3 s–CO: thời gian ngừng tiếp xúc. Khi không có lần ghi C–O, app lấy cả thời gian tiếp xúc CO;
   - O–C: thời gian ngừng tiếp xúc, chỉ dùng khi không có O–C–O hợp lệ;
   - ngày thí nghiệm, nếu trang 1 còn trống.
-- **Cấu hình:** file có nhiều chỗ cắt hơn, có cuộn cắt 2 hoặc có điện trở đóng trước mà cấu hình chưa có → app tự mở thêm.
+- **Cấu hình:** file có nhiều chỗ cắt hơn hoặc có điện trở đóng trước mà cấu hình chưa có → app tự mở thêm.
 - **Lần thử 1 pha:** TM1800 chỉ ghi kênh A. Chọn pha đích ở ô **Kênh A của TM1800 ghi vào**.
 - **Không điền:**
   - R tiếp xúc: TM1800 không đo, nhập tay.

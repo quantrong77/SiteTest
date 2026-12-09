@@ -40,7 +40,8 @@
 
   const clampBreaks = n => Math.min(MAX_BREAKS, Math.max(1, Math.round(+n) || 1));
   const drivesOf = cfg => (['1', '3', '3x2'].includes(String(cfg && cfg.drives)) ? String(cfg.drives) : '3');
-  const tripsOf = cfg => (String(cfg && cfg.trips) === '1' ? 1 : 2);
+  // Máy cắt luôn có 2 cuộn cắt (chủ dự án 09/12/2026); khóa cfg.trips giữ để mở biên bản cũ, mọi giá trị coi là 2
+  const tripsOf = () => 2;
   const on = x => x === true || x === '1';
   // Cột của bảng cuộn đóng/cắt và động cơ: 1 bộ truyền động → một cột chung; 3 bộ → theo pha
   const driveCols = cfg => (drivesOf(cfg) === '1' ? [{ k: 'ABC', label: 'Bộ truyền động chung' }] : PH3.map(p => ({ k: p, label: `Pha ${p}` })));

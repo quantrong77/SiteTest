@@ -106,7 +106,7 @@ test('TM1800: điền 2 chỗ cắt, 2 cuộn cắt, PIR; mặc định lần gh
   assert.equal(picks.C, 1, 'lần ghi đóng cuối');
   assert.equal(picks.OC, -1, 'lần ghi O–C không có số hợp lệ');
   const res = M.writes(t, picks, { breaks: '1', trips: '1', drives: '3' }, { 'meta.date': '' }, {});
-  assert.deepEqual({ ...res.cfg }, { breaks: '2', trips: '2', pir: '1' });
+  assert.deepEqual({ ...res.cfg }, { breaks: '2', pir: '1' });
   const w = res.writes;
   assert.equal(w['mc.t.A1.c'], '60.1');
   assert.equal(w['mc.t.C2.c'], '62.2');
@@ -153,17 +153,13 @@ test('TM1800: lần thử 1 pha ghi vào pha chọn; O–C thay O–C–O hỏng
   assert.equal(M.guessTest(a.tests, { 'meta.site': 'Ngăn E07' }), 0, 'theo ngăn');
 });
 
-test('TM1800: 2 cuộn cắt cùng kênh TCIR1 — cuộn 1 lần ghi đầu, cuộn 2 lần ghi cuối; 1 cuộn — lần ghi cuối', () => {
+test('TM1800: 2 cuộn cắt cùng kênh TCIR1 — cuộn 1 lần ghi đầu, cuộn 2 lần ghi cuối', () => {
   const C = ctx();
   const M = C.McImportTm1800;
   const t = C.Tm1800.parse(archive(), 'x.arc').tests[2];
-  assert.equal(M.groups(t, 1).O2, undefined);
-  assert.deepEqual([...M.groups(t, 2).O2], [0, 1, 2], 'cuộn 2 chọn trong cùng danh sách lần ghi cắt');
-  assert.ok(M.sharedTrip(t, 2));
-  const p1 = M.defaults(t, 1);
-  assert.equal(p1.O1, 2);
-  assert.equal(p1.O2, undefined);
-  const p2 = M.defaults(t, 2);
+  assert.deepEqual([...M.groups(t).O2], [0, 1, 2], 'cuộn 2 chọn trong cùng danh sách lần ghi cắt');
+  assert.ok(M.sharedTrip(t));
+  const p2 = M.defaults(t);
   assert.equal(p2.O1, 0, 'cuộn 1: lần ghi hợp lệ đầu');
   assert.equal(p2.O2, 2, 'cuộn 2: lần ghi hợp lệ cuối (bỏ lần ghi hỏng)');
   const res = M.writes(t, p2, { breaks: '2', trips: '2', drives: '3' }, {}, { coilR: true });

@@ -46,9 +46,9 @@ test('Biểu mẫu: chỗ cắt, hai trụ truyền động, 1 cuộn cắt, PIR
   assert.equal(g('mc.syncp').rows.map(r => r.k).join(), 'o1,o2,c,pir');
   assert.equal(g('mc.cap').rows.length, 4);
   assert.equal(s4.sections.map(s => s.no).join(), '1,2,3,4,5,6,7,8,9,10');
-  const s1 = T.buildSchema(T.normalizeCfg({ drives: '1', trips: '1' }));
+  const s1 = T.buildSchema(T.normalizeCfg({ drives: '1', trips: '1' })); // trips cũ '1' vẫn ra 2 cuộn cắt
   assert.equal(c.Common.findGrid(s1, 'mc.coil').cols.map(x => x.k).join(), 'ABC');
-  assert.equal(c.Common.findGrid(s1, 'mc.coil').rows.map(r => r.k).join(), 'close,trip1');
+  assert.equal(c.Common.findGrid(s1, 'mc.coil').rows.map(r => r.k).join(), 'close,trip1,trip2');
   assert.equal(c.Common.findGrid(s1, 'mc.syncp'), null);   // 1 chỗ cắt: không có độ không đồng thời trong pha
   assert.equal(S.clampBreaks(9), 4);
   assert.equal(T.normalizeCfg({ drives: 'x', auxType: 'z' }).drives, '3');
