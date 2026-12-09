@@ -108,7 +108,7 @@
       {
         id: 'dcr', no: 7, title: 'Điện trở một chiều cuộn thứ cấp', en: 'Secondary winding resistance',
         fields: [{ k: 'dcr.t', label: 'Nhiệt độ đo (°C)', num: true }],
-        grids: [dcr],
+        grids: [dcr, CtCore.r75Grid(dcr, 'Ω')],
       },
       {
         id: 'hv', no: 8, title: 'Thử điện áp xoay chiều tăng cao cuộn thứ cấp', en: 'Power frequency withstand voltage',

@@ -406,7 +406,7 @@ Ghi ký hiệu cực tính, chọn Đạt / Không đạt. Nhập MRCT điền s
 
 ### TI · Mục 7: Điện trở một chiều cuộn thứ cấp
 
-Hàng như bảng tỷ số; ghi nhiệt độ đo. App quy về 75 °C, lệch so với số liệu tham chiếu ≤5 % (thiếu xuất xưởng thì so BBTN sau lắp đặt). Nhập MRCT điền R của các cặp S1-Sk.
+Hàng như bảng tỷ số; ghi nhiệt độ đo. Bảng **Quy về 75 °C** ngay dưới bảng số đo tự tính khi có nhiệt độ (R × (235 + 75)/(235 + t), chỉ xem, không in BBTN). Lệch so với số liệu tham chiếu ≤5 % (thiếu xuất xưởng thì so BBTN sau lắp đặt). Nhập MRCT điền R của các cặp S1-Sk.
 
 ### TI · Mục 8: Thử điện áp xoay chiều tăng cao cuộn thứ cấp
 
@@ -458,7 +458,7 @@ Ghi kết quả, chọn Đạt / Không đạt. Phát hiện rỉ chất điện
 
 ### TU · Mục 3: Điện trở một chiều cuộn dây nhị thứ
 
-Đơn vị mΩ, ghi nhiệt độ đo. App quy về 75 °C và lưu làm giá trị khởi đầu; các lần sau so với giá trị khởi đầu, lệch ≤5 % (dòng Xu hướng). Chênh lệch giữa các pha chỉ ghi nhận.
+Đơn vị mΩ, ghi nhiệt độ đo. Bảng **Quy về 75 °C** ngay dưới bảng số đo tự tính khi có nhiệt độ (chỉ xem, không in BBTN). App lưu giá trị @75 °C làm giá trị khởi đầu; các lần sau so với giá trị khởi đầu, lệch ≤5 % (dòng Xu hướng). Chênh lệch giữa các pha chỉ ghi nhận.
 
 ### TU · Mục 4: Kiểm tra ký hiệu đầu cực tính các pha
 
@@ -530,7 +530,7 @@ Bước ② **Thông số kỹ thuật**: công suất (MVAr), điện áp, dòn
 | 5. R một chiều | AN, BN, CN (mΩ); vật liệu cuộn dây đồng / nhôm | ΔR giữa các pha ≤2 %; so XX quy về 75 °C ≤2 %. Bảng tự tính hiện R quy về 75 °C (đồng: R × (235 + 75)/(235 + t); nhôm: hằng số 245) |
 | 6. Trở kháng | AN, BN, CN: Z (Ω); hoặc điện cảm L (H) khi máy đo cho L; tanφ (%) | ±5 % định mức; ±2 % trung bình 3 pha. Tự tính: XL = 2π·50·L (có Z đo: XL = Z/√(1 + tan²φ)), Z = XL·√(1 + tan²φ), R = XL·tanφ. Z tính từ L in vào BBTN và điền phiếu QLTN |
 | 7. Độ ẩm cách điện cứng | % | Như MBA |
-| 8. BCT chân sứ | Kiểm tra bên ngoài, cách điện, từ hóa (3 mốc), cực tính, tỷ số và sai số, R một chiều; cột theo kiểu máy | Như [TI](#ti-bien-dong-dien): sai số theo IEC 61869, giới hạn theo cấp chính xác của cuộn |
+| 8. BCT chân sứ | Kiểm tra bên ngoài, cách điện, từ hóa (3 mốc), cực tính, tỷ số và sai số, R một chiều (bảng quy về 75 °C tự tính theo nhiệt độ đo R một chiều, không in); cột theo kiểu máy | Như [TI](#ti-bien-dong-dien): sai số theo IEC 61869, giới hạn theo cấp chính xác của cuộn |
 
 Máy 3 pha rời: ở bảng R một chiều và trở kháng có thể nhập số đo của 2 máy còn lại trong tổ để so sánh giữa 3 máy (±2 %); số liệu đó không lưu vào máy này.
 

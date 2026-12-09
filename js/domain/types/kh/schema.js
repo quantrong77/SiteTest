@@ -129,6 +129,7 @@
       cols: [col('kn', 'Tỷ số định mức', undefined, { text: true, placeholder: 'vd 2000/1' }), col('cls', 'Cấp chính xác', undefined, { text: true, placeholder: 'vd 5P20 / 0,5' })],
     };
     const ct = CtCore.grids({ prefix: 'bct', phases: COLS, cores, cfg, labelKey: kind => `bctLbl_${kind}`, exPhases: PH, exLastS: 4, tapsOf: taps });
+    ct.splice(ct.findIndex(g => g.id === 'bct.dcr') + 1, 0, CtCore.r75Grid(ct.find(g => g.id === 'bct.dcr'), 'Ω'));
     ct.push(CtCore.exGrid('bct.ex.N', 'Đặc tính từ hóa — Trung tính N', undefined, Math.min(N_CORES, cores), 4));
 
     const KMODES = (typeof BushingK !== 'undefined' ? BushingK.modeOptions() : ['Nhập hệ số K']).filter(m => (typeof BushingK === 'undefined' ? true : BushingK.resolve(m).kind !== 'hitachi'));

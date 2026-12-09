@@ -116,6 +116,7 @@
       grids: { dcr: findGrid(schema, 'ti.dcr') }, items: { dcr: 'R một chiều cuộn thứ cấp' }, where, termOf, serialOf,
       refOf: () => null, dcrMaxDev: L.TI_DCR_DEV, irMin: () => secLim, ratioLimit: () => NaN, tDcr: val('dcr.t'),
     });
+    CtCore.r75Calc(findGrid(schema, 'ti.dcr75'), val('dcr.t'), val, calc, 4);
 
     // 3. tgδ và điện dung: Bảng 11 (TI mới ≤0,5 %, vận hành ≤1 %); ≥0,7 % → đo 1 năm/lần
     const tgdMax = isNew ? L.TI_TGD_NEW : L.TI_TGD_OPER;

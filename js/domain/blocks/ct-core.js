@@ -165,5 +165,23 @@
     }));
   }
 
-  window.CtCore = { LAYOUTS, unitOf, phaseText, classLimit, tapRows, exGrid, grids, evaluate };
+  // Bảng R một chiều quy về 75 °C (R75 = R·(235+75)/(235+t), đồng) đặt ngay dưới bảng số đo: cùng hàng / cột, tự tính khi
+  // có nhiệt độ đo, chỉ xem — không in BBTN, không gửi QLTN. Khóa ô: <id bảng đo>75.<hàng>.<cột>.
+  function r75Grid(g, unit) {
+    return {
+      id: `${g.id}75`, title: `Quy về 75 °C (${unit}, tự tính, không in)`, readonly: true, nodoc: true,
+      rows: g.rows.map(r => ({ k: r.k, label: r.label })), cols: g.cols.map(c => col(c.k, c.label, undefined, { calc: true })),
+    };
+  }
+  // Ghi giá trị @75 °C vào calc cho bảng r75Grid (bỏ qua khi thiếu nhiệt độ hoặc số đo)
+  function r75Calc(g, t, val, calc, digits) {
+    if (!g || !ok(t)) return;
+    const src = g.id.replace(/75$/, '');
+    g.rows.forEach(r => g.cols.forEach(c => {
+      const m = val(`${src}.${r.k}.${c.k}`);
+      if (ok(m)) calc[`${g.id}.${r.k}.${c.k}`] = fmt(QD.convDCR(m, t, 75), digits);
+    }));
+  }
+
+  window.CtCore = { LAYOUTS, unitOf, phaseText, classLimit, tapRows, exGrid, grids, evaluate, r75Grid, r75Calc };
 })();

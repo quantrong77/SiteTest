@@ -144,6 +144,7 @@
 
     // 3. R một chiều cuộn thứ cấp (mΩ): quy về 75 °C; so với xuất xưởng / giá trị khởi đầu ≤5 % (dòng Xu hướng khi CSDL có lịch sử)
     const tD = val('dcr.t');
+    CtCore.r75Calc(findGrid(schema, 'tu.dcr75'), tD, val, calc, 2);
     findGrid(schema, 'tu.dcr').rows.forEach(r => PH.forEach(ph => {
       const k = `tu.dcr.${r.k}.${ph}`, m = val(k);
       if (!ok(m)) return;

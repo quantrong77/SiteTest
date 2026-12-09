@@ -251,6 +251,7 @@
       tDcr: val('bct.t_dcr'), dcrLimitText: 'So sánh với NSX / giữa các pha (QĐ 1901 Điều 39)',
       noRefNote: term => `Chưa nhập tỷ số định mức ${term} (bảng tỷ số định mức BCT)`,
     });
+    CtCore.r75Calc(findGrid(schema, 'bct.dcr75'), val('bct.t_dcr'), val, calc, 4);
 
     // Tổng hợp theo hạng mục
     const sec = {};

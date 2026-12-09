@@ -158,7 +158,7 @@
       {
         id: 'dcr', no: 3, title: 'Điện trở một chiều cuộn dây nhị thứ', en: 'Secondary winding resistance',
         fields: [{ k: 'dcr.t', label: 'Nhiệt độ đo (°C)', num: true }],
-        grids: [dcr],
+        grids: [dcr, CtCore.r75Grid(dcr, 'mΩ')],
       },
       {
         id: 'pol', no: 4, title: 'Kiểm tra ký hiệu đầu cực tính các pha', en: 'Verification of terminal markings',
