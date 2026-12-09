@@ -124,7 +124,7 @@
       const prior = main.innerHTML;
       main.dataset.helpPrior = prior;
       main.dataset.helpReturnId = app && app.currentSection ? app.currentSection() : '';
-      main.innerHTML = `<section id="helpPanel" class="panel help-panel"><div class="panel-head"><h2>Hướng dẫn sử dụng</h2><span class="spacer"></span><button class="btn help-back" data-help-back>Quay lại ${esc(pageName(app, app && app.currentSection ? app.currentSection() : ''))}</button></div><div class="fields"><div class="field"><label for="helpSearch">Tìm trong hướng dẫn</label><input id="helpSearch" type="search" placeholder="Nhập từ cần tìm"></div></div><div id="helpStatus" class="callout" aria-live="polite">Đang tải hướng dẫn…</div><div class="help-layout"><nav id="helpToc" class="help-toc" aria-label="Mục lục hướng dẫn"></nav><article id="helpContent" class="help-content"></article></div></section>`;
+      main.innerHTML = `<section id="helpPanel" class="panel help-panel"><div class="panel-head"><h2>Hướng dẫn sử dụng</h2><span class="spacer"></span><button class="btn help-back" data-help-back>Quay lại ${esc(pageName(app, app && app.currentSection ? app.currentSection() : ''))}</button></div><div class="help-search" role="search"><label for="helpSearch">Tìm trong hướng dẫn</label><div class="help-search-box"><svg class="help-search-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg><input id="helpSearch" type="search" placeholder="Nhập từ cần tìm (gõ không dấu cũng được)" autocomplete="off" aria-controls="helpResults" aria-describedby="helpCount"><span id="helpCount" class="help-count" aria-live="polite"></span><button type="button" class="btn small" data-help-step="-1" title="Kết quả trước (Shift+Enter)" aria-label="Kết quả trước" disabled>▲</button><button type="button" class="btn small" data-help-step="1" title="Kết quả tiếp (Enter)" aria-label="Kết quả tiếp" disabled>▼</button></div><div id="helpResults" class="help-results" hidden></div></div><div id="helpStatus" class="callout" aria-live="polite">Đang tải hướng dẫn…</div><div class="help-layout"><nav id="helpToc" class="help-toc" aria-label="Mục lục hướng dẫn"></nav><article id="helpContent" class="help-content"></article></div></section>`;
       HelpUI.returnSection = main.dataset.helpReturnId;
     }
     const main = document.getElementById('main');
@@ -139,13 +139,87 @@
     document.getElementById('helpToc').innerHTML = headings.map(h => `<a href="#${esc(h.id)}">${esc(titleText(h))}</a>`).join('');
     const status = document.getElementById('helpStatus'); if (status) status.hidden = true;
     const search = document.getElementById('helpSearch');
-    search.oninput = () => {
-      const q = search.value.trim().toLocaleLowerCase('vi');
-      content.querySelectorAll('.help-result').forEach(el => el.classList.remove('help-result'));
-      if (!q) return;
-      content.querySelectorAll('p,li,td,th,h2,h3').forEach(el => { if (el.textContent.toLocaleLowerCase('vi').includes(q)) el.classList.add('help-result'); });
-    };
+    let timer = null;
+    search.oninput = () => { clearTimeout(timer); timer = setTimeout(() => runSearch(search.value), 150); };
+    search.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (S.q !== norm(search.value).text) runSearch(search.value); else step(e.shiftKey ? -1 : 1); } };
+    if (search.value.trim()) runSearch(search.value);
+    search.onfocus = () => { const list = document.getElementById('helpResults'); if (list && S.q) list.hidden = false; };
   }
+
+  // ---------------------------------------------------------------- tìm kiếm
+  // Chuẩn hóa: chữ thường, gộp khoảng trắng; từ khóa gõ không dấu (vd "dau trang") → so không dấu (đ = d)
+  const strip = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  function norm(q) {
+    const text = String(q || '').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim();
+    return { text, plain: !!text && strip(text) === text };
+  }
+  const hay = (t, plain) => { t = String(t || '').normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g, ' '); return plain ? strip(t) : t; };
+  // Các khối khớp từ khóa (theo thứ tự trong tài liệu), bỏ khối nằm trong khối khớp khác (vd <p> trong <li>)
+  function matchBlocks(content, q) {
+    const n = norm(q);
+    if (!n.text) return [];
+    const els = Array.from(content.querySelectorAll('h2,h3,p,li,td,th,figcaption,blockquote'))
+      .filter(el => hay(el.textContent, n.plain).includes(n.text));
+    return els.filter(el => !els.some(o => o !== el && o.contains(el) && !/^H[23]$/.test(o.tagName)));
+  }
+  // Mục (h2 / h3 gần nhất phía trước) chứa khối
+  function sectionOf(el, content) {
+    const hs = Array.from(content.querySelectorAll('h2,h3'));
+    let cur = null;
+    for (const h of hs) { if (h === el || (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) cur = h; else break; }
+    return cur ? titleText(cur) : '';
+  }
+  // Đoạn trích quanh từ khóa, tô <mark> (so theo bản không dấu nếu cần, vị trí ký tự giữ nguyên vì strip không đổi độ dài)
+  function snippet(text, q) {
+    const n = norm(q), t = String(text || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+    const i = hay(t, n.plain).indexOf(n.text);
+    if (i < 0) return esc(t.slice(0, 90));
+    const a = Math.max(0, i - 40), b = Math.min(t.length, i + n.text.length + 50);
+    return (a ? '…' : '') + esc(t.slice(a, i)) + '<mark>' + esc(t.slice(i, i + n.text.length)) + '</mark>' + esc(t.slice(i + n.text.length, b)) + (b < t.length ? '…' : '');
+  }
+  const S = { q: '', hits: [], cur: -1 };
+  const MAX_LIST = 40;
+  function runSearch(raw) {
+    const content = document.getElementById('helpContent'), list = document.getElementById('helpResults');
+    if (!content || !list) return;
+    content.querySelectorAll('.help-result, .help-current').forEach(el => el.classList.remove('help-result', 'help-current'));
+    S.q = norm(raw).text; S.hits = matchBlocks(content, raw); S.cur = -1;
+    S.hits.forEach(el => el.classList.add('help-result'));
+    if (!S.q) { list.hidden = true; list.innerHTML = ''; }
+    else if (!S.hits.length) { list.hidden = false; list.innerHTML = '<div class="help-noresult">Không tìm thấy. Thử từ khác hoặc gõ không dấu.</div>'; }
+    else {
+      list.hidden = false;
+      list.innerHTML = S.hits.slice(0, MAX_LIST).map((el, i) => `<button type="button" class="help-hit" data-help-hit="${i}"><small>${esc(sectionOf(el, content) || 'Đầu tài liệu')}</small><span>${snippet(el.textContent, raw)}</span></button>`).join('')
+        + (S.hits.length > MAX_LIST ? `<div class="help-noresult">… còn ${S.hits.length - MAX_LIST} kết quả — dùng ▼ để xem tiếp, hoặc gõ thêm từ.</div>` : '');
+    }
+    updateCount();
+  }
+  function updateCount() {
+    const c = document.getElementById('helpCount');
+    if (c) c.textContent = !S.q ? '' : S.hits.length ? `${S.cur >= 0 ? S.cur + 1 : 0}/${S.hits.length}` : '0 kết quả';
+    document.querySelectorAll('[data-help-step]').forEach(b => { b.disabled = !S.hits.length; });
+    document.querySelectorAll('.help-hit').forEach(b => b.classList.toggle('on', +b.dataset.helpHit === S.cur));
+  }
+  function goHit(i) {
+    if (!S.hits.length) return;
+    S.cur = (i + S.hits.length) % S.hits.length;
+    S.hits.forEach(el => el.classList.remove('help-current'));
+    const el = S.hits[S.cur];
+    el.classList.add('help-current');
+    // thu danh sách kết quả để không che nội dung (ô tìm dính trên cùng); chạm lại ô tìm để mở
+    const list = document.getElementById('helpResults'); if (list) list.hidden = true;
+    // điện thoại: ẩn bàn phím trước khi cuộn (ô tìm còn tiêu điểm thì trình duyệt kéo trang về lại ô tìm)
+    const mobile = window.MobileUI && MobileUI.isMobile();
+    if (mobile && document.activeElement && document.activeElement.id === 'helpSearch') document.activeElement.blur();
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    // ảnh minh họa tải dần (lazy) khi trang cuộn qua làm nội dung dịch xuống → chỉnh lại nếu kết quả trôi khỏi màn hình
+    const fix = () => { if (S.hits[S.cur] !== el) return; const r = el.getBoundingClientRect(); if (r.top < 40 || r.bottom > innerHeight - 40) el.scrollIntoView({ block: 'center' }); };
+    clearTimeout(S.fixT); clearTimeout(S.fixT2);
+    S.fixT = setTimeout(fix, 700); S.fixT2 = setTimeout(fix, 1500);
+    updateCount();
+  }
+  const step = d => goHit(S.cur < 0 ? (d > 0 ? 0 : S.hits.length - 1) : S.cur + d);
   function load() {
     if (!markdownPromise) markdownPromise = fetch('docs/HUONG_DAN_SU_DUNG.md').then(r => { if (!r.ok) throw new Error('Không tải được tài liệu'); return r.text(); }).then(md => { HelpUI.markdown = md; return md; });
     return markdownPromise;
@@ -166,7 +240,7 @@
     else main.innerHTML = prior;
     HelpUI.returnSection = '';
   }
-  const HelpUI = { mdToHtml, helpImage, open, close, CONTEXT, TYPE_CONTEXT, contextFor, markdown: '', returnSection: '', target: '' };
+  const HelpUI = { mdToHtml, helpImage, open, close, CONTEXT, TYPE_CONTEXT, contextFor, norm, matchBlocks, snippet, markdown: '', returnSection: '', target: '' };
   // Nút "Mở trang →" trong hướng dẫn: đóng hướng dẫn, mở trang (và bước của hạng mục) trong app
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-help-go]');
@@ -181,6 +255,8 @@
   window.HelpUI = HelpUI;
   document.addEventListener('click', e => {
     if (e.target.closest('[data-help-back]')) { close(window.App); return; }
+    const hit = e.target.closest('[data-help-hit]'); if (hit) { goHit(+hit.dataset.helpHit); return; }
+    const st = e.target.closest('[data-help-step]'); if (st) { step(+st.dataset.helpStep); return; }
     const a = e.target.closest('#helpToc a'); if (a) { e.preventDefault(); const h = document.getElementById(decodeURIComponent(a.hash.slice(1))); if (h) h.scrollIntoView({ block: 'start' }); }
   });
   document.addEventListener('keydown', e => {

@@ -100,3 +100,20 @@ test('hướng dẫn TU: F1 ở từng hạng mục và khởi tạo của biên
     assert.ok(titles.some(t => t.includes(want.toLocaleLowerCase('vi'))), `${id} → ${want}`);
   });
 });
+
+test('tìm trong hướng dẫn: gõ không dấu khớp chữ có dấu; gõ có dấu khớp đúng dấu; đoạn trích tô từ khóa', () => {
+  const { norm, snippet } = ctx.HelpUI;
+  assert.equal(norm('  Dau   TRANG ').text, 'dau trang');
+  assert.equal(norm('dau trang').plain, true);
+  assert.equal(norm('dấu trang').plain, false);
+  // không dấu → khớp cả "dấu trang" và "đầu trang"; đ = d
+  assert.match(snippet('Tạo dấu trang “Điền từ SiteTest”', 'dau trang'), /<mark>dấu trang<\/mark>/);
+  assert.match(snippet('Về đầu trang', 'dau trang'), /<mark>đầu trang<\/mark>/);
+  assert.match(snippet('Điền từ SiteTest', 'dien tu'), /<mark>Điền từ<\/mark>/);
+  // có dấu → không khớp từ khác dấu
+  assert.doesNotMatch(snippet('Về đầu trang', 'dấu trang'), /<mark>/);
+  // chuỗi tổ hợp (NFD) vẫn khớp
+  assert.match(snippet('Tạo dấu trang'.normalize('NFD'), 'dấu trang'), /<mark>dấu trang<\/mark>/);
+  // đoạn trích thoát HTML
+  assert.doesNotMatch(snippet('<b>dấu trang</b>', 'dau'), /<b>/);
+});

@@ -169,6 +169,21 @@ h4 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600;
 .help-content th, .help-content td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }
 .help-content th { background: var(--calc); }
 .help-result { background: var(--warn-bg); }
+.help-current { background: #ffe08a; outline: 2px solid #d99a12; outline-offset: 2px; border-radius: 3px; scroll-margin: 90px 0; }
+/* Ô tìm trong hướng dẫn: kính lúp, bộ đếm, ▲▼, danh sách kết quả bấm để nhảy tới */
+.help-search { position: sticky; top: var(--hdr-h, 0px); z-index: 6; margin: 6px -4px 12px; padding: 6px 4px 8px; background: var(--panel, #fff); box-shadow: 0 6px 8px -8px rgba(16, 40, 63, .25); }
+.help-search > label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+.help-search-box { position: relative; display: flex; align-items: center; gap: 6px; }
+.help-search-box input { flex: 1; min-width: 0; padding: 8px 10px 8px 36px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #fff; font: inherit; }
+.help-search-box input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.help-search-ico { position: absolute; left: 10px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+.help-count { min-width: 64px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.help-results { margin-top: 6px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.help-hit { display: block; width: 100%; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--line-soft); background: none; text-align: left; font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; }
+.help-hit:hover, .help-hit.on { background: var(--brand-100); }
+.help-hit small { display: block; font-size: 11px; color: var(--accent); font-weight: 600; }
+.help-hit mark, .help-content mark { background: #ffe08a; color: inherit; padding: 0 1px; border-radius: 2px; }
+.help-noresult { padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
 .help-back { margin-bottom: 12px; }
 @media (max-width: 600px) { .help-layout { grid-template-columns: minmax(0, 1fr); } .help-toc { position: static; max-height: 180px; } .serial-fields { grid-template-columns: 1fr; } }
 .field textarea { min-height: 62px; resize: vertical; }

@@ -24,7 +24,7 @@
     const h = header();
     if (!h) return;
     const y = window.scrollY;
-    if (!mq.matches) { if (h.classList.contains('hdr-hidden')) show(h, true); lastY = y; return; }
+    if (!mq.matches) { show(h, true); lastY = y; return; } // máy tính: thanh luôn hiện, chỉ cập nhật --hdr-h
     const dy = y - lastY;
     if (Math.abs(dy) < 6) return; // bỏ qua rung nhẹ khi chạm
     if (y < h.offsetHeight + 40 || dy < 0 || busy(h)) show(h, true);
@@ -37,5 +37,8 @@
   // chạm vào thanh (vd mở menu) khi đang ẩn một phần → hiện đủ
   document.addEventListener('focusin', e => { const h = header(); if (h && h.contains(e.target)) show(h, true); });
 
+  // chiều cao thanh lúc đầu (khung React dựng thanh sau khi tải)
+  const init = () => { const h = header(); if (h) show(h, true); else setTimeout(init, 300); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.MobileUI = { update, isMobile: () => mq.matches };
 })();
