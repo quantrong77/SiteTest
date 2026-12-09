@@ -53,6 +53,10 @@
     { k: 'meta.conclusion', label: 'Kết luận (Conclusion)', type: 'textarea' },
   ];
 
+  // Biến thể: 'cvt' TU kiểu tụ (Bảng 14 mục II) · 'ind' TU kiểu cuộn dây / cảm ứng (Bảng 14 mục I): R một chiều có cuộn sơ cấp (Ω),
+  // mục 6 là thử cách điện vòng dây bằng điện áp cảm ứng (thay tgδ), trang 1 không có ô điện dung
+  const VARIANTS = { cvt: 'TU kiểu tụ (CVT)', ind: 'TU kiểu cảm ứng (cuộn dây)' };
+  const variantOf = cfg => (cfg && cfg.variant === 'ind' ? 'ind' : 'cvt');
   const clampWindings = n => Math.min(MAX_WINDINGS, Math.max(MIN_WINDINGS, Math.round(+n) || 3));
   const phasesOf = cfg => (cfg && (cfg.onePhase === true || cfg.onePhase === '1') ? ['A'] : PH3.slice());
   const diagramOf = cfg => { const d = +String((cfg && cfg.tgdDiag) || '1'); return d >= 1 && d <= MAX_DIAGRAM ? d : 1; };
@@ -93,6 +97,7 @@
   function build(cfg) {
     const n = clampWindings(cfg.windings);
     const PH = phasesOf(cfg);
+    const ind = variantOf(cfg) === 'ind';
     const diag = diagramOf(cfg);
     const hdrOf = p => ((cfg.hdr || {})[`tu.${p}`]) || `Pha ${p}`;
     const pcol = (p, doc) => col(p, hdrOf(p), doc, { phase: true, defLabel: `Pha ${p}`, hk: `tu.${p}` });
@@ -110,9 +115,12 @@
         .concat(ws.map(w => ({ k: `w${w}`, label: lbl('ir', `w${w}`, irRow(w)), defLabel: irRow(w), w, doc: w + 1 }))),
       cols: PH.map((p, i) => pcol(p, i + 1)),
     };
+    // TU cảm ứng: thêm hàng cuộn sơ cấp (A-N), đơn vị Ω như BBTN của đơn vị; TU kiểu tụ: chỉ cuộn thứ cấp, mΩ
+    const dcrUnit = ind ? 'Ω' : 'mΩ';
     const dcr = {
-      id: 'tu.dcr', title: 'Điện trở một chiều cuộn thứ cấp (mΩ)', editHdr: true,
-      rows: ws.map(w => ({ k: `w${w}`, label: `Thứ cấp ${w}: ${termOf(cfg, w)}`, w, doc: w })),
+      id: 'tu.dcr', title: ind ? 'Điện trở một chiều cuộn sơ cấp và thứ cấp (Ω)' : 'Điện trở một chiều cuộn thứ cấp (mΩ)', editHdr: true,
+      rows: (ind ? [{ k: 'p', label: `Sơ cấp: ${String(cfg.termP || '').trim() || 'A-N'}`, primary: true, doc: 0 }] : [])
+        .concat(ws.map(w => ({ k: `w${w}`, label: `Thứ cấp ${w}: ${termOf(cfg, w)}`, w, doc: w }))),
       cols: PH.map((p, i) => pcol(p, i + 1)),
     };
     // Tỷ số: hàng = pha; cột = tỷ số đo và sai số (%) từng cuộn. Sai số tự tính từ tỷ số định mức khi để trống.
@@ -168,9 +176,9 @@
         grids: [ir],
       },
       {
-        id: 'dcr', no: 3, title: 'Điện trở một chiều cuộn dây nhị thứ', en: 'Secondary winding resistance',
+        id: 'dcr', no: 3, title: ind ? 'Điện trở một chiều cuộn dây' : 'Điện trở một chiều cuộn dây nhị thứ', en: ind ? 'Winding resistance' : 'Secondary winding resistance',
         fields: [{ k: 'dcr.t', label: 'Nhiệt độ đo (°C)', num: true }],
-        grids: [dcr, CtCore.r75Grid(dcr, 'mΩ')],
+        grids: [dcr, CtCore.r75Grid(dcr, dcrUnit)],
       },
       {
         id: 'pol', no: 4, title: 'Kiểm tra ký hiệu đầu cực tính các pha', en: 'Verification of terminal markings',
@@ -184,17 +192,28 @@
         fields: [{ k: 'tu.rlv.ut', label: 'U thí nghiệm chung (kV) — đo ở điện áp thấp', num: true, placeholder: 'vd: 10' }],
         grids: [rated, rlv, ratio],
       },
-      {
+      ind ? {
+        // Bảng 14 mục I.10 — thử sau lắp đặt; điện áp, tần số, thời gian theo NSX
+        id: 'ind', no: 6, title: 'Thử nghiệm cách điện vòng dây bằng điện áp cảm ứng', en: 'Induced over-voltage withstand test',
+        fields: [
+          { k: 'ind.u', label: 'Điện áp thử đặt vào cuộn thứ cấp 1 (V)', num: true },
+          { k: 'ind.f', label: 'Tần số (Hz, >50)', num: true },
+          { k: 'ind.time', label: 'Thời gian (s)', num: true, placeholder: '60; f >100 Hz: 100/f × 60 (≥15)' },
+          { k: 'ind.text', label: 'Kết quả', type: 'textarea', placeholder: 'vd: Không phóng điện, không đánh thủng' },
+          { k: 'ind.eval', label: 'Đánh giá', type: 'select', options: ['', 'Đạt', 'Không đạt'] },
+        ],
+      } : {
         id: 'tgd', no: 6, title: 'Hệ số tổn hao điện môi tgδ và điện dung của tụ', en: 'Capacitance and dissipation factor',
         fields: [{ k: 'tgd.t', label: 'Nhiệt độ đo (°C)', num: true }],
         grids: [tgd],
       },
     ];
-    return { sections, head: META, tail: CLOSING, layout: 'TU', windings: n, phases: PH, diagram: diag, termOf: w => termOf(cfg, w) };
+    return { sections, head: ind ? META.filter(f => f.k !== 'meta.cap') : META, tail: CLOSING, layout: 'TU', variant: ind ? 'ind' : 'cvt', dcrUnit,
+      windings: n, phases: PH, diagram: ind ? 0 : diag, termOf: w => termOf(cfg, w) };
   }
 
   window.TuSchema = {
-    build, nominals, primaryV, plate, LV_DIV, lvDivisor, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
+    build, VARIANTS, variantOf, nominals, primaryV, plate, LV_DIV, lvDivisor, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
     META, CLOSING, REASONS, PH3, CAPS, STACKS, capsOf, MAX_DIAGRAM, DIAGRAMS, DIELECTRICS, MAX_WINDINGS, MIN_WINDINGS, ORD,
   };
 })();

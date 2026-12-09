@@ -136,7 +136,8 @@
       site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '), date: str(v['meta.date']), created: new Date().toISOString(),
       values: Object.fromEntries(list.map(x => [x.name, x.value])) };
   }
-  const supports = schema => !!schema && schema.layout === 'TU';
+  // phiếu QLTN này chỉ cho TU kiểu tụ; TU kiểu cảm ứng chưa có tên ô phiếu
+  const supports = schema => !!schema && schema.layout === 'TU' && schema.variant !== 'ind';
 
   window.TuQltn = {
     FORM, title: 'Thí nghiệm biến điện áp kiểu tụ', values, groups, payload, supports, blockOf, irName, dcName, rtName, tgdName,

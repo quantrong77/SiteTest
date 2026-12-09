@@ -31,6 +31,8 @@ TEMPLATES = {
     "TI": ROOT / "Template" / "TI" / "BBTN_TI.docx",
     # Biến điện áp kiểu tụ (bản trống tạo ngoài repo, Template/TU)
     "TU": ROOT / "Template" / "TU" / "BBTN_TU.docx",
+    # Biến điện áp kiểu cảm ứng (bản trống tạo ngoài repo từ BBTN của đơn vị, Template/TU)
+    "TU_CU": ROOT / "Template" / "TU" / "BBTN_TU_CU.docx",
     # Kháng điện dầu (bản trống của mẫu BBTN kháng 500 kV, tạo ngoài repo, Template/KH)
     "KH": ROOT / "Template" / "KH" / "BBTN_KH.docx",
     # Máy cắt SF6 (bản trống của mẫu BBTN MC 500 kV 4 chỗ cắt, tạo ngoài repo, Template/MC)

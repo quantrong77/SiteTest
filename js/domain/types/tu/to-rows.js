@@ -56,11 +56,11 @@
       const k = `tu.ir.${r.k}.${ph}`;
       put(refOf(ph), 'TU_IR', 'R', { config: r.primary ? 'P-S+E' : `W${r.k.slice(1)}-S+E`, phase: ph, value: v[k], unit: 'MΩ', temp: tIR, key: k });
     }));
-    // R một chiều cuộn thứ cấp (mΩ), quy về 75 °C để so xu hướng
-    const tD = toNum(v['dcr.t']);
+    // R một chiều cuộn thứ cấp (mΩ; TU cảm ứng: Ω, thêm cuộn sơ cấp config "P"), quy về 75 °C để so xu hướng
+    const tD = toNum(v['dcr.t']), uD = schema.dcrUnit || 'mΩ';
     findGrid(schema, 'tu.dcr').rows.forEach(r => PH.forEach(ph => {
       const k = `tu.dcr.${r.k}.${ph}`, m = toNum(v[k]);
-      put(refOf(ph), 'TU_DCR', 'R', { note: TuSchema.termOf(cfg, r.w), config: `W${r.w}`, phase: ph, value: v[k], unit: 'mΩ', temp: tD,
+      put(refOf(ph), 'TU_DCR', 'R', { note: r.primary ? r.label.replace(/^Sơ cấp:\s*/, '') : TuSchema.termOf(cfg, r.w), config: r.primary ? 'P' : `W${r.w}`, phase: ph, value: v[k], unit: uD, temp: tD,
         norm: ok(m) && ok(tD) ? QD.convDCR(m, tD, 75) : NaN, normT: 75, key: k });
     }));
     // Tỷ số và sai số theo cuộn
@@ -72,9 +72,12 @@
     });
     // tgδ và điện dung: sơ đồ 1 (cả TU) config "TU"; sơ đồ 2 config "C1" / "C2" / "CT"; sơ đồ 3, 4 "C11" / "C12" / "C13" / "C2" / "CT"
     // (ghi chú: sơ đồ đo; tên tầng trên máy kèm sau)
+    // TU cảm ứng: thử cách điện vòng dây bằng điện áp cảm ứng
+    put(mainRef, 'TU_IND', 'RESULT', { value: [str(v['ind.u']) && `${str(v['ind.u'])} V`, str(v['ind.f']) && `${str(v['ind.f'])} Hz`, str(v['ind.time']) && `${str(v['ind.time'])} s`, str(v['ind.text'])].filter(Boolean).join('; ') });
+    put(mainRef, 'TU_IND', 'EVAL', { value: v['ind.eval'], key: 'ind.eval' });
     const tT = toNum(v['tgd.t']);
-    const g = findGrid(schema, `tgd.s${schema.diagram}`);
-    g.rows.forEach(r => {
+    const g = schema.variant === 'ind' ? null : findGrid(schema, `tgd.s${schema.diagram}`);
+    if (g) g.rows.forEach(r => {
       const base = `${g.id}.${r.k}`;
       const config = r.cap ? r.cap.toUpperCase() : 'TU';
       const diag = [str(v[`${base}.d`]) || g.cols.find(c => c.k === 'd').placeholder, str(v[`${base}.o`])].filter(Boolean).join(' · ');

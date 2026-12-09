@@ -1,4 +1,5 @@
-// Đăng ký loại thiết bị Biến điện áp (TU). Biến thể đầu tiên: TU kiểu tụ (CVT), kín cách điện dầu (QĐ 1901 Điều 11 Bảng 14 mục II).
+// Đăng ký loại thiết bị Biến điện áp (TU). Biến thể: TU kiểu tụ (CVT), kín cách điện dầu (QĐ 1901 Điều 11 Bảng 14 mục II) và
+// TU kiểu cuộn dây / cảm ứng (Bảng 14 mục I, cfg.variant 'ind').
 // Một BBTN cho bộ 3 máy 1 pha A, B, C cùng ngăn (nhóm SET_3P); TU 500 kV có BBTN một pha (cfg.onePhase). Kế hoạch: docs/KE_HOACH_THIET_BI.md, GĐ 2.
 (function () {
   'use strict';
@@ -18,8 +19,10 @@
 
   function normalizeCfg(saved) {
     const cfg = Object.assign(defaultCfg(), saved || {});
-    cfg.template = 'TU';
-    cfg.variant = 'cvt';
+    // biến thể: 'cvt' kiểu tụ (mẫu TU) · 'ind' kiểu cảm ứng (mẫu TU_CU, Template/TU/BBTN_TU_CU.docx ngoài repo)
+    cfg.variant = TuSchema.variantOf(cfg);
+    cfg.template = cfg.variant === 'ind' ? 'TU_CU' : 'TU';
+    cfg.termP = String(cfg.termP || '').trim();
     cfg.windings = TuSchema.clampWindings(cfg.windings);
     // TU 1 pha: lưu '1' (ô chọn trả chuỗi); bộ 3 pha: ''
     cfg.onePhase = cfg.onePhase === true || cfg.onePhase === '1' ? '1' : '';
@@ -42,6 +45,8 @@
     ratio: ['SAT', 'P3', 'P6'],
     tgd: ['SAT', 'Y1', 'P3'],
   };
+  // TU kiểu cảm ứng (Bảng 14 mục I): ma trận chu kỳ chưa đối chiếu được PDF gốc (bản markdown vỡ cột) — chưa khai báo riêng;
+  // mục 6 (cách điện vòng dây bằng điện áp cảm ứng, I.10) thử sau lắp đặt.
 
   const R = Object.fromEntries(Object.entries(TuEvaluate.REF).map(([k, x]) => [k, x.replace(/^QĐ 1901 /, '')]));
   const references = {
@@ -51,6 +56,7 @@
     pol: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tu }],
     ratio: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tu }, { source: 'IEC 61869-3', cite: 'Giới hạn sai số tỷ số theo cấp chính xác — QĐ 1901 không nêu ngưỡng' }],
     tgd: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuTgd }, { source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuCap }],
+    ind: [{ source: 'QĐ 1901/QĐ-EVNNPT', cite: R.tuInd }],
   };
 
   EquipmentTypes.register({
@@ -58,12 +64,14 @@
     // chưa có: số liệu xuất xưởng, hướng dẫn đo. File Doble M4000 (tgδ): js/domain/types/tu/import-m4000.js. Phiếu QLTN: js/domain/types/tu/qltn.js
     features: { importReport: true, qltn: true },
     units: ['set3', 'single'], groupKind: 'SET_3P',
-    variants: [{ id: 'cvt', label: 'TU kiểu tụ (CVT), kín cách điện dầu', qd1901: 'Điều 11 Bảng 14 mục II' }],
+    variants: [{ id: 'cvt', label: 'TU kiểu tụ (CVT), kín cách điện dầu', qd1901: 'Điều 11 Bảng 14 mục II' },
+      { id: 'ind', label: 'TU kiểu cuộn dây (cảm ứng)', qd1901: 'Điều 11 Bảng 14 mục I, Bảng 15' }],
     cycleMatrix,
     nameplate: ['meta.manuf', 'meta.type', 'meta.year', 'meta.voltage', 'meta.ratio', 'meta.class', 'meta.burden', 'meta.cap'],
     criteriaKeys: Object.keys(QD.LIMIT_INFO).filter(k => QD.LIMIT_INFO[k].type === 'TU'),
     defaultCfg, normalizeCfg,
-    buildSchema: cfg => TuSchema.build(cfg),
+    // mẫu BBTN theo kiểu TU (đổi kiểu ở bước cấu hình → đổi mẫu)
+    buildSchema: cfg => { cfg.template = TuSchema.variantOf(cfg) === 'ind' ? 'TU_CU' : 'TU'; return TuSchema.build(cfg); },
     evaluate: (state, FX, schema, opts) => TuEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TuEvaluate.autoConclusion(res, schema, state),
     toRows: TuRows,

@@ -121,7 +121,7 @@ Không đổi khóa `bbtn-mba.*`, dữ liệu và biên bản MBA cũ.
 |---|---|---|
 | **0. Lõi** | Trang chính Thí nghiệm hiện trường; khung trang con; gỡ `'MBA'` gắn cứng (`app.js`, `catalog-ui.js`, `factory-ui.js`, `import-report-ui.js`, `library.js`); `variants`, `cycleMatrix`, `units`, `features`; khối dùng chung đầu tiên; migration `SET_3P`; loại giả trong test | Không cần template. MBA giữ nguyên, ảnh chụp test không đổi |
 | **1. TI** | Kín dầu ≥110 kV; BBTN 3 pha, mỗi pha một S/N; số cuộn thứ cấp và tỷ số cấu hình theo máy; tỷ số, R một chiều, từ hóa, cực tính, R thứ cấp và nhập MRCT dùng **khối Lõi TI** (tách từ BCT); phần riêng TI: R cách điện sơ cấp (Bảng 10), tgδ sơ cấp, cao áp thứ cấp, dầu/DGA. Biến thể khác (≤35 kV, SF6, kiểu hở) làm sau | Template TI |
-| **2. TU** | Kiểu tụ (CVT): IR, tgδ và C từng tầng tụ (C1, C2…), tỷ số, R một chiều thứ cấp; BBTN 3 pha. Kiểu cảm ứng làm sau | Template TU |
+| **2. TU** | Kiểu tụ (CVT): IR, tgδ và C từng tầng tụ (C1, C2…), tỷ số, R một chiều thứ cấp; BBTN 3 pha. Kiểu cảm ứng (cuộn dây): IR sơ cấp Bảng 15, R một chiều sơ cấp + thứ cấp, thử cách điện vòng dây bằng điện áp cảm ứng (Bảng 18) | Template TU, TU_CU |
 | **3. Kháng dầu 500 kV** | Gói KH dùng lại mô-đun MBA. Hai cấu hình như MBA: **3 pha rời** (tổ 3 máy 1 pha, nhóm `BANK_1P`) và **3 pha chung** (một máy). Thêm trở kháng (±5 % nameplate, ±2 % trung bình 3 pha), IR lõi/gông (>500 MΩ mới, >100 MΩ vận hành). **BCT kháng** dùng khối Lõi TI, cột theo cấu hình: 3 pha rời → mỗi máy có BCT pha và BCT trung tính của máy đó (cột A, B, C và N máy A, N máy B, N máy C, như MBA mẫu chung 3 pha); 3 pha chung → cột A, B, C, N | Template KH cả hai cấu hình |
 | **4. MC SF6 ≥110 kV** | Cấu hình **số chỗ cắt mỗi pha** (1; 500 kV: 2 hoặc 4) → ô R tiếp xúc, thời gian từng chỗ cắt, độ không đồng thời trong pha (Bảng 20), tụ phân áp / điện trở đóng trước theo chỗ cắt (nếu có); giới hạn NSX nhập theo thiết bị; nhập file máy đo thời gian và R tiếp xúc | Template MC 1, 2, 4 chỗ cắt; file máy đo |
 | **5. DCL, CSV** | Gần như ghép từ khối dùng chung (IR, R tiếp xúc, cao áp, dòng rò) | Template |
@@ -457,13 +457,14 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 | 2.9 ✅ | Tỷ số định mức TU từ điện áp: bảng `tu.rated` — Uđm HV (kV) ÷ √3; Uđm LVk (V) ÷ √3 (mặc định) hoặc ÷ 3; Kđm = Uđm HV pha / Uđm LVk pha; ô trống theo nameplate (thay ô “Tỷ số định mức cuộn k”, ô cũ chỉ còn đọc khi không có nameplate) |
 | 2.7 ✅ | Gửi sang QLTN: phiếu “Thí nghiệm biến điện áp kiểu tụ” (`LAB_BIEN_DIEN_AP_KIEU_TU_…`, `tu/qltn.js`) — bảng 2 / 3 / 4 cuộn, sơ đồ tgδ 1 / 2; tên ô đối chiếu đủ trên phiếu thật (09/12/2026). Sơ đồ 3, 4 (C11, C12, C13 + cột đối tượng đo) thêm 09/12/2026 |
 | 2.10 ✅ | TU nhiều tầng tụ: sơ đồ tgδ 3, 4 (như phiếu QLTN) và 5 (C1 chia 4 phần, chỉ trong app); nhập file .txt Doble M4000 (`tu/import-m4000.js`, hộp thoại `ui/types/tu/m4000-dialog.js`) — xếp tầng theo số trong tên (C11+C2 / C1-1+C2 là tầng dưới), tự chọn sơ đồ. Thử trên 2 file thật (3 tầng, 4 tầng) |
+| 2.11 ✅ | **TU kiểu cảm ứng** (`cfg.variant 'ind'`, Bảng 14 mục I): mẫu riêng `TU_CU` (bản trống `Template/TU/BBTN_TU_CU.docx` ngoài repo, tạo từ BBTN của đơn vị — trang 1 không có ô điện dung, mục 6 thử cách điện vòng dây); R một chiều có hàng sơ cấp (Ω); IR sơ cấp Bảng 15 (cấp điện áp từ tỷ số nameplate, cột nhiệt độ ≥ t đo); mục 6 kiểm điều kiện thử (80 % Bảng 18, f >50 Hz, thời gian 100/f × 60 s ≥15 s); nhập BBTN cũ .docx / PDF tự nhận kiểu theo tiêu đề. Phiếu QLTN TU cảm ứng chưa có. **Chưa đối chiếu:** cột chu kỳ Bảng 14 mục I (bản markdown QĐ 1901 vỡ cột) — `cycleMatrix` vẫn theo TU kiểu tụ |
 
 **Kết quả GĐ 2 (09/12/2026):**
 - **2.1 Ma trận Bảng 14 mục II** (PDF gốc trang 30), cột Sau lắp đặt / Sau 1 năm / 1 / 3 / 6 năm:
   - bên ngoài, cách điện: SAT, Y1, P3, P6; tgδ / C: SAT, Y1, P3; tỷ số, R một chiều: SAT, P3, P6; cực tính: SAT.
   - Thử AC cuộn thứ cấp (mục 10, SAT) **không có trong template** của đơn vị → chưa đưa vào biểu mẫu. Định kỳ 1 năm không có hạng mục.
 - **Đánh giá** (`tu/evaluate.js`):
-  - R sơ cấp TU kiểu tụ >50 MΩ (Bảng 15 áp dụng cho TU kiểu cuộn dây, chưa làm); thứ cấp: NSX nhập riêng → theo hãng → >200 MΩ; "Kiểm tra lại" như TI.
+  - R sơ cấp TU kiểu tụ >50 MΩ (Bảng 15 cho TU kiểu cuộn dây: xem 2.11); thứ cấp: NSX nhập riêng → theo hãng → >200 MΩ; "Kiểm tra lại" như TI.
   - R một chiều mΩ, quy về 75 °C, lưu làm giá trị khởi đầu; dòng Xu hướng ≤5 % so với giá trị khởi đầu; chênh lệch giữa pha chỉ ghi nhận.
   - Tỷ số: định mức từng cuộn từ nameplate (`220000:√3/110:√3/110:3`, `500000/√3 / 100/√3 / 100`) hoặc nhập ở mục 5; sai số = (đo − định mức) / định mức. Vượt cấp chính xác (IEC 61869-3: 0,1…3; 3P, 6P) → **Cần xem xét**, không kết luận không đạt (đo ở điện áp thấp, không thay kiểm tra đo lường).
   - tgδ: sơ đồ 1 toàn TU ≤1 %; sơ đồ 2 theo điện môi N.1…N.4, mới / vận hành; ≥0,7 % → đo 1 năm/lần. Điện dung −5…+10 % định mức; ≤5 % so với giá trị khởi đầu (Xu hướng).

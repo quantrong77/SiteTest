@@ -1,4 +1,5 @@
-// Biến điện áp kiểu tụ (TU, CVT) — đánh giá theo QĐ 1901 Điều 11 (Bảng 14 mục II, Bảng 16) và số liệu tham chiếu.
+// Biến điện áp (TU) — đánh giá theo QĐ 1901 Điều 11: kiểu tụ (Bảng 14 mục II, Bảng 16), kiểu cảm ứng (Bảng 14 mục I, Bảng 15)
+// và số liệu tham chiếu.
 // Thiếu số liệu xuất xưởng: lần sau lắp đặt (CSDL) là giá trị khởi đầu (chủ dự án chốt 08/12/2026).
 (function () {
   'use strict';
@@ -10,7 +11,33 @@
     tuDcr: 'QĐ 1901 Điều 11 (R một chiều ≤5 % so với xuất xưởng)',
     tuTgd: 'QĐ 1901 Điều 11, Bảng 16',
     tuCap: 'QĐ 1901 Điều 11 (điện dung ≤5 % so với xuất xưởng; −5 … +10 % định mức)',
+    tuInd: 'QĐ 1901 Điều 11 Bảng 14 mục I.10, Bảng 18',
+    tuIrInd: 'QĐ 1901 Điều 11 Bảng 15 (sơ cấp TU kiểu cuộn dây theo cấp điện áp và nhiệt độ dầu; thứ cấp theo NSX, không có thì >200 MΩ)',
   };
+  // Bảng 18: điện áp thí nghiệm xoay chiều tăng cao theo Um (kV); Um 123 / 145 / 245 / 550 có hai mức. Thử cách điện vòng dây
+  // bằng điện áp cảm ứng: điện áp cảm ứng trên cuộn sơ cấp = 80 % mức này; tần số >50 Hz; thời gian 60 s, tần số >100 Hz → 100/f × 60 s (≥15 s)
+  const TABLE18 = [[1.2, [6]], [3.6, [10]], [7.2, [20]], [12, [28]], [17.5, [38]], [24, [50]], [36, [70]], [38.5, [75]], [40.5, [80]], [52, [95]],
+    [72.5, [140]], [123, [185, 230]], [145, [230, 275]], [245, [395, 460]], [550, [630, 680]]];
+  function inducedReq(um, f) {
+    const row = ok(um) ? TABLE18.find(([u]) => u >= um - 1e-9) : null;
+    const time = ok(f) ? (f > 100 ? Math.max(15, 6000 / f) : 60) : NaN;
+    return { um: row ? row[0] : NaN, test: row ? row[1] : [], up: row ? row[1].map(x => 0.8 * x) : [], time };
+  }
+  // Bảng 15: R cách điện tối thiểu cuộn sơ cấp TU kiểu cuộn dây (MΩ) theo cấp điện áp, ở 20, 30, 40, 50, 60 °C
+  const TABLE15 = [
+    { min: 66, gt: true, label: 'cao hơn 66 kV', v: [1200, 600, 300, 150, 75] },
+    { min: 20, label: '20 – 35 kV', v: [1000, 500, 250, 125, 65] },
+    { min: 10, label: '10 – 15 kV', v: [800, 400, 200, 100, 50] },
+    { min: 0, label: 'thấp hơn 10 kV', v: [400, 200, 100, 50, 25] },
+  ];
+  // Điện áp lưới (kV) lấy từ tỷ số nameplate (U sơ cấp pha × √3), không có thì ô "Điện áp định mức". Cấp nằm giữa hai hàng của bảng
+  // (15–20 kV, 35–66 kV) xếp vào hàng thấp hơn. Nhiệt độ: cột 20 … 60 °C, nhiệt độ đo nằm giữa hai cột → cột cao hơn (giới hạn thấp hơn).
+  function table15(kvLine, t) {
+    if (!ok(kvLine)) return null;
+    const row = TABLE15.find(r => (r.gt ? kvLine > r.min : kvLine >= r.min));
+    const tc = ok(t) ? Math.min(60, Math.max(20, Math.ceil(t / 10) * 10)) : 20;
+    return { min: row.v[(tc - 20) / 10], row: row.label, tc, noT: !ok(t) };
+  }
   const IR_ACTIONS = 'Hướng xử lý: vệ sinh và sấy hộp đấu dây → đo lại → ghi giá trị đo thực tế (không ghi giá trị ngưỡng) → liên hệ NSX → nếu cần, đăng ký thí nghiệm kiểm chứng. Đã vệ sinh, sấy và chờ đo lại: chọn "Kiểm tra lại" ở mục 2.';
   const isoToVn = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || '?'); };
   const kvOf = s => { const m = /(\d+(?:[.,]\d+)?)/.exec(String(s || '')); return m ? +m[1].replace(',', '.') : NaN; };
@@ -118,7 +145,14 @@
     // 2. Điện trở cách điện: sơ cấp loại tụ >50 MΩ (hoặc NSX); thứ cấp theo NSX → theo hãng → >200 MΩ
     const irG = findGrid(schema, 'tu.ir');
     const priOwn = toNum(cfg.irPriMin);
-    const priLim = ok(priOwn) ? { min: priOwn, text: `≥ ${fmt(priOwn, 0)} MΩ (NSX)` } : { min: L.TU_PRI_IR_MIN, text: `> ${fmt(L.TU_PRI_IR_MIN, 0)} MΩ (TU kiểu tụ, NSX không quy định)` };
+    const ind = schema.variant === 'ind';
+    const plate = TuSchema.plate(v['meta.ratio']);
+    const kvLine = plate.length ? plate[0] * Math.sqrt(3) / 1000 : kv;
+    const t15 = ind ? table15(kvLine, val('ir.t')) : null;
+    const priLim = ok(priOwn) ? { min: priOwn, text: `≥ ${fmt(priOwn, 0)} MΩ (NSX)` }
+      : ind ? (t15 ? { min: t15.min, text: `≥ ${fmt(t15.min, 0)} MΩ (Bảng 15, ${t15.row}, cột ${t15.tc} °C${t15.noT ? ' — chưa nhập nhiệt độ đo' : ''})` }
+        : { min: NaN, text: 'Bảng 15 theo cấp điện áp — chưa có tỷ số / điện áp định mức' })
+        : { min: L.TU_PRI_IR_MIN, text: `> ${fmt(L.TU_PRI_IR_MIN, 0)} MΩ (TU kiểu tụ, NSX không quy định)` };
     const secOwn = toNum(cfg.irSecMin);
     const mk = ok(secOwn) ? null : MakerCriteria.find('TU', 'SEC_IR_MIN', { maker: txt('meta.manuf'), model: txt('meta.type'), kv });
     const secLim = ok(secOwn) ? { min: secOwn, text: `≥ ${fmt(secOwn, 0)} MΩ (NSX, nhập cho thiết bị)` }
@@ -130,7 +164,8 @@
       const lim = r.primary ? priLim : secLim;
       const pass = m >= lim.min;
       const f = { sec: 'ir', item: r.primary ? 'R cách điện sơ cấp' : 'R cách điện cuộn thứ cấp', loc: `${where(ph)} – ${r.label.split(' –')[0]} – ${serialOf(ph)}`,
-        meas: `${gt ? '> ' : ''}${fmt(m, 0)} MΩ${ok(val('ir.t')) ? ` @${fmt(val('ir.t'), 0)} °C` : ''}`, limit: lim.text, status: pass ? 'pass' : 'fail', basis: R.tuIr, keys: [k] };
+        meas: `${gt ? '> ' : ''}${fmt(m, 0)} MΩ${ok(val('ir.t')) ? ` @${fmt(val('ir.t'), 0)} °C` : ''}`, limit: lim.text,
+        status: !ok(lim.min) ? 'missing' : pass ? 'pass' : 'fail', basis: ind ? R.tuIrInd : R.tuIr, keys: [k] };
       if (!pass && !r.primary) f.secondary = true;
       add(f);
     }));
@@ -142,15 +177,15 @@
       f.keys = f.keys.concat('ir.recheck');
     });
 
-    // 3. R một chiều cuộn thứ cấp (mΩ): quy về 75 °C; so với xuất xưởng / giá trị khởi đầu ≤5 % (dòng Xu hướng khi CSDL có lịch sử)
-    const tD = val('dcr.t');
-    CtCore.r75Calc(findGrid(schema, 'tu.dcr75'), tD, val, calc, 2);
+    // 3. R một chiều cuộn thứ cấp (mΩ; TU cảm ứng thêm cuộn sơ cấp, Ω): quy về 75 °C; so với xuất xưởng / giá trị khởi đầu ≤5 % (dòng Xu hướng khi CSDL có lịch sử)
+    const tD = val('dcr.t'), uD = schema.dcrUnit || 'mΩ';
+    CtCore.r75Calc(findGrid(schema, 'tu.dcr75'), tD, val, calc, uD === 'Ω' ? 4 : 2);
     findGrid(schema, 'tu.dcr').rows.forEach(r => PH.forEach(ph => {
       const k = `tu.dcr.${r.k}.${ph}`, m = val(k);
       if (!ok(m)) return;
       const m75 = ok(tD) ? QD.convDCR(m, tD, 75) : NaN;
-      add({ sec: 'dcr', item: 'R một chiều cuộn thứ cấp', loc: `${where(ph)} – ${r.label} – ${serialOf(ph)}`, meas: `${fmt(m)} mΩ @${ok(tD) ? fmt(tD, 1) : '?'} °C`,
-        conv: ok(m75) ? `${fmt(m75)} mΩ @75 °C` : '', limit: `|lệch| ≤ ${fmt(L.TU_DCR_DEV, 0)} % so với xuất xưởng / giá trị khởi đầu (cùng nhiệt độ)`,
+      add({ sec: 'dcr', item: r.primary ? 'R một chiều cuộn sơ cấp' : 'R một chiều cuộn thứ cấp', loc: `${where(ph)} – ${r.label} – ${serialOf(ph)}`, meas: `${fmt(m)} ${uD} @${ok(tD) ? fmt(tD, 1) : '?'} °C`,
+        conv: ok(m75) ? `${fmt(m75)} ${uD} @75 °C` : '', limit: `|lệch| ≤ ${fmt(L.TU_DCR_DEV, 0)} % so với xuất xưởng / giá trị khởi đầu (cùng nhiệt độ)`,
         status: ok(tD) ? 'info' : 'missing', basis: R.tuDcr,
         note: ok(tD) ? 'Không có số liệu xuất xưởng trên biên bản → lưu làm giá trị khởi đầu' : 'Thiếu nhiệt độ đo', keys: [k] });
     }));
@@ -200,7 +235,28 @@
 
     // 6. tgδ và điện dung: sơ đồ 1 — cả TU ≤1 %; sơ đồ 2, 3, 4 — từng tầng / khối tụ theo loại điện môi (Bảng 16). ≥0,7 % → đo 1 năm/lần.
     // Điện dung so với định mức −5 … +10 %; so với xuất xưởng / giá trị khởi đầu ≤5 % (dòng Xu hướng).
-    const g = findGrid(schema, `tgd.s${schema.diagram}`);
+    // TU cảm ứng: mục 6 là thử cách điện vòng dây bằng điện áp cảm ứng (Bảng 14 mục I.10) — theo kết luận người thử
+    // Điều kiện thử theo Điều 11: U thử đặt vào cuộn thứ cấp 1 → U cảm ứng sơ cấp = U thử × Kđm cuộn 1; so với 80 % Bảng 18 theo Um
+    // (ô "Điện áp định mức"); tần số >50 Hz; thời gian đủ. Điều kiện chưa đủ → "Cần xem xét" dù người thử chọn Đạt.
+    if (ind && (txt('ind.text') || txt('ind.eval') || txt('ind.u'))) {
+      const e = txt('ind.eval'), u = val('ind.u'), f = val('ind.f'), tm = val('ind.time');
+      const rq = inducedReq(kv, f), kn1 = rated(v, schema.windings).kn[0];
+      const up = ok(u) && ok(kn1) ? u * kn1 / 1000 : NaN;
+      const cond = [ok(u) && `${fmt(u, 0)} V${ok(up) ? ` (sơ cấp ≈ ${fmt(up, 1)} kV)` : ''}`, ok(f) && `${fmt(f, 0)} Hz`, ok(tm) && `${fmt(tm, 0)} s`].filter(Boolean).join(', ');
+      const issues = [];
+      if (ok(f) && f <= 50) issues.push('tần số thử phải lớn hơn 50 Hz');
+      if (ok(tm) && ok(rq.time) && tm < rq.time - 1e-9) issues.push(`thời gian thử ${fmt(tm, 0)} s < ${fmt(rq.time, 0)} s`);
+      if (ok(up) && rq.up.length && up < Math.min(...rq.up) * 0.99) issues.push(`điện áp cảm ứng sơ cấp ${fmt(up, 1)} kV thấp hơn 80 % Bảng 18 (${rq.up.map(x => fmt(x, 1)).join(' / ')} kV)`);
+      const reqText = [rq.up.length ? `U cảm ứng sơ cấp ≥ 80 % × ${rq.test.join(' / ')} kV = ${rq.up.map(x => fmt(x, 1)).join(' / ')} kV (Bảng 18, Um ${fmt(rq.um, 1)} kV)`
+        : 'U theo Bảng 18 (nhập Um ở ô Điện áp định mức)', 'f > 50 Hz', ok(rq.time) ? `t ≥ ${fmt(rq.time, 0)} s` : 't = 60 s (f > 100 Hz: 100/f × 60 s, ≥15 s)'].join('; ');
+      const st = e === 'Không đạt' ? 'fail' : e === 'Đạt' ? (issues.length ? 'warn' : 'pass') : 'missing';
+      add({ sec: 'ind', item: 'Cách điện vòng dây (điện áp cảm ứng)', meas: [cond, txt('ind.text')].filter(Boolean).join(' — ') || '—',
+        status: st, limit: `${reqText}; không phóng điện, không đánh thủng`, basis: R.tuInd,
+        note: [!e && 'Chưa chọn kết luận', issues.length && `Điều kiện thử chưa đúng QĐ 1901: ${issues.join('; ')}.`,
+          ok(up) && 'U thử coi như đặt vào cuộn thứ cấp 1 (U sơ cấp = U thử × Kđm cuộn 1).'].filter(Boolean).join(' '), keys: ['ind.eval', 'ind.u', 'ind.f', 'ind.time'] });
+    }
+    const g = ind ? null : findGrid(schema, `tgd.s${schema.diagram}`);
+    if (g) {
     const capLim = capTgdMax(cfg.diel, isNew, L);
     const tT = val('tgd.t');
     g.rows.forEach(r => {
@@ -228,6 +284,7 @@
           note: ok(d) ? '' : 'Chưa có điện dung định mức (cột C nhà chế tạo hoặc ô "Điện dung" của thông tin chung)', keys: [`${base}.c`] });
       }
     });
+    }
 
     // Tiêu chí so với giá trị khởi đầu theo lịch sử CSDL
     const history = Array.isArray(opts.history) ? opts.history : [];
@@ -255,8 +312,9 @@
           const j = rule.judge({ fromBase: s.fromBase, fromPrevious: s.fromPrevious, base: s.base, cur, L, isNew });
           const host = hostOf.get(row.key);
           const bad = j.status === 'fail';
-          add({ sec: host ? host.sec : 'dcr', item: `Xu hướng ${rule.name}`, loc: host ? host.loc : '', meas: `${fmt(cur, rule.digits)} ${rule.unit}`,
-            ref: `${TrendInline.baseInfo(s.base, row.item).name} ${isoToVn(s.base.test_date)}: ${fmt(+s.base.value_cmp, rule.digits)} ${rule.unit}`,
+          const unit = row.unit || rule.unit, dg = unit === 'Ω' ? 4 : rule.digits;
+          add({ sec: host ? host.sec : 'dcr', item: `Xu hướng ${rule.name}`, loc: host ? host.loc : '', meas: `${fmt(cur, dg)} ${unit}`,
+            ref: `${TrendInline.baseInfo(s.base, row.item).name} ${isoToVn(s.base.test_date)}: ${fmt(+s.base.value_cmp, dg)} ${unit}`,
             dev: `${sgn(s.fromBase, 2)} %`, limit: j.limit, status: j.status, basis: rule.basis, trend: true, trendFail: bad || undefined,
             note: bad ? j.actions : `So với ${s.history.length} lần đo trước trong CSDL.`, keys: [row.key] });
           if (host && /lưu làm giá trị khởi đầu/.test(host.note || '')) host.note = 'Đã có giá trị khởi đầu trong CSDL: xem dòng Xu hướng.';
@@ -293,5 +351,5 @@
     return parts.join(' ');
   }
 
-  window.TuEvaluate = { evaluate, rated, autoConclusion, classLimit, capTgdMax, kvOf, TREND_RULES, REF };
+  window.TuEvaluate = { evaluate, rated, autoConclusion, classLimit, capTgdMax, kvOf, table15, inducedReq, TREND_RULES, REF };
 })();

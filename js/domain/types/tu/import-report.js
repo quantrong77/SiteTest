@@ -1,4 +1,4 @@
-// Biến điện áp kiểu tụ (TU) — đọc ngược BBTN TU cũ (.docx hoặc PDF của đơn vị, BBTN app xuất) thành biên bản của app để soát và
+// Biến điện áp (TU kiểu tụ, kiểu cảm ứng) — đọc ngược BBTN TU cũ (.docx hoặc PDF của đơn vị, BBTN app xuất) thành biên bản của app để soát và
 // lưu CSDL làm lịch sử / giá trị tham chiếu (C107 GĐ 2.5).
 // Đọc tuần tự thân văn bản theo đề mục, nhận dạng dòng theo nội dung (chữ pha, "Thứ cấp k", "C1 / C2 / Ctotal"), không theo số bảng:
 // PDF dựng lại bảng từ toạ độ chữ (ReportBlocks) nên nhãn hai dòng, ô dính ("C1 3108"), chữ pha ở hàng giữa nhóm đều gặp.
@@ -32,12 +32,15 @@
     ['meta.conclusion', /\(Conclusion\)\s*:\s*(.*)$/i],
   ];
   // Bảng hạng mục trang 1: hàng "n. …" → cột cuối là đánh giá (chỉ lấy hạng mục có ô Đạt / Không đạt của người dùng)
-  const SUM_SEC = { 1: 'visual', 4: 'pol' };
+  const SUM_SEC = { 1: 'visual', 4: 'pol', 6: 'ind' };
+  const IND_TITLE = /KIỂU\s+CẢM\s+ỨNG|Inductive voltage/i;
   // tỷ số xuống dòng: "220000:√3/110…" hoặc "220000/√3/…" (không nhận "1234567/3" — số chế tạo xuống dòng)
   const RATIO_TEXT = /^\d[\d.,]*\s*(?::\s*(?:√|V3|\d)|\/\s*(?:√|V3))/;
 
   function readHead(rows, v, sumEval) {
     let serialOpen = false;   // "Số chế tạo" kết thúc bằng ";" / "," → dòng sau (PDF) là phần tiếp
+    // TU kiểu cảm ứng (tiêu đề trang 1): '' = có, chờ đánh giá mục 6; undefined = TU kiểu tụ
+    sumEval.ind = rows.some(r => r.some(c => IND_TITLE.test(str(c)))) ? '' : undefined;
     rows.forEach(row => row.forEach((cell, ci) => {
       const t = str(cell);
       if (serialOpen) {
@@ -51,7 +54,7 @@
       // PDF: tỷ số dài xuống dòng sau nhãn "Tỉ số biến (Ratio):"
       if (ci === 0 && !v['meta.ratio'] && RATIO_TEXT.test(t)) v['meta.ratio'] = t;
       const sm = ci === 0 && t.match(/^(\d)\.\s/);
-      if (sm && SUM_SEC[sm[1]] && row.length >= 3) sumEval[SUM_SEC[sm[1]]] = first(row[row.length - 1]);
+      if (sm && SUM_SEC[sm[1]] && row.length >= 3 && (SUM_SEC[sm[1]] !== 'ind' || sumEval.ind !== undefined)) sumEval[SUM_SEC[sm[1]]] = first(row[row.length - 1]);
     }));
     const cut = (k, re) => { if (v[k]) v[k] = str(v[k].replace(re, '')); };
     cut('meta.burden', /\s*\(?\s*VA\s*\)?\s*$/i); cut('meta.voltage', /\s*\(?\s*kV\s*\)?\s*$/i); cut('meta.cap', /\s*\(?\s*pF\s*\)?\s*$/i);
@@ -75,7 +78,7 @@
   // ---------------------------------------------------------------- đề mục kết quả
   const SECS = [
     ['visual', /^Kiểm tra bên ngoài/i], ['ir', /^Đo điện trở cách điện/i], ['dcr', /^Điện trở một chiều/i],
-    ['pol', /^Kiểm tra ký hiệu đầu cực/i], ['ratio', /^Tỷ số biến/i], ['tgd', /^Hệ số tổn hao/i],
+    ['pol', /^Kiểm tra ký hiệu đầu cực/i], ['ratio', /^Tỷ số biến/i], ['tgd', /^Hệ số tổn hao/i], ['ind', /^Thử nghiệm cách điện vòng dây/i],
     ['end', /^-?\s*THI[ẾE]T\s+B[ỊI]\s+TH[ÍI]\s+NGHI[ỆE]M|Testing instruments/i],
   ];
   // "Đo ở nhiệt độ: t= 34 oC" / "Đo ở nhiệt độ: 34 oC" (PDF tách chữ "o" lên dòng trên → "34 C")
@@ -89,6 +92,7 @@
     let sec = null, headDone = false, nSerial = 0, maxW = 0, irPend = null, after = null;
     const groups = [];   // sơ đồ 2: nhóm hàng C1 → C2 → Ctổng của một pha { ph, rows }
     const terms = {};
+    let termP = '';
     const put = (k, x) => { x = str(x); if (x && x !== '/' && x !== '-') v[k] = x; };
 
     blocks.forEach(b => {
@@ -96,12 +100,19 @@
         const t = str(b.text).replace(/^\d+\.\d+\s+/, '');
         if (!t) return;
         const hit = SECS.find(([, re]) => re.test(t));
-        if (hit) { sec = hit[0]; after = sec; return; }
+        if (hit) {
+          sec = hit[0]; after = sec;
+          // .docx: kết quả viết liền sau đề mục cùng đoạn ("…(Verification of terminal markings): Ký hiệu cực tính…")
+          const rest = str((t.match(/\)\s*:(.*)$/) || [])[1]);
+          if (rest && (sec === 'pol' || sec === 'ind' || sec === 'visual') && !v[`${sec}.text`]) v[`${sec}.text`] = rest;
+          return;
+        }
         if (/^Biến điện áp có \d cuộn/i.test(t) || /^Sơ đồ\s*\d/i.test(t)) return;
         const tl = t.match(T_LINE);
         if (tl && ['ir', 'dcr', 'tgd'].includes(sec)) { if (!v[`${sec}.t`]) v[`${sec}.t`] = tl[1]; return; }
         if (after === 'visual' && sec === 'visual' && !v['visual.text']) { v['visual.text'] = t; return; }
         if (sec === 'pol' && !v['pol.text']) { v['pol.text'] = t; return; }
+        if (sec === 'ind' && !v['ind.text']) { v['ind.text'] = t; return; }
         return;
       }
       const rows = b.rows;
@@ -123,9 +134,15 @@
         if (!km) irPend = null;
         PH.forEach((ph, i) => put(`tu.ir.${k}.${ph}`, vals[i]));
       });
-      // 3. R một chiều: "Thứ cấp k (kth Secondary): 1a1n"
+      // 3. R một chiều: "Thứ cấp k (kth Secondary): 1a1n"; TU cảm ứng thêm "Sơ cấp (Primary): A-N"
       if (sec === 'dcr') rows.forEach(r => {
         const l = str(r[0]);
+        if (/^Sơ cấp/i.test(l) && r.length >= 2) {
+          const tm = l.match(/:\s*([A-Za-z0-9-]+)\s*$/);
+          if (tm) termP = tm[1];
+          PH.forEach((ph, i) => put(`tu.dcr.p.${ph}`, first(r[1 + i])));
+          return;
+        }
         const m = l.match(/^Thứ cấp\s*(\d)/i);
         if (!m || r.length < 2) return;
         const w = +m[1];
@@ -193,7 +210,12 @@
       });
     });
 
-    // cấu hình theo số liệu đọc được
+    // cấu hình theo số liệu đọc được; TU kiểu cảm ứng theo tiêu đề trang 1
+    if (sumEval.ind !== undefined) {
+      cfg.variant = 'ind';
+      if (termP && termP !== 'A-N') cfg.termP = termP;
+      if (/^Đạt$|^Không đạt$/i.test(sumEval.ind || '')) v['ind.eval'] = /^Không/i.test(sumEval.ind) ? 'Không đạt' : 'Đạt';
+    }
     if (maxW) cfg.windings = TuSchema.clampWindings(maxW);
     cfg.tgdDiag = groups.length ? String(diag) : '1';
     Object.entries(terms).forEach(([w, t]) => { if (t !== TuSchema.defaultTerm(cfg.windings, +w)) cfg.term[`w${w}`] = t; });

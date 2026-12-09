@@ -435,14 +435,16 @@ Bước ④ **Mẫu & cấu hình**:
 
 | Ô | Ghi chú |
 |---|---|
-| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 và 6 đề mục). Bảng số liệu app dựng theo số cuộn và sơ đồ đo khi xuất |
+| **Kiểu TU** | **Kiểu tụ (CVT)** — mục 6 đo tgδ, điện dung (Bảng 14 mục II). **Kiểu cảm ứng (cuộn dây)** — R một chiều có thêm cuộn sơ cấp (Ω), mục 6 là thử cách điện vòng dây bằng điện áp cảm ứng, R cách điện sơ cấp theo Bảng 15 (Bảng 14 mục I); trang 1 không có ô điện dung. Mỗi kiểu một mẫu BBTN; nhập BBTN cũ thì app tự nhận kiểu theo tiêu đề |
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 và 6 đề mục; kiểu tụ: “…KIỂU TỤ”, kiểu cảm ứng: “…KIỂU CẢM ỨNG”). Bảng số liệu app dựng theo số cuộn và sơ đồ đo khi xuất. Dùng nhầm mẫu của kiểu kia thì app báo khi xuất |
 | **Số máy trong biên bản** | Bộ 3 máy 1 pha A, B, C; hoặc một máy (chỉ cột pha A; BBTN xuất để trống cột B, C) |
 | **Số cuộn thứ cấp** | 1–4 |
 | **Ký hiệu đầu cuộn** | Ghi ở bảng R một chiều. Trống = như mẫu: 2 cuộn `an`, `dadn`; 3–4 cuộn `1a1n`, `2a2n`…, cuộn cuối `dadn` |
 | **Cấp chính xác** | Từng cuộn; trống = tách từ ô Cấp chính xác của thông tin chung (vd `0,2-0,5-3P`) |
 | **Sơ đồ đo tgδ** | Sơ đồ 1: đo cả TU (GND). Sơ đồ 2: đo C1, C2 và Ctổng từng pha (GST). Sơ đồ 3, 4, 5: TU nhiều tầng tụ, C1 chia 2, 3, 4 phần (C11 là tầng dưới cùng). Nhập file Doble M4000 thì app tự chọn sơ đồ |
 | **Loại điện môi** | N.1 (giấy, mặc định) … N.4 (film), quyết định giới hạn tgδ khối tụ (Bảng 16) |
-| **Giới hạn NSX** | R cách điện sơ cấp / thứ cấp tối thiểu. Trống: sơ cấp >50 MΩ; thứ cấp theo [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) phần *Tiêu chuẩn theo hãng*, không có thì >200 MΩ |
+| **Ký hiệu đầu cuộn sơ cấp** | Chỉ TU kiểu cảm ứng, ghi ở hàng sơ cấp bảng R một chiều; trống = `A-N` |
+| **Giới hạn NSX** | R cách điện sơ cấp / thứ cấp tối thiểu. Trống: sơ cấp >50 MΩ (kiểu tụ) hoặc theo Bảng 15 (kiểu cảm ứng); thứ cấp theo [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) phần *Tiêu chuẩn theo hãng*, không có thì >200 MΩ |
 
 Bước ② **Thông số kỹ thuật**: tỷ số (vd `220000:√3/110:√3/110:√3`, app tính tỷ số định mức từng cuộn), cấp chính xác, điện dung (vd `4400 (+10%;-5%)`, dùng làm định mức ở sơ đồ 1 và hàng Ctổng). Có BBTN TU gần nhất trong CSDL thì app lấy lại cấu hình cuộn và sơ đồ.
 
@@ -454,11 +456,12 @@ Ghi kết quả, chọn Đạt / Không đạt. Phát hiện rỉ chất điện
 
 - Hàng sơ cấp – (thứ cấp + vỏ) và từng cuộn thứ cấp – (các cuộn khác + vỏ); cột A, B, C. Ghi nhiệt độ và điện áp đo.
 - Sơ cấp TU kiểu tụ >50 MΩ (hoặc giới hạn NSX). Thứ cấp theo NSX / tiêu chuẩn theo hãng, mặc định >200 MΩ.
+- Sơ cấp TU kiểu cảm ứng theo **Bảng 15**: hàng theo cấp điện áp lưới (tính từ tỷ số nameplate, vd 22 000:√3 → 22 kV → hàng 20–35 kV; cấp nằm giữa hai hàng xếp vào hàng thấp hơn), cột theo nhiệt độ đo (giữa hai cột → cột cao hơn, vd 26 °C → cột 30 °C: ≥500 MΩ).
 - Thứ cấp không đạt: chọn **Kiểm tra lại** (đã vệ sinh, sấy, chờ đo lại) như TI.
 
 ### TU · Mục 3: Điện trở một chiều cuộn dây nhị thứ
 
-Đơn vị mΩ, ghi nhiệt độ đo. Bảng **Quy về 75 °C** ngay dưới bảng số đo tự tính khi có nhiệt độ (chỉ xem, không in BBTN). App lưu giá trị @75 °C làm giá trị khởi đầu; các lần sau so với giá trị khởi đầu, lệch ≤5 % (dòng Xu hướng). Chênh lệch giữa các pha chỉ ghi nhận.
+Đơn vị mΩ (TU kiểu cảm ứng: Ω, có thêm hàng cuộn sơ cấp A-N), ghi nhiệt độ đo. Bảng **Quy về 75 °C** ngay dưới bảng số đo tự tính khi có nhiệt độ (chỉ xem, không in BBTN). App lưu giá trị @75 °C làm giá trị khởi đầu; các lần sau so với giá trị khởi đầu, lệch ≤5 % (dòng Xu hướng). Chênh lệch giữa các pha chỉ ghi nhận.
 
 ### TU · Mục 4: Kiểm tra ký hiệu đầu cực tính các pha
 
@@ -494,9 +497,16 @@ Ghi ký hiệu (vd “+A ; N- , thứ cấp: + (a, da) ; (n, dn) -”), chọn �
 - **Số liệu điền:** tgδ = %PF đo (không lấy %PF hiệu chỉnh của máy), C đo, sơ đồ đo (GAR-R, UST-R), tên tầng; nhiệt độ đo (dầu), nhiệt độ, độ ẩm môi trường và ngày thí nghiệm chỉ điền khi ô còn trống. Ô đã có số khác: app hỏi trước khi ghi đè.
 - **Biên bản một máy:** chọn pha của file cần lấy; ghi vào pha A.
 
+### TU · Mục 6 (kiểu cảm ứng): Thử cách điện vòng dây bằng điện áp cảm ứng
+
+Nhập điện áp thử đặt vào cuộn thứ cấp 1 (V), tần số, thời gian, kết quả, chọn Đạt / Không đạt. App kiểm điều kiện thử theo Điều 11:
+- **Điện áp:** U cảm ứng sơ cấp = U thử × tỷ số định mức cuộn 1, phải ≥80 % mức Bảng 18 theo Um (ô Điện áp định mức; vd Um 24 kV → 50 kV → ≥40 kV).
+- **Tần số:** >50 Hz. **Thời gian:** 60 s; tần số >100 Hz → 100/f × 60 s, tối thiểu 15 s.
+- Người thử chọn Đạt nhưng điều kiện chưa đủ → **Cần xem xét**, kèm lý do.
+
 ### TU · Gửi sang QLTN
 
-Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điện áp kiểu tụ”. Riêng TU:
+Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm biến điện áp kiểu tụ” (chỉ TU kiểu tụ; TU kiểu cảm ứng chưa có phiếu). Riêng TU:
 
 - Phiếu có bảng riêng cho 2, 3, 4 cuộn nhị thứ ở mục 2, 3, 5 và cho từng sơ đồ tgδ ở mục 6. App điền vào bảng đúng số cuộn và sơ đồ của biên bản (TU 1 cuộn: bảng 2 cuộn). Trên QLTN tự tích **Không thực hiện** ở các bảng không dùng.
 - R một chiều ghi số đo và nhiệt độ đo như BBTN (không quy về 75 °C); ô mã cuộn điền nhãn đầu cuộn (1a1n, dadn…). Sai số tỷ số: số nhập tay, không có thì app tính.
