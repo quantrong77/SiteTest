@@ -694,12 +694,31 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 
 ## `QL` Gửi sang QLTN
 
-[Mở trang →](#app:qltn) Có cho MBA mẫu 110–220 kV (phiếu “máy biến áp lực 220kV/500kV”) và biến dòng điện (phiếu “Thí nghiệm biến dòng điện”).
+[Mở trang →](#app:qltn) Có cho MBA mẫu 110–220 kV (phiếu “máy biến áp lực 220kV/500kV”), biến dòng điện, biến điện áp (kiểu tụ và kiểu cảm ứng), kháng điện dầu và máy cắt.
 
-1. Lần đầu: **Chọn hạng mục & chép dữ liệu…** → kéo nút **Điền từ SiteTest** lên thanh dấu trang Chrome.
-2. Chọn hạng mục / ô → **Chép dữ liệu**.
-3. Trên QLTN: mở phiếu → bấm dấu trang → **Ctrl+V** vào khung góc dưới.
-4. Kiểm tra ô viền xanh rồi **tự bấm Ghi phiếu**.
+### Tạo dấu trang “Điền từ SiteTest” (làm một lần trên mỗi máy / trình duyệt)
+
+App không kết nối tới QLTN. Số liệu được điền bằng một **dấu trang** (bookmark) chạy ngay trên trang QLTN đang mở trong trình duyệt của bạn.
+
+**Cách 1 — kéo nút (nhanh nhất):**
+
+1. Hiện thanh dấu trang của Chrome / Edge: **Ctrl+Shift+B**.
+2. Trong app, mở trang `QL` → **Chọn hạng mục & chép dữ liệu…**.
+3. Giữ chuột vào nút **Điền từ SiteTest** trong khung, **kéo thả lên thanh dấu trang**. Không bấm nút này trong app: bấm chỉ hiện nhắc kéo.
+
+**Cách 2 — dán mã (khi không kéo được, vd máy khóa kéo thả hoặc dùng trình duyệt khác):**
+
+1. Trong khung trên, bấm **Chép mã dấu trang**.
+2. Chuột phải thanh dấu trang → **Thêm trang…** (Edge: **Thêm trang mục yêu thích**).
+3. Tên: `Điền từ SiteTest`. Ô **URL**: **Ctrl+V** (mã bắt đầu bằng `javascript:`) → **Lưu**.
+
+Một dấu trang dùng được cho mọi loại thiết bị và mọi phiếu.
+
+### Gửi số liệu
+
+1. Trong app: trang `QL` → chọn hạng mục / ô → **Chép dữ liệu**.
+2. Trên QLTN: mở phiếu cần nhập (Thực hiện thí nghiệm) → bấm dấu trang **Điền từ SiteTest** → **Ctrl+V** vào khung hiện ra ở góc dưới.
+3. Kiểm tra các ô viền xanh (ô đã điền) rồi **tự bấm Ghi phiếu** trên QLTN.
 
 Ô đã chép lần trước ghi "Đã chép"; ô đổi giá trị ghi "Đã đổi". MBA: mục 11 nhập tay. TI, TU, kháng, máy cắt: xem [TI · Gửi sang QLTN](#ti-gui-sang-qltn), [TU · Gửi sang QLTN](#tu-gui-sang-qltn), [KH · Gửi sang QLTN](#kh-gui-sang-qltn), [MC · Gửi sang QLTN](#mc-gui-sang-qltn).
 
