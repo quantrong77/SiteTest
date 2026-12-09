@@ -94,6 +94,8 @@
     // ---- phần kết quả
     const grid = id => Common.findGrid(schema, id);
     const cell = k => { const x = txt(k); if (x) cells++; return out(x); };
+    // ô nhập tay hoặc giá trị app tính (tỷ số từ bảng đo ở điện áp thấp)
+    const cellOrCalc = k => { const x = txt(k) || str(res.calc[k]); if (x) cells++; return out(x); };
     const anyIn = (g, cols) => g.rows.some(r => (cols || g.cols).some(c => has(`${g.id}.${r.k}.${c.k}`)));
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
@@ -135,14 +137,14 @@
     // 5. Tỷ số biến: hàng = pha; mỗi cuộn hai cột tỷ số đo / sai số (%)
     const ratio = grid('tu.ratio');
     if (skipped('ratio')) blocks.ratio = NOT_DONE;
-    else if (anyIn(ratio, ratio.cols.filter(c => !c.auto))) {
+    else if (anyIn(ratio, ratio.cols.filter(c => !c.auto)) || ratio.rows.some(r => ratio.cols.some(c => !c.auto && res.calc[`tu.ratio.${r.k}.${c.k}`]))) {
       const wi = Math.floor(8800 / (2 * nW));
       blocks.ratio = [windingsLine, table(
         ['Pha\n(Phase)'].concat(Array.from({ length: nW }, (_, i) => [`Usơ cấp / Uthứ cấp ${i + 1}\n(Prim / ${ORD[i]} Sec)`, 'Sai số (%)\n(Ratio error)']).flat()),
         COLS.map(ph => [ph].concat(Array.from({ length: nW }, (_, i) => {
           if (!PH.includes(ph)) return ['', ''];
           const k = `tu.ratio.${ph}.w${i + 1}`;
-          return [cell(k), out(txt(`${k}e`) || str(res.calc[`${k}e`]))];
+          return [cellOrCalc(k), out(txt(`${k}e`) || str(res.calc[`${k}e`]))];
         }).flat())),
         [1200].concat(Array.from({ length: 2 * nW }, () => wi)))];
     }

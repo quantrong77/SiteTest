@@ -93,7 +93,7 @@
     // 5. Tỷ số đo và sai số (sai số app tính khi không nhập)
     if (!off('ratio')) for (let k = 1; k <= n; k++) phases.forEach(ph => {
       const key = `tu.ratio.${ph}.w${k}`;
-      add('ratio', P(rtName(n, k, ph)), `5. Thứ cấp ${k} pha ${ph} tỷ số đo`, numText(v[key], 3));
+      add('ratio', P(rtName(n, k, ph)), `5. Thứ cấp ${k} pha ${ph} tỷ số đo`, numText(txt(key) || ((res.calc || {})[key]), 3));
       add('ratio', P(rtName(n, k, ph, true)), `5. Thứ cấp ${k} pha ${ph} sai số (%)`, numText(txt(`${key}e`) || ((res.calc || {})[`${key}e`]), 3));
     });
     // 6. tgδ và điện dung: sơ đồ 1 (cả TU) hoặc sơ đồ 2 (C1, C2, Ctổng)

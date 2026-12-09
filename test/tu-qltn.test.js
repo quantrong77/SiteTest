@@ -57,7 +57,7 @@ test('TU QLTN: 3 cuộn, sơ đồ 1 — đầu phiếu, trang 1, cách điện,
   assert.equal(m[F('04_2_Biendienap_3cuon_PhaA_thucap1')], '51.24'); // số đo như BBTN, không quy về 75 °C
   assert.ok(!(F('04_2_Biendienap_3cuon_thucap2_ma') in m)); // cuộn không có số liệu → không điền mã cuộn
   assert.equal(m[F('06_2_Biendienap_3cuon_Usc_Uc1_PhaA')], '2000.4');
-  assert.equal(m[F('06_2_Biendienap_3cuon_Saiso_PhaA')], '0.02'); // (2000,4 − 2000) / 2000 — app tính
+  assert.equal(m[F('06_2_Biendienap_3cuon_Saiso_PhaA')], '-0.02'); // 2000 / 2000,4 − 1 — app tính (IEC 61869)
   assert.equal(m[F('06_2_Biendienap_3cuon_Saiso2_PhaB')], '0.02');
   assert.equal(m[F('07_1_Sodo1_tgd_PhaA')], '0.085');
   assert.equal(m[F('07_1_Sodo1_nhact_PhaA')], '4400');

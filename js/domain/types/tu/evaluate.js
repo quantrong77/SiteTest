@@ -29,6 +29,31 @@
     const g = d === 'N.4' ? 'N4' : d === 'N.2' || d === 'N.3' ? 'N23' : 'N1';
     return { max: L[`TU_TGD_${g}_${isNew ? 'NEW' : 'OPER'}`], label: `điện môi ${d === 'N.2' || d === 'N.3' || d === 'N.4' ? d : 'N.1'}, ${isNew ? 'TU mới' : 'TU đã vận hành'}` };
   }
+  // Sai số tỷ số theo IEC 61869-1/-3: ε = (Kđm · Uthứ cấp − Usơ cấp) / Usơ cấp × 100 = (Kđm / Kđo − 1) × 100
+  const ratioErr = (m, nom) => (ok(m) && ok(nom) && m > 0 ? (nom / m - 1) * 100 : NaN);
+  // Đo tỷ số ở điện áp thấp (bảng tu.rlv): U thứ cấp đo lần 1, 2 → trung bình; tỷ số đo = U thí nghiệm / U trung bình;
+  // U thứ cấp quy đổi = U trung bình × U sơ cấp định mức / U thí nghiệm. Ghi kết quả tính vào calc; trả { 'A.w1': tỷ số đo }.
+  function lowVoltage(v, schema, calc) {
+    const g = findGrid(schema, 'tu.rlv');
+    if (!g) return {};
+    const num = k => toNum(v[k]);
+    const utAll = num('tu.rlv.ut'), uPri = TuSchema.primaryV(v['meta.ratio']), out = {};
+    g.rows.forEach(r => {
+      const b = `tu.rlv.${r.k}`;
+      if (ok(utAll)) calc[`${b}.ut`] = fmt(utAll, 3);
+      const us = [num(`${b}.u1`), num(`${b}.u2`)].filter(x => ok(x) && x > 0);
+      if (!us.length) return;
+      const avg = us.reduce((a, x) => a + x, 0) / us.length;
+      calc[`${b}.avg`] = fmt(avg, 3);
+      const ut = ok(num(`${b}.ut`)) ? num(`${b}.ut`) : utAll;
+      if (!ok(ut) || ut <= 0) return;
+      const m = ut * 1000 / avg;
+      calc[`${b}.m`] = fmt(m, 2);
+      if (ok(uPri)) calc[`${b}.q`] = fmt(avg * uPri / (ut * 1000), 3);
+      out[`${r.ph}.w${r.w}`] = m;
+    });
+    return out;
+  }
   // Điện dung định mức: ô "C nhà chế tạo" của hàng; sơ đồ 1 / Ctổng để trống → số đầu tiên của ô "Điện dung" (nameplate)
   const capNameplate = text => { const m = /(\d+(?:[.,]\d+)?)/.exec(String(text || '')); return m ? +m[1].replace(',', '.') : NaN; };
 
@@ -125,6 +150,7 @@
     // 5. Tỷ số biến: sai số so với tỷ số định mức của cuộn; vượt cấp chính xác → cần xem xét (đo ở điện áp thấp, không thay
     // cho kiểm tra đo lường — xác định sai số cơ bản, Bảng 14 mục 12)
     const nomPlate = TuSchema.nominals(v['meta.ratio']);
+    const lowV = lowVoltage(v, schema, calc);
     const clsPlate = TuSchema.classes(v['meta.class']);
     for (let w = 1; w <= schema.windings; w++) {
       const own = Common.toNum(String(txt(`tu.ratio.n.w${w}`)).replace(/^(\d+(?:[.,]\d+)?)\s*[/:]\s*(\d+(?:[.,]\d+)?)$/, (_, a, b) => String(toNum(a) / toNum(b))));
@@ -132,14 +158,16 @@
       const cls = String(((cfg.cls || {})[`w${w}`]) || clsPlate[w - 1] || '').trim();
       const lim = classLimit(cls);
       PH.forEach(ph => {
-        const k = `tu.ratio.${ph}.w${w}`, m = val(k);
+        const k = `tu.ratio.${ph}.w${w}`, typed = val(k), fromLow = !ok(typed) && ok(lowV[`${ph}.w${w}`]);
+        const m = fromLow ? lowV[`${ph}.w${w}`] : typed;
         if (!ok(m)) return;
-        const eAuto = ok(nom) ? devPct(m, nom) : NaN;
+        if (fromLow) calc[k] = fmt(m, 2);
+        const eAuto = ratioErr(m, nom);
         if (ok(eAuto)) calc[`${k}e`] = fmt(eAuto, 3);
         const e = ok(val(`${k}e`)) ? val(`${k}e`) : eAuto;
         const over = ok(lim) && ok(e) && Math.abs(e) > lim;
         add({ sec: 'ratio', item: 'Tỷ số biến', loc: `${where(ph)} – cuộn ${w} (${TuSchema.termOf(cfg, w)}) – ${serialOf(ph)}`,
-          meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}`, ref: ok(nom) ? `Định mức ${fmt(nom, 2)}` : '',
+          meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}${fromLow ? ` — đo ở ${fmt(ok(val(`tu.rlv.${ph}w${w}.ut`)) ? val(`tu.rlv.${ph}w${w}.ut`) : val('tu.rlv.ut'), 2)} kV, quy đổi` : ''}`, ref: ok(nom) ? `Định mức ${fmt(nom, 2)}` : '',
           limit: ok(lim) ? `|sai số| ≤ ${fmt(lim, 1)} % (cấp ${cls})` : 'Đúng tỷ số nhãn mác',
           status: !ok(e) ? (ok(nom) ? 'info' : 'missing') : over ? 'warn' : ok(lim) ? 'pass' : 'info', basis: `${R.tu}; cấp chính xác IEC 61869-3`,
           note: !ok(nom) ? `Chưa có tỷ số định mức cuộn ${w} (ô "Tỷ số biến" của thông tin chung hoặc ô tỷ số định mức ở mục 5)`

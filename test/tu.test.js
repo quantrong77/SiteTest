@@ -83,7 +83,7 @@ test('R cách điện: sơ cấp TU kiểu tụ >50 MΩ; thứ cấp theo hãng 
 test('Tỷ số: sai số tự tính so với định mức; vượt cấp chính xác → cần xem xét', () => {
   const { res } = setup({ 'tu.ratio.A.w1': '1998.8', 'tu.ratio.B.w1': '1990', 'tu.ratio.A.w3': '3470', 'tu.ratio.A.w2': '2005', 'tu.ratio.A.w2e': '0.1' });
   const r = res();
-  assert.equal(r.calc['tu.ratio.A.w1e'], '-0,060');
+  assert.equal(r.calc['tu.ratio.A.w1e'], '0,060'); // IEC 61869: (Kđm / Kđo − 1) × 100 = 2000 / 1998,8 − 1
   const f = find(r, x => x.sec === 'ratio');
   const at = loc => f.find(x => x.loc.startsWith(loc));
   assert.equal(at('Pha A – cuộn 1').status, 'pass');
@@ -93,7 +93,7 @@ test('Tỷ số: sai số tự tính so với định mức; vượt cấp chín
   assert.match(at('Pha A – cuộn 3').limit, /3,0 % \(cấp 3P\)/);
   // tỷ số định mức nhập ở mục 5 thay cho nameplate
   const { res: res2 } = setup({ 'meta.ratio': '', 'tu.ratio.n.w1': '500000/100', 'tu.ratio.A.w1': '4990' });
-  assert.equal(res2().calc['tu.ratio.A.w1e'], '-0,200');
+  assert.equal(res2().calc['tu.ratio.A.w1e'], '0,200');
   const { res: res3 } = setup({ 'meta.ratio': '', 'tu.ratio.A.w1': '4990' });
   assert.equal(find(res3(), x => x.sec === 'ratio')[0].status, 'missing');
 });
@@ -157,7 +157,7 @@ test('Dòng CSDL: mỗi pha một thiết bị TU; khóa xu hướng ổn địn
   assert.equal(row('TU_DCR', 'R').tap, '');
   assert.equal(row('TU_DCR', 'R').unit, 'mΩ');
   assert.ok(row('TU_DCR', 'R').value_norm > 64.6);
-  assert.equal(row('TU_RATIO', 'ERR').value, -0.06);
+  assert.equal(row('TU_RATIO', 'ERR').value, 0.06);
   assert.equal(row('TU_TGD', 'C').config, 'TU');
   assert.equal(row('TU_POL', 'EVAL').value_text, 'Đạt');
   assert.equal(pack.session.template_code, 'TU');
@@ -211,7 +211,7 @@ test('Xuất BBTN: trang 1, bảng hạng mục, bảng theo số cuộn và sơ
   assert.equal(dcr.rows[2].join('|'), 'Thứ cấp 3 (3rd Secondary): dadn|67,5||');
   const ratio = blocksOf(log, /^Tỷ số biến/)[1];
   assert.equal(ratio.head.length, 7);
-  assert.equal(ratio.rows[0].slice(0, 3).join('|'), 'A|1998,8|-0,060');
+  assert.equal(ratio.rows[0].slice(0, 3).join('|'), 'A|1998,8|0,060');
   assert.equal(ratio.rows[1].join(''), 'B');
   assert.equal(blocksOf(log, /^Kiểm tra ký hiệu/)[0].text, '+A ; N-');
   const tg = blocksOf(log, /^Hệ số tổn hao/);
@@ -244,4 +244,32 @@ test('Khởi tạo: cấu hình cuộn, 1 pha, sơ đồ tgδ, điện môi lấ
   const n = c.EquipmentSpecs.cfgFromHist(cfg, hist);
   assert.ok(n > 0);
   assert.equal([cfg.windings, cfg.onePhase, cfg.tgdDiag, cfg.diel, cfg.term.w1, cfg.cls.w1, cfg.cls.w2, cfg.irSecMin].join('|'), '2|1|2|N.2|a-n|0,2|3P|5');
+});
+
+test('Tỷ số đo ở điện áp thấp: U thứ cấp 2 lần → trung bình, tỷ số đo, quy đổi về U sơ cấp định mức; điền tỷ số khi ô để trống', () => {
+  // định mức 220000/√3 : 110/√3 → Kđm 2000; U sơ cấp pha 127 017 V
+  const { state, schema, res, c } = setup({ 'tu.rlv.ut': '10', 'tu.rlv.Aw1.u1': '5.004', 'tu.rlv.Aw1.u2': '4.996',
+    'tu.rlv.Bw1.ut': '9.5', 'tu.rlv.Bw1.u1': '4.76', 'tu.rlv.Cw1.u1': '5', 'tu.ratio.C.w1': '1999' });
+  assert.ok(c.Common.findGrid(schema, 'tu.rlv'));
+  const r = res();
+  assert.equal(r.calc['tu.rlv.Aw1.avg'], '5,000');
+  assert.equal(r.calc['tu.rlv.Aw1.m'], '2000,00');
+  assert.equal(r.calc['tu.rlv.Aw1.q'], '63,509'); // 5 V × 127 017 V / 10 000 V = 110/√3
+  assert.equal(r.calc['tu.ratio.A.w1'], '2000,00');
+  assert.equal(r.calc['tu.ratio.A.w1e'], '0,000');
+  assert.equal(r.calc['tu.rlv.Bw1.ut'], '10,000');           // gợi ý U chung trên ô của hàng
+  assert.equal(r.calc['tu.rlv.Bw1.m'], '1995,80');            // U của hàng 9,5 kV thay cho U chung; chỉ một lần đo
+  assert.equal(r.calc['tu.ratio.B.w1e'], '0,211');
+  assert.equal(r.calc['tu.ratio.C.w1'], undefined);           // nhập tay → giữ số nhập
+  const f = find(r, x => x.sec === 'ratio' && x.loc.startsWith('Pha B'))[0];
+  assert.match(f.meas, /đo ở 9,50 kV, quy đổi/);
+  assert.equal(f.status, 'warn');                              // 0,21 % > cấp 0,2
+  // BBTN, dòng CSDL và phiếu QLTN dùng tỷ số tính được
+  const T = c.EquipmentTypes.get('TU');
+  const pack = T.toRows.fieldRows(state, r, schema);
+  const rr = pack.rows.find(x => x.item === 'TU_RATIO' && x.param === 'RATIO' && x.phase === 'A');
+  assert.ok(rr && Math.abs(c.Common.toNum(rr.value) - 2000) < 1e-6);
+  const q = Object.fromEntries([...c.TuQltn.values(state, r, schema)].map(x => [x.name, x.value]));
+  assert.equal(q.LAB_BIEN_DIEN_AP_KIEU_TU_06_2_Biendienap_3cuon_Usc_Uc1_PhaB, '1995.8');
+  assert.ok(T);
 });

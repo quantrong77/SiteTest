@@ -474,7 +474,7 @@
         // cột pha của bảng cho phép chép nhanh (vd tỷ số biến): nút ⇉ chép giá trị ô sang 2 pha còn lại cùng hàng
         const phc = c.phase && TU().phaseCopy && TU().phaseCopy(g)
           ? `<button type="button" class="ph-copy" data-phcopy="${key}" tabindex="-1" title="Chép giá trị sang các pha còn lại cùng hàng để sửa số lẻ (Ctrl+D)" aria-label="Chép sang các pha còn lại">⇉</button>` : '';
-        h += `<td${flAttr}><input data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}" class="${text ? 'text' : ''} ${c.auto || r.text || r.auto ? 'auto' : ''}" value="${val}" ${text ? '' : 'inputmode="decimal"'}${aria}${phc ? ' placeholder=" "' : ''} autocomplete="off">${phc}${hint}</td>`;
+        h += `<td${flAttr}><input data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}" class="${text ? 'text' : ''} ${c.auto || c.fill || r.text || r.auto ? 'auto' : ''}" value="${val}" ${text ? '' : 'inputmode="decimal"'}${aria}${phc ? ' placeholder=" "' : ''} autocomplete="off">${phc}${hint}</td>`;
       });
       h += '</tr>';
     });
