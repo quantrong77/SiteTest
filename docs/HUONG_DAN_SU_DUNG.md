@@ -466,13 +466,18 @@ Ghi ký hiệu (vd “+A ; N- , thứ cấp: + (a, da) ; (n, dn) -”), chọn �
 
 ### TU · Mục 5: Tỷ số biến
 
+- **Điện áp định mức → tỷ số định mức** (bảng đầu mục):
+  - Hàng **Uđm HV (kV)**: nhập điện áp dây, vd 220 → app tính Uđm HV pha = Uđm HV / √3 (127 017 V).
+  - Hàng **Uđm LVk (V)** cho từng cuộn: nhập vd 110, chọn **÷ √3** (mặc định) hoặc **÷ 3** (cuộn tam giác hở da-dn) → Uđm LVk pha.
+  - Tỷ số định mức cuộn k = Uđm HV pha / Uđm LVk pha, dùng để tính sai số.
+  - Ô để trống: app lấy theo ô **Tỷ số biến** của thông tin chung (nameplate); giá trị đang dùng vẫn hiện ở các cột tính.
 - Hàng theo pha; mỗi cuộn một cột tỷ số đo (Usơ cấp / Uthứ cấp) và một cột sai số (%).
 - **Đo ở điện áp thấp** (máy thí nghiệm chỉ tạo tối đa khoảng 10 kV, không đạt điện áp định mức): nhập ở bảng **Đo ở điện áp thấp — quy đổi về điện áp định mức**.
   - Ô **U thí nghiệm chung (kV)** ở đầu mục dùng cho mọi hàng; hàng nào đặt điện áp khác thì nhập vào cột U thí nghiệm của hàng đó.
   - Mỗi pha, mỗi cuộn nhập điện áp thứ cấp đo **lần 1**, **lần 2** (V). Nhập một lần cũng được.
-  - App tính: U trung bình; tỷ số đo = U thí nghiệm × 1000 / U trung bình; U thứ cấp quy đổi về định mức = U trung bình × U sơ cấp định mức / U thí nghiệm (so với U thứ cấp định mức, vd 110/√3 = 63,509 V).
+  - App tính: U trung bình; tỷ số đo = U thí nghiệm × 1000 / U trung bình; U thứ cấp quy đổi về định mức = U trung bình × Uđm HV pha / U thí nghiệm (so với Uđm LVk pha, vd 110/√3 = 63,509 V).
   - Tỷ số tính được hiện mờ trong bảng tỷ số và dùng cho đánh giá, BBTN, CSDL, phiếu QLTN. Nhập tay vào ô tỷ số thì app dùng số nhập tay. Bảng đo ở điện áp thấp không in vào BBTN.
-- Sai số để trống: app tính theo tỷ số định mức của cuộn (ô **Tỷ số định mức cuộn k** ở đầu mục, trống thì tính từ tỷ số nameplate), theo IEC 61869: ε = (Kđm / Kđo − 1) × 100 % — dương khi điện áp thứ cấp lớn hơn định mức. Sai số đọc từ máy đo thì nhập vào cột sai số.
+- Sai số để trống: app tính theo tỷ số định mức của cuộn (bảng điện áp định mức ở đầu mục), theo IEC 61869: ε = (Kđm / Kđo − 1) × 100 % — dương khi điện áp thứ cấp lớn hơn định mức. Sai số đọc từ máy đo thì nhập vào cột sai số.
 - Sai số vượt cấp chính xác của cuộn: **Cần xem xét** (đo ở điện áp thấp, không thay cho kiểm tra đo lường — xác định sai số cơ bản).
 
 ### TU · Mục 6: Hệ số tổn hao điện môi tgδ và điện dung

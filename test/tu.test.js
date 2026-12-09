@@ -273,3 +273,29 @@ test('Tỷ số đo ở điện áp thấp: U thứ cấp 2 lần → trung bìn
   assert.equal(q.LAB_BIEN_DIEN_AP_KIEU_TU_06_2_Biendienap_3cuon_Usc_Uc1_PhaB, '1995.8');
   assert.ok(T);
 });
+
+test('Tỷ số định mức từ Uđm HV (kV) và Uđm LVk (V): HV pha = ÷√3; LV pha ÷√3 (mặc định) hoặc ÷3; ô trống theo nameplate', () => {
+  const { schema, res, c } = setup({ 'meta.ratio': '', 'tu.rated.hv.u': '220', 'tu.rated.w1.u': '110', 'tu.rated.w3.u': '110', 'tu.rated.w3.div': '÷ 3',
+    'tu.ratio.A.w1': '1998.8', 'tu.ratio.A.w3': '3462' });
+  const g = c.Common.findGrid(schema, 'tu.rated');
+  assert.equal(Array.from(g.rows, r => r.k).join(), 'hv,w1,w2,w3');
+  assert.equal(Array.from(g.cols, x => x.k).join(), 'u,div,p,kn');
+  assert.ok(g.skip('hv', 'div') && !g.skip('w1', 'div'));
+  assert.ok(!schema.sections.find(s => s.id === 'ratio').fields.some(f => /^tu\.ratio\.n\./.test(f.k)));
+  const r = res();
+  assert.equal(r.calc['tu.rated.hv.p'], '127017,059');
+  assert.equal(r.calc['tu.rated.w1.p'], '63,509');
+  assert.equal(r.calc['tu.rated.w3.p'], '36,667');
+  assert.equal(r.calc['tu.rated.w1.kn'], '2000,00');
+  assert.equal(r.calc['tu.rated.w3.kn'], '3464,10');
+  assert.equal(r.calc['tu.rated.w2.kn'], undefined);          // chưa nhập Uđm LV2, không có nameplate
+  assert.equal(r.calc['tu.ratio.A.w1e'], '0,060');
+  assert.equal(r.calc['tu.ratio.A.w3e'], '0,061');
+  // ô trống → theo nameplate; Uđm HV nhập thay phần sơ cấp của nameplate
+  const { res: res2 } = setup({ 'tu.rated.hv.u': '230' });
+  const r2 = res2();
+  assert.equal(r2.calc['tu.rated.w1.p'], '63,509');
+  assert.equal(r2.calc['tu.rated.w1.kn'], '2090,91');
+  assert.equal(r2.calc['tu.rated.w3.kn'], '3621,56');        // nameplate 110:3
+  assert.equal(c.TuSchema.lvDivisor(''), Math.sqrt(3));
+});

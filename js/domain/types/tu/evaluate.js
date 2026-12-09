@@ -29,13 +29,34 @@
     const g = d === 'N.4' ? 'N4' : d === 'N.2' || d === 'N.3' ? 'N23' : 'N1';
     return { max: L[`TU_TGD_${g}_${isNew ? 'NEW' : 'OPER'}`], label: `điện môi ${d === 'N.2' || d === 'N.3' || d === 'N.4' ? d : 'N.1'}, ${isNew ? 'TU mới' : 'TU đã vận hành'}` };
   }
+  // Điện áp và tỷ số định mức (mục 5): Uđm HV (kV) → pha = Uđm HV × 1000 / √3; Uđm LVk (V) ÷ √3 hoặc ÷ 3 → pha;
+  // Kđm cuộn k = Uđm HV pha / Uđm LVk pha. Ô trống → theo nameplate ("Tỷ số biến" thông tin chung); không có nameplate →
+  // ô tỷ số định mức cũ tu.ratio.n.wk (biên bản lưu trước đây). → { hv: V, lv: [V…], kn: […], src: ['nhập' | 'nameplate' | 'cũ'] }
+  function rated(v, n) {
+    const num = k => toNum(v[k]);
+    const pl = TuSchema.plate(v['meta.ratio']);
+    const hvIn = num('tu.rated.hv.u');
+    const hv = ok(hvIn) && hvIn > 0 ? hvIn * 1000 / Math.sqrt(3) : pl[0];
+    const out = { hv: ok(hv) ? hv : NaN, lv: [], kn: [], src: [] };
+    for (let w = 1; w <= n; w++) {
+      const lvIn = num(`tu.rated.w${w}.u`);
+      const lv = ok(lvIn) && lvIn > 0 ? lvIn / TuSchema.lvDivisor(v[`tu.rated.w${w}.div`]) : pl[w];
+      let kn = ok(out.hv) && ok(lv) && lv > 0 ? out.hv / lv : NaN, src = ok(hvIn) || ok(lvIn) ? 'nhập' : 'nameplate';
+      if (!ok(kn)) {
+        const old = toNum(String(v[`tu.ratio.n.w${w}`] || '').replace(/^(\d+(?:[.,]\d+)?)\s*[/:]\s*(\d+(?:[.,]\d+)?)$/, (_, a, b) => String(toNum(a) / toNum(b))));
+        if (ok(old) && old > 0) { kn = old; src = 'cũ'; }
+      }
+      out.lv.push(ok(lv) ? lv : NaN); out.kn.push(kn); out.src.push(src);
+    }
+    return out;
+  }
   // Đo tỷ số ở điện áp thấp (bảng tu.rlv): U thứ cấp đo lần 1, 2 → trung bình; tỷ số đo = U thí nghiệm / U trung bình;
   // U thứ cấp quy đổi = U trung bình × U sơ cấp định mức / U thí nghiệm. Ghi kết quả tính vào calc; trả { 'A.w1': tỷ số đo }.
-  function lowVoltage(v, schema, calc) {
+  function lowVoltage(v, schema, calc, uPri) {
     const g = findGrid(schema, 'tu.rlv');
     if (!g) return {};
     const num = k => toNum(v[k]);
-    const utAll = num('tu.rlv.ut'), uPri = TuSchema.primaryV(v['meta.ratio']), out = {};
+    const utAll = num('tu.rlv.ut'), out = {};
     g.rows.forEach(r => {
       const b = `tu.rlv.${r.k}`;
       if (ok(utAll)) calc[`${b}.ut`] = fmt(utAll, 3);
@@ -147,12 +168,14 @@
 
     // 5. Tỷ số biến: sai số so với tỷ số định mức của cuộn; vượt cấp chính xác → cần xem xét (đo ở điện áp thấp, không thay
     // cho kiểm tra đo lường — xác định sai số cơ bản, Bảng 14 mục 12)
-    const nomPlate = TuSchema.nominals(v['meta.ratio']);
-    const lowV = lowVoltage(v, schema, calc);
+    const rt = rated(v, schema.windings);
+    if (ok(rt.hv)) calc['tu.rated.hv.p'] = fmt(rt.hv, 3);
+    rt.lv.forEach((x, i) => { if (ok(x)) calc[`tu.rated.w${i + 1}.p`] = fmt(x, 3); });
+    rt.kn.forEach((x, i) => { if (ok(x)) calc[`tu.rated.w${i + 1}.kn`] = fmt(x, 2); });
+    const lowV = lowVoltage(v, schema, calc, rt.hv);
     const clsPlate = TuSchema.classes(v['meta.class']);
     for (let w = 1; w <= schema.windings; w++) {
-      const own = Common.toNum(String(txt(`tu.ratio.n.w${w}`)).replace(/^(\d+(?:[.,]\d+)?)\s*[/:]\s*(\d+(?:[.,]\d+)?)$/, (_, a, b) => String(toNum(a) / toNum(b))));
-      const nom = ok(own) && own > 0 ? own : nomPlate[w - 1];
+      const nom = rt.kn[w - 1];
       const cls = String(((cfg.cls || {})[`w${w}`]) || clsPlate[w - 1] || '').trim();
       const lim = classLimit(cls);
       PH.forEach(ph => {
@@ -168,7 +191,7 @@
           meas: `${fmt(m, 2)}${ok(e) ? ` (sai số ${sgn(e, 3)} %)` : ''}${fromLow ? ` — đo ở ${fmt(ok(val(`tu.rlv.${ph}w${w}.ut`)) ? val(`tu.rlv.${ph}w${w}.ut`) : val('tu.rlv.ut'), 2)} kV, quy đổi` : ''}`, ref: ok(nom) ? `Định mức ${fmt(nom, 2)}` : '',
           limit: ok(lim) ? `|sai số| ≤ ${fmt(lim, 1)} % (cấp ${cls})` : 'Đúng tỷ số nhãn mác',
           status: !ok(e) ? (ok(nom) ? 'info' : 'missing') : over ? 'warn' : ok(lim) ? 'pass' : 'info', basis: `${R.tu}; cấp chính xác IEC 61869-3`,
-          note: !ok(nom) ? `Chưa có tỷ số định mức cuộn ${w} (ô "Tỷ số biến" của thông tin chung hoặc ô tỷ số định mức ở mục 5)`
+          note: !ok(nom) ? `Chưa có tỷ số định mức cuộn ${w}: nhập Uđm HV, Uđm LV${w} ở bảng điện áp định mức mục 5 hoặc ô "Tỷ số biến" của thông tin chung`
             : over ? 'Sai số vượt cấp chính xác khi đo ở điện áp thấp: kiểm tra sơ đồ đo; đánh giá sai số cơ bản thuộc kiểm tra đo lường (Bảng 14 mục 12).' : '',
           keys: [k] });
       });
@@ -268,5 +291,5 @@
     return parts.join(' ');
   }
 
-  window.TuEvaluate = { evaluate, autoConclusion, classLimit, capTgdMax, kvOf, TREND_RULES, REF };
+  window.TuEvaluate = { evaluate, rated, autoConclusion, classLimit, capTgdMax, kvOf, TREND_RULES, REF };
 })();

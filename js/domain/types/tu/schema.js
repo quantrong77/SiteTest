@@ -11,6 +11,9 @@
   const DIAGRAMS = { 1: 'Sơ đồ 1 — cả TU', 2: 'Sơ đồ 2 — C1, C2, Ctổng' };
   const CAPS = [['c1', 'C1'], ['c2', 'C2'], ['ct', 'Ctổng']];
   const DIELECTRICS = ['N.1', 'N.2', 'N.3', 'N.4'];
+  // Uđm LV pha: chia √3 (mặc định, ô trống) hoặc chia 3 (cuộn tam giác hở da-dn)
+  const LV_DIV = ['÷ √3', '÷ 3'];
+  const lvDivisor = x => (/3\s*$/.test(String(x || '')) && !/√/.test(String(x || '')) ? 3 : Math.sqrt(3));
 
   const REASONS = ['Sau lắp đặt', '1 năm sau lắp đặt', 'Định kỳ 3 năm', 'Định kỳ 6 năm', 'Tăng cường', 'Đột xuất', 'Sau sửa chữa/đại tu'];
 
@@ -108,6 +111,15 @@
       // fill: ô nhập tay; để trống thì hiện tỷ số tính từ bảng đo ở điện áp thấp (tu.rlv)
       cols: ws.flatMap(w => [col(`w${w}`, `Usc / Utc${w}`, 2 * w - 1, { fill: true }), col(`w${w}e`, `Sai số cuộn ${w} (%)`, 2 * w, { auto: true })]),
     };
+    // Điện áp và tỷ số định mức: Uđm HV (kV, điện áp dây) → Uđm HV pha = Uđm HV / √3; Uđm LVk (V) ÷ √3 (mặc định) hoặc ÷ 3
+    // → Uđm LVk pha; tỷ số định mức cuộn k = Uđm HV pha / Uđm LVk pha. Ô trống: theo ô "Tỷ số biến" của thông tin chung.
+    const rated = {
+      id: 'tu.rated', title: 'Điện áp định mức → tỷ số định mức (ô trống: theo tỷ số nameplate)', nodoc: true,
+      rows: [{ k: 'hv', label: 'Uđm HV (kV)' }].concat(ws.map(w => ({ k: `w${w}`, label: `Uđm LV${w} (V)`, w }))),
+      cols: [col('u', 'Uđm'), col('div', 'Điện áp pha', undefined, { options: LV_DIV, noBlank: true }),
+        col('p', 'Uđm pha (V)', undefined, { calc: true }), col('kn', 'Tỷ số định mức = Uđm HV pha / Uđm LV pha', undefined, { calc: true })],
+      skip: (r, c) => r === 'hv' && (c === 'div' || c === 'kn'),
+    };
     // Đo ở điện áp thấp (máy thí nghiệm chỉ tạo tối đa ~10 kV): hàng = pha × cuộn; U thứ cấp đo 2 lần → trung bình,
     // tỷ số đo = U thí nghiệm / U trung bình, U thứ cấp quy đổi = U trung bình × U sơ cấp định mức / U thí nghiệm. Không in vào BBTN.
     const rlv = {
@@ -157,10 +169,8 @@
       },
       {
         id: 'ratio', no: 5, title: 'Tỷ số biến', en: 'Voltage ratio',
-        // trống: tính từ ô "Tỷ số biến" của thông tin chung (TuSchema.nominals)
-        fields: ws.map(w => ({ k: `tu.ratio.n.w${w}`, label: `Tỷ số định mức cuộn ${w}`, placeholder: 'trống = theo tỷ số nameplate' }))
-          .concat([{ k: 'tu.rlv.ut', label: 'U thí nghiệm chung (kV) — đo ở điện áp thấp', num: true, placeholder: 'vd: 10' }]),
-        grids: [rlv, ratio],
+        fields: [{ k: 'tu.rlv.ut', label: 'U thí nghiệm chung (kV) — đo ở điện áp thấp', num: true, placeholder: 'vd: 10' }],
+        grids: [rated, rlv, ratio],
       },
       {
         id: 'tgd', no: 6, title: 'Hệ số tổn hao điện môi tgδ và điện dung của tụ', en: 'Capacitance and dissipation factor',
@@ -172,7 +182,7 @@
   }
 
   window.TuSchema = {
-    build, nominals, primaryV, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
+    build, nominals, primaryV, plate, LV_DIV, lvDivisor, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
     META, CLOSING, REASONS, PH3, CAPS, DIAGRAMS, DIELECTRICS, MAX_WINDINGS, MIN_WINDINGS, ORD,
   };
 })();

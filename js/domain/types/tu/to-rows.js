@@ -67,7 +67,7 @@
     for (let w = 1; w <= schema.windings; w++) PH.forEach(ph => {
       const k = `tu.ratio.${ph}.w${w}`;
       if (!val(k)) return;   // ô trống: tỷ số tính từ bảng đo ở điện áp thấp (calc)
-      put(refOf(ph), 'TU_RATIO', 'RATIO', { config: `W${w}`, phase: ph, value: val(k), key: k, note: str(v[`tu.ratio.n.w${w}`]) || null });
+      put(refOf(ph), 'TU_RATIO', 'RATIO', { config: `W${w}`, phase: ph, value: val(k), key: k, note: str(res.calc[`tu.rated.w${w}.kn`]) ? `Kđm ${res.calc[`tu.rated.w${w}.kn`]}` : null });
       put(refOf(ph), 'TU_RATIO', 'ERR', { config: `W${w}`, phase: ph, value: val(`${k}e`), unit: '%', key: k });
     });
     // tgδ và điện dung: sơ đồ 1 (cả TU) config "TU"; sơ đồ 2 config "C1" / "C2" / "CT"

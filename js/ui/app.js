@@ -457,7 +457,7 @@
         const val = esc(state.v[key] ?? '');
         if (c.options) {
           const cur = state.v[key] ?? '';
-          const opts = [''].concat(c.options, cur && !c.options.includes(cur) ? [cur] : []);
+          const opts = (c.noBlank ? [] : ['']).concat(c.options, cur && !c.options.includes(cur) ? [cur] : []);
           h += `<td><select data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}"${aria}>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></td>`;
           return;
         }
