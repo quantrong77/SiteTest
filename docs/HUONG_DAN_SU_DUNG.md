@@ -336,6 +336,7 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 [Mở →](#app:bct)
 
 - Nhập cách điện, đặc tính từ hóa, cực tính, tỷ số, R một chiều theo phía · pha · lõi.
+- Sai số tỷ số để trống: app tính theo IEC 61869-2, ε = (Kđm / Kđo − 1) × 100 % (như biến dòng điện TI), so được trực tiếp với sai số trong test report xuất xưởng. Sai số nhập tay hoặc lấy từ file máy đo được giữ nguyên.
 - Đề mục cột, nhãn hàng (vd "1S1-1S2") sửa được; BBTN ghi đúng nhãn đã sửa.
 - **Số liệu BCT trong BBTN**: bảng app dựng · phụ lục theo mẫu đơn vị · BBTN BCT rời · đính kèm nguyên văn.
 - MRCT: chọn nhiều file .pdbxml; phía / pha / lõi lấy theo tên file. Ô cần kiểm tra được tô nền.

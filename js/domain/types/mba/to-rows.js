@@ -378,7 +378,8 @@
         const phase = /\(N\)|Trung tính/i.test(pos) ? 'N' : b.phase || u.phase;
         const cfgK = `${side}/${b.terminalLabel}`;
         put(mainRef, 'BCT_RATIO', 'ERR', { config: cfgK, phase, value: b.err, unit: '%', note: `${b.ratioText} – ${pos}` });
-        if (ok(b.err) && b.ratio) put(mainRef, 'BCT_RATIO', 'RATIO', { config: cfgK, phase, value: +(b.ratio * (1 + b.err / 100)).toFixed(4) });
+        // tỷ số thực từ sai số XX theo IEC 61869-2: ε = (Kđm / K − 1) × 100 → K = Kđm / (1 + ε / 100)
+        if (ok(b.err) && b.ratio) put(mainRef, 'BCT_RATIO', 'RATIO', { config: cfgK, phase, value: +(b.ratio / (1 + b.err / 100)).toFixed(4) });
         put(mainRef, 'BCT_DCR', 'R', { config: cfgK, phase, value: null, unit: 'Ω', norm: b.r75, normT: 75 });
       });
       out.push({

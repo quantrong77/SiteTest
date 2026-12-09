@@ -1015,7 +1015,8 @@
     F.ratio.taps.forEach(t => { t.nominal = nominalOf(t.k, t.err); });
     if (F.ratio.mvlv) F.ratio.mvlv.nominal = nominalOf(F.ratio.mvlv.k, F.ratio.mvlv.err);
     (F.ratio.hl || []).forEach(t => { t.nominal = nominalOf(t.k, t.err); });
-    F.bct.forEach(b => { if (Number.isFinite(b.k) && Number.isFinite(b.err)) b.ratio = +(b.k / (1 + b.err / 100)).toFixed(4); });
+    // TI chân sứ: sai số theo IEC 61869-2 ε = (Kđm / K − 1) × 100 → Kđm = K × (1 + ε) (ngược với to-rows)
+    F.bct.forEach(b => { if (Number.isFinite(b.k) && Number.isFinite(b.err)) b.ratio = +(b.k * (1 + b.err / 100)).toFixed(4); });
     if (F.order.length) F.warnings.push(`Số liệu dựng lại từ CSDL (không có file test report gốc): thiếu điện áp các nấc${F.ratio.hl && F.ratio.hl.length ? '' : ' (không so được tỷ số HV:LV)'}, thông số chịu đựng sứ, bảng tổn hao ngắn mạch.`);
     return api(F);
   }

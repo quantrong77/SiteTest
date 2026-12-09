@@ -954,7 +954,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         serialOf: unitSerial,
         refOf: (ph, term) => (F ? F.bct(fxKey(unitSerial(ph), ph, side), term) : null),
         irMin: () => ({ min: L.BCT_IR_MIN, text: `≥ ${L.BCT_IR_MIN} MΩ (Mêgômmet 1000 V)` }),
-        ratioLimit: () => bctLim,
+        ratioLimit: () => bctLim, iecErr: true,   // sai số tỷ số theo IEC 61869-2, thống nhất với TI (chủ dự án chốt 09/12/2026)
         tDcr: tCT,
         noRefNote: term => `Không có số liệu XX cho ${term} (kiểm tra mã lõi CT ở Cấu hình)`,
       });

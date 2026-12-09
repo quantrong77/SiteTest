@@ -453,7 +453,7 @@ Template: `TU_220kV_Sodo1`, `TU_220kV_Sodo2`, `TU_500kV_Sodo2`.
 | 2.4 ✅ | IR (giới hạn theo hãng `MakerCriteria` TU), R một chiều (mΩ, quy 75 °C, xu hướng), tgδ/C, tỷ số TU |
 | 2.5 | ✅ `report.js` (bảng 1–4 cuộn, theo sơ đồ), `to-rows.js` (`TU_IR`, `TU_DCR`, `TU_POL`, `TU_RATIO`, `TU_TGD`), `criteriaKeys` (14 khóa `TU_*`). ✅ Nhập BBTN TU cũ .docx / PDF (`tu/import-report.js`, khối dùng chung `blocks/report-blocks.js`) |
 | 2.6 ✅ | Test (`test/tu.test.js`), Hướng dẫn phần `TU`, F1, mở ô TU |
-| 2.8 ✅ | Tỷ số đo ở điện áp thấp (máy chỉ tạo ~10 kV): bảng `tu.rlv` — U thứ cấp lần 1, 2 → trung bình, tỷ số đo, quy đổi về U sơ cấp định mức (như PTRatio của app Android); sai số tỷ số theo IEC 61869 (Kđm / Kđo − 1), áp dụng cho cả TI (`CtCore` tùy chọn `iecErr`; TI chân sứ MBA giữ cách tính cũ) |
+| 2.8 ✅ | Tỷ số đo ở điện áp thấp (máy chỉ tạo ~10 kV): bảng `tu.rlv` — U thứ cấp lần 1, 2 → trung bình, tỷ số đo, quy đổi về U sơ cấp định mức (như PTRatio của app Android); sai số tỷ số theo IEC 61869 (Kđm / Kđo − 1), áp dụng cho cả TI và TI chân sứ MBA (`CtCore` tùy chọn `iecErr`; chủ dự án chốt 09/12/2026, ảnh chụp `evaluate.json`, `to-rows.json` cập nhật — chỉ dòng BCT) |
 | 2.7 ✅ | Gửi sang QLTN: phiếu “Thí nghiệm biến điện áp kiểu tụ” (`LAB_BIEN_DIEN_AP_KIEU_TU_…`, `tu/qltn.js`) — bảng 2 / 3 / 4 cuộn, sơ đồ tgδ 1 / 2; tên ô đối chiếu đủ trên phiếu thật (09/12/2026). Sơ đồ 3, 4 của phiếu (C11, C12, C13) chưa có |
 
 **Kết quả GĐ 2 (09/12/2026):**
