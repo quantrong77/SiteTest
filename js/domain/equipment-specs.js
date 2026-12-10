@@ -228,5 +228,38 @@
     return n;
   }
 
-  window.EquipmentSpecs = { bayUnits, headFrom, bushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
+  // Bộ thiết bị gợi ý của một ngăn lộ theo loại ngăn và tên vận hành — vd ngăn kháng KH505: kháng KH505, máy cắt K505,
+  // dao cách ly K505-6, chống sét CSKH505, kháng trung tính KT505. Chỉ là gợi ý: người dùng sửa / thêm / bỏ dòng, nhập số chế tạo.
+  // existing: thiết bị đã có trong ngăn — dòng cùng loại + cùng tên vận hành được bỏ (không tạo lặp)
+  const fold = s => str(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  function bayKind(bay) {
+    const code = str(bay && bay.code).toUpperCase(), type = fold(bay && bay.bay_type);
+    if (/khang/.test(type) || /^KH\s*\d/.test(code)) return 'KH';
+    if (/mba|bien ap|tu dung/.test(type) || /^A?T\s*\d/.test(code)) return 'MBA';
+    if (/duong day/.test(type)) return 'DD';
+    return '';
+  }
+  function bayTemplate(bay, existing) {
+    const code = str(bay && bay.code).toUpperCase(), num = (code.match(/\d+/) || [''])[0];
+    const r = (class_code, name, note) => ({ class_code, name, note: note || '', phase: '', serial_no: '', manufacturer: '', model: '' });
+    const kind = bayKind(bay);
+    let rows;
+    if (kind === 'KH' && num) {
+      rows = [r('KH', `KH${num}`, 'Kháng điện'), r('MC', `K${num}`, 'Máy cắt'), r('DCL', `K${num}-6`, 'Dao cách ly'),
+        r('CSV', `CSKH${num}`, 'Chống sét van'), r('KH', `KT${num}`, 'Kháng trung tính')];
+    } else if (kind === 'MBA') {
+      rows = [r('MBA', code, 'Máy biến áp'), r('MC', '', 'Máy cắt'), r('DCL', '', 'Dao cách ly'), r('TI', '', 'Biến dòng'), r('CSV', `CS${code}`, 'Chống sét van')];
+    } else if (kind === 'DD' && num) {
+      rows = [r('MC', num, 'Máy cắt'), r('DCL', `${num}-1`, 'Dao cách ly'), r('DCL', `${num}-7`, 'Dao cách ly'),
+        r('TI', `TI${num}`, 'Biến dòng'), r('TU', `TU${num}`, 'Biến điện áp'), r('CSV', `CS${num}`, 'Chống sét van')];
+    } else {
+      rows = [r('MC', '', 'Máy cắt'), r('DCL', '', 'Dao cách ly'), r('TI', '', 'Biến dòng'), r('TU', '', 'Biến điện áp'), r('CSV', '', 'Chống sét van')];
+    }
+    const have = (existing || []).filter(e => !e.parent_id && e.status !== 'retired');
+    return rows.filter(x => !x.name || !have.some(e => e.class_code === x.class_code && fold(e.name).replace(/\s+/g, '').startsWith(fold(x.name).replace(/\s+/g, ''))));
+  }
+  // Tách một dòng thành 3 máy 1 pha A, B, C (kháng 1 pha, chống sét, TI, TU…): tên vận hành giữ, thêm pha
+  const splitPhases = row => PHASES.map(p => Object.assign({}, row, { phase: p, serial_no: '' }));
+
+  window.EquipmentSpecs = { bayKind, bayTemplate, splitPhases, bayUnits, headFrom, bushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
 })();

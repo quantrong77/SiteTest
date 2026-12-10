@@ -1041,3 +1041,9 @@ button.home-tile:hover .home-ico { transform: scale(1.06); background: var(--pan
 .tip-more.flip { left: auto; right: 0; }
 .tip-more[hidden] { display: none; }
 @media print { .tip-btn { display: none; } .tip-more, .tip-more[hidden] { display: inline !important; position: static; box-shadow: none; border: 0; padding: 0; } }
+
+/* Bộ thiết bị của ngăn (danh mục): ô nhập có viền, nút trên một hàng */
+.bs-table input, .bs-table select { width: 100%; min-width: 6em; padding: 4px 6px; border: 1px solid var(--line, #cfd6e0); border-radius: 6px; background: var(--bg, #fff); font: inherit; }
+.bs-table td { vertical-align: top; }
+.bs-table td:last-child .row-actions { flex-wrap: nowrap; }
+.bs-table select { min-width: 11em; }

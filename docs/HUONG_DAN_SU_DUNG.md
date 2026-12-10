@@ -822,6 +822,10 @@ Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script 
 
 [Mở trang →](#app:catalog) Danh mục trạm, ngăn, thiết bị; thiết bị con (sứ, OLTC, TI) đi theo máy chính.
 
+- Một ngăn có nhiều thiết bị khác loại. Chọn ngăn → **+ Bộ thiết bị**: app gợi ý theo loại ngăn và tên vận hành, vd ngăn kháng **KH505** → kháng KH505, máy cắt K505, DCL K505-6, chống sét CSKH505, kháng trung tính KT505; ngăn đường dây 571 → MC 571, DCL 571-1, 571-7, TI, TU, CSV.
+- Sửa / thêm / bỏ dòng, nhập **số chế tạo** từng máy (dòng trống số chế tạo bỏ qua). Máy 1 pha rời: **×3 pha** tách thành A, B, C.
+- Số chế tạo trùng thiết bị cùng loại đã có (không phân biệt khoảng trắng): không cho tạo, app báo máy đó ở ngăn nào.
+
 ## `TC` Bộ tiêu chí đánh giá
 
 [Mở trang →](#app:criteria)

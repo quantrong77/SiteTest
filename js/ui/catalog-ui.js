@@ -85,8 +85,8 @@
     const edit = DB.canEdit();
     const subs = C.subs, bays = (C.bays || []).filter(b => b.substation_id === C.selSub);
     const eqs = eqOfBay(C.selBay);
-    const col = (title, type, items, addLabel, disabledAdd) => `<div class="cat-col"><div class="cat-col-head"><b>${title}</b>
-      ${edit ? `<button class="btn small" data-cat="add" data-type="${type}" ${disabledAdd ? 'disabled' : ''}>+ ${addLabel}</button>` : ''}</div>
+    const col = (title, type, items, addLabel, disabledAdd, extra) => `<div class="cat-col"><div class="cat-col-head"><b>${title}</b>
+      ${edit ? `<button class="btn small" data-cat="add" data-type="${type}" ${disabledAdd ? 'disabled' : ''}>+ ${addLabel}</button>${extra || ''}` : ''}</div>
       <div class="cat-list">${items || '<div class="empty">Chưa có.</div>'}</div></div>`;
     const subItems = subs.map(s => item('substations', s.id, s.name, `${s.voltage_kv ? s.voltage_kv + ' kV · ' : ''}${s.n_bays} ngăn`, C.selSub === s.id)).join('');
     const bayItems = bays.map(b => item('bays', b.id, b.code + (b.name ? ' – ' + b.name : ''), `${b.bay_type || ''}${b.voltage_kv ? ' · ' + b.voltage_kv + ' kV' : ''} · ${b.n_equipment} TB`, C.selBay === b.id)).join('');
@@ -95,14 +95,70 @@
       + eqs.filter(c => c.parent_id === e.id).map(c => item('equipment', c.id, `↳ ${c.class_code} · ${c.serial_no}`, [c.position, c.n_sessions ? c.n_sessions + ' lần TN' : ''].filter(Boolean).join(' · '), C.selEq === c.id, true)).join('')).join('');
     return col(`Trạm (${subs.length})`, 'substations', subItems, 'Trạm')
       + col(`Ngăn lộ (${bays.length})`, 'bays', C.selSub ? bayItems : '<div class="empty">Chọn trạm.</div>', 'Ngăn', !C.selSub)
-      + col(`Thiết bị (${mains.length})`, 'equipment', C.selBay ? eqItems : '<div class="empty">Chọn ngăn lộ.</div>', 'Thiết bị', !C.selBay);
+      + col(`Thiết bị (${mains.length})`, 'equipment', C.selBay ? eqItems : '<div class="empty">Chọn ngăn lộ.</div>', 'Thiết bị', !C.selBay,
+        `<button class="btn small" data-cat="bayset" ${C.selBay ? '' : 'disabled'} title="Tạo nhiều thiết bị của ngăn một lần theo cấu trúc gợi ý (vd ngăn kháng KH505: KH505, MC K505, DCL K505-6, CSKH505, KT505)">+ Bộ thiết bị</button>`);
   }
   const item = (type, id, title, sub, active, child) => `<button class="cat-item ${active ? 'active' : ''} ${child ? 'child' : ''}" data-cat="select" data-type="${type}" data-id="${id}">
     <span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></button>`;
 
+  // ---- Bộ thiết bị của ngăn: nhiều dòng (loại, tên vận hành, pha, số chế tạo, hãng, kiểu) tạo một lần
+  const BS_COLS = [['name', 'Tên vận hành'], ['phase', 'Pha'], ['serial_no', 'Số chế tạo *'], ['manufacturer', 'Hãng sản xuất'], ['model', 'Kiểu loại']];
+  const classOpts = cur => (C.classes || []).filter(c => !c.is_component).map(c => `<option value="${esc(c.code)}" ${c.code === cur ? 'selected' : ''}>${esc(c.code)} – ${esc(c.name_vi)}</option>`).join('');
+  function baysetHTML(F) {
+    const bay = (C.bays || []).find(b => b.id === F.bayId) || {};
+    const have = eqOfBay(F.bayId).filter(e => !e.parent_id);
+    let h = `<h3>Bộ thiết bị của ngăn ${esc(bay.code || '')}${bay.name ? ` – ${esc(bay.name)}` : ''}</h3>`
+      + '<p class="hint-text">Gợi ý theo loại ngăn và tên vận hành — sửa, thêm, bỏ dòng tùy thực tế. Nhập số chế tạo cho từng máy; dòng để trống số chế tạo sẽ bỏ qua. '
+      + 'Thiết bị 1 pha rời (kháng, chống sét, TI, TU…): bấm <b>×3 pha</b> để tách thành 3 máy A, B, C.</p>';
+    if (have.length) h += `<div class="hint-text">Ngăn đã có: ${have.map(e => `${esc(e.class_code)} ${esc(e.name || '')} (${esc(e.serial_no)}${e.phase ? ` · pha ${esc(e.phase)}` : ''})`).join('; ')}.</div>`;
+    h += '<div class="grid-wrap"><table class="ftable bs-table"><thead><tr><th>Loại thiết bị</th>' + BS_COLS.map(([, t]) => `<th>${t}</th>`).join('') + '<th></th></tr></thead><tbody>';
+    h += F.rows.map((r, i) => `<tr><td><select data-bs="${i}.class_code" aria-label="Loại thiết bị dòng ${i + 1}">${classOpts(r.class_code)}</select>${r.note ? `<div class="note">${esc(r.note)}</div>` : ''}</td>`
+      + BS_COLS.map(([k, t]) => `<td><input data-bs="${i}.${k}" value="${esc(r[k] || '')}" aria-label="${esc(t.replace(' *', ''))} dòng ${i + 1}" autocomplete="off"${k === 'phase' ? ' list="dl_bsPhase" style="width:4.5em"' : ''}></td>`).join('')
+      + `<td><div class="row-actions" style="margin:0">${r.phase ? '' : `<button type="button" class="btn small" data-cat="bsSplit" data-i="${i}" title="Tách thành 3 máy 1 pha A, B, C">×3 pha</button>`}`
+      + `<button type="button" class="btn small" data-cat="bsDel" data-i="${i}" aria-label="Bỏ dòng ${i + 1}">×</button></div></td></tr>`).join('');
+    h += '</tbody></table></div><datalist id="dl_bsPhase"><option value="A"><option value="B"><option value="C"><option value="ABC"><option value="N"></datalist>';
+    h += `<div class="row-actions"><button type="button" class="btn small" data-cat="bsAdd">+ Dòng</button></div>`
+      + `<div class="row-actions"><button class="btn primary" data-cat="bsSave">Tạo các thiết bị</button><button class="btn" data-cat="cancel">Hủy</button></div>`;
+    return h;
+  }
+  // đọc ô nhập của bảng bộ thiết bị vào C.form.rows (trước mọi thao tác thêm / tách / bỏ dòng)
+  function readBayset() {
+    document.querySelectorAll('[data-bs]').forEach(el => {
+      const [i, k] = el.dataset.bs.split('.');
+      if (C.form.rows[+i]) C.form.rows[+i][k] = el.value.trim();
+    });
+  }
+  async function saveBayset() {
+    readBayset();
+    const F = C.form, bay = (C.bays || []).find(b => b.id === F.bayId);
+    if (!bay) throw new Error('Không tìm thấy ngăn lộ');
+    const rows = F.rows.filter(r => r.serial_no);
+    if (!rows.length) throw new Error('Chưa nhập số chế tạo cho thiết bị nào');
+    rows.forEach((r, i) => {
+      if (!r.class_code) throw new Error(`Dòng ${r.name || i + 1}: chưa chọn loại thiết bị`);
+      const dup = (C.eqs || []).find(x => x.class_code === r.class_code && Common.sameSerial(x.serial_no, r.serial_no));
+      if (dup) throw new Error(`Số chế tạo “${r.serial_no}” (${r.class_code} ${r.name || ''}) trùng thiết bị đã có${dup.bay_code ? ` ở ngăn ${dup.bay_code}` : ' (chưa gắn ngăn)'} — sửa lại hoặc bỏ dòng.`);
+      const twin = rows.find((x, j) => j < i && x.class_code === r.class_code && Common.sameSerial(x.serial_no, r.serial_no));
+      if (twin) throw new Error(`Số chế tạo “${r.serial_no}” nhập trùng ở hai dòng (${r.class_code})`);
+    });
+    let n = 0;
+    for (const r of rows) {
+      const payload = { bay_id: bay.id, class_code: r.class_code, serial_no: r.serial_no, status: 'in_service' };
+      ['name', 'phase', 'manufacturer', 'model'].forEach(k => { if (r[k]) payload[k] = r[k]; });
+      if (bay.voltage_kv) payload.voltage_kv = bay.voltage_kv;
+      await DB.crud('insert', 'equipment', payload);
+      n++;
+    }
+    const skipped = F.rows.length - rows.length;
+    App.toast(`Đã tạo ${n} thiết bị trong ngăn ${bay.code}${skipped ? ` · bỏ qua ${skipped} dòng chưa có số chế tạo` : ''}`);
+    C.form = null;
+    await load(true);
+  }
+
   function formHTML() {
     const F = C.form;
     if (!F) return '<div class="hint-text">Chọn một mục để xem/sửa, hoặc bấm “+” để thêm mới.</div>';
+    if (F.type === 'bayset') return baysetHTML(F);
     const def = FORMS[F.type], edit = DB.canEdit();
     let h = `<h3>${F.id ? 'Sửa' : 'Thêm'} ${def.title.toLowerCase()}</h3><form id="catFormEl" class="fields" autocomplete="off">`;
     def.fields.forEach(f => {
@@ -171,6 +227,17 @@
         const data = type === 'bays' ? { substation_id: C.selSub, status: 'in_service' }
           : type === 'equipment' ? { bay_id: C.selBay, class_code: App.type ? App.type.classCode : EquipmentTypes.classOf(), status: 'in_service' } : {};
         C.form = { type, id: null, data };
+      } else if (act === 'bayset') {
+        const bay = (C.bays || []).find(x => x.id === C.selBay);
+        C.form = { type: 'bayset', bayId: C.selBay, rows: EquipmentSpecs.bayTemplate(bay, eqOfBay(C.selBay)) };
+      } else if (act === 'bsAdd' || act === 'bsDel' || act === 'bsSplit') {
+        readBayset();
+        const i = +b.dataset.i, rows = C.form.rows;
+        if (act === 'bsAdd') rows.push({ class_code: (rows[rows.length - 1] || {}).class_code || 'MC', name: '', note: '', phase: '', serial_no: '', manufacturer: '', model: '' });
+        if (act === 'bsDel') rows.splice(i, 1);
+        if (act === 'bsSplit') rows.splice(i, 1, ...EquipmentSpecs.splitPhases(rows[i]));
+      } else if (act === 'bsSave') {
+        await saveBayset();
       } else if (act === 'cancel') {
         C.form = null;
       } else if (act === 'save') {
@@ -205,7 +272,7 @@
         await load(true);
       }
       refresh();
-      if (act === 'select' || act === 'add') { const f = $('#catForm'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (act === 'select' || act === 'add' || act === 'bayset') { const f = $('#catForm'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     } catch (err) { App.toast(err.message, true); }
   }
 
