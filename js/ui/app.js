@@ -1155,9 +1155,14 @@
     if (!activePdfReview) return formHTML;
     const importId = state.imported && state.imported.importId;
     const canMarkReviewed = state.imported && state.imported.format === 'pdf' && importId && !state.imported.reviewed;
+    // đã soát rồi (mở lại để sửa) hoặc mở "Soát cùng PDF" từ trang CSDL: lưu chỉnh sửa đè lên lần thí nghiệm đã lưu
+    const canSaveEdits = !canMarkReviewed && window.DB && DB.user && DB.canEdit && DB.canEdit();
+    const saveBtn = canMarkReviewed
+      ? `<button class="btn small primary" type="button" data-act="impReviewDone" data-id="${esc(importId)}" title="Xác nhận đã soát và lưu số liệu (kể cả chỗ vừa sửa) vào CSDL">Đã soát &amp; lưu</button>`
+      : canSaveEdits ? `<button class="btn small primary" type="button" data-act="dbSaveFinal" title="Lưu số liệu đang hiển thị vào CSDL${state.db && state.db.sessionId ? ' — ghi đè lần thí nghiệm này' : ''}">Lưu chỉnh sửa vào CSDL</button>` : '';
     return `<div class="pdf-review-shell">
       <div class="pdf-review-toolbar"><div><strong>Đối chiếu BBTN PDF</strong><span>${esc(activePdfReview.fileName || 'Tài liệu PDF')}</span></div>
-        <div class="row-actions" style="margin:0">${canMarkReviewed ? `<button class="btn small primary" type="button" data-act="impReviewDone" data-id="${esc(importId)}">Đã soát</button>` : ''}
+        <div class="row-actions" style="margin:0">${saveBtn}
           <button class="btn small" type="button" data-act="closePdfReview">Đóng soát song song</button></div></div>
       <div class="pdf-review-split"><section class="pdf-review-source" aria-label="Biên bản PDF gốc">
         <iframe title="Biên bản PDF gốc" src="${esc(activePdfReview.url)}"></iframe></section>
