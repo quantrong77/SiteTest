@@ -150,6 +150,7 @@ const legacyScripts = [
   'js/ui/help-ui.js',
   'js/ui/back-to-top.js',
   'js/ui/mobile-ui.js',
+  'js/ui/tips-ui.js',
   'js/ui/guide-ui.js',
   'js/ui/home-ui.js',
   'js/ui/react-bridge.js',

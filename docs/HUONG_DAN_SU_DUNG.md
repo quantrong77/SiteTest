@@ -2,7 +2,7 @@
 
 Lập BBTN thí nghiệm hiện trường theo QĐ 1901/QĐ-EVNNPT: nhập số → app quy đổi, so sánh, đánh giá → xuất BBTN Word. Hiện có **máy biến áp** và **biến dòng điện** (TI kín dầu ≥110 kV, xem [phần TI](#ti-bien-dong-dien)); biến điện áp, kháng điện dầu, máy cắt, dao cách ly, chống sét van đang phát triển (ô "Sắp có" trên trang chính).
 
-> **Mở hướng dẫn:** nút **?** hoặc phím **F1** (mở đúng phần của trang đang xem). Nút **Mở →** nhảy tới trang đó. Ô **🔍 Tìm trong hướng dẫn** (gõ không dấu cũng được): bấm một kết quả trong danh sách để nhảy tới, **Enter / ▼** kết quả tiếp, **Shift+Enter / ▲** kết quả trước. Ảnh minh họa dùng **số liệu giả**.
+> **Mở hướng dẫn:** nút **?** hoặc phím **F1** (mở đúng phần của trang đang xem). Nút **Mở →** nhảy tới trang đó. Ô **🔍 Tìm trong hướng dẫn** (gõ không dấu cũng được): bấm một kết quả trong danh sách để nhảy tới, **Enter / ▼** kết quả tiếp, **Shift+Enter / ▲** kết quả trước. Trên các trang, giải thích dài chỉ hiện câu đầu: bấm **ⓘ** để xem đủ (bấm ra ngoài hoặc Esc để đóng); cảnh báo vẫn hiện đủ. Ảnh minh họa dùng **số liệu giả**.
 
 ## Bản đồ chức năng
 
