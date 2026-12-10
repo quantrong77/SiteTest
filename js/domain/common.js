@@ -100,7 +100,6 @@
   }
 
   // Khóa so sánh số chế tạo: chỉ cần đúng trình tự chữ / số, không phân biệt khoảng trắng, dấu câu, chữ hoa / thường
-  // ("1234 567" ≡ "1234567" ≡ " 1234567 ")
   // Chỉ giữ chữ và số: khoảng trắng, dấu chấm phẩy, gạch… không tính ("208 648 0010 01;" ≡ "208648001001")
   const serialKey = s => String(s == null ? '' : s).replace(/[^\p{L}\p{N}]+/gu, '').toUpperCase();
   // Số chế tạo đọc từ BBTN: bỏ dấu câu thừa ở đầu / cuối (vd "208 648 0010 01;"), gộp khoảng trắng
