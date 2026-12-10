@@ -84,11 +84,43 @@
     return `<section class="panel">${h}</section>`;
   }
 
+  // Lọc "Biên bản đã lưu" theo thiết bị: mặc định thiết bị của biên bản đang mở (theo phiên đã lưu hoặc số chế tạo,
+  // không phân biệt khoảng trắng); chọn "Tất cả thiết bị" để xem hết. Mở biên bản máy khác → lọc lại theo máy đó.
+  const EQ = { pick: null, forCur: '' };
+  function eqChoices() {
+    const by = new Map();
+    (sessions || []).forEach(s => {
+      if (!s.equipment_id || by.has(s.equipment_id)) return;
+      by.set(s.equipment_id, { id: s.equipment_id, serial: s.serial_no || '', name: s.equipment_name || '', where: s.bay_code ? `${s.substation_name || ''} · ${s.bay_code}` : 'Chưa gắn ngăn', n: 0 });
+    });
+    (sessions || []).forEach(s => { const e = by.get(s.equipment_id); if (e) e.n++; });
+    return [...by.values()].sort((a, b) => a.where.localeCompare(b.where, 'vi') || a.serial.localeCompare(b.serial, 'vi', { numeric: true }));
+  }
+  function curEqId() {
+    const st = App.state, list = sessions || [];
+    const id = st.db && st.db.equipmentId;
+    if (id && list.some(s => s.equipment_id === id)) return id;
+    const sn = st.v && st.v['meta.serial'];
+    const hit = sn && list.find(s => Common.sameSerial(s.serial_no, sn));
+    return hit ? hit.equipment_id : '';
+  }
+  function eqSelected() {
+    const cur = curEqId();
+    if (EQ.pick !== null && EQ.forCur !== cur) EQ.pick = null; // đã mở biên bản khác
+    return EQ.pick === null ? cur : EQ.pick;
+  }
   function sessionsHTML() {
     if (!sessions) return '<div class="empty">Đang tải…</div>';
     if (!sessions.length) return '<div class="empty">Chưa có biên bản nào trong CSDL.</div>';
-    let h = '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>';
-    sessions.forEach(s => {
+    const sel = eqSelected(), choices = eqChoices();
+    const shown = sel ? sessions.filter(s => s.equipment_id === sel) : sessions;
+    const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
+    let h = `<div class="fields"><div class="field wide"><label for="dbEqSel">Thiết bị</label><select id="dbEqSel">${opt('', `Tất cả thiết bị (${sessions.length} biên bản)`, !sel)}`;
+    const groups = [...new Set(choices.map(e => e.where))];
+    h += groups.map(g => `<optgroup label="${esc(g)}">${choices.filter(e => e.where === g).map(e => opt(e.id, `${e.serial}${e.name ? ` — ${e.name}` : ''} (${e.n})${e.id === curEqId() ? ' · biên bản đang mở' : ''}`, e.id === sel)).join('')}</optgroup>`).join('');
+    h += `</select></div></div><div class="hint-text">${sel ? `Hiện ${shown.length}/${sessions.length} biên bản của thiết bị đã chọn.` : `Hiện tất cả ${sessions.length} biên bản.`}</div>`;
+    h += '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>';
+    shown.forEach(s => {
       const cur = App.state.db && App.state.db.sessionId === s.id;
       h += `<tr class="${s.n_fail ? 'st-fail' : ''}"><td class="num">${esc(s.test_date)}</td><td>${esc(Common.KIND_LABEL[s.kind] || s.kind)}</td>
         <td>${esc(s.serial_no)}${s.equipment_name ? `<div class="note">${esc(s.equipment_name)}</div>` : ''}${s.bay_code ? `<div class="note">${esc(s.substation_name || '')} · ${esc(s.bay_code)}</div>` : ''}</td>
@@ -479,6 +511,12 @@
     } finally { busy = false; if (btn.isConnected) btn.disabled = false; }
   }
 
+  // Chọn thiết bị để lọc "Biên bản đã lưu"
+  document.addEventListener('change', e => {
+    if (!e.target || e.target.id !== 'dbEqSel') return;
+    EQ.pick = e.target.value; EQ.forCur = curEqId();
+    const el = $('#dbSessions'); if (el) el.innerHTML = sessionsHTML();
+  });
   // Tải tài liệu từ Storage
   document.addEventListener('click', async e => {
     const a = e.target.closest('a[data-dl]');
