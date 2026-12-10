@@ -236,9 +236,9 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
    - S/N so **không phân biệt khoảng trắng** ("1234 567" ≡ "1234567"): các BBTN của một máy vào cùng thiết bị, dùng cách viết đã có trong CSDL.
    - Chọn ngăn cho một file: các file cùng máy trong lô theo cùng ngăn; file đã lưu nháp được gắn ngăn vào CSDL ngay.
 3. **Trùng** S/N + ngày: chọn **Ghi đè** hoặc **Lưu thành lần mới**.
-4. PDF: **Soát cạnh PDF** → sửa ô sai ở khung bên phải → **Đã soát & lưu** (lưu cả chỗ vừa sửa, ghi đè bản nháp đã tự lưu, không tạo lần mới).
-   - Đã soát rồi, mở lại sửa tiếp (hoặc **Mở cùng PDF** ở trang CSDL): bấm **Lưu chỉnh sửa vào CSDL** trên thanh soát.
-   - Sửa xong mà chưa lưu thì chưa vào CSDL (chỉ lưu trên máy) — đừng mở file khác trước khi lưu.
+4. PDF: **Soát cạnh PDF** → sửa ô sai ở khung bên phải → **Lưu** (hoặc **Ctrl+S**) bất cứ lúc nào; thanh soát báo **● Có chỉnh sửa chưa lưu** / **✓ Đã lưu CSDL lúc …**.
+   - Chưa soát: **Lưu** = lưu nháp; soát xong bấm **Đã soát & lưu** (chốt). Đã soát hoặc mở từ trang CSDL (**Mở cùng PDF**): **Lưu** = ghi đè lần thí nghiệm đó.
+   - Lưu luôn ghi đè lần đã tự lưu, không tạo lần mới. Sửa mà chưa lưu thì chỉ giữ trên máy — đừng mở file khác trước khi lưu.
 5. Máy không có test report: tích **Chưa có số liệu xuất xưởng**.
 
 ## `0` Mô hình 3D MBA

@@ -1047,3 +1047,9 @@ button.home-tile:hover .home-ico { transform: scale(1.06); background: var(--pan
 .bs-table td { vertical-align: top; }
 .bs-table td:last-child .row-actions { flex-wrap: nowrap; }
 .bs-table select { min-width: 11em; }
+
+/* Thanh soát cạnh PDF: trạng thái lưu */
+.pdf-save-state { font-size: .85em; color: var(--muted, #64748b); align-self: center; margin-right: 4px; white-space: nowrap; }
+.pdf-save-state.dirty { color: #b45309; font-weight: 600; }
+.pdf-save-state.ok { color: #15803d; }
+.pdf-save-state.warn { color: #b91c1c; }

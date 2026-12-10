@@ -1149,21 +1149,35 @@
   function clearPdfReview() {
     if (activePdfReview && activePdfReview.url) URL.revokeObjectURL(activePdfReview.url);
     activePdfReview = null;
+    pdfDirty = false;
   }
 
-  function pdfReviewHTML(formHTML) {
-    if (!activePdfReview) return formHTML;
+  // Thanh soát cạnh PDF: nút Lưu luôn có (Ctrl+S) + trạng thái "có chỉnh sửa chưa lưu" / "đã lưu lúc …".
+  //   Chưa soát: Lưu = lưu nháp (giữ trạng thái chờ soát); "Đã soát & lưu" = xác nhận soát và chốt.
+  //   Đã soát / mở từ CSDL: Lưu = lưu & chốt, ghi đè lần thí nghiệm đang mở.
+  let pdfDirty = false;
+  function pdfToolbarActs() {
     const importId = state.imported && state.imported.importId;
     const canMarkReviewed = state.imported && state.imported.format === 'pdf' && importId && !state.imported.reviewed;
-    // đã soát rồi (mở lại để sửa) hoặc mở "Soát cùng PDF" từ trang CSDL: lưu chỉnh sửa đè lên lần thí nghiệm đã lưu
-    const canSaveEdits = !canMarkReviewed && window.DB && DB.user && DB.canEdit && DB.canEdit();
-    const saveBtn = canMarkReviewed
-      ? `<button class="btn small primary" type="button" data-act="impReviewDone" data-id="${esc(importId)}" title="Xác nhận đã soát và lưu số liệu (kể cả chỗ vừa sửa) vào CSDL">Đã soát &amp; lưu</button>`
-      : canSaveEdits ? `<button class="btn small primary" type="button" data-act="dbSaveFinal" title="Lưu số liệu đang hiển thị vào CSDL${state.db && state.db.sessionId ? ' — ghi đè lần thí nghiệm này' : ''}">Lưu chỉnh sửa vào CSDL</button>` : '';
+    const canSave = !!(window.DB && DB.user && DB.canEdit && DB.canEdit());
+    const savedAt = state.db && state.db.savedAt ? new Date(state.db.savedAt) : null;
+    const when = savedAt && !isNaN(savedAt) ? savedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+    const status = !canSave ? '<span class="pdf-save-state warn">Đăng nhập (quyền nhập liệu) để lưu CSDL</span>'
+      : pdfDirty ? '<span class="pdf-save-state dirty">● Có chỉnh sửa chưa lưu</span>'
+      : state.db && state.db.sessionId ? `<span class="pdf-save-state ok">✓ Đã lưu CSDL${when ? ` lúc ${when}` : ''}</span>`
+      : '<span class="pdf-save-state">Chưa lưu CSDL</span>';
+    const saveAct = canMarkReviewed ? 'dbSave' : 'dbSaveFinal';
+    const save = `<button class="btn small ${pdfDirty || !canMarkReviewed ? 'primary' : ''}" type="button" data-act="${saveAct}" data-pdfsave ${canSave ? '' : 'disabled'}`
+      + ` title="${canMarkReviewed ? 'Lưu chỉnh sửa vào CSDL (bản nháp, chưa xác nhận soát)' : `Lưu chỉnh sửa vào CSDL${state.db && state.db.sessionId ? ' — ghi đè lần thí nghiệm này' : ''}`} · Ctrl+S">Lưu</button>`;
+    const done = canMarkReviewed ? `<button class="btn small primary" type="button" data-act="impReviewDone" data-id="${esc(importId)}" title="Xác nhận đã soát và lưu (kể cả chỗ vừa sửa) vào CSDL">Đã soát &amp; lưu</button>` : '';
+    return `${status}${save}${done}<button class="btn small" type="button" data-act="closePdfReview">Đóng soát song song</button>`;
+  }
+  function updatePdfToolbar() { const el = $('#pdfRevActs'); if (el) el.innerHTML = pdfToolbarActs(); }
+  function pdfReviewHTML(formHTML) {
+    if (!activePdfReview) return formHTML;
     return `<div class="pdf-review-shell">
       <div class="pdf-review-toolbar"><div><strong>Đối chiếu BBTN PDF</strong><span>${esc(activePdfReview.fileName || 'Tài liệu PDF')}</span></div>
-        <div class="row-actions" style="margin:0">${saveBtn}
-          <button class="btn small" type="button" data-act="closePdfReview">Đóng soát song song</button></div></div>
+        <div class="row-actions" id="pdfRevActs" style="margin:0">${pdfToolbarActs()}</div></div>
       <div class="pdf-review-split"><section class="pdf-review-source" aria-label="Biên bản PDF gốc">
         <iframe title="Biên bản PDF gốc" src="${esc(activePdfReview.url)}"></iframe></section>
         <section class="pdf-review-form" aria-label="Biểu mẫu để soát và nhập số liệu">${formHTML}</section></div>
@@ -1172,6 +1186,7 @@
 
   function closePdfReview() {
     const returnTo = activePdfReview && activePdfReview.returnTo || 'general';
+    if (pdfDirty) toast('Chỉnh sửa khi soát chưa lưu CSDL — vẫn giữ trên máy; lưu ở trang CSDL hoặc mở lại Soát cạnh PDF rồi bấm Lưu.', true);
     clearPdfReview();
     current = returnTo;
     renderNav();
@@ -1317,6 +1332,7 @@
 
   async function onInput(e) {
     const el = e.target;
+    if (activePdfReview && !pdfDirty && el.closest && el.closest('.pdf-review-form')) { pdfDirty = true; updatePdfToolbar(); }
     if (el.dataset.dtslide !== undefined) { onDtSlide(el, e); return; }
     if (el.dataset.k) {
       const val = el.dataset.dt !== undefined ? dtFromInput(el) : el.value;
@@ -1660,10 +1676,19 @@
         if (!confirm(`Mở phiên ${b.dataset.label || ''} thay cho phiên hiện tại?${warn}`)) return;
         await DbUI.action('dbOpen', b);
       }
-      else if (act && act.startsWith('db')) await DbUI.action(act, b);
+      else if (act && act.startsWith('db')) {
+        const before = state.db && state.db.savedAt;
+        await DbUI.action(act, b);
+        // lưu từ thanh soát cạnh PDF thành công → bỏ dấu "chưa lưu"
+        if (activePdfReview && /^dbSave/.test(act) && state.db && state.db.savedAt && state.db.savedAt !== before) { pdfDirty = false; updatePdfToolbar(); }
+      }
       else if (act && act.startsWith('usr')) await UsersUI.action(act, b);
       else if (act && /^(appx|dfr)/.test(act)) await AppendixUI.action(act, b, App);
-      else if (act && act.startsWith('imp')) await ImportReportUI.action(act, b, App);
+      else if (act && act.startsWith('imp')) {
+        const before = state.db && state.db.savedAt;
+        await ImportReportUI.action(act, b, App);
+        if (activePdfReview && act === 'impReviewDone' && state.db && state.db.savedAt && state.db.savedAt !== before) { pdfDirty = false; updatePdfToolbar(); }
+      }
       else if (act && TU().actions && TU().actions[act]) await track(b.textContent.trim() || act, () => TU().actions[act](b, App));
     } catch (err) {
       console.error(err);
@@ -1973,6 +1998,14 @@
     $('#main').addEventListener('paste', onPaste);
     $('#main').addEventListener('keydown', onKey);
     $('#main').addEventListener('focusin', e => { const k = e.target.dataset && e.target.dataset.k; if (k) editStart = { k, v: state.v[k] }; });
+    // Ctrl+S khi soát cạnh PDF: lưu chỉnh sửa vào CSDL (thay vì lưu trang của trình duyệt)
+    document.addEventListener('keydown', e => {
+      if (!activePdfReview || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // ghi ô đang gõ (change) trước khi lưu
+      const btn = $('[data-pdfsave]');
+      if (btn && !btn.disabled) btn.click(); else toast('Đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL', true);
+    });
     // Ctrl+Z ngoài ô nhập: hoàn tác bước gần nhất của hạng mục đang mở (trong ô nhập giữ hoàn tác gõ chữ của trình duyệt)
     document.addEventListener('keydown', e => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
