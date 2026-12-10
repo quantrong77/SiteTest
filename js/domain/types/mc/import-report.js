@@ -195,14 +195,22 @@
 
     // ---- đọc các bảng (chưa gán khoá: khoá phụ thuộc cấu hình)
     // Mẫu đánh số cuộn theo ký hiệu hãng (Y1 cuộn đóng, Y2 / Y3 cuộn cắt): "Cuộn cắt 2" là cuộn cắt 1 của app,
-    // "Cuộn cắt 3" là cuộn cắt 2 — nhận khi BBTN có "cuộn cắt 3" mà không có "cuộn cắt 1"
-    const resText = (start < 0 ? [] : lines.slice(start + 1)).map(textOf).join('\n');
-    const n23 = /Cuộn\s+cắt\s*3|cắt\s+cuộn\s*3/i.test(resText) && !/Cuộn\s+cắt\s*1|cắt\s+cuộn\s*1/i.test(resText);
-    const [T1, T2] = n23 ? ['2', '3'] : ['1', '2'];
-    if (n23) warnings.push('BBTN đánh số cuộn cắt 2, 3 (Y2, Y3) — app ghi vào cuộn cắt 1, 2; soát lại.');
-    const COILS = [['close', /^Cuộn đóng/i], ['trip1', new RegExp(`^Cuộn cắt ${T1}`, 'i')], ['trip2', new RegExp(`^Cuộn cắt ${T2}`, 'i')]];
+    // "Cuộn cắt 3" là cuộn cắt 2. Xét riêng từng bảng (một BBTN có thể ghi bảng cách điện "cắt 1, 2" nhưng bảng
+    // điện trở / thời gian "cắt 2, 3"): bảng có "cuộn cắt 3" mà không có "cuộn cắt 1" → dịch số.
+    const shifted = [];
+    const tripNo = (ls, name) => {
+      const t = (ls || []).map(textOf).join('\n');
+      const n23 = /Cuộn\s+cắt\s*3|cắt\s+cuộn\s*3/i.test(t) && !/Cuộn\s+cắt\s*1|cắt\s+cuộn\s*1/i.test(t);
+      if (n23) shifted.push(name);
+      return n23 ? ['2', '3'] : ['1', '2'];
+    };
+    const coilDefs = ([T1, T2]) => [['close', /^Cuộn đóng/i], ['trip1', new RegExp(`^Cuộn cắt ${T1}`, 'i')], ['trip2', new RegExp(`^Cuộn cắt ${T2}`, 'i')]];
+    const [T1, T2] = tripNo(sec.timing, 'thời gian cắt, không đồng thời');
+    const COILS = coilDefs(tripNo(sec.coil, 'điện trở một chiều cuộn'));
+    const IR_COILS = coilDefs(tripNo(sec.ir, 'cách điện cuộn'));
+    if (shifted.length) warnings.push(`BBTN đánh số cuộn cắt 2, 3 (Y2, Y3) ở bảng ${shifted.join('; ')} — app ghi vào cuộn cắt 1, 2; soát lại.`);
     const irT = sec.ir && readTable(sec.ir, [['main', /^Phần dẫn điện sơ cấp/i], ['open', /^Giữa các tiếp điểm/i], ['ctrl', /^Mạch điều khiển/i]]
-      .concat(COILS, [['motor', /^Động cơ tích năng/i]]), [['u', /^Điện áp đo/i]]);
+      .concat(IR_COILS, [['motor', /^Động cơ tích năng/i]]), [['u', /^Điện áp đo/i]]);
     const coilT = sec.coil && readTable(sec.coil, COILS);
     const motT = sec.motor && readTable(sec.motor, [['r', /^Điện trở 1 chiều|^Điện trở một chiều/i], ['i', /^Dòng tích năng/i], ['t', /^Thời gian tích năng/i]]);
     const tT = sec.timing && readTable(sec.timing, [

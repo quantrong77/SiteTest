@@ -301,3 +301,27 @@ test('MC nhập PDF: BBTN đánh số cuộn cắt 2, 3 (Y2, Y3) → cuộn cắ
   assert.equal(v['mc.coil.trip2.B'], '302');
   assert.match(out.warnings.join(' | '), /cuộn cắt 2, 3/);
 });
+
+test('MC nhập PDF: bảng cách điện ghi cuộn cắt 1, 2 nhưng bảng điện trở ghi cuộn cắt 2, 3 — xét riêng từng bảng', () => {
+  const C = ctx();
+  const row = (y, t, a, b, c, x = 66) => L(1, y, [[t, x, x + 105], [a, 350, 372], [b, 470, 492], [c, 590, 612]]);
+  const lines = [
+    L(0, 640, [['BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM MÁY CẮT SF6', 161, 458]]),
+    L(1, 745, [['KẾT QUẢ KIỂM ĐỊNH, THÍ NGHIỆM', 185, 428]]),
+    L(1, 576, [['2. Đo điện trở cách điện (Measurement of insulation resistance), (MΩ):', 56, 377]]),
+    L(1, 497, [['Sơ đồ đo', 121, 160], ['Pha A', 350, 372], ['Pha B', 470, 492], ['Pha C', 590, 612]]),
+    row(470, 'Cuộn cắt 1 (Trip coil 1)', '1001', '1002', '1003'),
+    row(453, 'Cuộn cắt 2 (Trip coil 2)', '2001', '2002', '2003'),
+    L(1, 300, [['3. Đo điện trở 1 chiều cuộn đóng, cuộn cắt (Measurement of DC resistance of close coil, trip coil), (Ω):', 56, 520]]),
+    L(1, 280, [['Đối tượng đo', 66, 130], ['Pha A', 350, 372], ['Pha B', 470, 492], ['Pha C', 590, 612]]),
+    row(243, 'Cuộn cắt 2 (Trip coil 1)', '201', '202', '203'),
+    row(226, 'Cuộn cắt 3 (Trip coil 2)', '301', '302', '303'),
+  ];
+  const out = C.McImportReport.parseLines(lines, 'mc-mix.pdf'), v = out.state.v;
+  assert.equal(v['mc.ir.trip1.A'], '1001');
+  assert.equal(v['mc.ir.trip2.C'], '2003');
+  assert.equal(v['mc.coil.trip1.A'], '201');
+  assert.equal(v['mc.coil.trip2.B'], '302');
+  assert.match(out.warnings.join(' | '), /điện trở một chiều cuộn/);
+  assert.doesNotMatch(out.warnings.join(' | '), /cách điện cuộn/);
+});
