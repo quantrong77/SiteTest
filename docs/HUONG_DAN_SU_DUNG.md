@@ -26,9 +26,9 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `QL` [Gửi sang QLTN](#ql-gui-sang-qltn) | Điền phiếu QLTN (mẫu 110–220 kV) | [Mở →](#app:qltn) |
 | | `SO` [Phụ lục chụp sóng OLTC](#so-phu-luc-chup-song-oltc) | Tệp phụ lục riêng | [Mở →](#app:oltcAppx) |
 | | `PL` [Phụ lục BBTN](#pl-phu-luc-bbtn) | SFRA, dầu, DFR sứ… | [Mở →](#app:appendix) |
-| Cơ sở dữ liệu | `≡` [Trạm – Ngăn – Thiết bị](#tram-ngan-thiet-bi) | Danh mục thiết bị | [Mở →](#app:catalog) |
 | Tiêu chuẩn & tra cứu | `TC` [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) · `K` [Hệ số sứ](#k-he-so-quy-doi-su) · `TV` [Thư viện](#tv-thu-vien-tai-lieu) · `HD` [Cấu hình HD đo](#hd-cau-hinh-huong-dan-do) | Ngưỡng, bảng tra, tài liệu | [Mở →](#app:criteria) |
-| Quản trị | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị) | [Mở →](#app:users) |
+| Quản trị | `≡` [Danh mục thiết bị](#tram-ngan-thiet-bi) | Trạm – Ngăn – Thiết bị: xem, sửa, cập nhật | [Mở →](#app:catalog) |
+| | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị) | [Mở →](#app:users) |
 
 ## Bắt đầu nhanh: lập một biên bản
 

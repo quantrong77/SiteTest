@@ -237,12 +237,13 @@
         .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
-      .concat([{ id: 'catalog', no: '≡', title: 'Trạm – Ngăn – Thiết bị' }].map(g('db')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
-      // Quản trị (nhóm riêng, chỉ admin): duyệt tài khoản mới, phân quyền — kèm số tài khoản đang chờ duyệt
-      .concat((window.DB && DB.user && DB.role === 'admin'
-        ? [{ id: 'users', no: 'ND', title: `Người dùng & phân quyền${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('admin')))
+      // Quản trị: danh mục thiết bị (Trạm – Ngăn – Thiết bị: xem, sửa, cập nhật — mọi tài khoản; sửa cần quyền nhập liệu);
+      // người dùng & phân quyền chỉ admin — kèm số tài khoản đang chờ duyệt
+      .concat([{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị' }]
+        .concat(window.DB && DB.user && DB.role === 'admin'
+          ? [{ id: 'users', no: 'ND', title: `Người dùng & phân quyền${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('admin')))
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
   }
   // Thanh điều hướng vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, trạng thái là ký hiệu máy cắt

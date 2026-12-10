@@ -13,7 +13,7 @@
   // Loại thiết bị khác MBA: hạng mục và khởi tạo trỏ vào phần riêng của loại (vd "TI · Mục 6"); trang chung giữ như trên
   const TYPE_CONTEXT = { TI: 'TI', TU: 'TU' };
   const NAV_CONTEXT = {
-    factory: 'Số liệu xuất xưởng', catalog: 'Trạm – Ngăn – Thiết bị', users: 'Người dùng & phân quyền'
+    factory: 'Số liệu xuất xưởng', catalog: 'Danh mục thiết bị', users: 'Người dùng & phân quyền'
   };
   const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -111,7 +111,7 @@
   }
   // Tên trang để quay lại: tiêu đề hạng mục của biểu mẫu hoặc tên trang chung
   const PAGE = { general: 'Thông tin chung', summary: 'Tổng hợp', appendix: 'Phụ lục BBTN', factory: 'Số liệu xuất xưởng', db: 'CSDL',
-    catalog: 'Trạm – Ngăn – Thiết bị', trend: 'Xu hướng', kconf: 'Hệ số quy đổi sứ', criteria: 'Bộ tiêu chí', standards: 'Thư viện tài liệu',
+    catalog: 'Danh mục thiết bị', trend: 'Xu hướng', kconf: 'Hệ số quy đổi sứ', criteria: 'Bộ tiêu chí', standards: 'Thư viện tài liệu',
     importReport: 'Nhập BBTN cũ', home: 'Trang chính' };
   function pageName(app, id) {
     const s = app && app.schema && app.schema.sections.find(x => x.id === id);
