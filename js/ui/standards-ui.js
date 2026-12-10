@@ -38,7 +38,7 @@
   function schFiltered() {
     const f = S.schFilter, q = f.q.toLocaleLowerCase('vi');
     return S.docs.filter(d => d.kind === 'schematic' && (!f.cls || (d.class_codes || []).includes(f.cls))
-      && (!f.maker || Library.makerHit(d.manufacturer, f.maker)) && (!f.kv || Number(d.voltage_kv) === Number(f.kv))
+      && (!f.maker || Library.makerHit(d.manufacturer, f.maker)) && (!f.kv || Library.kvClass(Number(d.voltage_kv)) === Library.kvClass(Number(f.kv)))
       && (!q || [d.title, d.code, d.edition, d.manufacturer, d.model, d.note].some(x => String(x || '').toLocaleLowerCase('vi').includes(q))))
       .sort((a, b) => String(a.manufacturer || '').localeCompare(String(b.manufacturer || ''), 'vi') || (Number(a.voltage_kv) || 0) - (Number(b.voltage_kv) || 0)
         || String(a.model || '').localeCompare(String(b.model || ''), 'vi'));

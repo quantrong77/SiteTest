@@ -1997,6 +1997,9 @@
       if (!window.DB || !DB.user) return;
       renderNav();
       if (DB.role === 'admin') UsersUI.load(true); // số tài khoản chờ duyệt (load tự vẽ lại thanh bên)
+      // thư viện tài liệu (tiêu chuẩn, quy trình, mạch nội bộ) cho khung Tài liệu tham khảo của hạng mục:
+      // lần mở trang có phiên sẵn không phát auth:changed → tải ở đây; load(false) bỏ qua nếu đã tải
+      StandardsUI.load(false).then(() => App.render()).catch(e => console.warn('Không tải được thư viện tài liệu:', e));
     }).catch(e => console.warn(e));
 
     document.addEventListener('click', onClick);

@@ -96,6 +96,10 @@ test('mạch nội bộ: gợi ý theo loại, hãng, kiểu, cấp điện áp;
   assert.deepEqual(ids({ cls: 'MC', maker: 'HangA Ltd', model: 'XY-1 FI', kv: '500 kV' }), ['m', 'k', 'g']);
   assert.deepEqual(ids({ cls: 'MC', maker: 'HangA', model: '', kv: 220 }), ['v', 'g']);
   assert.deepEqual(ids({ cls: 'MC', maker: '', kv: 500 }), [], 'chưa ghi hãng → không gợi ý');
+  // điện áp định mức của thiết bị (Ur) khớp cấp lưới của bản vẽ: 550 kV ≡ cấp 500 kV, 245 kV ≡ cấp 220 kV
+  assert.deepEqual(ids({ cls: 'MC', maker: 'HangA', model: 'XY1', kv: '550' }), ['m', 'k', 'g']);
+  assert.deepEqual(ids({ cls: 'MC', maker: 'HangA', kv: 245 }), ['v', 'g']);
+  assert.equal(Library.kvClass(123), 110); assert.equal(Library.kvClass(40.5), 35); assert.equal(Library.kvClass(500), 500);
   const fc = Library.schematicFacets(docs);
   assert.deepEqual(Array.from(fc.kvs), [220, 500]);
   assert.equal(fc.makers.filter(m => m.toUpperCase() === 'HANGA').length, 1, 'gộp cách viết hoa / thường');

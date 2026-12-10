@@ -100,6 +100,10 @@
   const words = s => ` ${String(s == null ? '' : s).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').replace(/[^A-Z0-9]+/g, ' ').trim()} `;
   const compact = s => words(s).replace(/ /g, '');
   const kvOf = s => { const m = /(\d+(?:[.,]\d+)?)/.exec(String(s == null ? '' : s)); return m ? +m[1].replace(',', '.') : NaN; };
+  // Cấp điện áp: điện áp định mức của thiết bị (Ur, vd 550 kV) thuộc cấp lưới danh định (500 kV); dải [danh định, Ur lớn nhất]
+  const KV_CLASSES = [[6, 7.2], [10, 12], [15, 17.5], [22, 24], [35, 40.5], [110, 126], [220, 252], [500, 550]];
+  const kvClass = kv => { const c = KV_CLASSES.find(([lo, hi]) => kv >= lo - 1e-6 && kv <= hi + 1e-6); return c ? c[0] : kv; };
+  const sameKv = (a, b) => Number.isFinite(a) && Number.isFinite(b) && kvClass(a) === kvClass(b);
   // Hãng khớp khi tên hãng của tài liệu là một từ / cụm từ trong tên hãng của thiết bị (hoặc ngược lại): "ABB" ≡ "ABB Ltd", "GE" ≢ "GEC"
   const makerHit = (a, b) => { const x = words(a), y = words(b); return x.trim() !== '' && y.trim() !== '' && (x.includes(y) || y.includes(x)); };
   // Mạch nội bộ cho một thiết bị: cùng loại; hãng khớp; kiểu (nếu tài liệu ghi) là tiền tố kiểu thiết bị; cấp điện áp (nếu tài liệu ghi) bằng.
@@ -112,7 +116,7 @@
       && (!eq.cls || !(d.class_codes || []).length || (d.class_codes || []).includes(eq.cls))
       && makerHit(d.manufacturer, eq.maker)
       && (!String(d.model || '').trim() || compact(eq.model).startsWith(compact(d.model)))
-      && (d.voltage_kv == null || d.voltage_kv === '' || (Number.isFinite(kv) && Math.abs(Number(d.voltage_kv) - kv) < 1e-6)))
+      && (d.voltage_kv == null || d.voltage_kv === '' || sameKv(Number(d.voltage_kv), kv)))
       .map(d => ({ d, score: (String(d.model || '').trim() ? 2 : 0) + (d.voltage_kv == null || d.voltage_kv === '' ? 0 : 1) }))
       .sort((a, b) => b.score - a.score || String(a.d.title || '').localeCompare(String(b.d.title || ''), 'vi'))
       .map(x => x.d);
@@ -123,5 +127,5 @@
     sch.forEach(d => { const m = String(d.manufacturer || '').trim(); if (m && !makers.has(compact(m))) makers.set(compact(m), m); if (d.voltage_kv != null && d.voltage_kv !== '') kvs.add(Number(d.voltage_kv)); });
     return { makers: [...makers.values()].sort((a, b) => a.localeCompare(b, 'vi')), kvs: [...kvs].filter(Number.isFinite).sort((a, b) => a - b) };
   }
-  window.Library = { parseCatalog, sectionsFromText, forSection, classCodesOf, mergeImport, filesOf, addFile, removeFile, schematicsFor, schematicFacets, makerHit };
+  window.Library = { parseCatalog, sectionsFromText, forSection, classCodesOf, mergeImport, filesOf, addFile, removeFile, schematicsFor, schematicFacets, makerHit, kvClass };
 })();

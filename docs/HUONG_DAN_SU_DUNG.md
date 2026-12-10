@@ -857,7 +857,7 @@ Bảng hệ số tgδ sứ về 20 °C: QĐ 1901 hoặc của hãng; Quản tr�
 
 1. **Thêm mạch nội bộ (PDF)** (tài khoản nhập liệu hoặc Quản trị): nhập hãng, kiểu, cấp điện áp, tên bản vẽ; tích loại thiết bị; chọn một hay nhiều tệp PDF → **Lưu mạch nội bộ**.
 2. Kiểu để trống: dùng cho mọi kiểu của hãng. Cấp điện áp để trống: mọi cấp.
-3. Khi mở biên bản, khung **Tài liệu tham khảo** tự gợi ý bản vẽ khớp hãng / kiểu / cấp điện áp của thiết bị (mục Thông tin chung).
+3. Ở trang từng hạng mục (1, 2, 3…) của biên bản, khung **Tài liệu tham khảo** (bên phải; ẩn thì bấm nút **Tài liệu tham khảo**) có mục **Mạch nội bộ thiết bị**: bản vẽ khớp hãng / kiểu / cấp điện áp ghi ở Thông tin chung. Điện áp định mức của thiết bị được quy về cấp lưới (550 kV → cấp 500 kV, 245 kV → 220 kV, 123 kV → 110 kV).
 4. Xóa bản vẽ, xóa tệp: chỉ Quản trị.
 
 ## `HD` Cấu hình hướng dẫn đo

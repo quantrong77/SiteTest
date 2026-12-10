@@ -88,8 +88,14 @@
   function schematicsHTML(docs, classCode, eq, esc, filesBtns) {
     if (!window.Library || !Library.schematicsFor || !eq) return '';
     const list = Library.schematicsFor(docs, Object.assign({ cls: classCode }, eq)).filter(d => Library.filesOf(d).length);
-    if (!list.length) return '';
     const kv = v => (v == null || v === '' ? '' : ` ${String(v).replace('.', ',')} kV`);
+    const go = '<button type="button" class="btn small" data-nav="schematics">Mạch nội bộ thiết bị →</button>';
+    if (!list.length) {
+      const who = [eq.maker, eq.model].map(x => String(x || '').trim()).filter(Boolean).join(' ') + kv(String(eq.kv || '').trim());
+      return `<h4>Mạch nội bộ thiết bị</h4><p class="wf-none">${String(eq.maker || '').trim()
+        ? `Chưa có bản vẽ khớp ${esc(who)}. Nạp PDF ở trang ${go}`
+        : `Ghi hãng thiết bị (Thông tin chung) để gợi ý bản vẽ. Tra cứu: ${go}`}</p>`;
+    }
     return `<h4>Mạch nội bộ thiết bị</h4><ul class="wf-refs-list">${list.map(d => `<li><span class="wf-src">${esc([d.manufacturer, d.model].filter(Boolean).join(' '))}${esc(kv(d.voltage_kv))}</span>${esc(d.title)}${filesBtns(d)}</li>`).join('')}</ul>`;
   }
   const shortName = n => { const s = String(n || ''); return s.length > 28 ? s.slice(0, 25) + '…' : s; };
