@@ -222,3 +222,42 @@ test('Xuất BBTN MC 2 chỗ cắt, hai trụ: ô "A1:… A2:…", không đồn
   assert.equal(blocksOf(log, /^Đo điện dung/)[0].rows[0].join('|'), '1 (pF)|2040,6||');
   assert.equal(blocksOf(log, /^Kiểm tra đặc tính/).length, 0);
 });
+
+test('Thời gian MC có PIR: độ không đồng thời tiếp điểm điện trở đóng trước tự tính (Bảng 20: trong pha ≤6,7, giữa pha ≤10); ghi tiếp điểm chậm / nhanh nhất', () => {
+  const v = {};
+  // cột pir = thời điểm tiếp điểm PIR chạm tính từ lệnh đóng (như TM1800)
+  const T = { A1: [60.1, 53.0], A2: [61.0, 54.2], B1: [61.8, 52.1], B2: [62.0, 55.0], C1: [60.6, 53.6], C2: [62.2, 60.4] };
+  Object.entries(T).forEach(([k, [cl, pir]]) => { v[`mc.t.${k}.c`] = String(cl); v[`mc.t.${k}.pir`] = String(pir); });
+  const { res } = setup(v, { breaks: 2, pir: '1' });
+  const r = res();
+  assert.equal(num(r.calc['mc.syncp.pir.C']), 6.8);   // 60,4 − 53,6
+  assert.equal(num(r.calc['mc.synca.pir.v']), 8.3);   // 60,4 − 52,1
+  const inC = r.findings.find(f => /trong pha — tiếp điểm điện trở/.test(f.item) && f.loc === 'Pha C');
+  assert.equal(inC.status, 'fail');                    // 6,8 > 6,7
+  assert.match(inC.meas, /tự tính/);
+  assert.equal(inC.ref, 'chậm nhất C2 60,4 ms − nhanh nhất C1 53,6 ms');
+  const ph = r.findings.find(f => /giữa các pha — tiếp điểm điện trở/.test(f.item));
+  assert.equal(ph.status, 'pass');                     // 8,3 ≤ 10
+  assert.equal(ph.ref, 'chậm nhất C2 60,4 ms − nhanh nhất B1 52,1 ms');
+  // thiếu một ô của pha B → không tính giữa các pha (chưa đủ số liệu), trong pha A, C vẫn tính
+  const { res: res2 } = setup(Object.assign({}, v, { 'mc.t.B2.pir': '' }), { breaks: 2, pir: '1' });
+  const r2 = res2();
+  assert.equal(r2.calc['mc.synca.pir.v'], undefined);
+  assert.equal(r2.calc['mc.syncp.pir.B'], undefined);
+  assert.equal(num(r2.calc['mc.syncp.pir.A']), 1.2);
+  // nhập tay ưu tiên hơn giá trị tự tính, không ghi tiếp điểm
+  const { res: res3 } = setup(Object.assign({}, v, { 'mc.syncp.pir.C': '3' }), { breaks: 2, pir: '1' });
+  const m = res3().findings.find(f => /trong pha — tiếp điểm điện trở/.test(f.item) && f.loc === 'Pha C');
+  assert.equal(m.status, 'pass');
+  assert.equal(m.ref, '');
+});
+
+test('MC 1 chỗ cắt: độ không đồng thời giữa 3 pha tự tính cho cắt, đóng, PIR', () => {
+  const v = { 'mc.t.A1.o1': '20,1', 'mc.t.B1.o1': '23,6', 'mc.t.C1.o1': '21', 'mc.t.A1.c': '60', 'mc.t.B1.c': '61', 'mc.t.C1.c': '62', 'mc.t.A1.pir': '52', 'mc.t.B1.pir': '50', 'mc.t.C1.pir': '55' };
+  const r = setup(v, { pir: '1' }).res();
+  assert.equal(num(r.calc['mc.synca.o1.v']), 3.5);
+  assert.equal(r.findings.find(f => /giữa các pha — cắt/.test(f.item)).status, 'fail'); // 3,5 > 3,3
+  assert.equal(r.findings.find(f => /giữa các pha — cắt/.test(f.item)).ref, 'chậm nhất pha B 23,6 ms − nhanh nhất pha A 20,1 ms');
+  assert.equal(num(r.calc['mc.synca.c.v']), 2);
+  assert.equal(num(r.calc['mc.synca.pir.v']), 5);
+});

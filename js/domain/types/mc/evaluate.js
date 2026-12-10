@@ -46,22 +46,29 @@
   const rangeText = (lim, unit, d) => `${ok(lim.min) ? `≥ ${fmt(lim.min, d)}` : ''}${ok(lim.min) && ok(lim.max) ? '; ' : ''}${ok(lim.max) ? `≤ ${fmt(lim.max, d)}` : ''} ${unit} (${lim.src})`;
   const inRange = (x, lim) => (!ok(lim.min) || x >= lim.min - 1e-9) && (!ok(lim.max) || x <= lim.max + 1e-9);
 
-  // Độ không đồng thời tự tính từ bảng thời gian: trong pha = max − min các chỗ cắt của pha; giữa các pha = max − min
-  // của mọi chỗ cắt (MC 1 chỗ cắt: chênh lệch giữa 3 pha). Trả { in: {o1: {A: x}}, ph: {o1: x} }
+  // Độ không đồng thời tự tính từ bảng thời gian (cắt cuộn 1, cắt cuộn 2, đóng, tiếp điểm điện trở đóng trước — cột pir là
+  // thời điểm tiếp điểm PIR chạm tính từ lệnh đóng, như TM1800): trong pha = max − min các chỗ cắt của pha; giữa các pha =
+  // max − min của mọi chỗ cắt (MC 1 chỗ cắt: chênh lệch giữa 3 pha). Chỉ tính khi đủ số liệu (đủ chỗ cắt / đủ 3 pha).
+  // Trả { in: {o1: {A: x}}, ph: {o1: x}, at: {'in.o1.A' | 'ph.o1': { max, min, hi, lo }} } — hi / lo: tiếp điểm chậm / nhanh nhất
   function syncAuto(v, schema) {
-    const out = { in: {}, ph: {} };
+    const out = { in: {}, ph: {}, at: {} };
     const g = findGrid(schema, 'mc.t');
-    ['o1', 'o2', 'c'].forEach(k => {
+    const lbl = r => (schema.breaks > 1 ? `${r.ph}${r.b}` : `pha ${r.ph}`);
+    const ext = pts => {
+      const hi = pts.reduce((a, b) => (b.x > a.x ? b : a)), lo = pts.reduce((a, b) => (b.x < a.x ? b : a));
+      return { max: hi.x, min: lo.x, hi: hi.at, lo: lo.at };
+    };
+    ['o1', 'o2', 'c', 'pir'].forEach(k => {
       if (!g.cols.some(c => c.k === k)) return;
       const all = [];
       out.in[k] = {};
       schema.phases.forEach(ph => {
-        const xs = g.rows.filter(r => r.ph === ph).map(r => toNum(v[`mc.t.${r.k}.${k}`])).filter(ok);
-        all.push(...xs);
-        if (schema.breaks > 1 && xs.length === schema.breaks) out.in[k][ph] = spread(xs);
+        const pts = g.rows.filter(r => r.ph === ph).map(r => ({ x: toNum(v[`mc.t.${r.k}.${k}`]), at: lbl(r) })).filter(p => ok(p.x));
+        all.push(...pts);
+        if (schema.breaks > 1 && pts.length === schema.breaks) { out.in[k][ph] = spread(pts.map(p => p.x)); out.at[`in.${k}.${ph}`] = ext(pts); }
       });
       const nAll = g.rows.length;
-      if (all.length === nAll && nAll > 1) out.ph[k] = spread(all);
+      if (all.length === nAll && nAll > 1) { out.ph[k] = spread(all.map(p => p.x)); out.at[`ph.${k}`] = ext(all); }
     });
     return out;
   }
@@ -174,8 +181,10 @@
       c: { inL: L.MC_SYNC_C_IN, phL: L.MC_SYNC_C_PH, name: 'đóng' },
       pir: { inL: L.MC_SYNC_PIR_IN, phL: L.MC_SYNC_PIR_PH, name: 'tiếp điểm điện trở đóng trước' },
     };
-    const syncFind = (key, x, lim, item, loc, fromAuto) => add({ sec: 'timing', item, loc, meas: `${fmt(x, 2)} ms${fromAuto ? ' (tự tính)' : ''}`, limit: `≤ ${fmt(lim, 1)} ms`,
-      status: x <= lim + 1e-9 ? 'pass' : 'fail', basis: R.sync, keys: [key] });
+    // ref: tiếp điểm chậm nhất − nhanh nhất (khi tự tính) để đối chiếu
+    const extText = e => (e ? `chậm nhất ${e.hi} ${fmt(e.max, 1)} ms − nhanh nhất ${e.lo} ${fmt(e.min, 1)} ms` : '');
+    const syncFind = (key, x, lim, item, loc, fromAuto, e) => add({ sec: 'timing', item, loc, meas: `${fmt(x, 2)} ms${fromAuto ? ' (tự tính)' : ''}`,
+      ref: fromAuto ? extText(e) : '', limit: `≤ ${fmt(lim, 1)} ms`, status: x <= lim + 1e-9 ? 'pass' : 'fail', basis: R.sync, keys: [key] });
     const sIn = findGrid(schema, 'mc.syncp');
     if (sIn) sIn.rows.forEach(r => PH.forEach(ph => {
       const k = `mc.syncp.${r.k}.${ph}`, a = (au.in[r.k] || {})[ph];
@@ -183,7 +192,7 @@
       const m = ok(val(k)) ? val(k) : a;
       if (!ok(m)) return;
       const S = SYNC[r.kind];
-      syncFind(k, m, S.inL, `Không đồng thời trong pha — ${S.name}${r.kind === 'o' && schema.trips === 2 ? ` (${r.label.toLowerCase()})` : ''}`, `Pha ${ph}`, !ok(val(k)));
+      syncFind(k, m, S.inL, `Không đồng thời trong pha — ${S.name}${r.kind === 'o' && schema.trips === 2 ? ` (${r.label.toLowerCase()})` : ''}`, `Pha ${ph}`, !ok(val(k)), au.at[`in.${r.k}.${ph}`]);
     }));
     findGrid(schema, 'mc.synca').rows.forEach(r => {
       const k = `mc.synca.${r.k}.v`, a = au.ph[r.k];
@@ -191,7 +200,7 @@
       const m = ok(val(k)) ? val(k) : a;
       if (!ok(m)) return;
       const S = SYNC[r.kind];
-      syncFind(k, m, S.phL, `Không đồng thời giữa các pha — ${S.name}${r.kind === 'o' && schema.trips === 2 ? ` (${r.label.toLowerCase()})` : ''}`, '', !ok(val(k)));
+      syncFind(k, m, S.phL, `Không đồng thời giữa các pha — ${S.name}${r.kind === 'o' && schema.trips === 2 ? ` (${r.label.toLowerCase()})` : ''}`, '', !ok(val(k)), au.at[`ph.${r.k}`]);
     });
 
     // 6. Tiếp điểm phụ: giá trị lớn nhất trong ô so với giới hạn theo loại
