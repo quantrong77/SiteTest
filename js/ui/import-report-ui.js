@@ -72,13 +72,21 @@
   // (số chế tạo so bỏ qua khoảng trắng / hoa thường; nhiều bản ghi khớp: ưu tiên bản đã gắn ngăn)
   function eqOfSerial(sn, classCode) {
     const hits = (cat().eqs || []).filter(e => !e.parent_id && e.class_code === classCode && Common.sameSerial(e.serial_no, sn));
-    return hits.find(e => e.bay_id) || hits[0] || null;
+    const rank = e => (e.bay_id ? 2 : 0) + (e.serial_no === Common.cleanSerial(e.serial_no) ? 1 : 0);
+    return hits.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
   }
   // Số chế tạo cùng máy nhưng viết khác khoảng trắng: dùng cách viết đã có trong CSDL, nếu chưa có thì theo file
   // đầu tiên trong lô — để các BBTN của một máy gắn vào cùng một thiết bị (cùng ngăn, cùng chuỗi xu hướng)
   function canonSerial(it, A) {
     const st = activeState(it, A);
     if (!st || !st.v || it.error || it.processing) return;
+    // dấu câu thừa đầu / cuối số chế tạo trong BBTN (vd "208 648 0010 01;") → bỏ
+    ['meta.serial', 'meta.serialB', 'meta.serialC'].forEach(k => {
+      const raw = st.v[k];
+      if (raw == null || raw === '') return;
+      const c = Common.cleanSerial(raw);
+      if (c !== raw) [st, it.state].forEach(s => { if (s && s.v) s.v[k] = c; });
+    });
     const sn = String(st.v['meta.serial'] || '').trim();
     if (!sn) return;
     const eq = eqOfSerial(sn, typeOf(st).classCode);

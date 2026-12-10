@@ -109,7 +109,9 @@
     if (!key) return null;
     const rows = chk(await need().from('equipment').select('id, rated, bay_id, serial_no').eq('class_code', classCode).ilike('serial_no', serialPattern(key)).limit(50));
     const hits = rows.filter(x => Common.serialKey(x.serial_no) === key);
-    return hits.find(x => x.bay_id) || hits.find(x => x.serial_no === serial) || hits[0] || null;
+    // ưu tiên: đã gắn ngăn → cách viết sạch (không dấu câu thừa) → đúng chuỗi → bản đầu
+    const rank = x => (x.bay_id ? 4 : 0) + (x.serial_no === Common.cleanSerial(x.serial_no) ? 2 : 0) + (x.serial_no === serial ? 1 : 0);
+    return hits.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
   }
 
   async function ensureEquipment(refs, bayId) {
@@ -152,6 +154,10 @@
       if (!upd.length) id = null; // đã bị xóa trên CSDL → tạo mới
     }
     if (!id) id = chk(await write(b => need().from('test_sessions').insert(b).select('id').single())).id;
+    // lần thí nghiệm chuyển sang thiết bị khác (sửa số chế tạo): tài liệu đính kèm của lần này đi theo
+    if (sessionId && id === sessionId) {
+      try { chk(await need().from('documents').update({ equipment_id: ids[pack.mainRef] }).eq('session_id', id).neq('equipment_id', ids[pack.mainRef])); } catch (e) { console.warn('Không chuyển được tài liệu sang thiết bị mới:', e); }
+    }
     const rows = pack.rows.map(r => { const o = Object.assign({}, r, { equipment_id: ids[r.eq] }); delete o.eq; return o; });
     const n = chk(await need().rpc('replace_session_data', { p_session_id: id, p_measurements: rows, p_findings: pack.findings || [] }));
     return { id, n, equipmentId: ids[pack.mainRef] };
