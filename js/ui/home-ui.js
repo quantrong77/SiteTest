@@ -41,10 +41,10 @@
     TI: '<path d="M2 18h36"/><circle cx="20" cy="18" r="8"/><path d="M16 26v8M24 26v8"/>',
     // TU: hai cuộn dây theo chiều đứng, nối đất
     TU: '<path d="M20 2v5"/><circle cx="20" cy="12.5" r="5.5"/><circle cx="20" cy="21.5" r="5.5"/><path d="M20 27v5M13 32h14M16 35h8M19 38h2"/>',
-    // Kháng điện dầu: cuộn cảm có lõi
-    KH: '<path d="M3 26h4a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0h2"/><path d="M7 16h26M7 12h26"/>',
-    // Máy cắt: tiếp điểm mở có dấu ×
-    MC: '<path d="M20 2v10M17 9l6 6M23 9l-6 6M20 30L11 15M20 30v8"/><circle cx="20" cy="30" r="1.6"/>',
+    // Kháng điện: ký hiệu một sợi — dây đứng, cung 3/4 vòng tròn, gạch ngang về tâm
+    KH: '<path d="M20 2v12A6.5 6.5 0 1 1 13.5 20.5H20V38"/>',
+    // Máy cắt: ký hiệu một sợi — hình chữ nhật trên dây đứng
+    MC: '<path d="M20 2v11M20 27v11"/><rect x="14" y="13" width="12" height="14"/>',
     // Dao cách ly: lưỡi dao mở, tiếp điểm tĩnh
     DCL: '<path d="M20 2v10M15 12h10M20 30L11 15M20 30v8"/><circle cx="20" cy="30" r="1.6"/>',
     // Chống sét van: thân điện trở, mũi tên phóng điện, nối đất
