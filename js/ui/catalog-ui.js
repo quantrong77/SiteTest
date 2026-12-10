@@ -86,7 +86,7 @@
     const subs = C.subs, bays = (C.bays || []).filter(b => b.substation_id === C.selSub);
     const eqs = eqOfBay(C.selBay);
     const col = (title, type, items, addLabel, disabledAdd, extra) => `<div class="cat-col"><div class="cat-col-head"><b>${title}</b>
-      ${edit ? `<button class="btn small" data-cat="add" data-type="${type}" ${disabledAdd ? 'disabled' : ''}>+ ${addLabel}</button>${extra || ''}` : ''}</div>
+      ${edit ? `<span class="cat-col-acts"><button class="btn small" data-cat="add" data-type="${type}" ${disabledAdd ? 'disabled' : ''}>+ ${addLabel}</button>${extra || ''}</span>` : ''}</div>
       <div class="cat-list">${items || '<div class="empty">Chưa có.</div>'}</div></div>`;
     const subItems = subs.map(s => item('substations', s.id, s.name, `${s.voltage_kv ? s.voltage_kv + ' kV · ' : ''}${s.n_bays} ngăn`, C.selSub === s.id)).join('');
     const bayItems = bays.map(b => item('bays', b.id, b.code + (b.name ? ' – ' + b.name : ''), `${b.bay_type || ''}${b.voltage_kv ? ' · ' + b.voltage_kv + ' kV' : ''} · ${b.n_equipment} TB`, C.selBay === b.id)).join('');
