@@ -207,7 +207,8 @@
     const previous = chk(await need().from('library_docs').select('*').eq('id', id).maybeSingle());
     const multi = !!previous && Object.prototype.hasOwnProperty.call(previous, 'files');
     const safeName = String(file.name || 'tai_lieu').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'tai_lieu';
-    const path = `${id}/${safeName}`;
+    // mạch nội bộ: thư mục schematic/ (Editor được tải lên, migration 20261210000100)
+    const path = `${previous && previous.kind === 'schematic' ? 'schematic/' : ''}${id}/${safeName}`;
     chk(await need().storage.from('library').upload(path, file, { upsert: true, contentType: file.type || undefined }));
     if (multi) return chk(await need().from('library_docs').update(Library.addFile(previous, { path, name: file.name, size: file.size })).eq('id', id).select().single());
     const saved = chk(await need().from('library_docs').update({ file_path: path, file_name: file.name, size_bytes: file.size }).eq('id', id).select().single());

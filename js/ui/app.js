@@ -238,7 +238,7 @@
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
-        { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
+        { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
       // Quản trị: danh mục thiết bị (Trạm – Ngăn – Thiết bị: xem, sửa, cập nhật — mọi tài khoản; sửa cần quyền nhập liệu);
       // người dùng & phân quyền chỉ admin — kèm số tài khoản đang chờ duyệt
       .concat([{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị' }]
@@ -887,7 +887,8 @@
     const split = `<div class="wf-split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="wfRefs" `
       + `aria-label="Đổi độ rộng khung tài liệu tham khảo (mũi tên trái / phải, nhấp đúp: mặc định)" aria-valuemin="${REFS_MIN}" aria-valuemax="${REFS_MAX}" aria-valuenow="${refsUi.w}"></div>`;
     const h = headHTML(String(s.no), s.title, s.en, s.id) + `<div class="wf-bar">${Workflow.stepsHTML(s.id, S)}<div class="wf-bar-tools">${refsBtn}${editToolsHTML(s.id)}</div></div>`
-      + `<div class="${refsLayoutClass()}" style="--refs-w:${refsUi.w}px"><div class="wf-main" data-step="${step}">${body}</div>${split}${Workflow.referencesHTML(T(), s.id, esc, StandardsUI.docs || [], EquipmentTypes.codeOf(state), (id, path) => DB.libraryFileUrl(path))}</div>`;
+      + `<div class="${refsLayoutClass()}" style="--refs-w:${refsUi.w}px"><div class="wf-main" data-step="${step}">${body}</div>${split}${Workflow.referencesHTML(T(), s.id, esc, StandardsUI.docs || [], EquipmentTypes.codeOf(state), (id, path) => DB.libraryFileUrl(path),
+        { maker: state.v['meta.manuf'], model: state.v['meta.type'], kv: state.v['meta.voltage'] })}</div>`;
     return `<section class="panel" data-sec="${s.id}">${h}</section>`;
   }
   // Tóm tắt kết quả cuối bước Nhập số liệu (chi tiết ở bước Đánh giá)
@@ -1084,7 +1085,7 @@
   }
 
   // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
-  const SHARED_PAGES = ['home', 'db', 'catalog', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'help'];
+  const SHARED_PAGES = ['home', 'db', 'catalog', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help'];
   let lastMain = '';
   // Trang con của loại thiết bị: Thí nghiệm hiện trường › <Loại> › <Thiết bị – Trạm>
   function crumbsHTML() {
@@ -1118,6 +1119,7 @@
     else if (current === 'field') html = FieldUI.render();
     else if (current === 'guidecfg') html = GuideUI.renderConfig();
     else if (current === 'standards') html = StandardsUI.render();
+    else if (current === 'schematics') html = StandardsUI.render({ schematic: true });
     else if (current === 'importReport') html = ImportReportUI.render(App);
     else if (current === 'history') html = '<section class="panel" data-react-page="history"></section>';
     else if (current === 'compare') html = '<section class="panel" data-react-page="compare"></section>';
@@ -1139,7 +1141,7 @@
     if (current === 'kconf') KConf.afterRender();
     if (current === 'appendix') AppendixUI.afterRender(App);
     if (current === 'criteria') CriteriaUI.afterRender();
-    if (current === 'standards') StandardsUI.afterRender();
+    if (current === 'standards' || current === 'schematics') StandardsUI.afterRender();
     if (window.GuideUI && main.querySelector('[data-gimg]')) GuideUI.afterRender();
     if (window.MoistDfrUI && main.querySelector('[data-mdfr-preview]')) MoistDfrUI.afterRender(App);
     if (current === 'field') FieldUI.afterRender();

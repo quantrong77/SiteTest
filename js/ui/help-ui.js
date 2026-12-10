@@ -7,7 +7,7 @@
     wtgd: 'Mục 6', dcr: 'Mục 7', ratio: 'Mục 8', oltc: 'Mục 9', moisture: 'Mục 10', bct: 'Mục 11', shortCircuit: 'Thí nghiệm ngắn mạch MBA',
     summary: 'Tổng hợp', appendix: 'Phụ lục BBTN', db: 'CSDL', trend: 'Xu hướng', history: 'Các lần thí nghiệm trước', compare: 'Bảng đối chiếu',
     siteReport: 'Báo cáo hiện trường', qltn: 'Gửi sang QLTN', oltcAppx: 'Phụ lục chụp sóng OLTC', importReport: 'Nhập BBTN cũ',
-    standards: 'Thư viện', criteria: 'Bộ tiêu chí', kconf: 'hệ số quy đổi sứ', guidecfg: 'Cấu hình hướng dẫn đo',
+    standards: 'Thư viện', schematics: 'Mạch nội bộ thiết bị', criteria: 'Bộ tiêu chí', kconf: 'hệ số quy đổi sứ', guidecfg: 'Cấu hình hướng dẫn đo',
     field: 'Nhập hiện trường', model3d: 'Mô hình 3D', home: 'Trang chính'
   };
   // Loại thiết bị khác MBA: hạng mục và khởi tạo trỏ vào phần riêng của loại (vd "TI · Mục 6"); trang chung giữ như trên

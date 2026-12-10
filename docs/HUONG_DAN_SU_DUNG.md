@@ -851,6 +851,15 @@ Bảng hệ số tgδ sứ về 20 °C: QĐ 1901 hoặc của hãng; Quản tr�
 
 [Mở trang →](#app:standards) Tiêu chuẩn, quy trình, hướng dẫn máy đo. Lọc theo loại / hạng mục; một tài liệu nhiều tệp, mỗi tệp nút **Mở** riêng. Tài liệu hiện ở khung **Tài liệu tham khảo** của hạng mục.
 
+## `MN` Mạch nội bộ thiết bị
+
+[Mở trang →](#app:schematics) Tra cứu sơ đồ mạch nội bộ (mạch điều khiển, nhị thứ) của máy cắt và thiết bị khác theo **loại thiết bị**, **hãng**, **cấp điện áp**; ô **Tìm** theo kiểu máy, tên, số hiệu bản vẽ.
+
+1. **Thêm mạch nội bộ (PDF)** (tài khoản nhập liệu hoặc Quản trị): nhập hãng, kiểu, cấp điện áp, tên bản vẽ; tích loại thiết bị; chọn một hay nhiều tệp PDF → **Lưu mạch nội bộ**.
+2. Kiểu để trống: dùng cho mọi kiểu của hãng. Cấp điện áp để trống: mọi cấp.
+3. Khi mở biên bản, khung **Tài liệu tham khảo** tự gợi ý bản vẽ khớp hãng / kiểu / cấp điện áp của thiết bị (mục Thông tin chung).
+4. Xóa bản vẽ, xóa tệp: chỉ Quản trị.
+
 ## `HD` Cấu hình hướng dẫn đo
 
 [Mở trang →](#app:guidecfg)

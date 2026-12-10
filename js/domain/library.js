@@ -75,8 +75,8 @@
   // Tài liệu cho khung tham khảo của một hạng mục: tài liệu gắn đúng hạng mục; quy trình / hướng dẫn máy đo không gắn hạng mục nào
   // (dùng chung cho cả loại thiết bị) cũng hiện. Tiêu chuẩn chưa gắn hạng mục chỉ xem ở trang Thư viện (tránh tràn danh sách).
   function forSection(docs, secId, classCode) {
-    const matched = (docs || []).filter(d => (d.sections || []).includes(secId)
-      || (d.kind !== 'standard' && !(d.sections || []).length && (d.class_codes || []).includes(classCode)));
+    const matched = (docs || []).filter(d => d.kind !== 'schematic' && ((d.sections || []).includes(secId)
+      || (d.kind !== 'standard' && !(d.sections || []).length && (d.class_codes || []).includes(classCode))));
     matched.sort((a, b) => (Number(b.priority) || 0) - (Number(a.priority) || 0) || String(a.code || '').localeCompare(String(b.code || ''), 'vi'));
     return matched.reduce((groups, d) => { (groups[d.kind] || (groups[d.kind] = [])).push(d); return groups; }, {});
   }
@@ -96,5 +96,32 @@
     return fileColumns(filesOf(d).filter(f => f.path !== file.path).concat([{ path: file.path, name: file.name, size: file.size == null ? null : Number(file.size) }]));
   }
   function removeFile(d, path) { return fileColumns(filesOf(d).filter(f => f.path !== path)); }
-  window.Library = { parseCatalog, sectionsFromText, forSection, classCodesOf, mergeImport, filesOf, addFile, removeFile };
+  // ---- Mạch nội bộ thiết bị (kind 'schematic'): tra theo loại, hãng, kiểu, cấp điện áp
+  const words = s => ` ${String(s == null ? '' : s).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Đ/g, 'D').replace(/[^A-Z0-9]+/g, ' ').trim()} `;
+  const compact = s => words(s).replace(/ /g, '');
+  const kvOf = s => { const m = /(\d+(?:[.,]\d+)?)/.exec(String(s == null ? '' : s)); return m ? +m[1].replace(',', '.') : NaN; };
+  // Hãng khớp khi tên hãng của tài liệu là một từ / cụm từ trong tên hãng của thiết bị (hoặc ngược lại): "ABB" ≡ "ABB Ltd", "GE" ≢ "GEC"
+  const makerHit = (a, b) => { const x = words(a), y = words(b); return x.trim() !== '' && y.trim() !== '' && (x.includes(y) || y.includes(x)); };
+  // Mạch nội bộ cho một thiết bị: cùng loại; hãng khớp; kiểu (nếu tài liệu ghi) là tiền tố kiểu thiết bị; cấp điện áp (nếu tài liệu ghi) bằng.
+  // Xếp: khớp kiểu trước, rồi khớp cấp điện áp. Thiết bị chưa ghi hãng → không gợi ý.
+  function schematicsFor(docs, eq) {
+    eq = eq || {};
+    const kv = typeof eq.kv === 'number' ? eq.kv : kvOf(eq.kv);
+    if (!String(eq.maker || '').trim()) return [];
+    return (docs || []).filter(d => d.kind === 'schematic'
+      && (!eq.cls || !(d.class_codes || []).length || (d.class_codes || []).includes(eq.cls))
+      && makerHit(d.manufacturer, eq.maker)
+      && (!String(d.model || '').trim() || compact(eq.model).startsWith(compact(d.model)))
+      && (d.voltage_kv == null || d.voltage_kv === '' || (Number.isFinite(kv) && Math.abs(Number(d.voltage_kv) - kv) < 1e-6)))
+      .map(d => ({ d, score: (String(d.model || '').trim() ? 2 : 0) + (d.voltage_kv == null || d.voltage_kv === '' ? 0 : 1) }))
+      .sort((a, b) => b.score - a.score || String(a.d.title || '').localeCompare(String(b.d.title || ''), 'vi'))
+      .map(x => x.d);
+  }
+  // Danh sách hãng / cấp điện áp có trong thư viện mạch nội bộ (cho bộ lọc), gộp cách viết khác hoa / thường
+  function schematicFacets(docs) {
+    const sch = (docs || []).filter(d => d.kind === 'schematic'), makers = new Map(), kvs = new Set();
+    sch.forEach(d => { const m = String(d.manufacturer || '').trim(); if (m && !makers.has(compact(m))) makers.set(compact(m), m); if (d.voltage_kv != null && d.voltage_kv !== '') kvs.add(Number(d.voltage_kv)); });
+    return { makers: [...makers.values()].sort((a, b) => a.localeCompare(b, 'vi')), kvs: [...kvs].filter(Number.isFinite).sort((a, b) => a - b) };
+  }
+  window.Library = { parseCatalog, sectionsFromText, forSection, classCodesOf, mergeImport, filesOf, addFile, removeFile, schematicsFor, schematicFacets, makerHit };
 })();

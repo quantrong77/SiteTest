@@ -39,7 +39,7 @@ test('hướng dẫn: liên kết mục trỏ đúng tiêu đề, nút Mở tran
   const T = c.EquipmentTypes.get('MBA');
   const sections = new Set();
   ['A', '3P', '110'].forEach(t => T.buildSchema(T.normalizeCfg(Object.assign({}, T.defaultCfg(), { template: t }))).sections.forEach(s => sections.add(s.id)));
-  const pages = new Set(['home', 'field', 'factory', 'importReport', 'model3d', 'appendix', 'trend', 'summary', 'db', 'catalog', 'criteria', 'kconf', 'standards', 'guidecfg', 'general', 'history', 'compare', 'siteReport', 'qltn', 'oltcAppx', 'users', ...sections]);
+  const pages = new Set(['home', 'field', 'factory', 'importReport', 'model3d', 'appendix', 'trend', 'summary', 'db', 'catalog', 'criteria', 'kconf', 'standards', 'schematics', 'guidecfg', 'general', 'history', 'compare', 'siteReport', 'qltn', 'oltcAppx', 'users', ...sections]);
   const html = mdToHtml(markdown, { image: ctx.HelpUI.helpImage });
   const ids = new Set([...html.matchAll(/<h[1-3] id="([^"]+)"/g)].map(m => m[1]));
   const anchors = [...html.matchAll(/<a href="#([\w-]+)"/g)].map(m => m[1]);

@@ -80,3 +80,25 @@ test('một tài liệu giữ nhiều file: thêm, ghi đè cùng tên, bỏ m�
   const none = Library.removeFile(one, 'doc-1/a.pdf');
   assert.equal(none.file_path, null); assert.equal(none.files.length, 0);
 });
+test('mạch nội bộ: gợi ý theo loại, hãng, kiểu, cấp điện áp; không lẫn vào khung hạng mục', () => {
+  const { Library } = load(DOMAIN);
+  const f = { path: 'schematic/x/a.pdf', name: 'a.pdf', size: 1 };
+  const docs = [
+    { id: 'g', kind: 'schematic', class_codes: ['MC'], manufacturer: 'HangA', model: null, voltage_kv: null, title: 'Chung hãng', files: [f] },
+    { id: 'k', kind: 'schematic', class_codes: ['MC'], manufacturer: 'HangA', model: null, voltage_kv: 500, title: 'Theo cấp', files: [f] },
+    { id: 'm', kind: 'schematic', class_codes: ['MC'], manufacturer: 'hanga', model: 'XY 1', voltage_kv: 500, title: 'Theo kiểu', files: [f] },
+    { id: 'o', kind: 'schematic', class_codes: ['MC'], manufacturer: 'HangA', model: 'ZZ', voltage_kv: null, title: 'Kiểu khác', files: [f] },
+    { id: 'v', kind: 'schematic', class_codes: ['MC'], manufacturer: 'HangA', model: null, voltage_kv: 220, title: 'Cấp khác', files: [f] },
+    { id: 'b', kind: 'schematic', class_codes: ['MC'], manufacturer: 'HangAB', title: 'Hãng khác (chỉ trùng tiền tố)', files: [f] },
+    { id: 't', kind: 'schematic', class_codes: ['TI'], manufacturer: 'HangA', title: 'Loại khác', files: [f] },
+  ];
+  const ids = eq => Array.from(Library.schematicsFor(docs, eq), d => d.id);
+  assert.deepEqual(ids({ cls: 'MC', maker: 'HangA Ltd', model: 'XY-1 FI', kv: '500 kV' }), ['m', 'k', 'g']);
+  assert.deepEqual(ids({ cls: 'MC', maker: 'HangA', model: '', kv: 220 }), ['v', 'g']);
+  assert.deepEqual(ids({ cls: 'MC', maker: '', kv: 500 }), [], 'chưa ghi hãng → không gợi ý');
+  const fc = Library.schematicFacets(docs);
+  assert.deepEqual(Array.from(fc.kvs), [220, 500]);
+  assert.equal(fc.makers.filter(m => m.toUpperCase() === 'HANGA').length, 1, 'gộp cách viết hoa / thường');
+  // mạch nội bộ không hiện trong nhóm quy trình / hướng dẫn của khung hạng mục
+  assert.deepEqual(Object.keys(Library.forSection(docs, 'any', 'MC')), []);
+});

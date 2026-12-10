@@ -64,7 +64,7 @@
   }
 
   // Khung Tài liệu tham khảo bên phải hạng mục
-  function referencesHTML(T, secId, esc, libraryDocs = [], classCode = '', openFile = null) {
+  function referencesHTML(T, secId, esc, libraryDocs = [], classCode = '', openFile = null, eq = null) {
     const refs = (T.references || {})[secId] || [];
     const std = refs.length
       ? `<ul class="wf-refs-list">${refs.map(r => `<li><span class="wf-src">${esc(r.source)}</span>${esc(r.cite)}</li>`).join('')}</ul>`
@@ -81,9 +81,17 @@
       + `
       <h4>Tiêu chuẩn đánh giá</h4>${std}${stdLibrary}${stdEmpty}
       <h4>Quy trình thí nghiệm của đơn vị</h4>${items('procedure')}
-      <h4>Hướng dẫn sử dụng máy đo</h4>${items('manual')}</aside>`;
+      <h4>Hướng dẫn sử dụng máy đo</h4>${items('manual')}${schematicsHTML(libraryDocs, classCode, eq, esc, filesBtns)}</aside>`;
   }
 
+  // Mạch nội bộ khớp hãng / kiểu / cấp điện áp của thiết bị đang mở (chỉ hiện khi có bản vẽ khớp)
+  function schematicsHTML(docs, classCode, eq, esc, filesBtns) {
+    if (!window.Library || !Library.schematicsFor || !eq) return '';
+    const list = Library.schematicsFor(docs, Object.assign({ cls: classCode }, eq)).filter(d => Library.filesOf(d).length);
+    if (!list.length) return '';
+    const kv = v => (v == null || v === '' ? '' : ` ${String(v).replace('.', ',')} kV`);
+    return `<h4>Mạch nội bộ thiết bị</h4><ul class="wf-refs-list">${list.map(d => `<li><span class="wf-src">${esc([d.manufacturer, d.model].filter(Boolean).join(' '))}${esc(kv(d.voltage_kv))}</span>${esc(d.title)}${filesBtns(d)}</li>`).join('')}</ul>`;
+  }
   const shortName = n => { const s = String(n || ''); return s.length > 28 ? s.slice(0, 25) + '…' : s; };
   async function openLibraryFile(doc, popup, path) {
     try { const r = await DB.libraryFileUrl(path || doc.file_path); popup.opener = null; popup.location = r.signedUrl; }
