@@ -71,6 +71,7 @@
     criteriaKeys: Object.keys(QD.LIMIT_INFO).filter(k => QD.LIMIT_INFO[k].type === 'TU'),
     defaultCfg, normalizeCfg,
     // mẫu BBTN theo kiểu TU (đổi kiểu ở bước cấu hình → đổi mẫu)
+    editLabels: true, // cho sửa tên đối tượng đo, đề mục cột (EquipmentTypes.labelOverlay)
     buildSchema: cfg => { cfg.template = TuSchema.variantOf(cfg) === 'ind' ? 'TU_CU' : 'TU'; return TuSchema.build(cfg); },
     evaluate: (state, FX, schema, opts) => TuEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TuEvaluate.autoConclusion(res, schema, state),

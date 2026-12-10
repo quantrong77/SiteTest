@@ -73,7 +73,7 @@
       g.rows.forEach(r => g.cols.forEach(c => {
         const k = `${g.id}.${r.k}.${c.k}`;
         const isU = r.k.endsWith('u');
-        put(refOf(ph), 'TI_EXC', (isU ? 'U' : 'I') + c.k.slice(1), { config: r.label.split(':')[0], phase: ph, value: v[k], unit: isU ? 'V' : 'mA', key: k });
+        put(refOf(ph), 'TI_EXC', (isU ? 'U' : 'I') + c.k.slice(1), { config: (r.defLabel ?? r.label).split(':')[0], phase: ph, value: v[k], unit: isU ? 'V' : 'mA', key: k });
       }));
     });
     // Tỷ số và sai số; R một chiều quy về 75 °C

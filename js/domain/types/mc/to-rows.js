@@ -100,7 +100,7 @@
     // Tiếp điểm phụ: config = hàng kẹp, note = a/b; ô nhiều giá trị lưu dạng chữ
     findGrid(schema, 'mc.aux').rows.forEach(r => {
       const k = `mc.aux.${r.k}.r`;
-      put(mainRef, 'MC_AUX', 'R', { config: str(v[`mc.aux.${r.k}.clamp`]) || r.label, value: v[k], unit: 'Ω', key: k, note: str(v[`mc.aux.${r.k}.ab`]) || null });
+      put(mainRef, 'MC_AUX', 'R', { config: str(v[`mc.aux.${r.k}.clamp`]) || (r.defLabel ?? r.label), value: v[k], unit: 'Ω', key: k, note: str(v[`mc.aux.${r.k}.ab`]) || null });
     });
     // Khí SF6
     const SF = { p: ['P', 'bar'], ppm: ['H2O', 'ppmv'], dew: ['DEW', '°C'], pur: ['PURITY', '%'], so2: ['SO2', 'ppmv'], hf: ['HF', 'ppmv'], lv1: ['LV1', 'bar'], lv2: ['LV2', 'bar'] };

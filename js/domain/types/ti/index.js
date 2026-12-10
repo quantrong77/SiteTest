@@ -62,6 +62,7 @@
     nameplate: ['meta.manuf', 'meta.type', 'meta.year', 'meta.voltage', 'meta.current', 'meta.ratio', 'meta.class', 'meta.burden'],
     criteriaKeys: Object.keys(QD.LIMIT_INFO).filter(k => QD.LIMIT_INFO[k].type === 'TI'),
     defaultCfg, normalizeCfg,
+    editLabels: true, // cho sửa tên đối tượng đo, đề mục cột (EquipmentTypes.labelOverlay)
     buildSchema: cfg => TiSchema.build(cfg),
     evaluate: (state, FX, schema, opts) => TiEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => TiEvaluate.autoConclusion(res, schema, state),

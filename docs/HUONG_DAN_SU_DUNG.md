@@ -88,6 +88,7 @@ Khung **Tài liệu tham khảo** bên phải (màn hình rộng): bấm **×** 
 | Viền xanh · đỏ ✕ · vàng ! | Đạt · Không đạt · Cần xem xét (rê chuột xem căn cứ) |
 | Ô tô vàng "Tự điền từ …" | App điền sẵn, cần kiểm tra; sửa là bỏ tô |
 | Bỏ tích **Thực hiện** | Không đánh giá, không ghi CSDL (vẫn giữ số) |
+| Gõ vào tên hàng / đề mục cột (TI, TU, KH, MC) | Đổi tên đối tượng đo cho đúng máy (vd "Cuộn cắt 1 (TC1)"); in ra BBTN, không đổi số liệu và CSDL; để trống ô = dùng lại tên gốc |
 
 Bảng đánh giá: dòng tô xen kẽ; ô **Ghi chú** dài hiện 3 dòng, **bấm để xem đủ**.
 

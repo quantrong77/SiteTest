@@ -495,9 +495,9 @@
     g.rows.forEach((r, ri) => {
       const typeLbl = TU().rowLabel ? TU().rowLabel(g, r, App) : null;
       if (g.editLabels) {
-        h += `<tr><th class="lbl-cell"><input class="lbl" data-lbl="${r.k}" data-lblcfg="${g.labelCfg}" value="${esc(r.label)}" placeholder="${esc(r.defLabel || g.corner || '')}" autocomplete="off">`
+        h += `<tr><th class="lbl-cell"><input class="lbl" data-lbl="${esc(r.lk || r.k)}" data-lblcfg="${g.labelCfg}" value="${esc(r.label)}" placeholder="${esc(r.defLabel || g.corner || '')}" autocomplete="off">`
           + (r.extra && g.addRow ? `<button class="row-del" data-act="${g.addRow.del}" data-rk="${r.k}" title="Xóa dòng" aria-label="Xóa dòng">×</button>` : '') + '</th>';
-      } else if (g.mirrorLabels) h += `<tr><th data-lblm="${r.k}">${esc(r.label)}</th>`;
+      } else if (g.mirrorLabels) h += `<tr><th data-lblm="${esc(r.lk || r.k)}">${esc(r.label)}</th>`;
       else {
         // nhãn hàng sửa được, lưu vào một ô số liệu (vd đầu phân dòng BCT thực đo "1S1-1S3")
         const ed = TU().rowLabelEdit ? TU().rowLabelEdit(g, r, App) : null;
@@ -1344,7 +1344,7 @@
       const map = el.dataset.hk ? (state.cfg.hdr = state.cfg.hdr || {}) : (state.cfg[el.dataset.lblcfg] = state.cfg[el.dataset.lblcfg] || {});
       const id = el.dataset.hk || el.dataset.lbl;
       if (t && t !== el.placeholder) map[id] = t; else delete map[id];
-      if (el.dataset.lbl) $$(`[data-lblm="${id}"]`).forEach(x => { x.textContent = t || el.placeholder; });
+      if (el.dataset.lbl) $$(`[data-lblm="${CSS.escape(id)}"]`).forEach(x => { x.textContent = t || el.placeholder; });
       // cùng khóa ở bảng khác (bảng quy đổi 20 °C, các bảng BCT cùng phía): cập nhật ngay
       if (el.dataset.hk) {
         $$(`[data-hk="${CSS.escape(id)}"]`).forEach(x => { if (x !== el) x.value = t || el.placeholder; });

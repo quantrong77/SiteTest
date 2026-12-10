@@ -75,6 +75,7 @@
     nameplate: ['meta.manuf', 'meta.type', 'meta.year', 'meta.voltage', 'meta.current', 'meta.isc', 'meta.mech'],
     criteriaKeys: Object.keys(QD.LIMIT_INFO).filter(k => QD.LIMIT_INFO[k].type === 'MC'),
     defaultCfg, normalizeCfg,
+    editLabels: true, // cho sửa tên đối tượng đo, đề mục cột (EquipmentTypes.labelOverlay)
     buildSchema: cfg => McSchema.build(cfg),
     evaluate: (state, FX, schema, opts) => McEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => McEvaluate.autoConclusion(res, schema, state),

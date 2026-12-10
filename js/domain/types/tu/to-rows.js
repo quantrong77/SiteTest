@@ -60,7 +60,7 @@
     const tD = toNum(v['dcr.t']), uD = schema.dcrUnit || 'mΩ';
     findGrid(schema, 'tu.dcr').rows.forEach(r => PH.forEach(ph => {
       const k = `tu.dcr.${r.k}.${ph}`, m = toNum(v[k]);
-      put(refOf(ph), 'TU_DCR', 'R', { note: r.primary ? r.label.replace(/^Sơ cấp:\s*/, '') : TuSchema.termOf(cfg, r.w), config: r.primary ? 'P' : `W${r.w}`, phase: ph, value: v[k], unit: uD, temp: tD,
+      put(refOf(ph), 'TU_DCR', 'R', { note: r.primary ? (r.defLabel ?? r.label).replace(/^Sơ cấp:\s*/, '') : TuSchema.termOf(cfg, r.w), config: r.primary ? 'P' : `W${r.w}`, phase: ph, value: v[k], unit: uD, temp: tD,
         norm: ok(m) && ok(tD) ? QD.convDCR(m, tD, 75) : NaN, normT: 75, key: k });
     }));
     // Tỷ số và sai số theo cuộn

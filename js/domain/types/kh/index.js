@@ -69,6 +69,7 @@
     defaultCfg, normalizeCfg,
     importReport: (tpl, fileName) => KhImportReport.read(tpl, fileName),
     importPdfReport: (pages, fileName, opts) => KhImportReport.readPdf(pages, fileName, opts),
+    editLabels: true, // cho sửa tên đối tượng đo, đề mục cột (EquipmentTypes.labelOverlay)
     buildSchema: cfg => KhSchema.build(cfg),
     evaluate: (state, FX, schema, opts) => KhEvaluate.evaluate(state, FX, schema, opts),
     autoConclusion: (res, schema, state) => KhEvaluate.autoConclusion(res, schema, state),

@@ -64,6 +64,45 @@
     }
   }
 
+  // Nhãn sửa được (loại khai báo editLabels: true): mọi bảng nhập số liệu cho sửa tên đối tượng đo (nhãn hàng) và đề mục
+  // cột. Nhãn sửa lưu ở cfg.rowLbl["<lưới>.<hàng>"] và cfg.hdr["<lưới>.<cột>"]; khóa số liệu (r.k, c.k) giữ nguyên nên
+  // đánh giá, CSDL, QLTN không đổi — chỉ chữ hiển thị / in BBTN đổi. Nhãn gốc giữ ở defLabel (để trống ô = dùng lại gốc).
+  // Bảng tự tính (readonly) cùng mục, cùng hàng: hiện theo nhãn của bảng nhập.
+  const strip = s => String(s == null ? '' : s).replace(/<[^>]*>/g, '').trim();
+  function labelOverlay(schema, cfg) {
+    const rl = (cfg && cfg.rowLbl) || {}, hd = (cfg && cfg.hdr) || {};
+    const grids = s => (s.grids || []).concat(...(s.groups || []).map(gr => gr.grids || []));
+    (schema.sections || []).forEach(s => {
+      const src = {}; // hàng k → khóa nhãn của bảng nhập đầu tiên trong mục
+      const gs = grids(s);
+      gs.forEach(g => {
+        if (g.readonly || g.mirrorLabels || !Array.isArray(g.rows) || !Array.isArray(g.cols)) return;
+        if (!g.editLabels) {
+          g.editLabels = true; g.labelCfg = 'rowLbl';
+          g.rows = g.rows.map(r => {
+            const lk = `${g.id}.${r.k}`, def = r.defLabel !== undefined ? r.defLabel : strip(r.label);
+            return Object.assign({}, r, { lk, defLabel: def, label: rl[lk] || def });
+          });
+        }
+        g.rows.forEach(r => { if (!(r.k in src)) src[r.k] = { lk: r.lk || r.k, label: r.label }; });
+        g.editHdr = true;
+        g.cols = g.cols.map(c => {
+          if (c.defLabel !== undefined || c.noEdit) return c;
+          if (/</.test(String(c.label || ''))) return Object.assign({}, c, { noEdit: true });
+          const hk = c.hk || `${g.id}.${c.k}`, def = String(c.label == null ? '' : c.label);
+          return Object.assign({}, c, { hk, defLabel: def, label: hd[hk] || def });
+        });
+      });
+      gs.forEach(g => {
+        if (!g.readonly || g.editLabels || g.mirrorLabels || !Array.isArray(g.rows) || !g.rows.length) return;
+        if (!g.rows.every(r => src[r.k])) return;
+        g.mirrorLabels = true;
+        g.rows = g.rows.map(r => Object.assign({}, r, { lk: src[r.k].lk, defLabel: r.defLabel !== undefined ? r.defLabel : strip(r.label), label: src[r.k].label }));
+      });
+    });
+    return schema;
+  }
+
   function register(def) {
     Object.entries(REQUIRED).forEach(([k, t]) => {
       if (typeof def[k] !== t) throw new Error(`Loại thiết bị ${def.code || '?'}: thiếu hoặc sai kiểu “${k}” (cần ${t})`);
@@ -71,6 +110,10 @@
     if (typeof def.toRows.fieldRows !== 'function') throw new Error(`Loại thiết bị ${def.code}: thiếu toRows.fieldRows`);
     if (typeof def.report.fill !== 'function') throw new Error(`Loại thiết bị ${def.code}: thiếu report.fill`);
     checkOptional(def);
+    if (def.editLabels) {
+      const build = def.buildSchema;
+      def = Object.assign({}, def, { buildSchema: cfg => labelOverlay(build(cfg), cfg) });
+    }
     types.set(def.code, Object.freeze(Object.assign({
       factory: null, workflow: {}, references: {}, attSections: {},
       // preview: gói đang phát triển (đã có tầng nghiệp vụ, chưa có giao diện) — trang chính vẫn hiện "đang phát triển"
@@ -115,5 +158,5 @@
   // Mã loại trong CSDL (equipment.class_code) của loại thiết bị; không truyền → loại mặc định (MBA)
   const classOf = code => get(code || DEFAULT).classCode;
 
-  window.EquipmentTypes = { register, get, has, ready, enablePreview, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
+  window.EquipmentTypes = { register, labelOverlay, get, has, ready, enablePreview, list, codeOf, feature, itemsFor, catalog, classOf, DEFAULT, FEATURES, CYCLES, UNITS, GROUP_KINDS };
 })();
