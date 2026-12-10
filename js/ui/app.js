@@ -1990,7 +1990,12 @@
       });
     });
     DB.connect();
-    AuthUI.init().catch(e => console.warn(e));
+    // phiên đăng nhập có sẵn: quyền (admin…) chỉ biết sau khi tải xong → vẽ lại thanh bên (nhóm Quản trị: Người dùng & phân quyền)
+    AuthUI.init().then(() => {
+      if (!window.DB || !DB.user) return;
+      renderNav();
+      if (DB.role === 'admin') UsersUI.load(true); // số tài khoản chờ duyệt (load tự vẽ lại thanh bên)
+    }).catch(e => console.warn(e));
 
     document.addEventListener('click', onClick);
     $('#main').addEventListener('pointerdown', onRefsPointerDown);
