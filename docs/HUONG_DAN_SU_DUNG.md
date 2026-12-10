@@ -233,6 +233,8 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
 
 1. **Chọn file BBTN…** / **Chọn cả thư mục…** (.docx, .pdf có chữ, .pdf scan — OCR trên máy).
 2. Kiểm tra S/N, ngày, **lý do**, cột **Trạm / ngăn** (app gợi ý).
+   - S/N so **không phân biệt khoảng trắng** ("1234 567" ≡ "1234567"): các BBTN của một máy vào cùng thiết bị, dùng cách viết đã có trong CSDL.
+   - Chọn ngăn cho một file: các file cùng máy trong lô theo cùng ngăn; file đã lưu nháp được gắn ngăn vào CSDL ngay.
 3. **Trùng** S/N + ngày: chọn **Ghi đè** hoặc **Lưu thành lần mới**.
 4. PDF: **Soát cạnh PDF** → sửa → **Đã soát** → **Lưu CSDL**.
 5. Máy không có test report: tích **Chưa có số liệu xuất xưởng**.

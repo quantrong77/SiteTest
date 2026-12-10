@@ -99,5 +99,10 @@
     return t.replace(PHASE_IN_SITE, ' ').replace(/\s+([)\],.;])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
 
-  window.Common = { RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
+  // Khóa so sánh số chế tạo: chỉ cần đúng trình tự ký tự, không phân biệt khoảng trắng và chữ hoa / thường
+  // ("1234 567" ≡ "1234567" ≡ " 1234567 ")
+  const serialKey = s => String(s == null ? '' : s).replace(/\s+/g, '').toUpperCase();
+  const sameSerial = (a, b) => !!serialKey(a) && serialKey(a) === serialKey(b);
+
+  window.Common = { serialKey, sameSerial, RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
 })();

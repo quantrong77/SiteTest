@@ -19,7 +19,7 @@
 
   // Trùng: cùng số chế tạo + ngày thí nghiệm với file khác trong lô (dupList) hoặc với lần thí nghiệm đã có trong CSDL (dup).
   // Chưa chọn cách xử lý (dupChoice: 'over' ghi đè lần đã có | 'new' lưu thành lần mới) thì không lưu — tránh lần thí nghiệm trùng làm sai xu hướng.
-  const dupKey = st => `${String(st.v['meta.serial'] || '').trim().toUpperCase()}|${Common.isoDate(st.v['meta.date']) || ''}`;
+  const dupKey = st => `${Common.serialKey(st.v['meta.serial'])}|${Common.isoDate(st.v['meta.date']) || ''}`;
   const dupPending = it => !!(it && (it.dup || it.dupList) && !it.dupChoice);
   function markListDups(A) {
     const seen = new Map();
@@ -69,7 +69,37 @@
   const foldTxt = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   const subCore = s => foldTxt(s).replace(/\b(tram|tba|trạm|bien ap|biến áp|\d+\s*kv)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   // thiết bị đã có trong CSDL theo số chế tạo (máy chính)
-  const eqOfSerial = (sn, classCode) => (cat().eqs || []).find(e => !e.parent_id && e.class_code === classCode && String(e.serial_no || '').trim().toUpperCase() === String(sn || '').trim().toUpperCase()) || null;
+  // (số chế tạo so bỏ qua khoảng trắng / hoa thường; nhiều bản ghi khớp: ưu tiên bản đã gắn ngăn)
+  function eqOfSerial(sn, classCode) {
+    const hits = (cat().eqs || []).filter(e => !e.parent_id && e.class_code === classCode && Common.sameSerial(e.serial_no, sn));
+    return hits.find(e => e.bay_id) || hits[0] || null;
+  }
+  // Số chế tạo cùng máy nhưng viết khác khoảng trắng: dùng cách viết đã có trong CSDL, nếu chưa có thì theo file
+  // đầu tiên trong lô — để các BBTN của một máy gắn vào cùng một thiết bị (cùng ngăn, cùng chuỗi xu hướng)
+  function canonSerial(it, A) {
+    const st = activeState(it, A);
+    if (!st || !st.v || it.error || it.processing) return;
+    const sn = String(st.v['meta.serial'] || '').trim();
+    if (!sn) return;
+    const eq = eqOfSerial(sn, typeOf(st).classCode);
+    let to = eq && eq.serial_no;
+    if (!to) {
+      const first = items.find(x => x !== it && !x.error && !x.processing && activeState(x, A) && Common.sameSerial(activeState(x, A).v['meta.serial'], sn));
+      to = first && items.indexOf(first) < items.indexOf(it) ? String(activeState(first, A).v['meta.serial']).trim() : '';
+    }
+    if (!to || to === sn) return;
+    [st, it.state].forEach(s => { if (s && s.v) s.v['meta.serial'] = to; });
+    it.serialNote = `Số chế tạo trong file “${sn}” — dùng “${to}”${eq ? ' như trong CSDL' : ' như file cùng máy trong lô'} (không phân biệt khoảng trắng).`;
+    if (st === A.state) A.persist();
+  }
+  // Ghi nhận ngăn của thiết bị vào danh mục đang tải (không tải lại): các file khác cùng máy hiện "đã gắn ngăn"
+  function noteEqBay(st, equipmentId) {
+    const c = cat(), bayId = st && st.cfg && st.cfg.bayId;
+    if (!c.eqs || !bayId || !equipmentId) return;
+    const e = c.eqs.find(x => x.id === equipmentId);
+    if (e) { if (!e.bay_id) e.bay_id = bayId; }
+    else c.eqs.push({ id: equipmentId, class_code: typeOf(st).classCode, serial_no: String(st.v['meta.serial'] || '').trim(), bay_id: bayId, parent_id: null });
+  }
   // Gợi ý ngăn: tên trạm (Tên dự án / tên trạm) và mã ngăn (vd AT1) trong "Vị trí lắp đặt"; chỉ khi khớp duy nhất
   function suggestBay(it, A) {
     const st = activeState(it, A), c = cat();
@@ -133,7 +163,7 @@
     if (!items.length) return `<section class="panel">${h}<p class="wf-none">Chưa chọn file nào.</p></section>`;
     markListDups(A);
     h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>File</th><th>Định dạng / mẫu</th><th>Số chế tạo</th><th>Trạm / ngăn</th><th>Ngày TN</th><th>Lý do</th><th>Số biên bản</th><th>Ô số liệu</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
-    items.forEach(it => suggestBay(it, A));
+    items.forEach(it => { canonSerial(it, A); suggestBay(it, A); });
     h += items.map(it => {
       const st = activeState(it, A), v = st && st.v || {};
       const progressStatus = String(it.progress && it.progress.status || 'Đang xử lý');
@@ -148,7 +178,7 @@
       const dupNote = it.dupChoice ? '' : it.dup ? `Trùng: CSDL đã có lần thí nghiệm ${v['meta.serial']} ngày ${v['meta.date']}${it.dup.report_no ? ` (số ${it.dup.report_no})` : ''}`
         + `${it.dup.status === 'final' ? ', đã chốt' : ''}${it.dup.source === 'factory_import' ? ', từ test report' : ''} — chọn Ghi đè hoặc Lưu thành lần mới.`
         : it.dupList ? `Trùng số chế tạo và ngày với file ${it.dupList} trong lô — kiểm tra, hoặc Vẫn lưu.` : '';
-      const notes = [...(dupNote ? [dupNote] : []), ...(it.warnings || []), ...(it.saveNotice && !dupNote ? [it.saveNotice] : [])];
+      const notes = [...(dupNote ? [dupNote] : []), ...(it.serialNote ? [it.serialNote] : []), ...(it.warnings || []), ...(it.saveNotice && !dupNote ? [it.saveNotice] : [])];
       const warnings = it.error ? `<div class="note">${esc(it.error)}</div>`
         : notes.length ? `<div class="note">${notes.map(esc).join('<br>')}</div>` : '';
       const format = it.format === 'pdf' ? `PDF · ${esc(LAYOUT_NAME[it.layout] || it.layout || 'chưa nhận dạng')}` : `DOCX · ${esc(LAYOUT_NAME[it.layout] || it.layout || 'chưa nhận dạng')}`;
@@ -209,7 +239,7 @@
       } catch (e) { it.error = e.message; }
       it.processing = false;
       it.progress = null;
-      if (!it.error) suggestBay(it, A);
+      if (!it.error) { canonSerial(it, A); suggestBay(it, A); }
       if (!it.error && await autoSaveDraft(it, A)) saved++;
       A.render();
     }
@@ -260,6 +290,7 @@
     it.state = JSON.parse(JSON.stringify(state));
     it.count = r.n;
     it.saved = { id: r.id, status };
+    noteEqBay(state, r.equipmentId);
     if (A.state.imported && A.state.imported.importId === it.id) A.persist();
     try {
       const kind = it.format === 'pdf' ? 'BBTN_PDF' : 'BBTN_DOCX';
@@ -376,11 +407,25 @@
       if (!el.dataset || el.dataset.impbay === undefined) return;
       const it = items.find(x => x.id === el.dataset.impbay), st = activeState(it, A);
       if (!st) return;
-      [st, it.state].forEach(s => { if (!s || !s.cfg) return; if (el.value) s.cfg.bayId = el.value; else delete s.cfg.bayId; });
-      it.bayTouched = true; it.baySuggested = false;
-      if (st === A.state) A.persist();
-      if (it.saved && el.value) it.saveNotice = 'Đã chọn ngăn — lần lưu tiếp theo (Đã soát / Lưu & chốt) sẽ gắn thiết bị vào ngăn.';
+      const setBay = (x, s) => { if (!s || !s.cfg) return; if (el.value) s.cfg.bayId = el.value; else delete s.cfg.bayId; };
+      // các file khác trong lô cùng máy (cùng số chế tạo, bỏ qua khoảng trắng) chưa tự chọn ngăn: theo cùng ngăn
+      const same = items.filter(x => x === it || (!x.bayTouched && !x.error && activeState(x, A)
+        && Common.sameSerial(activeState(x, A).v['meta.serial'], st.v['meta.serial'])));
+      same.forEach(x => { [activeState(x, A), x.state].forEach(s => setBay(x, s)); x.bayTouched = true; x.baySuggested = false; });
+      if (same.some(x => activeState(x, A) === A.state)) A.persist();
       A.render();
+      // file đã lưu (nháp hoặc đã chốt): lưu lại ngay để gắn thiết bị vào ngăn — không chờ lần lưu sau
+      const saved = el.value && same.find(x => x.saved && !x.saving);
+      if (!saved || busy || !window.DB || !DB.user || !DB.canEdit()) {
+        if (saved) saved.saveNotice = 'Đã chọn ngăn — lần lưu tiếp theo sẽ gắn thiết bị vào ngăn.';
+        A.render();
+        return;
+      }
+      saved.saving = true; busy = true; A.render();
+      save(saved, A, saved.saved.status)
+        .then(() => { saved.saveNotice = 'Đã gắn thiết bị vào ngăn trong CSDL.'; })
+        .catch(err => { saved.saveNotice = 'Chưa gắn được ngăn: ' + err.message; A.toast(`${saved.file}: ${saved.saveNotice}`, true); })
+        .finally(() => { saved.saving = false; busy = false; A.render(); });
     });
     // tích "Chưa có số liệu xuất xưởng" của một file trong lô (ghi vào cấu hình biên bản, lưu kèm khi lưu CSDL)
     document.addEventListener('change', e => {

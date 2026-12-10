@@ -101,6 +101,17 @@
 
   // Tạo/cập nhật thiết bị theo (loại, số chế tạo); thiết bị cha trước, chỉ ghi các trường có giá trị
   // bayId: ngăn lộ gắn cho thiết bị chính (không có cha) nếu thiết bị chưa thuộc ngăn nào
+  // Thiết bị theo (loại, số chế tạo): khớp đúng chuỗi trước; không có thì khớp bỏ qua khoảng trắng / hoa thường
+  // ("1234 567" trong BBTN cũ ≡ "1234567" đã có) — nhiều bản ghi khớp: ưu tiên bản đã gắn ngăn
+  const serialPattern = key => key.split('').map(ch => ch.replace(/[%_\\]/g, '\\$&')).join('%');
+  async function findEquipment(classCode, serial) {
+    const key = Common.serialKey(serial);
+    if (!key) return null;
+    const rows = chk(await need().from('equipment').select('id, rated, bay_id, serial_no').eq('class_code', classCode).ilike('serial_no', serialPattern(key)).limit(50));
+    const hits = rows.filter(x => Common.serialKey(x.serial_no) === key);
+    return hits.find(x => x.bay_id) || hits.find(x => x.serial_no === serial) || hits[0] || null;
+  }
+
   async function ensureEquipment(refs, bayId) {
     const ids = {};
     const order = refs.filter(r => !r.parent).concat(refs.filter(r => r.parent));
@@ -108,7 +119,8 @@
       const payload = { class_code: r.class_code, serial_no: r.serial_no };
       ['name', 'position', 'phase', 'manufacturer', 'model', 'year_made'].forEach(k => { if (r[k] !== undefined && r[k] !== null && r[k] !== '') payload[k] = r[k]; });
       if (r.parent) payload.parent_id = ids[r.parent];
-      const cur = chk(await need().from('equipment').select('id, rated, bay_id').eq('class_code', r.class_code).eq('serial_no', r.serial_no).maybeSingle());
+      const cur = await findEquipment(r.class_code, r.serial_no);
+      if (cur) delete payload.serial_no; // giữ cách viết số chế tạo đã có trong CSDL
       if (bayId && !r.parent && !(cur && cur.bay_id)) payload.bay_id = bayId;
       if (r.rated) payload.rated = Object.assign({}, cur ? cur.rated : {}, Object.fromEntries(Object.entries(r.rated).filter(([, x]) => x !== undefined && x !== null && x !== '')));
       if (cur) { chk(await need().from('equipment').update(payload).eq('id', cur.id)); ids[r.key] = cur.id; }
@@ -276,8 +288,14 @@
     p_old: oldId, p_serial: o.serial, p_date: o.date, p_old_status: o.oldStatus || 'retired', p_model: o.model || null, p_manufacturer: o.manufacturer || null, p_note: o.note || null }));
 
   // Các lần thí nghiệm cùng số chế tạo máy chính và ngày (nhập BBTN cũ: báo trùng trước khi lưu)
-  const findSessions = async (serial, date) => chk(await need().from('v_session_list').select('id, status, source, report_no, reason, kind, test_date, serial_no')
-    .eq('serial_no', serial).eq('test_date', date).limit(10));
+  // Lần thí nghiệm cùng số chế tạo (bỏ qua khoảng trắng / hoa thường) và cùng ngày
+  async function findSessions(serial, date) {
+    const key = Common.serialKey(serial);
+    if (!key) return [];
+    const rows = chk(await need().from('v_session_list').select('id, status, source, report_no, reason, kind, test_date, serial_no')
+      .ilike('serial_no', serialPattern(key)).eq('test_date', date).limit(20));
+    return rows.filter(r => Common.serialKey(r.serial_no) === key).slice(0, 10);
+  }
   // BBTN gần nhất (có biểu mẫu) của thiết bị — nguồn thông số khi CSDL / test report thiếu
   async function latestForm(equipmentId) {
     const r = chk(await need().from('test_sessions').select('id, test_date, app_state').eq('equipment_id', equipmentId)
