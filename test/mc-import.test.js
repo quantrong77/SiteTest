@@ -281,3 +281,23 @@ test('MC nhập PDF: 1 chỗ cắt, mạch điều khiển ghi một ô chung; t
   assert.throws(() => C.McImportReport.read({}, 'x.docx'), /chỉ đọc BBTN dạng PDF/);
   assert.equal(C.EquipmentTypes.get('MC').features.importReport, true);
 });
+
+test('MC nhập PDF: BBTN đánh số cuộn cắt 2, 3 (Y2, Y3) → cuộn cắt 1, 2 của app', () => {
+  const C = ctx();
+  const coilRow = (y, t, a, b, c) => L(1, y, [[t, 66, 171], [a, 350, 372], [b, 470, 492], [c, 590, 612]]);
+  const lines = [
+    L(0, 640, [['BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM MÁY CẮT SF6', 161, 458]]),
+    L(1, 745, [['KẾT QUẢ KIỂM ĐỊNH, THÍ NGHIỆM', 185, 428]]),
+    L(1, 300, [['3. Đo điện trở 1 chiều cuộn đóng, cuộn cắt (Measurement of DC resistance of close coil, trip coil), (Ω):', 56, 520]]),
+    L(1, 280, [['Đối tượng đo', 66, 130], ['Pha A', 350, 372], ['Pha B', 470, 492], ['Pha C', 590, 612]]),
+    coilRow(260, 'Cuộn đóng (Close coil)', '101', '102', '103'),
+    coilRow(243, 'Cuộn cắt 2 (Trip coil 2)', '201', '202', '203'),
+    coilRow(226, 'Cuộn cắt 3 (Trip coil 3)', '301', '302', '303'),
+  ];
+  const out = C.McImportReport.parseLines(lines, 'mc-y23.pdf'), v = out.state.v;
+  assert.equal(v['mc.coil.close.A'], '101');
+  assert.equal(v['mc.coil.trip1.A'], '201');
+  assert.equal(v['mc.coil.trip1.C'], '203');
+  assert.equal(v['mc.coil.trip2.B'], '302');
+  assert.match(out.warnings.join(' | '), /cuộn cắt 2, 3/);
+});

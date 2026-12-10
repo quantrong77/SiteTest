@@ -194,17 +194,23 @@
     }
 
     // ---- đọc các bảng (chưa gán khoá: khoá phụ thuộc cấu hình)
-    const COILS = [['close', /^Cuộn đóng/i], ['trip1', /^Cuộn cắt 1/i], ['trip2', /^Cuộn cắt 2/i]];
+    // Mẫu đánh số cuộn theo ký hiệu hãng (Y1 cuộn đóng, Y2 / Y3 cuộn cắt): "Cuộn cắt 2" là cuộn cắt 1 của app,
+    // "Cuộn cắt 3" là cuộn cắt 2 — nhận khi BBTN có "cuộn cắt 3" mà không có "cuộn cắt 1"
+    const resText = (start < 0 ? [] : lines.slice(start + 1)).map(textOf).join('\n');
+    const n23 = /Cuộn\s+cắt\s*3|cắt\s+cuộn\s*3/i.test(resText) && !/Cuộn\s+cắt\s*1|cắt\s+cuộn\s*1/i.test(resText);
+    const [T1, T2] = n23 ? ['2', '3'] : ['1', '2'];
+    if (n23) warnings.push('BBTN đánh số cuộn cắt 2, 3 (Y2, Y3) — app ghi vào cuộn cắt 1, 2; soát lại.');
+    const COILS = [['close', /^Cuộn đóng/i], ['trip1', new RegExp(`^Cuộn cắt ${T1}`, 'i')], ['trip2', new RegExp(`^Cuộn cắt ${T2}`, 'i')]];
     const irT = sec.ir && readTable(sec.ir, [['main', /^Phần dẫn điện sơ cấp/i], ['open', /^Giữa các tiếp điểm/i], ['ctrl', /^Mạch điều khiển/i]]
       .concat(COILS, [['motor', /^Động cơ tích năng/i]]), [['u', /^Điện áp đo/i]]);
     const coilT = sec.coil && readTable(sec.coil, COILS);
     const motT = sec.motor && readTable(sec.motor, [['r', /^Điện trở 1 chiều|^Điện trở một chiều/i], ['i', /^Dòng tích năng/i], ['t', /^Thời gian tích năng/i]]);
     const tT = sec.timing && readTable(sec.timing, [
-      ['rc', /^Điện trở tiếp xúc/i], ['o1', /^Thời gian cắt cuộn 1|^Thời gian cắt \(Opening/i], ['o2', /^Thời gian cắt cuộn 2/i],
+      ['rc', /^Điện trở tiếp xúc/i], ['o1', new RegExp(`^Thời gian cắt cuộn ${T1}|^Thời gian cắt \\(Opening`, 'i')], ['o2', new RegExp(`^Thời gian cắt cuộn ${T2}`, 'i')],
       ['c', /^Thời gian đóng/i], ['pir', /^Thời gian tham gia của điện trở đóng trước/i], ['co', /^Thời gian tiếp xúc trong chu trình CO/i],
       ['dead', /^Thời gian ngừng tiếp xúc/i],
       ['g_in', /trong 1 pha|\(Diff\. time in phase\)/i], ['g_ph', /giữa các pha|\(Diff\. time between phases\)/i],
-      ['s_o1', /^Cuộn cắt 1 \(Open|^Cắt \(Open/i], ['s_o2', /^Cuộn cắt 2 \(Open/i], ['s_c', /^(?:Cuộn )?Đóng \(Close/i], ['s_pir', /^Điện trở đóng trước \(PIR\)/i],
+      ['s_o1', new RegExp(`^Cuộn cắt ${T1} \\(Open|^Cắt \\(Open`, 'i')], ['s_o2', new RegExp(`^Cuộn cắt ${T2} \\(Open`, 'i')], ['s_c', /^(?:Cuộn )?Đóng \(Close/i], ['s_pir', /^Điện trở đóng trước \(PIR\)/i],
     ]);
     const sfT = sec.sf6 && readTable(sec.sf6, [
       ['p', /^Áp lực khí SF6/i], ['ppm', /^Độ ẩm khí.*ppm/i], ['dew', /^Độ ẩm khí.*(?:0F|°C|ºC|oC)|^Nhiệt độ điểm sương/i], ['pur', /^Độ tinh khiết/i],

@@ -461,6 +461,8 @@
       const serial = String(f.values.serial_no || '').trim();
       if (!serial) throw new Error('Số chế tạo không được để trống');
       payload = {};
+      const dup = (data.equipment || []).find(x => x.id !== e.id && x.class_code === e.class_code && Common.sameSerial(x.serial_no, serial));
+      if (dup) throw new Error(`Số chế tạo “${serial}” trùng thiết bị ${dup.class_code} · ${dup.serial_no} đã có${dup.bay_code ? ` (ngăn ${dup.bay_code})` : ' (chưa gắn ngăn)'}`);
       if (serial !== (e.serial_no || '')) payload.serial_no = serial;
       if (String(f.values.name || '').trim() !== (e.name || '')) payload.name = String(f.values.name || '').trim() || null;
       msg = `Đã sửa thiết bị ${serial}`;

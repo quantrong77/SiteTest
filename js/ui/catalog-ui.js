@@ -176,6 +176,15 @@
       } else if (act === 'save') {
         const data = readForm();
         if (C.form.type === 'equipment' && C.form.id && data.parent_id === C.form.id) throw new Error('Thiết bị không thể thuộc chính nó');
+        if (C.form.type === 'equipment') {
+          // trùng số chế tạo cùng loại (không phân biệt khoảng trắng / hoa thường): không cho tạo / đổi
+          if (typeof data.serial_no === 'string') data.serial_no = data.serial_no.trim();
+          const dup = (C.eqs || []).find(x => x.id !== C.form.id && x.class_code === data.class_code && Common.sameSerial(x.serial_no, data.serial_no));
+          if (dup) {
+            const where = dup.bay_code ? `${dup.substation_name || ''} · ngăn ${dup.bay_code}` : 'chưa gắn ngăn';
+            throw new Error(`Số chế tạo “${data.serial_no}” trùng thiết bị ${dup.class_code} · ${dup.serial_no} đã có (${where}). Chọn thiết bị đó để sửa hoặc gán ngăn, không tạo mới.`);
+          }
+        }
         const saved = C.form.id ? (await DB.crud('update', C.form.type, data, C.form.id))[0] : await DB.crud('insert', C.form.type, data);
         App.toast(C.form.id ? 'Đã lưu thay đổi' : 'Đã thêm mới');
         await load(true);
