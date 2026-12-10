@@ -1336,6 +1336,7 @@
     if (el.dataset.dtslide !== undefined) { onDtSlide(el, e); return; }
     if (el.dataset.k) {
       const val = el.dataset.dt !== undefined ? dtFromInput(el) : el.value;
+      const prevVal = editStart && editStart.k === el.dataset.k ? editStart.v : undefined; // giá trị trước khi sửa ô này
       state.v[el.dataset.k] = val;
       if (e.type === 'change') clearFlag(el.dataset.k, el);
       // mỗi lần sửa xong một ô (change) là một bước hoàn tác của hạng mục chứa ô đó
@@ -1347,6 +1348,10 @@
       if (TU().rerenderOn && TU().rerenderOn.test(el.dataset.k)) { recompute(); renderMain(); persist(); return; }
       // số chế tạo đầu biên bản (máy chính; TI: máy pha B, C — meta.serialB / meta.serialC)
       if (/^meta\.serial[BC]?$/.test(el.dataset.k) && e.type === 'change') {
+        // biên bản đã lưu CSDL mà đổi số chế tạo: lần lưu tới chuyển lần thí nghiệm sang thiết bị theo số mới
+        if (state.db && state.db.sessionId && String(prevVal || '').trim() && !Common.sameSerial(prevVal, val)) {
+          toast(`Đổi số chế tạo “${prevVal}” → “${val}”: khi Lưu, lần thí nghiệm này chuyển sang thiết bị số chế tạo mới. Thiết bị “${prevVal}” vẫn còn trong danh mục — nếu tạo nhầm (đọc sai số), xóa ở Trạm – Ngăn – Thiết bị.`);
+        }
         if (state.cfg.topology === 'bank1p') {
           state.cfg.ps.A = el.value.trim();
           onSerialChange();

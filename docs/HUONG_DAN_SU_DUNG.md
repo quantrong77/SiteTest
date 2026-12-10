@@ -240,6 +240,9 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
    - Chưa soát: **Lưu** = lưu nháp; soát xong bấm **Đã soát & lưu** (chốt). Đã soát hoặc mở từ trang CSDL (**Mở cùng PDF**): **Lưu** = ghi đè lần thí nghiệm đó.
    - Lưu luôn ghi đè lần đã tự lưu, không tạo lần mới. Sửa mà chưa lưu thì chỉ giữ trên máy — đừng mở file khác trước khi lưu.
 5. Máy không có test report: tích **Chưa có số liệu xuất xưởng**.
+6. **Sửa số chế tạo / thông số kỹ thuật của BBTN đã lưu**: trang CSDL → **Biên bản đã lưu** → **Mở cùng PDF** (hoặc **Mở**) → mục **0** bước ① (số chế tạo) / ② (thông số: hãng, kiểu, năm SX, điện áp, dòng…) / ③ (lý do, ngày) → **Lưu** (thanh soát) hoặc trang CSDL → **Lưu & chốt**. Ghi đè đúng lần thí nghiệm đó; thông số mới cập nhật vào thiết bị trong danh mục.
+   - Đổi số chế tạo: lần thí nghiệm chuyển sang thiết bị số mới (đã có thì gắn vào, chưa có thì tạo). Thiết bị số cũ vẫn còn trong danh mục — tạo nhầm do đọc sai thì xóa ở **Trạm – Ngăn – Thiết bị**.
+   - Chỉ sửa thông tin thiết bị (không sửa biên bản): **Trạm – Ngăn – Thiết bị** → chọn thiết bị, hoặc **XX** → chuột phải → **Sửa thông tin thiết bị**.
 
 ## `0` Mô hình 3D MBA
 
