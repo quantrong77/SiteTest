@@ -37,8 +37,10 @@
   const TREND_RULES = {
     'IR:R60': {
       name: 'R60@20', unit: 'MΩ', digits: 0, rowLabel: true, basis: IR_DROP_BASIS, both: true, norm: true,
-      judge: c => ({ status: [c.fromBase, c.fromPrevious].some(d => fin(d) && d < -c.L.IR_DROP) ? 'fail' : 'pass',
-        limit: `giảm ≤ ${c.L.IR_DROP}% so với giá trị khởi đầu và lần trước`, actions: IR_DROP_ACTIONS }),
+      // lõi từ / gông từ: chỉ tiêu chuẩn cứng (ngưỡng tối thiểu); xu hướng tham khảo, không đánh giá "giảm quá 30%"
+      judge: c => (TrendInline.refOnly(c.row) ? { status: 'info', limit: 'Tham khảo — lõi từ / gông từ chỉ đánh giá theo ngưỡng tối thiểu (Điều 9 Bảng 1 ghi chú a)', actions: '' }
+        : { status: [c.fromBase, c.fromPrevious].some(d => fin(d) && d < -c.L.IR_DROP) ? 'fail' : 'pass',
+          limit: `giảm ≤ ${c.L.IR_DROP}% so với giá trị khởi đầu và lần trước`, actions: IR_DROP_ACTIONS }),
     },
     'WTGD:TGD': {
       name: 'tgδ cuộn dây (20 °C)', unit: '%', digits: 3, rowLabel: true, basis: 'QĐ 1901 Điều 30 mục 3 (Điều 9 mục 5)', norm: true,
@@ -996,7 +998,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
         const s = TrendInline.series(group, Object.assign({}, row, { serial_no: serialOfRef.get(row.eq), value_cmp: cur, cmp_basis: norm !== null ? 'norm' : 'raw' }),
           { sessionId: opts.sessionId, testDate });
         if (!s) return;
-        const j = rule.judge({ fromBase: s.fromBase, fromPrevious: s.fromPrevious, base: s.base, cur, L, isNew, layout: schema.layout, c1Lim });
+        const j = rule.judge({ row, fromBase: s.fromBase, fromPrevious: s.fromPrevious, base: s.base, cur, L, isNew, layout: schema.layout, c1Lim });
         if (!j) return;
         const pc = d => `${sgn(d, 1)} %`, val = x => `${fmt(+x, rule.digits)} ${rule.unit}`;
         const baseName = TrendInline.baseInfo(s.base, row.item).name;

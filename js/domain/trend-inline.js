@@ -60,7 +60,11 @@
     'BUSHING:C1': ['BUSHING_C1_DEV', 'abs'], 'WTGD:TGD': ['WINDING_TGD_RISE', 'rise'], 'BUSHING:TGD1': ['BUSHING_TGD_RISE_WARN', 'rise'],
     'IR:R60': ['IR_DROP', 'drop'],
   };
+  // Cách điện lõi từ / gông từ (sơ đồ CORE, CLAMP, CORE-CLAMP): chỉ xét ngưỡng tối thiểu (Điều 9 Bảng 1 ghi chú a);
+  // xu hướng chỉ để tham khảo — không áp "giảm quá 30%" của cách điện cuộn dây (chủ dự án yêu cầu 11/12/2026)
+  const refOnly = r => !!r && r.item === 'IR' && /^(CORE|CLAMP)/i.test(String(r.config || ''));
   function warn(target, fromBase, L, fromPrevious) {
+    if (refOnly(target)) return false;
     const r = RULES[`${target.item}:${target.param}`];
     const lim = r && L ? Number(L[r[0]]) : NaN;
     if (!Number.isFinite(lim)) return false;
@@ -123,5 +127,5 @@
   const KIND_SHORT = { FAT: 'XX', SAT: 'LĐ', PERIODIC: 'ĐK', AFTER_REPAIR: 'SC', ABNORMAL: 'BT', SPARE: 'DP' };
   const shortOf = r => `${KIND_SHORT[r && r.kind] || 'Lần'} ${String((r && r.test_date) || '').slice(0, 4)}`.trim();
 
-  window.TrendInline = { series, warn, pct, baseInfo, expand, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
+  window.TrendInline = { series, warn, refOnly, pct, baseInfo, expand, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
 })();

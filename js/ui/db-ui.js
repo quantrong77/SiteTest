@@ -361,7 +361,7 @@
       const same = s.filter(r => (r.cmp_basis || 'raw') === (last.cmp_basis || 'raw'));
       const since = last.base_date ? String(last.base_date).slice(0, 10) : null;
       const reset = same.find(r => r.test_date === since && r.baseline_reset) ? since : null;
-      const limits = TrendForecast.limitsFor(last.item, last.param, last.base_value, L);
+      const limits = TrendForecast.limitsFor(last.item, last.param, last.base_value, L, last.config);
       out[n] = { fc: TrendForecast.forecast(same.map(r => ({ date: r.test_date, value: r.value_cmp })), T.fcYears, limits, { sinceDate: since }), reset, base: last.base_value, baseDate: since, baseKind: last.base_kind };
     });
     return out;

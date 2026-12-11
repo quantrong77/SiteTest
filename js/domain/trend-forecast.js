@@ -290,7 +290,9 @@
     'NOLOAD:P0': [['NOLOAD_OPER', 'abs']],
   };
   // → [{ value, dir: 'up' | 'down', pct, key }] (ngưỡng tuyệt đối theo giá trị khởi đầu base)
-  function limitsFor(item, param, base, L) {
+  // config: sơ đồ đo — lõi từ / gông từ (TrendInline.refOnly) không có ngưỡng xu hướng
+  function limitsFor(item, param, base, L, config) {
+    if (window.TrendInline && TrendInline.refOnly({ item, config })) return [];
     const rules = LIMIT_RULES[`${item}:${param}`];
     const b = Number(base);
     if (!rules || !Number.isFinite(b) || b === 0 || !L) return [];

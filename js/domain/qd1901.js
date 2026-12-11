@@ -300,7 +300,7 @@
       SC_CURRENT_MIN: { sec: 'shortCircuit', label: 'Dòng thử ngắn mạch tối thiểu so với dòng định mức', unit: '% In', source: 'QĐ 1387/QĐ-EVNNPT Điều 26' },
       UK1387_NEW: { sec: 'shortCircuit', label: 'Sau lắp mới — Uk tại nấc chính lệch tối đa so với nhãn máy', unit: '%', source: 'QĐ 1387/QĐ-EVNNPT Điều 27' },
       UK1387_INIT: { sec: 'shortCircuit', label: 'Đại tu / vận hành — Uk lệch tối đa so với Uk ban đầu', unit: '%', source: 'QĐ 1387/QĐ-EVNNPT Điều 27' },
-      IR_DROP: { sec: 'ir', label: 'R60 quy về 20 °C giảm tối đa so với giá trị khởi đầu / lần trước', unit: '%', source: 'Điều 9 mục 4' },
+      IR_DROP: { sec: 'ir', label: 'R60 quy về 20 °C cách điện cuộn dây giảm tối đa so với giá trị khởi đầu / lần trước (không áp cho lõi từ / gông từ)', unit: '%', source: 'Điều 9 mục 4' },
       KHT_HEALTHY: { sec: 'ir', label: 'Hệ số hấp thụ R60/R15 tối thiểu (MBA không ẩm, 10–30 °C)', unit: '', source: 'Điều 29' },
       CORE_NEW: { sec: 'ir', label: 'R cách điện lõi từ / gông từ tối thiểu — MBA mới, sau lắp đặt', unit: 'MΩ', source: 'Điều 9 Bảng 1 ghi chú a' },
       CORE_OLD: { sec: 'ir', label: 'R cách điện lõi từ / gông từ tối thiểu — trong vận hành', unit: 'MΩ', source: 'Điều 9 Bảng 1 ghi chú a' },

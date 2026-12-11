@@ -78,7 +78,7 @@
       const pts = s.history.filter(r => !s.base.test_date || String(r.test_date) >= String(s.base.test_date)).map(r => ({ date: r.test_date, value: r.value_cmp }));
       if (date) pts.push({ date, value: Number(s.points[s.points.length - 1]) });
       const L = window.Criteria ? Criteria.limits() : null;
-      fcw = TrendForecast.warning(TrendForecast.forecast(pts, 3, TrendForecast.limitsFor(target.item, target.param, s.base.value_cmp, L)));
+      fcw = TrendForecast.warning(TrendForecast.forecast(pts, 3, TrendForecast.limitsFor(target.item, target.param, s.base.value_cmp, L, target.config)));
       if (fcw && fcw.status !== 'predicted') fcw = null; // đã vượt: cảnh báo tô vàng / mục đánh giá đã báo
     }
     // mốc khởi đầu là XX / sau lắp đặt / sau sửa chữa: nhãn XX, LĐ, KĐ; không có thì ghi loại lần đo + năm (vd "ĐK 2023")

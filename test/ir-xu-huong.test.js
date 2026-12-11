@@ -112,3 +112,25 @@ test('Kht, PI: có số XX cùng sơ đồ → so % lệch; không có → ghi r
   assert.equal(s.fromBase, 5);
   assert.equal(T.shortOf(s.base), 'ĐK 2023');
 });
+
+test('lõi từ / gông từ: chỉ ngưỡng tối thiểu; xu hướng giảm >30% chỉ tham khảo (không Không đạt)', () => {
+  const { ctx, state, schema, run } = setup('Định kỳ 3 năm');
+  state.v['ir.meas.r6.r60'] = '800';
+  const r20 = ctx.QD.convIR(800, Number(state.v['ir.t']), 20).val;
+  const hist = [{ serial_no: 'SN-A', item: 'IR', param: 'R60', config: 'CORE', phase: '', tap: '', value_cmp: r20 / 0.4, cmp_basis: 'norm', kind: 'PERIODIC', test_date: '2023-05-01', session_id: 's-1' }];
+  const res = run(hist);
+  const f = res.findings.find(x => /^Xu hướng R60@20 /.test(x.item) && x.keys[0] === 'ir.meas.r6.r60');
+  assert.ok(f, 'vẫn có dòng xu hướng để tham khảo');
+  assert.equal(f.status, 'info');
+  assert.ok(!f.trendFail);
+  assert.match(f.dev, /^-60/);
+  assert.match(f.limit, /Tham khảo/);
+  const hard = res.findings.find(x => x.item === 'R cách điện Lõi từ – Vỏ (Core–Earth)' || (/^R cách điện /.test(x.item) && (x.keys || [])[0] === 'ir.meas.r6.r60'));
+  assert.equal(hard.status, 'pass', 'tiêu chuẩn cứng > 100 MΩ vẫn đánh giá');
+  // ô nhập không tô vàng; dự báo không có ngưỡng
+  assert.equal(ctx.TrendInline.warn({ item: 'IR', param: 'R60', config: 'CORE' }, -60, ctx.Criteria.limits()), false);
+  assert.equal(ctx.TrendInline.warn({ item: 'IR', param: 'R60', config: 'CLAMP' }, 5, ctx.Criteria.limits(), -60), false);
+  assert.equal(ctx.TrendInline.warn({ item: 'IR', param: 'R60', config: 'HV+MV+N-LV+TANK' }, -60, ctx.Criteria.limits()), true);
+  assert.equal(ctx.TrendForecast.limitsFor('IR', 'R60', 1000, ctx.Criteria.limits(), 'CORE-CLAMP').length, 0);
+  assert.equal(ctx.TrendForecast.limitsFor('IR', 'R60', 1000, ctx.Criteria.limits(), 'LV-TANK').length, 1);
+});
