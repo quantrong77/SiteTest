@@ -283,8 +283,9 @@
     } else if (cfg.pickEq === 'bank' && units.bank) {
       PH.forEach(p => { if (units.bank[p]) cfg.ps[p] = units.bank[p].serial_no; });
       const ph = cfg.pickPhase || 'A';
-      if (ph === 'ALL') { await A.applyTemplate('3P'); st.v['meta.serial'] = cfg.ps.A; eq = units.bank[PH.find(p => units.bank[p])]; }
-      else { await A.applyTemplate(ph); eq = units.bank[ph]; st.v['meta.serial'] = eq.serial_no; }
+      // chọn rõ pha / cả tổ: đổi mẫu theo lựa chọn kể cả khi đang dùng template tùy chỉnh; template tùy chỉnh mẫu 3 pha thì giữ cho "Cả tổ"
+      if (ph === 'ALL') { await A.applyTemplate('3P', Schema.layoutOf(cfg) !== '3P'); st.v['meta.serial'] = cfg.ps.A; eq = units.bank[PH.find(p => units.bank[p])]; }
+      else { await A.applyTemplate(ph, true); eq = units.bank[ph]; st.v['meta.serial'] = eq.serial_no; }
     } else if (cfg.pickEq && cfg.pickEq !== 'new') {
       eq = units.singles.find(e => e.id === cfg.pickEq);
       if (!eq) throw new Error('Không còn thiết bị này trong ngăn');

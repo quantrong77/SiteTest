@@ -679,8 +679,9 @@
     return `<div class="setup-foot">${prev}${next}</div>`;
   }
   // Đổi template (mẫu theo pha A/B/C, mẫu chung 3 pha, 110–220 kV) như ô "Mẫu BBTN", lấy mặc định của template mới cho ô trống
-  async function applyTemplate(key) {
-    if (!key || !EMB.templates[key] || state.cfg.template === 'custom' || state.cfg.template === key) return false;
+  // force: người dùng chọn rõ mẫu (vd bước ① chọn máy pha B của tổ) → đổi cả khi đang dùng template tùy chỉnh (nạp tay)
+  async function applyTemplate(key, force) {
+    if (!key || !EMB.templates[key] || state.cfg.template === key || (state.cfg.template === 'custom' && !force)) return false;
     const before = schema.layout;
     state.cfg.template = key;
     const layout = Schema.layoutOf(state.cfg);
