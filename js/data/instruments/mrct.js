@@ -12,13 +12,16 @@
 
   // ---------------------------------------------------------------- tiện ích
   // "1S1-1S3", "1.1-1.3", "1s1 - 1s3" → { core: 1, a: 1, b: 3, name: '1S1-1S3' }
-  // biết mã lõi thì nhận cả dạng PowerDB viết liền "141-142" (lõi 14, S1-S2)
+  // biết mã lõi thì nhận cả dạng PowerDB viết liền "141-142" (lõi 14, S1-S2) và dạng không ghi số lõi "S1-S2"
+  // (báo cáo TI trung thế: số lõi ở dòng "CT: CT1  Core1")
   function parseTap(s, code) {
     const x = String(s || '').trim();
     let m = x.match(/^(\d+)\s*[.Ss]\s*(\d+)\s*-\s*(\d+)\s*[.Ss]\s*(\d+)$/);
     if (!m && code) {
       const c = String(code), j = x.match(/^(\d+)\s*-\s*(\d+)$/);
       if (j && [j[1], j[2]].every(y => y.length === c.length + 1 && y.startsWith(c))) m = [x, c, j[1].slice(-1), c, j[2].slice(-1)];
+      const k = !m && x.match(/^S\s*(\d+)\s*-\s*S\s*(\d+)$/i);
+      if (k) m = [x, c, k[1], c, k[2]];
     }
     if (!m || m[1] !== m[3]) return null;
     const core = +m[1], a = +m[2], b = +m[4];
@@ -206,7 +209,7 @@
     const device = ((text.match(/TEST EQUIPMENT USED:\s*(.+?)(?:\s+TESTED BY|\n|$)/i) || [])[1] || 'Megger MRCT').trim();
     const date = ((text.match(/DATE\s+(\d{1,2}\/\d{1,2}\/\d{2,4})/) || [])[1] || '');
     const ctMap = new Map();
-    let ct = null, core = null, ratioX = RATIO_X.slice(), exCols = null, pendingV = null, std = '';
+    let ct = null, core = null, ratioX = RATIO_X.slice(), exCols = null, pendingV = null, std = '', locPhase = '';
     const coreOf = code => {
       if (!ct) { ct = { name: 'CT', cores: [] }; ctMap.set('CT', ct); }
       let c = ct.cores.find(k => k.code === code);
@@ -228,6 +231,9 @@
       // "CoreN" in tách khỏi dòng "CT:" (mẫu báo cáo khác): vẫn gán vào CT hiện hành
       const coreTok = T.find(t => /^Core\s*\d+$/i.test(t.s));
       if (coreTok && ct) { core = coreOf(+coreTok.s.match(/\d+/)[0]); exCols = null; pendingV = null; }
+      // pha ghi trên báo cáo: ô "PHASE" của bảng nameplate, hoặc "EQUIPMENT LOCATION Pha C" (TI trung thế, một CT mỗi file)
+      const pm = line.match(/\bPHASE\s+([ABC])(?:\s|$)/) || line.match(/EQUIPMENT LOCATION\s+Pha\s*([ABC])\b/i);
+      if (pm) { if (ct) ct.phase = ct.phase || pm[1].toUpperCase(); else locPhase = pm[1].toUpperCase(); }
       const sm = line.match(/SATURATION STD\s+(.+?)(?:\s+VA)?$/i);
       if (sm) { std = sm[1].trim(); if (core) core.std = std; }
       // dòng tiêu đề bảng tỷ số: lấy tọa độ cột
@@ -239,7 +245,7 @@
       if (T.some(t => /^\(Ohms\)/i.test(t.s))) { const h = T.find(t => /^\(Ohms\)/i.test(t.s)); ratioX[10] = h.x; }
       if (T.some(t => /^Polarity/i.test(t.s))) { const h = T.find(t => /^Polarity/i.test(t.s)); ratioX[9] = h.x; }
       // dòng kết quả tỷ số: "1.1-1.2 1600:1 1598.14:1 -0.116 ..."
-      const tap = parseTap(first);
+      const tap = parseTap(first, core && core.code);
       if (tap && T.length >= 3 && ratioOf(T[1].s)) {
         const row = {};
         T.slice(1).forEach(t => { const k = nearest(ratioX, t.x); if (k >= 0 && row[RATIO_COLS[k]] === undefined) row[RATIO_COLS[k]] = t.s; });
@@ -254,7 +260,8 @@
       }
       // tiêu đề bảng từ hóa: "# Voltage/Current 1.1-1.2 1.1-1.3 ..."
       if (T.some(t => /^Voltage\/Current$/i.test(t.s))) {
-        exCols = T.filter(t => parseTap(t.s)).map(t => ({ tap: parseTap(t.s).name, x: t.x, pts: [] }));
+        const cc = core && core.code;
+        exCols = T.filter(t => parseTap(t.s, cc)).map(t => ({ tap: parseTap(t.s, cc).name, x: t.x, pts: [] }));
         exCols.forEach(col => {
           const c = coreOf(parseTap(col.tap).core);
           let cur = c.curves.find(k => k.tap === col.tap);
@@ -275,6 +282,7 @@
       }
     });
     const cts = [...ctMap.values()].filter(c => c.cores.length);
+    cts.forEach(c => { if (!c.phase && locPhase) c.phase = locPhase; });
     cts.forEach(c => c.cores.forEach(k => {
       k.curves = k.curves.map(cv => ({ tap: cv.tap, points: monotone(cv.raw) })).filter(cv => cv.points.length >= 2);
       k.taps.sort((x, y) => x.a - y.a || x.b - y.b);
@@ -379,7 +387,8 @@
       const same = arr.filter(x => x.rank === w.rank && x !== w && qVal(x.c, w.q) !== qVal(w.c, w.q));
       if (!groups.has(w.g)) {
         const h = R.hint;
-        groups.set(w.g, { name: h.pos ? `${h.pos}${h.phase}` : w.ct.name, side: h.pos ? sideOf(h.pos, kvs) : '', phase: h.phase, hint: !!h.pos, cores: new Map() });
+        // pha: theo tên file, không có thì theo pha ghi trên báo cáo PDF (ô PHASE)
+        groups.set(w.g, { name: h.pos ? `${h.pos}${h.phase}` : w.ct.name, side: h.pos ? sideOf(h.pos, kvs) : '', phase: h.phase || w.ct.phase || '', hint: !!h.pos, cores: new Map() });
       }
       const G = groups.get(w.g);
       if (!G.cores.has(w.code)) G.cores.set(w.code, { code: w.code, label: `${w.code}S`, taps: new Map(), curves: [], rating: '', std: '', src: {}, warn: [] });

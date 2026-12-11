@@ -430,7 +430,8 @@ Ghi ký hiệu cực tính, chọn Đạt / Không đạt. Nhập MRCT điền s
 - Hàng theo cuộn và đầu phân dòng (vd *2 · S1-S3*); cột **Tỷ số định mức** (vd `1200/1`) để app tính sai số theo IEC 61869-2: ε = (Kđm / Kđo − 1) × 100 % (dương khi dòng thứ cấp lớn hơn định mức); sai số so với giới hạn cấp chính xác của cuộn. Sai số nhập tay hoặc lấy từ file máy đo được giữ nguyên.
 - **CPC 100**: card tỷ số không ghi đầu cuộn đã đo → chọn hàng ở cột **Điền vào hàng**; app gợi ý hàng có tỷ số định mức trùng.
 - **Megger MRCT**: chọn một hay nhiều file (.pdbxml hoặc báo cáo PDF "CT TEST REPORT"). Hộp thoại:
-  - mỗi CT gán **pha** (theo tên file, vd "…A-Core2TSB": pha A, lõi 2, tỷ số; không có thì theo tên CT);
+  - mỗi CT gán **pha** (theo tên file, vd "…A-Core2TSB": pha A, lõi 2, tỷ số; không có thì theo ô PHASE / "EQUIPMENT LOCATION Pha C" trên báo cáo PDF, rồi theo tên CT);
+  - báo cáo PDF của TI trung thế ghi đầu ra "S1-S2" (không có số lõi): số lõi lấy theo dòng "CT: CT1  Core1 / Core2";
   - mỗi lõi gán **cuộn** (mặc định theo mã lõi; lõi mã lớn như 14 xếp sau các lõi thường);
   - mỗi đầu ra gán **hàng S1-Sk** (cặp không bắt đầu từ S1 mặc định không điền), chọn đầu lấy đặc tính từ hóa.
 - MRCT điền tỷ số và sai số, tỷ số định mức (khi ô trống), R một chiều, từ hóa và cực tính. Hai lõi vào cùng một ô: app báo, chỉ điền lõi đầu. Hàng chưa khai đầu phân dòng: app báo để thêm ở mục 0.

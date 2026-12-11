@@ -266,3 +266,21 @@ test('gộp nhiều file: lõi của CT này trùng số liệu lõi CT khác (f
   assert.match(w, /CT 500A lõi 14 và CT 220A lõi 14 cùng số liệu tỷ số|CT 220A lõi 14 và CT 500A lõi 14 cùng số liệu tỷ số/);
   same(m.cts.find(c => c.name === '220A').cores.find(c => c.code === 1).warn, []);
 });
+
+test('PDF TI trung thế: đầu ra "S1-S2" không ghi số lõi (lõi theo "Core2"), pha theo ô PHASE của nameplate', () => {
+  const S = { '1.1-1.2': 'S1-S2', '1.1-1.3': 'S1-S3', '1.2-1.3': 'S2-S3' };
+  const items = pdfPage().map(it => (S[it.str] ? Object.assign({}, it, { str: S[it.str] }) : it.str === 'Core1' ? Object.assign({}, it, { str: 'Core2' }) : it))
+    .concat([{ str: 'PHASE', x: 60, y: 575, w: 20 }, { str: 'C', x: 200, y: 575, w: 5 }, { str: 'Phase', x: 405, y: 560, w: 20 }]);
+  const r = M.parsePdfItems([items], 'ti-trung-the.pdf');
+  assert.equal(r.cts[0].phase, 'C');
+  const c = r.cts[0].cores[0];
+  assert.equal(c.code, 2);
+  same(c.taps.map(t => t.name), ['2S1-2S2', '2S1-2S3', '2S2-2S3']);
+  near(c.taps[0].ratio.k, 1598.14); near(c.taps[2].knee.v, 1047.8);
+  same(Object.fromEntries(c.curves.map(k => [k.tap, k.points.length])), { '2S1-2S2': 4, '2S1-2S3': 3 });
+  // tên file không ghi pha → nhóm CT lấy pha trên báo cáo
+  assert.equal(M.mergeFiles([r]).cts[0].phase, 'C');
+  // không biết số lõi thì không nhận "S1-S2"
+  assert.equal(M.parseTap('S1-S2'), null);
+  assert.equal(M.parseTap('S1-S3', 4).name, '4S1-4S3');
+});
