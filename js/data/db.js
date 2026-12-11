@@ -265,6 +265,19 @@
   }
   const loadSession = async id => chk(await need().from('test_sessions').select('*').eq('id', id).single());
   const deleteSession = async id => chk(await need().from('test_sessions').delete().eq('id', id).select('id'));
+  // Xóa bản nháp vừa nhập (BBTN cũ): chỉ khi còn là nháp; số liệu đo, bản ghi tài liệu theo cascade; file gốc trên Storage xóa sau (lỗi file không chặn)
+  async function deleteDraft(id) {
+    const row = chk(await need().from('test_sessions').select('id,status').eq('id', id).maybeSingle());
+    if (!row) return { deleted: true, files: 0, fileError: '' };
+    if (row.status !== 'draft') throw new Error('Biên bản đã chốt — không xóa ở đây (xóa ở trang Biên bản đã lưu nếu có quyền)');
+    const docs = await listDocs(id);
+    const del = chk(await need().from('test_sessions').delete().eq('id', id).select('id'));
+    if (!del.length) throw new Error('Không có quyền xóa (chỉ admin, hoặc editor xóa bản nháp do mình tạo)');
+    const paths = docs.map(d => d.storage_path).filter(Boolean);
+    let fileError = '';
+    if (paths.length) { const r = await need().storage.from(BUCKET).remove(paths); if (r.error) fileError = r.error.message; }
+    return { deleted: true, files: paths.length, fileError };
+  }
   // Xóa một lần thí nghiệm xuất xưởng (số liệu đo, file đính kèm theo cascade) rồi xóa file gốc trên Storage (RLS: admin)
   async function deleteFactory(sessionId) {
     const docs = await listDocs(sessionId);
@@ -384,7 +397,7 @@
   window.DB = {
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',

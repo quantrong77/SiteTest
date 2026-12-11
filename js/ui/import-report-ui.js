@@ -158,6 +158,13 @@
       && String(st.v['meta.serial'] || '').trim() && Common.isoDate(st.v['meta.date']));
   }
 
+  // Nút bỏ dòng: chưa lưu → Xóa (chỉ bỏ khỏi danh sách); nháp đã tự lưu → Xóa nháp (xóa cả trong CSDL); đã chốt → Ẩn (giữ CSDL)
+  function delBtn(it, esc) {
+    if (it.processing || it.saving) return '';
+    if (it.saved && it.saved.status === 'draft') return `<button class="btn small danger" data-act="impDelDraft" data-id="${it.id}"${busy ? ' disabled' : ''} title="Xóa bản nháp đã tự lưu của file này khỏi CSDL (số liệu, file đính kèm)" aria-label="Xóa nháp ${esc(it.file)}">Xóa nháp</button>`;
+    if (it.saved) return `<button class="btn small" data-act="impDel" data-id="${it.id}" title="Bỏ khỏi danh sách; biên bản đã chốt vẫn giữ trong CSDL" aria-label="Ẩn ${esc(it.file)}">Ẩn</button>`;
+    return `<button class="btn small danger" data-act="impDel" data-id="${it.id}" title="Bỏ file này khỏi danh sách (chưa lưu gì vào CSDL)" aria-label="Xóa ${esc(it.file)} khỏi danh sách">Xóa</button>`;
+  }
   function render(A) {
     const esc = A.esc;
     let h = '<div class="panel-head"><span class="secno">NB</span><h2>Nhập BBTN cũ</h2><span class="en">Import reports</span></div>';
@@ -200,7 +207,7 @@
         ${dupPending(it) ? `<button class="btn small" data-act="impDupNew" data-id="${it.id}"${busy ? ' disabled' : ''}>${it.dup ? 'Lưu thành lần mới' : 'Vẫn lưu'}</button>` : ''}
         ${canSaveDraft(it, A) ? `<button class="btn small" data-act="impSaveDraft" data-id="${it.id}"${busy ? ' disabled' : ''}>Lưu nháp</button>` : ''}
         ${canSave(it, A) ? `<button class="btn small primary" data-act="impSave" data-id="${it.id}"${busy ? ' disabled' : ''}>Lưu &amp; chốt</button>` : ''}
-        <button class="btn small" data-act="impDel" data-id="${it.id}" aria-label="Ẩn ${esc(it.file)}">Ẩn</button></div></td></tr>`;
+        ${delBtn(it, esc)}</div></td></tr>`;
     }).join('');
     return `<section class="panel">${h}</tbody></table></div></section>`;
   }
@@ -316,6 +323,21 @@
     if (act === 'impFolder') { $('#dirImpDocx').click(); return; }
     if (act === 'impClear') { items = []; A.render(); return; }
     if (act === 'impDel' && it) { items = items.filter(x => x !== it); A.render(); return; }
+    if (act === 'impDelDraft' && it && it.saved) {
+      if (busy) return;
+      if (it.saved.status !== 'draft') { A.toast('Biên bản đã chốt — không xóa ở đây.', true); return; }
+      if (!confirm(`Xóa bản nháp của “${it.file}” khỏi CSDL (số liệu đo, file đính kèm)? Không thể hoàn tác. Thiết bị trong danh mục được giữ nguyên.`)) return;
+      busy = true; A.render();
+      try {
+        const id = it.saved.id, r = await DB.deleteDraft(id);
+        // biên bản đang mở là bản nháp vừa xóa → bỏ liên kết CSDL (lưu lại sẽ tạo lần mới)
+        if (A.state && A.state.db && A.state.db.sessionId === id) { A.state.db = null; if (A.persist) A.persist(); }
+        items = items.filter(x => x !== it);
+        A.toast(`Đã xóa bản nháp ${it.file}${r.fileError ? ` (chưa xóa được file đính kèm: ${r.fileError})` : ''}`, !!r.fileError);
+      } catch (err) { A.toast(`${it.file}: ${err.message}`, true); }
+      finally { busy = false; A.render(); }
+      return;
+    }
     if (act === 'impOpen' && it && !it.error) {
       const cur = A.state && A.state.v && Object.values(A.state.v).some(x => String(x ?? '').trim());
       if (cur && A.state.imported?.importId !== it.id && !confirm('Biên bản đang mở sẽ được thay bằng biên bản nhập. Đã lưu dữ liệu đang làm chưa? Tiếp tục?')) return;
