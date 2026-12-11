@@ -197,7 +197,7 @@ Lý do *Sau lắp đặt*, *Sau sửa chữa* dùng ngưỡng "MBA mới"; các 
 
 **Mẫu 3P, nhập chung cả tổ:** chọn ở bước ① **Cả tổ A+B+C** → app lấy số chế tạo cả 3 máy, sứ xuyên của **từng máy** (CSDL, rồi BBTN gần nhất của chính máy đó — BBTN cũ theo pha được chuyển đúng cột: cao / trung áp theo pha, trung tính ← cột N, hạ áp a / b ← sứ 3.1 / 3.2) và lịch sử đo của cả 3 máy để so sánh từng pha. Thiếu số chế tạo pha B, C thì nhập ở bước ① hoặc ngay khung **Chọn pha cần xuất** (bước ④), rồi bước ② bấm **Điền lại** nếu cần.
 
-**Ngăn có hơn một máy mỗi pha** (vd hai bộ A/B/C, máy thay thế, dự phòng) mà chưa khai báo tổ: chọn **Tổ máy** ở ô Thiết bị → hiện thêm ô **Máy pha A / B / C** để chọn đúng máy của từng pha, rồi chọn **Cả tổ A+B+C**. Máy không thuộc tổ đang chọn vẫn chọn riêng được trong ô Thiết bị.
+**Ngăn có hơn một máy mỗi pha** (vd hai bộ A/B/C, máy thay thế, dự phòng) mà chưa khai báo tổ: ô Thiết bị hiện **mỗi bộ một dòng "Tổ 3 máy 1 pha: A … · B … · C …"** (ghép theo thứ tự số chế tạo) — chọn đúng dòng của bộ cần làm, rồi Pha chọn **Cả tổ A+B+C**. Ghép chưa đúng thì sửa ở các ô **Máy pha A / B / C** hiện thêm bên dưới. Máy không thuộc tổ đang chọn vẫn chọn riêng được trong ô Thiết bị.
 
 ## `XX` Số liệu xuất xưởng
 

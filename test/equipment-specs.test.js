@@ -26,7 +26,7 @@ test('ngăn: tổ 3 máy 1 pha rời (A/B/C), máy đơn, ngăn trống; bỏ th
   const r2 = J(ES.bayUnits(eqs, 'b2', 'MBA'));
   assert.equal(r2.bank, null);
   assert.deepEqual(r2.singles.map(e => e.serial_no), ['SN-T']);
-  assert.deepEqual(J(ES.bayUnits(eqs, 'khong-co', 'MBA')), { bank: null, singles: [], cands: { A: [], B: [], C: [] } });
+  assert.deepEqual(J(ES.bayUnits(eqs, 'khong-co', 'MBA')), { bank: null, banks: [], singles: [], cands: { A: [], B: [], C: [] } });
   // chỉ một máy có pha → không phải tổ
   assert.equal(ES.bayUnits([{ id: 'x', bay_id: 'b3', class_code: 'MBA', phase: 'A', serial_no: 'X' }], 'b3', 'MBA').bank, null);
 });
@@ -137,6 +137,10 @@ test('ngăn có hai bộ máy A/B/C (không khai báo tổ): chọn máy từng 
   const u = ES.bayUnits(two, 'b9', 'MBA');
   assert.deepEqual(['A', 'B', 'C'].map(p => u.cands[p].map(e => e.id)), [['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']]);
   assert.equal(u.singles.length, 3);
+  // hai bộ, ghép theo thứ tự số chế tạo: mỗi bộ một tổ
+  assert.deepEqual(J(u.banks.map(k => ['A', 'B', 'C'].map(p => k[p].id).join())), ['a1,b1,c1', 'a2,b2,c2']);
+  // số máy mỗi pha không đều → chỉ một tổ mặc định
+  assert.equal(ES.bayUnits(two.slice(0, 5), 'b9', 'MBA').banks.length, 1);
   const bank = ES.pickBank(u, { A: 'a2', B: 'b2', C: 'c2' });
   assert.deepEqual(['A', 'B', 'C'].map(p => bank[p].serial_no), ['Y-A2', 'Y-B2', 'Y-C2']);
   // id không thuộc pha đó → giữ máy mặc định

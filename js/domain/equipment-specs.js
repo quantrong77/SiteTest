@@ -26,10 +26,19 @@
       if (bank && bank[p] && !list.some(e => e.id === bank[p].id)) list.unshift(bank[p]);
       cands[p] = list;
     });
-    const inBank = new Set(bank ? PHASES.filter(p => bank[p]).map(p => bank[p].id) : []);
+    // nhiều bộ A/B/C trong ngăn (chưa khai báo tổ): mỗi pha đủ số máy như nhau → ghép theo thứ tự số chế tạo (bộ số liền nhau)
+    let banks = bank ? [bank] : [];
+    const phs = PHASES.filter(p => cands[p].length);
+    const n = phs.length >= 2 ? cands[phs[0]].length : 0;
+    if (!group && bank && n > 1 && phs.every(p => cands[p].length === n)) {
+      const sorted = Object.fromEntries(phs.map(p => [p, cands[p].slice().sort((a, b) => str(a.serial_no).localeCompare(str(b.serial_no), 'en', { numeric: true }))]));
+      banks = Array.from({ length: n }, (_, i) => Object.fromEntries(phs.map(p => [p, sorted[p][i]])));
+    }
+    const bank0 = banks[0] || null;
+    const inBank = new Set(bank0 ? PHASES.filter(p => bank0[p]).map(p => bank0[p].id) : []);
     const singles = roots.filter(e => !inBank.has(e.id))
       .sort((a, b) => str(a.name || a.serial_no).localeCompare(str(b.name || b.serial_no), 'vi', { numeric: true }));
-    return { bank, singles, cands };
+    return { bank: bank0 && group ? Object.assign(bank0, { group }) : bank0, banks, singles, cands };
   }
 
   // tổ theo lựa chọn từng pha của người dùng (pick = { A: id, B: id, C: id }); pha không chọn / id không còn → máy mặc định của tổ

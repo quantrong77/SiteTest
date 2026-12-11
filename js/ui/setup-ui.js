@@ -43,7 +43,18 @@
     const inBank = new Set(PH.map(p => bank[p] && bank[p].id).filter(Boolean));
     const singles = all.filter((e, i) => !inBank.has(e.id) && all.findIndex(x => x.id === e.id) === i)
       .sort((a, b) => String(a.name || a.serial_no || '').localeCompare(String(b.name || b.serial_no || ''), 'vi', { numeric: true }));
-    return { bank, singles, cands: u.cands };
+    return { bank, banks: u.banks, singles, cands: u.cands };
+  }
+  // mỗi bộ A/B/C trong ngăn một dòng "Tổ…"; giá trị bank@idA,idB,idC → chọn đúng máy từng pha
+  const bankIds = b => PH.map(p => (b[p] && b[p].id) || '').join(',');
+  function bankOpts(units, eqVal, opt) {
+    if (!units.bank) return '';
+    const list = (units.banks || []).length > 1 ? units.banks : [units.bank];
+    const cur = bankIds(units.bank);
+    const label = b => `${units.bank.group ? units.bank.group.name : 'Tổ 3 máy 1 pha'}: ${PH.filter(p => b[p]).map(p => `${p} ${b[p].serial_no}`).join(' · ')}`;
+    // tổ đang chọn (có thể đã đổi máy từng pha) không trùng bộ nào → thêm một dòng cho nó
+    const all = list.some(b => bankIds(b) === cur) ? list : list.concat([units.bank]);
+    return all.map(b => opt('bank@' + bankIds(b), label(b), eqVal === 'bank' && bankIds(b) === cur)).join('');
   }
   function pickerHTML() {
     const c = C(), cfg = A.state.cfg;
@@ -60,7 +71,7 @@
       + `<div class="field"><label for="suBay">Ngăn (vị trí lắp đặt)</label><select id="suBay" data-su="pickBay" ${sub ? '' : 'disabled'}>${opt('', bays.length || !sub ? '— Chọn ngăn —' : 'Trạm chưa có ngăn', !bayId)}`
       + `${bays.map(b => opt(b.id, `${b.code}${b.name ? ` — ${b.name}` : ''}`, b.id === bayId)).join('')}</select></div>`
       + `<div class="field"><label for="suEq">Thiết bị</label><select id="suEq" data-su="pickEq" ${bayId ? '' : 'disabled'}>${opt('', '— Chọn thiết bị —', !eqVal)}`
-      + (units.bank ? opt('bank', `${units.bank.group ? units.bank.group.name : 'Tổ 3 máy 1 pha'}: ${PH.filter(p => units.bank[p]).map(p => `${p} ${units.bank[p].serial_no}`).join(' · ')}`, eqVal === 'bank') : '')
+      + bankOpts(units, eqVal, opt)
       + units.singles.map(e => opt(e.id, `${e.name || e.class_name || e.class_code} — ${e.serial_no}${e.phase ? ` (pha ${e.phase})` : ''}`, eqVal === e.id)).join('')
       + (bayId ? opt('new', '＋ Thiết bị mới trong ngăn này', eqVal === 'new') : '') + '</select></div>';
     // ngăn có hơn một máy cho một pha (máy thay thế, dự phòng…): chọn máy của từng pha trong tổ
@@ -321,7 +332,10 @@
     if (!A || !t.dataset || !t.dataset.su) return;
     const cfg = A.state.cfg, k = t.dataset.su;
     if (k.startsWith('pickBank.')) cfg.pickBankEq = Object.assign({}, cfg.pickBankEq, { [k.slice(9)]: t.value });
-    else cfg[k] = t.value;
+    else if (k === 'pickEq' && t.value.startsWith('bank@')) {
+      const ids = t.value.slice(5).split(',');
+      cfg.pickEq = 'bank'; cfg.pickBankEq = Object.fromEntries(PH.map((p, i) => [p, ids[i] || '']));
+    } else cfg[k] = t.value;
     if (k === 'pickSub') { cfg.pickBay = ''; cfg.pickEq = ''; cfg.pickBankEq = {}; }
     if (k === 'pickBay') { cfg.pickEq = ''; cfg.pickBankEq = {}; }
     // chọn thiết bị trong ngăn và thiết bị chưa gắn ngăn loại trừ nhau
