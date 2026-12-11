@@ -545,8 +545,15 @@
       + '</div>';
     if (A.state.cfg.reportScope === 'separate') {
       h += '<div class="phase-export"><span class="phase-export-title">Chọn pha cần xuất</span><div class="phase-export-options">'
-        + ['A', 'B', 'C'].map(ph => `<label><input type="checkbox" data-export-phase="${ph}" ${selected.has(ph) ? 'checked' : ''}> Pha ${ph}<span class="phase-export-sn">${A.esc(A.state.cfg.ps[ph] || 'chưa có S/N')}</span></label>`).join('')
-        + '</div><span class="note">Một pha tải DOCX riêng; nhiều pha tải thành một ZIP chứa từng BBTN.</span></div>'
+        // số chế tạo từng máy nhập / sửa ngay tại đây (cùng ô với bước ① Thiết bị): pha A = số chế tạo đầu biên bản, pha B, C = cfg.ps
+        + ['A', 'B', 'C'].map(ph => {
+          const sn = String(A.state.cfg.ps[ph] || (ph === 'A' ? A.state.v['meta.serial'] : '') || '');
+          const input = ph === 'A'
+            ? `<input data-k="meta.serial" value="${A.esc(sn)}" list="dlSerials" placeholder="Số chế tạo máy pha A" aria-label="Số chế tạo máy pha A">`
+            : `<input data-cfg="ps.${ph}" value="${A.esc(sn)}" list="dlSerials" placeholder="Nhập số chế tạo máy pha ${ph}" aria-label="Số chế tạo máy pha ${ph}">`;
+          return `<div class="phase-export-card${sn.trim() ? '' : ' flag-missing'}"><label><input type="checkbox" data-export-phase="${ph}" ${selected.has(ph) ? 'checked' : ''}> Pha ${ph}</label>${input}</div>`;
+        }).join('')
+        + '</div><span class="note">Nhập / sửa số chế tạo từng máy ngay tại đây (cũng là ô ở bước ① Thiết bị). Một pha tải DOCX riêng; nhiều pha tải thành một ZIP chứa từng BBTN.</span></div>'
         + '<div class="fields">' + A.cfgField('oltcSplitDirs', 'Số vòng quay OLTC trong BBTN từng pha', {
           options: [['both', 'Cả chiều tăng và giảm nấc'], ['up', 'Chỉ chiều tăng nấc'], ['down', 'Chỉ chiều giảm nấc']],
           note: 'Áp dụng chung cho cả 3 pha; ghi các lần chuyển nấc có số liệu của pha đó.' }) + '</div>';

@@ -192,7 +192,11 @@ h4 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600;
 .phase-export-title { display: block; font-size: 12px; font-weight: 650; margin-bottom: 8px; }
 .phase-export-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
 .phase-export-options label { display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; background: var(--panel, #fff); font-size: 12.5px; }
-.phase-export-options input { grid-row: span 2; }
+.phase-export-options input[type="checkbox"] { grid-row: span 2; }
+.phase-export-card { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; background: var(--panel, #fff); }
+.phase-export-card > label { border: 0; padding: 0; background: none; font-weight: 600; }
+.phase-export-card > input:not([type]) { width: 100%; min-width: 0; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--surface, #fff); }
+.phase-export-card.flag-missing { border-color: var(--fail, #d33); }
 .phase-export-sn { grid-column: 2; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .phase-export > .note { display: block; margin-top: 8px; font-size: 11.5px; color: var(--faint); }
 .field input.st-pass, .field select.st-pass { border-color: var(--pass); background: #f6fbf8; }
