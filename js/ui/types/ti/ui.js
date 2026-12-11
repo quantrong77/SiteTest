@@ -35,7 +35,7 @@
 
   // Mục 4 (từ hóa), 6 (tỷ số), 7 (R một chiều): nhập file máy đo — XML OMICRON CPC 100 (js/ui/types/ti/cpc-dialog.js),
   // Megger MRCT .pdbxml / PDF (js/ui/types/ti/mrct-dialog.js)
-  function sectionTools(id) {
+  function sectionTools(id, A) {
     if (id !== 'ex' && id !== 'ratio' && id !== 'dcr') return '';
     const cpc = id !== 'dcr';
     return '<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ máy đo</label><div class="row-actions">'
@@ -45,7 +45,8 @@
       + (cpc ? 'CPC 100: chọn một hoặc nhiều file XML (mỗi file một pha, vd “PHA A.xml”); app lấy mốc 25/50/75 % và điểm khuỷu từng cuộn, '
         + 'tỷ số đo của card CTRatio vào hàng bạn chọn. ' : '')
       + 'MRCT: chọn các file PowerDB hoặc báo cáo PDF (một lần chọn được nhiều file); app điền tỷ số, điện trở một chiều, đặc tính từ hóa và cực tính '
-      + 'theo pha, lõi, đầu phân dòng. File có nhiều cuộn hơn cấu hình sẽ tự mở thêm cuộn.</div></div>';
+      + 'theo pha, lõi, đầu phân dòng. File có nhiều cuộn hơn cấu hình sẽ tự mở thêm cuộn.</div></div>'
+      + (window.PdfAppendixUI ? PdfAppendixUI.html(A) : '');
   }
 
   const actions = {

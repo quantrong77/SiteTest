@@ -12,7 +12,7 @@
   const Q = { ratio: 'tỷ số', r: 'điện trở', ex: 'từ hóa' };
   // file không có số liệu đo: bỏ qua, chỉ liệt kê
   const EMPTY = /không có cuộn nào được đánh dấu|không tìm thấy bảng kết quả|không có số liệu biến dòng/i;
-  let cts = [], report = [], head = null, A = null;
+  let cts = [], report = [], head = null, A = null, pdfFiles = [];
 
   async function readOne(f) {
     if (/\.pdf$/i.test(f.name)) return Mrct.parsePdfItems(await PdfText.extract(f), f.name);
@@ -24,6 +24,8 @@
     const all = await Promise.all(Array.from(fileList).map(f => readOne(f).catch(e => ({ error: e.message, file: f.name }))));
     all.filter(x => x.error && !EMPTY.test(x.error)).forEach(x => A.toast(x.error, true));
     const list = all.filter(x => !x.error).sort((a, b) => a.file.localeCompare(b.file, 'vi', { numeric: true }));
+    // báo cáo PDF đọc được: đề nghị đính kèm làm phụ lục cuối BBTN (đủ bảng sai số, đường cong, đánh giá nameplate)
+    pdfFiles = Array.from(fileList).filter(f => /\.pdf$/i.test(f.name) && list.some(x => x.kind === 'pdf' && x.file === f.name));
     const M = Mrct.mergeFiles(list, {});
     report = M.report.concat(all.filter(x => x.error && EMPTY.test(x.error)).map(x => ({ file: x.file, status: 'empty', used: [], warn: [] })))
       .sort((a, b) => a.file.localeCompare(b.file, 'vi', { numeric: true }));
@@ -90,6 +92,7 @@
     h += '</section>';
     const res = TiImportMrct.writes(cts, A.schema, A.state.v);
     if (res.clash.length) h += `<div class="callout warn mrct-clash" role="alert"><b>Trùng ô:</b> ${res.clash.map(esc).join('; ')}. Đổi pha, cuộn hoặc bỏ chọn một lõi.</div>`;
+    if (pdfFiles.length) h += `<label class="chk"><input type="checkbox" data-timrct="attach" ${pdfFiles.attach !== false ? 'checked' : ''}> Đính kèm ${pdfFiles.length > 1 ? `${pdfFiles.length} báo cáo PDF` : 'báo cáo PDF'} làm phụ lục cuối BBTN (ảnh từng trang)</label>`;
     h += '<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-timrct="cancel">Hủy</button><button class="btn primary" data-timrct="apply">Điền vào biểu mẫu</button></div></div>';
     const old = $('#mrctPanel .ad-body'), top = old ? old.scrollTop : 0;
     $('#mrctPanel').innerHTML = h;
@@ -111,16 +114,18 @@
       keys.forEach(k => { st.v[k] = res.writes[k]; });
     });
     A.rebuild(more);
+    const attachedN = pdfFiles.length && pdfFiles.attach !== false && window.PdfAppendixUI ? await PdfAppendixUI.add(pdfFiles, A, true).catch(() => 0) : 0;
     const n = q => res.filled.filter(x => x.startsWith(q)).length;
     const notes = res.clash.concat(res.skipped);
     A.toast(`Đã điền từ ${report.filter(r => r.status === 'used').length || 1} file MRCT: ${n('Tỷ số')} tỷ số, ${n('R một chiều')} điện trở, ${n('Từ hóa')} đặc tính từ hóa${
-      more ? `; đã mở thêm tới ${res.cores} cuộn thứ cấp` : ''}.${notes.length ? ` Lưu ý: ${notes.slice(0, 6).join('; ')}${notes.length > 6 ? '…' : ''}.` : ''} Nhập nhiệt độ đo điện trở ở mục 7.`, !!notes.length);
+      more ? `; đã mở thêm tới ${res.cores} cuộn thứ cấp` : ''}${attachedN ? `; đính kèm ${attachedN} báo cáo PDF làm phụ lục cuối BBTN` : ''}.${notes.length ? ` Lưu ý: ${notes.slice(0, 6).join('; ')}${notes.length > 6 ? '…' : ''}.` : ''} Nhập nhiệt độ đo điện trở ở mục 7.`, !!notes.length);
   }
 
   document.addEventListener('change', e => {
     const t = e.target;
     if (!t.dataset || !t.dataset.timrct) return;
     const ct = cts[+t.dataset.t], c = ct && ct.cores[+t.dataset.c];
+    if (t.dataset.timrct === 'attach') { pdfFiles.attach = t.checked; return; }
     if (t.dataset.timrct === 'phase') ct.phase = t.value;
     if (t.dataset.timrct === 'use') c.use = t.checked;
     if (t.dataset.timrct === 'w') c.w = +t.value;

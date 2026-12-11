@@ -200,5 +200,32 @@
     } finally { pdf.destroy(); }
   }
 
-  window.PdfText = { extract, extractWithOcr, cropRegions };
+  // Dựng từng trang PDF thành ảnh PNG (phụ lục đính kèm cuối BBTN) — xử lý trong trình duyệt.
+  // bytes: ArrayBuffer của file PDF → [{ png: Uint8Array, w, h }]
+  async function renderPages(bytes, scale = 1.6) {
+    const lib = await withTimeout(loadLib(), 30000, 'Không tải được thư viện đọc PDF trong 30 giây; kiểm tra kết nối mạng.');
+    const pdf = await lib.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise;
+    const out = [];
+    try {
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        if (blob) out.push({ png: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height });
+      }
+      return out;
+    } finally { pdf.destroy(); }
+  }
+  async function pageCount(bytes) {
+    const lib = await withTimeout(loadLib(), 30000, 'Không tải được thư viện đọc PDF trong 30 giây; kiểm tra kết nối mạng.');
+    const pdf = await lib.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise;
+    try { return pdf.numPages; } finally { pdf.destroy(); }
+  }
+
+  window.PdfText = { extract, extractWithOcr, cropRegions, renderPages, pageCount };
 })();

@@ -1164,6 +1164,7 @@
     if (current === 'standards' || current === 'schematics') StandardsUI.afterRender();
     if (window.GuideUI && main.querySelector('[data-gimg]')) GuideUI.afterRender();
     if (window.MoistDfrUI && main.querySelector('[data-mdfr-preview]')) MoistDfrUI.afterRender(App);
+    if (window.PdfAppendixUI && main.querySelector('[data-pdfappx-state]')) PdfAppendixUI.afterRender(App);
     if (current === 'field') FieldUI.afterRender();
     ReactBridge.mount(current, main); // trang React: LS, ĐC, BC (js/ui/react-bridge.js)
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
@@ -1717,6 +1718,7 @@
         await ImportReportUI.action(act, b, App);
         if (activePdfReview && act === 'impReviewDone' && state.db && state.db.savedAt && state.db.savedAt !== before) { pdfDirty = false; updatePdfToolbar(); }
       }
+      else if (act && window.PdfAppendixUI && PdfAppendixUI.actions[act]) await PdfAppendixUI.actions[act](b, App);
       else if (act && TU().actions && TU().actions[act]) await track(b.textContent.trim() || act, () => TU().actions[act](b, App));
     } catch (err) {
       console.error(err);
@@ -1868,6 +1870,8 @@
         const tpl = await DocxTemplate.load(template.b64);
         if (tpl.tables.length < (phaseSchema.tables || R.stdTables) - 1) toast(`Cảnh báo: template pha ${phase} có ${tpl.tables.length} bảng — kiểm tra vị trí điền.`, true);
         const { cells, miss } = R.fill(tpl, { state: phaseState, res: phaseRes, schema: phaseSchema, assets });
+        const pdfAppx = window.PdfAppendixUI ? await PdfAppendixUI.blocks(phaseApp) : [];
+        if (pdfAppx.length) tpl.appendBlocks(pdfAppx);
         const blob = await tpl.toBlob();
         const name = `BBTN_${R.filePrefix}_${safeName(serial)}_${safeName(phaseState.v['meta.date'])}_Pha_${phase}.docx`;
         docs.push({ blob, name, serial, cells, miss });
@@ -1944,6 +1948,9 @@
     // Tài nguyên cần trình duyệt dựng (vd ảnh đồ thị chụp sóng cho phụ lục)
     const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
     const { cells, miss } = R.fill(tpl, { state, res, schema, assets });
+    // phụ lục PDF đính kèm (vd báo cáo MRCT của TI): ảnh từng trang nối cuối BBTN
+    const pdfAppx = window.PdfAppendixUI ? await PdfAppendixUI.blocks(App) : [];
+    if (pdfAppx.length) tpl.appendBlocks(pdfAppx);
     const v = state.v;
     const name = `BBTN_${R.filePrefix}_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`;
     return { tpl, cells, miss, name };

@@ -9,7 +9,10 @@
 
   const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
   const when = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleString('vi-VN'); };
-  const storagePath = (st, id) => `${st.v['meta.serial'] || 'MBA'}/${st.db.sessionId}/appendix/${id}.docx`;
+  // phụ lục PDF (PdfAppendixUI) lưu đuôi .pdf, báo cáo Word .docx
+  const storagePath = (st, id, type) => `${st.v['meta.serial'] || 'MBA'}/${st.db.sessionId}/appendix/${id}.${/pdf/i.test(type || '') ? 'pdf' : 'docx'}`;
+  const attached = st => [st.att && st.att.fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || []),
+    ...((st.att && st.att.pdfAppx) || [])].filter(Boolean);
 
   function shortCircuitHTML(A) {
     const st = A.state, esc = A.esc;
@@ -511,8 +514,8 @@
 
   // ---- đi kèm biên bản: .json (base64), CSDL (Storage)
   async function filesFor(st) {
-    const fra = st.att && st.att.fra, out = {};
-    const items = [fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const out = {};
+    const items = attached(st);
     for (const item of items) {
       const rec = await FileStore.get(item.id).catch(() => null);
       if (rec) out[item.id] = { name: rec.name, type: rec.type, b64: App.abToB64(rec.bytes) };
@@ -526,23 +529,23 @@
     }
   }
   async function afterDbSave(st) {
-    const items = [st.att && st.att.fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = attached(st);
     if (!st.db || !st.db.sessionId) return;
     for (const item of items) {
       const rec = await FileStore.get(item.id).catch(() => null);
       if (!rec) continue;
       const blob = new Blob([rec.bytes], { type: rec.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-      await DB.uploadDoc(st.db.sessionId, st.db.equipmentId || null, 'OTHER', storagePath(st, item.id), item.name, blob);
+      await DB.uploadDoc(st.db.sessionId, st.db.equipmentId || null, 'OTHER', storagePath(st, item.id, rec.type), item.name, blob);
     }
   }
   // Mở biên bản từ CSDL trên máy khác: tải báo cáo SFRA từ Storage về kho file của trình duyệt
   async function ensureFiles(st) {
-    const items = [st.att && st.att.fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || [])].filter(Boolean);
+    const items = attached(st);
     if (!items.length || !st.db || !st.db.sessionId) return;
     const docs = await DB.listDocs(st.db.sessionId);
     for (const item of items) {
       if (await FileStore.get(item.id).catch(() => null)) continue;
-      const d = docs.find(x => String(x.storage_path).includes(`/appendix/${item.id}.docx`));
+      const d = docs.find(x => String(x.storage_path).includes(`/appendix/${item.id}.`));
       if (!d) continue;
       const blob = await DB.downloadDoc(d.storage_path);
       await FileStore.put(item.id, { name: item.name, type: blob.type, bytes: await blob.arrayBuffer() });

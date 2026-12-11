@@ -124,6 +124,7 @@ const legacyScripts = [
   'js/ui/criteria-ui.js',
   'js/ui/standards-ui.js',
   'js/ui/appendix-ui.js',
+  'js/ui/pdf-appendix-ui.js',
   'js/ui/import-report-ui.js',
   'js/ui/qltn-ui.js',
   'js/ui/types/mba/cpc-dialog.js',

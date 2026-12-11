@@ -435,6 +435,7 @@ Ghi ký hiệu cực tính, chọn Đạt / Không đạt. Nhập MRCT điền s
   - mỗi lõi gán **cuộn** (mặc định theo mã lõi; lõi mã lớn như 14 xếp sau các lõi thường);
   - mỗi đầu ra gán **hàng S1-Sk** (cặp không bắt đầu từ S1 mặc định không điền), chọn đầu lấy đặc tính từ hóa.
 - MRCT điền tỷ số và sai số, tỷ số định mức (khi ô trống), R một chiều, từ hóa và cực tính. Hai lõi vào cùng một ô: app báo, chỉ điền lõi đầu. Hàng chưa khai đầu phân dòng: app báo để thêm ở mục 0.
+- **Phụ lục PDF cuối BBTN**: nhập báo cáo PDF của MRCT thì hộp thoại có ô **Đính kèm báo cáo PDF làm phụ lục cuối BBTN** (tích sẵn). Đính kèm thêm file PDF khác bằng nút **Đính kèm phụ lục PDF…** ở mục 4, 6, 7. Danh sách cho bỏ tích, sửa tiêu đề, xóa. Khi xuất BBTN mỗi trang PDF thành một ảnh sau phần số liệu, tiêu đề “PHỤ LỤC: …”. File đi kèm .json và lưu lên CSDL cùng biên bản.
 
 ### TI · Mục 7: Điện trở một chiều cuộn thứ cấp
 
