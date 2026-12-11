@@ -375,7 +375,11 @@
         ],
         grids: [{
           id: 'oltc.r', title: 'Số vòng quay theo pha', tables: [26],
-          rows: range(6, i => ({ k: `up${i + 1}`, label: `Tăng nấc ${i + 1}`, doc: 4 + i })).concat(range(6, i => ({ k: `dn${i + 1}`, label: `Giảm nấc ${i + 1}`, doc: 12 + i }))),
+          // nhãn hàng sửa được (vd "Tăng nấc 9"): lưu cfg.oltcLbl, khóa số liệu up1…dn6 giữ nguyên. Ô trên mẫu 3 pha chỉ ghi
+          // "Nấc đến: …" (không có nhãn hàng) → không ghi đè (lblNoDoc); BBTN tách riêng từng pha in nhãn đã sửa (oltcRounds)
+          editLabels: true, labelCfg: 'oltcLbl', lblNoDoc: true,
+          rows: range(6, i => ({ k: `up${i + 1}`, label: `Tăng nấc ${i + 1}`, doc: 4 + i })).concat(range(6, i => ({ k: `dn${i + 1}`, label: `Giảm nấc ${i + 1}`, doc: 12 + i })))
+            .map(r => Object.assign(r, { defLabel: r.label, label: ((cfg && cfg.oltcLbl) || {})[r.k] || r.label })),
           cols: [col('tap', 'Nấc đến', 0, { text: true, slot: /Nấc đến:(?<v>[^(]*)/ })]
             .concat(PH3.map((ph, i) => col('k' + ph, `K tác động – ${ph}`, 1 + i, { text: true })))
             .concat(PH3.map((ph, i) => col('c' + ph, `Hết chu trình – ${ph}`, 4 + i, { text: true }))),

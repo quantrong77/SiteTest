@@ -288,7 +288,7 @@
       // Đối tượng đo đã sửa/thêm → ghi vào cột đầu; đề mục cột đã sửa → ghi vào hàng tiêu đề của template
       if (/^wtgd\./.test(g.id) && !is3P) g.rows.forEach(r => { if (r.label && r.label !== r.defLabel) tpl.setCellText(tpl.cell(g.tables, r.doc, 0), r.label); });
       // nhãn hàng sửa được khác (vd chỉ danh biến dòng chân sứ): ghi vào cột nhãn của bảng (lblCol, mặc định cột 0)
-      if (g.editLabels && !/^wtgd\./.test(g.id)) g.rows.forEach(r => { if (r.label && r.defLabel !== undefined && r.label !== r.defLabel) tpl.setCellText(tpl.cell(g.tables, r.doc, g.lblCol || 0), r.label); });
+      if (g.editLabels && !g.lblNoDoc && !/^wtgd\./.test(g.id)) g.rows.forEach(r => { if (r.label && r.defLabel !== undefined && r.label !== r.defLabel) tpl.setCellText(tpl.cell(g.tables, r.doc, g.lblCol || 0), r.label); });
       // đề mục cột: so với chữ trên template (tplLabel, vd cột "a" của mẫu theo pha ghi thành "3.1");
       // hàng tiêu đề lệch cột như hàng kiểu loại / hãng (cmap, bảng sứ trung áp) thì dùng cùng vị trí
       if (g.editHdr || g.hdrDoc) {

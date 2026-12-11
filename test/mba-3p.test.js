@@ -306,6 +306,12 @@ test('mẫu chung 3 pha → BBTN riêng từng pha: số vòng quay OLTC của p
   same(rounds(undefined), [{ label: 'Tăng nấc 1', tap: '10', k: '5', cyc: '33' }, { label: 'Giảm nấc 1', tap: '9', k: '4', cyc: '32' }]);
   same(rounds('up').map(x => x.label), ['Tăng nấc 1']);
   same(rounds('down').map(x => x.label), ['Giảm nấc 1']);
+  // nhãn hàng sửa được (cfg.oltcLbl): khóa số liệu giữ nguyên, BBTN riêng từng pha in nhãn đã sửa
+  const cfgL = Object.assign({}, cfg3, { oltcLbl: { up1: 'Tăng nấc 9' } });
+  const srcL = M.buildSchema(cfgL), og = srcL.sections.find(x => x.id === 'oltc').grids[0];
+  assert.equal(og.editLabels, true);
+  same(og.rows.slice(0, 2).map(r => [r.k, r.label, r.defLabel]), [['up1', 'Tăng nấc 9', 'Tăng nấc 1'], ['up2', 'Tăng nấc 2', 'Tăng nấc 2']]);
+  same(ctx.MbaReport.phaseState({ type: 'MBA', v, cfg: cfgL, sum: { tick: {}, ev: {} }, att: {} }, srcL, tgt, 'B').att.oltcRounds.map(x => x.label), ['Tăng nấc 9', 'Giảm nấc 1']);
 });
 
 test('mẫu chung 3 pha → BBTN riêng từng pha: %Uđm không tải, hàng sứ chỉ mẫu 3 pha có, K riêng của sứ trung tính', () => {
