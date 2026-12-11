@@ -131,6 +131,55 @@
     return out;
   }
 
+  // Mẫu chung 3 pha (tổ 3 máy 1 pha): sứ xuyên của TỪNG máy → cột pha của máy đó trong bảng sứ mục 5.
+  // units: [{ phase: 'A'|'B'|'C', kids: thiết bị con (sứ) của máy trong CSDL, hist: BBTN gần nhất của máy { date, v, cfg } }]
+  // Bảng sứ mẫu 3 pha: b.hv / b.mv (cột A, B, C), b.n (trung tính từng máy, cột A, B, C), b.lv / b.lv2 (sứ 3.1 / 3.2, cột a, b, c).
+  // BBTN cũ theo pha (mẫu A/B/C): cột của máy ở b.hv / b.mv, trung tính = cột N bảng trung áp, hạ áp: cột a = sứ 3.1, cột b = sứ 3.2.
+  // BBTN cũ mẫu 3 pha: cùng khóa, lấy đúng cột pha của máy. → { khóa: { value, src } } (src 'CSDL' hoặc 'BBTN dd/mm/yyyy')
+  const BANK_SIDES = [['hv', '1.1'], ['mv', '2.1'], ['n', '2'], ['lv', '3.1'], ['lv2', '3.2']];
+  function bankBushingFrom(units, schema) {
+    const out = {};
+    const grids = {};
+    eachGridOf(schema, g => { const m = String(g.id).match(/^b\.(hv|mv|n|lv|lv2)\.meas$/); if (m) grids[m[1]] = g; });
+    if (!grids.hv || !grids.n) return out; // không phải bảng sứ mẫu 3 pha
+    const put = (k, value, src) => { const v = str(value); if (v && !out[k]) out[k] = { value: v, src }; };
+    const rowsOf = side => grids[side].rows.filter(r => r.text || r.serial).map(r => r.k);
+    const colOf = (side, ph) => (side === 'lv' || side === 'lv2' ? ph.toLowerCase() : ph);
+    (units || []).forEach(u => {
+      const ph = str(u.phase).toUpperCase();
+      if (!PHASES.includes(ph)) return;
+      // CSDL: sứ con của máy theo vị trí đầu sứ
+      (u.kids || []).filter(e => !e.class_code || e.class_code === 'SU').forEach(e => {
+        const pos = str(e.position);
+        const side = (BANK_SIDES.find(([, t]) => t === pos) || [])[0] || (str(e.phase).toUpperCase() === 'N' ? 'n' : '');
+        if (!side || !grids[side]) return;
+        const c = colOf(side, ph), p = `b.${side}.meas`;
+        put(`${p}.serial.${c}`, e.serial_no, 'CSDL');
+        put(`${p}.type.${c}`, e.model, 'CSDL');
+        const ir = e.rated && (e.rated.current_a || e.rated.ir);
+        if (ir) put(`${p}.ir.${c}`, ir, 'CSDL');
+      });
+      const h = u.hist;
+      if (!h || !h.v) return;
+      const HB = `BBTN ${String(h.date || '').slice(0, 10).split('-').reverse().join('/')}`.trim();
+      const t = str(h.cfg && h.cfg.template).toUpperCase();
+      const hist3P = t === '3P' || (h.cfg && h.cfg.layout === '3P');
+      Object.keys(grids).forEach(side => {
+        const c = colOf(side, ph);
+        // khóa ô của BBTN cũ ứng với ô (side, hàng, cột của máy)
+        const srcKey = r => {
+          if (hist3P) return `b.${side}.meas.${r}.${c}`;
+          if (side === 'hv' || side === 'mv') return `b.${side}.meas.${r}.${ph}`;
+          if (side === 'n') return `b.mv.meas.${r}.N`;
+          return `b.lv.meas.${r}.${side === 'lv' ? 'a' : 'b'}`;
+        };
+        rowsOf(side).forEach(r => put(`b.${side}.meas.${r}.${c}`, h.v[srcKey(r)], HB));
+      });
+    });
+    return out;
+  }
+  function eachGridOf(schema, fn) { ((schema && schema.sections) || []).forEach(s => (s.groups || []).forEach(g => (g.grids || []).forEach(fn))); }
+
   // Sứ xuyên theo test report xuất xưởng đang dùng đối chiếu → ô của bảng sứ mục 5, theo máy và vị trí đầu sứ
   // (cùng quy tắc với phần so sánh mục 5: cột của máy đang lập → máy chính; cột pha → số chế tạo máy pha đó; N → máy chính;
   // MBA 3 pha 110–220 kV chỉ có một máy).
@@ -201,7 +250,10 @@
     if (!cfg || !histCfg) return 0;
     let n = 0;
     cfg.hdr = cfg.hdr || {};
-    Object.entries(histCfg.hdr || {}).forEach(([k, l]) => { if (/^(b|bct)\./.test(k) && !cfg.hdr[k] && str(l)) { cfg.hdr[k] = l; n++; } });
+    // nhãn cột sứ chỉ chép khi cùng bố cục (mẫu theo pha A/B/C ↔ mẫu 3 pha khác nghĩa cột: vd cột a = sứ 3.1 ↔ sứ hạ áp pha a)
+    const lay = c => { const t = str(c && c.template).toUpperCase(); return t === '3P' || (c && c.layout === '3P') ? '3P' : ['A', 'B', 'C'].includes(t) ? '1P' : t; };
+    const sameLay = lay(cfg) === lay(histCfg);
+    Object.entries(histCfg.hdr || {}).forEach(([k, l]) => { if (/^(b|bct)\./.test(k) && (sameLay || !/^b\./.test(k)) && !cfg.hdr[k] && str(l)) { cfg.hdr[k] = l; n++; } });
     Object.keys(histCfg).filter(k => /^bctLbl_/.test(k)).forEach(k => {
       const cur = cfg[k] = Object.assign({}, cfg[k]);
       Object.entries(histCfg[k] || {}).forEach(([r, l]) => { if (!cur[r] && str(l)) { cur[r] = l; n++; } });
@@ -261,5 +313,5 @@
   // Tách một dòng thành 3 máy 1 pha A, B, C (kháng 1 pha, chống sét, TI, TU…): tên vận hành giữ, thêm pha
   const splitPhases = row => PHASES.map(p => Object.assign({}, row, { phase: p, serial_no: '' }));
 
-  window.EquipmentSpecs = { bayKind, bayTemplate, splitPhases, bayUnits, headFrom, bushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
+  window.EquipmentSpecs = { bayKind, bayTemplate, splitPhases, bayUnits, headFrom, bushingFrom, bankBushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
 })();

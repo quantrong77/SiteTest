@@ -186,13 +186,36 @@
     if (hist && hist.cfg && EquipmentSpecs.cfgFromHist(A.state.cfg, hist.cfg)) A.rebuild(true);
     const kids = eq ? (C().eqs || []).filter(e => e.parent_id === eq.id) : [];
     // sứ xuyên: CSDL trước, rồi test report xuất xưởng đang dùng đối chiếu (S/N theo máy + vị trí đầu sứ), cuối cùng BBTN gần nhất
-    const bush = EquipmentSpecs.bushingFrom(kids, A.schema, hist);
+    let bush = EquipmentSpecs.bushingFrom(kids, A.schema, hist);
+    // mẫu chung 3 pha (tổ 3 máy 1 pha): sứ xuyên của từng máy A, B, C (CSDL, BBTN gần nhất của chính máy đó) → cột pha của máy
+    const bank = await bankUnits();
+    if (bank.length) bush = Object.assign({}, EquipmentSpecs.bankBushingFrom(bank, A.schema), bush);
     const fxBush = fx ? EquipmentSpecs.bushingFromFactory(A.FX, A.schema, A.state) : {};
     const byDb = Object.fromEntries(Object.entries(bush).filter(([, f]) => f.src === 'CSDL'));
     const plan = A.applyHeadFills(Object.assign(EquipmentSpecs.headFrom(eq, fx, where, hist), bush, fxBush, byDb));
     const n = { CSDL: 0, 'Test report': 0, BBTN: 0 };
     Object.values(plan).forEach(f => { n[/^BBTN/.test(f.src) ? 'BBTN' : f.src] += 1; });
     return { n, report, fx: !!fx, hist };
+  }
+
+  // Tổ 3 máy 1 pha, mẫu chung 3 pha: máy của từng pha theo số chế tạo (danh mục CSDL) kèm sứ con và BBTN gần nhất của máy
+  async function bankUnits() {
+    const st = A.state;
+    if (!signedIn() || st.cfg.topology !== 'bank1p' || Schema.layoutOf(st.cfg) !== Schema.LAYOUT_3P) return [];
+    const eqs = C().eqs || [];
+    const out = [];
+    for (const p of PH) {
+      const sn = String((st.cfg.ps || {})[p] || '').trim();
+      const eq = sn && eqs.find(e => !e.parent_id && e.class_code === classCode() && Common.sameSerial(e.serial_no, sn));
+      if (!eq) continue;
+      let hist = null;
+      if (DB.latestForm) {
+        try { hist = await DB.latestForm(eq.id); } catch (err) { hist = null; }
+        if (hist && st.db && hist.id === st.db.sessionId) hist = null;
+      }
+      out.push({ phase: p, eq, kids: eqs.filter(e => e.parent_id === eq.id), hist });
+    }
+    return out;
   }
 
   // Thiết bị chưa gắn ngăn → điền như thiết bị trong ngăn; ngăn đang chọn (nếu có) gắn khi lưu CSDL

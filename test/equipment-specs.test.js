@@ -90,3 +90,37 @@ test('nguồn thông số: BBTN lịch sử bù ô CSDL / test report không có
   assert.deepEqual(g['meta.voltage'], { value: '225/115/23', src: 'Test report' }, 'test report trước BBTN');
   assert.deepEqual(J(ES.headFrom(eq, null, {}, null))['meta.voltage'], { value: '220', src: 'CSDL' });
 });
+
+test('mẫu chung 3 pha: sứ xuyên từng máy A, B, C từ CSDL và BBTN cũ theo pha → đúng cột pha của máy', () => {
+  const F = require('./mba-fixture');
+  const schema = ctx.Schema.build(Object.assign(F.defaultCfg(ctx.Schema), { template: '3P' }));
+  const histB = { date: '2023-05-01', cfg: { template: 'B' }, v: {
+    'b.hv.meas.serial.B': 'HV-B', 'b.hv.meas.type.B': 'GOE-B', 'b.mv.meas.serial.B': 'MV-B', 'b.mv.meas.serial.N': 'N-B',
+    'b.lv.meas.serial.a': 'LV31-B', 'b.lv.meas.serial.b': 'LV32-B', 'b.hv.meas.serial.A': 'KHONG-LAY' } };
+  const hist3P = { date: '2024-01-01', cfg: { template: '3P' }, v: { 'b.hv.meas.serial.A': 'HV-A3P', 'b.hv.meas.serial.B': 'KHONG-LAY', 'b.lv2.meas.serial.a': 'LV32-A' } };
+  const kidsC = [{ class_code: 'SU', position: '1.1', serial_no: 'HV-C-DB', model: 'GOE-C' }, { class_code: 'SU', position: '2', serial_no: 'N-C-DB' },
+    { class_code: 'SU', position: '3.2', serial_no: 'LV32-C-DB' }];
+  const out = J(ES.bankBushingFrom([{ phase: 'A', hist: hist3P }, { phase: 'B', hist: histB }, { phase: 'C', kids: kidsC, hist: histB }], schema));
+  const v = k => out[k] && out[k].value;
+  assert.equal(v('b.hv.meas.serial.A'), 'HV-A3P');
+  assert.equal(v('b.lv2.meas.serial.a'), 'LV32-A');
+  assert.equal(v('b.hv.meas.serial.B'), 'HV-B'); assert.equal(v('b.hv.meas.type.B'), 'GOE-B');
+  assert.equal(v('b.mv.meas.serial.B'), 'MV-B'); assert.equal(v('b.n.meas.serial.B'), 'N-B');
+  assert.equal(v('b.lv.meas.serial.b'), 'LV31-B'); assert.equal(v('b.lv2.meas.serial.b'), 'LV32-B');
+  // CSDL trước BBTN cũ; BBTN của máy B không ghi đè cột máy C bằng số máy B
+  assert.equal(v('b.hv.meas.serial.C'), 'HV-C-DB'); assert.equal(out['b.hv.meas.serial.C'].src, 'CSDL');
+  assert.equal(v('b.n.meas.serial.C'), 'N-C-DB'); assert.equal(v('b.lv2.meas.serial.c'), 'LV32-C-DB');
+  assert.equal(out['b.hv.meas.serial.B'].src, 'BBTN 01/05/2023');
+  // không phải bảng sứ mẫu 3 pha → không điền
+  assert.deepEqual(J(ES.bankBushingFrom([{ phase: 'B', hist: histB }], ctx.Schema.build(F.defaultCfg(ctx.Schema)))), {});
+});
+
+test('nhãn cột sứ của BBTN theo pha không chép sang mẫu 3 pha', () => {
+  const cfg = { template: '3P', hdr: {} };
+  ES.cfgFromHist(cfg, { template: 'A', hdr: { 'b.lv.meas.a': '3.1', 'bct.hv.x': 'BCT1' } });
+  assert.equal(cfg.hdr['b.lv.meas.a'], undefined);
+  assert.equal(cfg.hdr['bct.hv.x'], 'BCT1');
+  const cfg1 = { template: 'B', hdr: {} };
+  ES.cfgFromHist(cfg1, { template: 'A', hdr: { 'b.lv.meas.a': '3.1' } });
+  assert.equal(cfg1.hdr['b.lv.meas.a'], '3.1');
+});
