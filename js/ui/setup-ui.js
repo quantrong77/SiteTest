@@ -34,6 +34,17 @@
   const orphans = () => (C().eqs || []).filter(e => !e.parent_id && !e.bay_id && e.class_code === classCode() && e.status !== 'retired')
     .sort((a, b) => String(a.serial_no || '').localeCompare(String(b.serial_no || ''), 'vi', { numeric: true }));
   const orphanLabel = e => `${e.serial_no}${e.phase ? ` · pha ${e.phase}` : ''}${e.name ? ` · ${e.name}` : ''}${e.manufacturer ? ` · ${e.manufacturer}` : ''}`;
+  // máy trong ngăn, tổ theo lựa chọn máy từng pha (cfg.pickBankEq); máy không thuộc tổ đang chọn → danh sách máy lẻ
+  function pickedUnits(c, bayId) {
+    const u = EquipmentSpecs.bayUnits(c.eqs, bayId, classCode(), c.groups);
+    const bank = EquipmentSpecs.pickBank(u, A.state.cfg.pickBankEq);
+    if (!bank) return u;
+    const all = u.singles.concat(PH.map(p => u.bank[p]).filter(Boolean));
+    const inBank = new Set(PH.map(p => bank[p] && bank[p].id).filter(Boolean));
+    const singles = all.filter((e, i) => !inBank.has(e.id) && all.findIndex(x => x.id === e.id) === i)
+      .sort((a, b) => String(a.name || a.serial_no || '').localeCompare(String(b.name || b.serial_no || ''), 'vi', { numeric: true }));
+    return { bank, singles, cands: u.cands };
+  }
   function pickerHTML() {
     const c = C(), cfg = A.state.cfg;
     const bayOf = id => (c.bays || []).find(b => b.id === id);
@@ -41,7 +52,7 @@
     const sub = cfg.pickSub || (curBay && curBay.substation_id) || '';
     const bays = (c.bays || []).filter(b => b.substation_id === sub);
     const bayId = curBay && curBay.substation_id === sub ? curBay.id : '';
-    const units = bayId ? EquipmentSpecs.bayUnits(c.eqs, bayId, classCode(), c.groups) : { bank: null, singles: [] };
+    const units = bayId ? pickedUnits(c, bayId) : { bank: null, singles: [], cands: {} };
     const eqVal = cfg.pickEq || '';
     const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
     let h = '<div class="fields su-picker">'
@@ -52,6 +63,11 @@
       + (units.bank ? opt('bank', `${units.bank.group ? units.bank.group.name : 'Tổ 3 máy 1 pha'}: ${PH.filter(p => units.bank[p]).map(p => `${p} ${units.bank[p].serial_no}`).join(' · ')}`, eqVal === 'bank') : '')
       + units.singles.map(e => opt(e.id, `${e.name || e.class_name || e.class_code} — ${e.serial_no}${e.phase ? ` (pha ${e.phase})` : ''}`, eqVal === e.id)).join('')
       + (bayId ? opt('new', '＋ Thiết bị mới trong ngăn này', eqVal === 'new') : '') + '</select></div>';
+    // ngăn có hơn một máy cho một pha (máy thay thế, dự phòng…): chọn máy của từng pha trong tổ
+    if (eqVal === 'bank' && units.bank && PH.some(p => (units.cands[p] || []).length > 1)) {
+      h += PH.filter(p => (units.cands[p] || []).length).map(p => `<div class="field"><label for="suBank${p}">Máy pha ${p}</label><select id="suBank${p}" data-su="pickBank.${p}">`
+        + units.cands[p].map(e => opt(e.id, `${e.serial_no}${e.name ? ` — ${e.name}` : ''}`, units.bank[p] && units.bank[p].id === e.id)).join('') + '</select></div>').join('');
+    }
     if (eqVal === 'bank' && units.bank && !isSet3()) {
       const ph = cfg.pickPhase || 'A';
       h += `<div class="field"><label for="suPhase">Pha</label><select id="suPhase" data-su="pickPhase">`
@@ -246,7 +262,7 @@
     const bay = (c.bays || []).find(b => b.id === cfg.pickBay) || (c.bays || []).find(b => b.id === cfg.bayId);
     if (!bay) throw new Error('Chưa chọn ngăn');
     const sub = (c.subs || []).find(s => s.id === bay.substation_id) || {};
-    const units = EquipmentSpecs.bayUnits(c.eqs, bay.id, classCode(), c.groups);
+    const units = pickedUnits(c, bay.id);
     cfg.bayId = bay.id;
     let eq = null;
     if (cfg.pickEq === 'bank' && units.bank && isSet3()) {
@@ -304,9 +320,10 @@
     const t = e.target;
     if (!A || !t.dataset || !t.dataset.su) return;
     const cfg = A.state.cfg, k = t.dataset.su;
-    cfg[k] = t.value;
-    if (k === 'pickSub') { cfg.pickBay = ''; cfg.pickEq = ''; }
-    if (k === 'pickBay') cfg.pickEq = '';
+    if (k.startsWith('pickBank.')) cfg.pickBankEq = Object.assign({}, cfg.pickBankEq, { [k.slice(9)]: t.value });
+    else cfg[k] = t.value;
+    if (k === 'pickSub') { cfg.pickBay = ''; cfg.pickEq = ''; cfg.pickBankEq = {}; }
+    if (k === 'pickBay') { cfg.pickEq = ''; cfg.pickBankEq = {}; }
     // chọn thiết bị trong ngăn và thiết bị chưa gắn ngăn loại trừ nhau
     if (k === 'pickEq' && t.value) cfg.pickOrphan = '';
     if (k === 'pickOrphan' && t.value) cfg.pickEq = '';

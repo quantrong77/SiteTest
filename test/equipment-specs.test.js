@@ -26,7 +26,7 @@ test('ngăn: tổ 3 máy 1 pha rời (A/B/C), máy đơn, ngăn trống; bỏ th
   const r2 = J(ES.bayUnits(eqs, 'b2', 'MBA'));
   assert.equal(r2.bank, null);
   assert.deepEqual(r2.singles.map(e => e.serial_no), ['SN-T']);
-  assert.deepEqual(J(ES.bayUnits(eqs, 'khong-co', 'MBA')), { bank: null, singles: [] });
+  assert.deepEqual(J(ES.bayUnits(eqs, 'khong-co', 'MBA')), { bank: null, singles: [], cands: { A: [], B: [], C: [] } });
   // chỉ một máy có pha → không phải tổ
   assert.equal(ES.bayUnits([{ id: 'x', bay_id: 'b3', class_code: 'MBA', phase: 'A', serial_no: 'X' }], 'b3', 'MBA').bank, null);
 });
@@ -123,4 +123,23 @@ test('nhãn cột sứ của BBTN theo pha không chép sang mẫu 3 pha', () =>
   const cfg1 = { template: 'B', hdr: {} };
   ES.cfgFromHist(cfg1, { template: 'A', hdr: { 'b.lv.meas.a': '3.1' } });
   assert.equal(cfg1.hdr['b.lv.meas.a'], '3.1');
+});
+
+test('ngăn có hai bộ máy A/B/C (không khai báo tổ): chọn máy từng pha cho tổ', () => {
+  const two = [
+    { id: 'a1', bay_id: 'b9', class_code: 'MBA', phase: 'A', serial_no: 'X-A1' },
+    { id: 'b1', bay_id: 'b9', class_code: 'MBA', phase: 'B', serial_no: 'X-B1' },
+    { id: 'c1', bay_id: 'b9', class_code: 'MBA', phase: 'C', serial_no: 'X-C1' },
+    { id: 'a2', bay_id: 'b9', class_code: 'MBA', phase: 'A', serial_no: 'Y-A2' },
+    { id: 'b2', bay_id: 'b9', class_code: 'MBA', phase: 'B', serial_no: 'Y-B2' },
+    { id: 'c2', bay_id: 'b9', class_code: 'MBA', phase: 'C', serial_no: 'Y-C2' },
+  ];
+  const u = ES.bayUnits(two, 'b9', 'MBA');
+  assert.deepEqual(['A', 'B', 'C'].map(p => u.cands[p].map(e => e.id)), [['a1', 'a2'], ['b1', 'b2'], ['c1', 'c2']]);
+  assert.equal(u.singles.length, 3);
+  const bank = ES.pickBank(u, { A: 'a2', B: 'b2', C: 'c2' });
+  assert.deepEqual(['A', 'B', 'C'].map(p => bank[p].serial_no), ['Y-A2', 'Y-B2', 'Y-C2']);
+  // id không thuộc pha đó → giữ máy mặc định
+  assert.equal(ES.pickBank(u, { A: 'b2' }).A.id, 'a1');
+  assert.equal(ES.pickBank({ bank: null }, {}), null);
 });

@@ -19,10 +19,29 @@
     } else roots.forEach(e => { const p = str(e.phase).toUpperCase(); if (PHASES.includes(p) && !byPhase[p]) byPhase[p] = e; });
     if (Object.keys(byPhase).length < 2) { byPhase = {}; group = null; }
     const bank = Object.keys(byPhase).length >= 2 ? Object.assign(byPhase, group ? { group } : {}) : null;
+    // mọi máy trong ngăn theo pha (ngăn có thể có hơn một máy mỗi pha: máy thay thế, dự phòng, nhập trùng) — để người dùng chọn máy cho từng pha của tổ
+    const cands = {};
+    PHASES.forEach(p => {
+      const list = roots.filter(e => str(e.phase).toUpperCase() === p);
+      if (bank && bank[p] && !list.some(e => e.id === bank[p].id)) list.unshift(bank[p]);
+      cands[p] = list;
+    });
     const inBank = new Set(bank ? PHASES.filter(p => bank[p]).map(p => bank[p].id) : []);
     const singles = roots.filter(e => !inBank.has(e.id))
       .sort((a, b) => str(a.name || a.serial_no).localeCompare(str(b.name || b.serial_no), 'vi', { numeric: true }));
-    return { bank, singles };
+    return { bank, singles, cands };
+  }
+
+  // tổ theo lựa chọn từng pha của người dùng (pick = { A: id, B: id, C: id }); pha không chọn / id không còn → máy mặc định của tổ
+  function pickBank(units, pick) {
+    if (!units || !units.bank) return null;
+    const out = Object.assign({}, units.bank);
+    PHASES.forEach(p => {
+      const id = pick && pick[p];
+      const e = id && (units.cands[p] || []).find(x => x.id === id);
+      if (e) out[p] = e;
+    });
+    return out;
   }
 
   // Test report: giá trị theo cuộn { HV, MV, LV } → "HV/MV/LV" như cách ghi trên BBTN
@@ -313,5 +332,5 @@
   // Tách một dòng thành 3 máy 1 pha A, B, C (kháng 1 pha, chống sét, TI, TU…): tên vận hành giữ, thêm pha
   const splitPhases = row => PHASES.map(p => Object.assign({}, row, { phase: p, serial_no: '' }));
 
-  window.EquipmentSpecs = { bayKind, bayTemplate, splitPhases, bayUnits, headFrom, bushingFrom, bankBushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
+  window.EquipmentSpecs = { bayKind, bayTemplate, splitPhases, bayUnits, pickBank, headFrom, bushingFrom, bankBushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
 })();
