@@ -109,16 +109,64 @@
     if (EQ.pick !== null && EQ.forCur !== cur) EQ.pick = null; // đã mở biên bản khác
     return EQ.pick === null ? cur : EQ.pick;
   }
+  // Lọc theo trạm → ngăn lộ → thiết bị và ô tìm nhanh (số chế tạo, tên, trạm, ngăn, ngày, số biên bản, loại, lý do — gõ không dấu được)
+  const F = { sub: '', bay: '', q: '' };
+  const NO_BAY = '__none';
+  const fold = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  const bayKey = s => (s.bay_code ? `${s.substation_name || ''}|${s.bay_code}` : NO_BAY);
+  const inLoc = s => (!F.sub || (s.substation_name || '') === F.sub) && (!F.bay || bayKey(s) === F.bay);
+  function searchText(s) {
+    return fold([s.serial_no, s.equipment_name, s.class_code, s.substation_name, s.bay_code, s.test_date, s.test_date && s.test_date.split('-').reverse().join('/'),
+      s.report_no, s.reason, Common.KIND_LABEL[s.kind] || s.kind, s.status === 'final' ? 'đã chốt' : 'nháp',
+      s.source === 'factory_import' ? 'test report' : s.source === 'manual' ? 'bbtn cũ' : 'hiện trường'].join(' '));
+  }
+  // khớp chuỗi, hoặc khớp khi bỏ khoảng trắng / dấu câu (số chế tạo "2086480010" ≡ "208 648 0010")
+  const hasText = (src, w) => { const c = w.replace(/[^a-z0-9]+/g, ''); return src.includes(w) || (!!c && src.replace(/[^a-z0-9]+/g, '').includes(c)); };
+  function shownSessions() {
+    const sel = eqSelected(), q = fold(F.q).trim().replace(/\s+/g, ' ');
+    const base = (sessions || []).filter(s => inLoc(s) && (!sel || s.equipment_id === sel));
+    if (!q) return base;
+    // cả cụm từ khớp ở ít nhất một biên bản → chỉ lấy các biên bản khớp cụm ("tram thu b" không ra trạm A);
+    // không thì từng từ đều phải có (thứ tự tùy ý)
+    const texts = base.map(searchText), phrase = texts.map(t => hasText(t, q));
+    if (phrase.some(Boolean)) return base.filter((_, i) => phrase[i]);
+    const words = q.split(' ');
+    return base.filter((_, i) => words.every(w => hasText(texts[i], w)));
+  }
   function sessionsHTML() {
     if (!sessions) return '<div class="empty">Đang tải…</div>';
     if (!sessions.length) return '<div class="empty">Chưa có biên bản nào trong CSDL.</div>';
-    const sel = eqSelected(), choices = eqChoices();
-    const shown = sel ? sessions.filter(s => s.equipment_id === sel) : sessions;
+    // thiết bị đang chọn nằm ngoài trạm / ngăn đã lọc → bỏ chọn thiết bị
+    let sel = eqSelected();
+    if (sel && !sessions.some(s => s.equipment_id === sel && inLoc(s))) { EQ.pick = ''; EQ.forCur = curEqId(); sel = ''; }
     const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
-    let h = `<div class="fields"><div class="field wide"><label for="dbEqSel">Thiết bị</label><select id="dbEqSel">${opt('', `Tất cả thiết bị (${sessions.length} biên bản)`, !sel)}`;
+    const count = list => list.length;
+    const subs = [...new Set(sessions.map(s => s.substation_name || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+    const subRows = sessions.filter(s => !F.sub || (s.substation_name || '') === F.sub);
+    const bays = [...new Map(subRows.filter(s => s.bay_code).map(s => [bayKey(s), s])).values()]
+      .sort((a, b) => (a.substation_name || '').localeCompare(b.substation_name || '', 'vi') || a.bay_code.localeCompare(b.bay_code, 'vi', { numeric: true }));
+    const noBay = subRows.filter(s => !s.bay_code).length;
+    const choices = eqChoices().filter(e => sessions.some(s => s.equipment_id === e.id && inLoc(s)));
+    let h = '<div class="fields db-filters">';
+    h += `<div class="field"><label for="dbSubSel">Trạm</label><select id="dbSubSel">${opt('', `Tất cả trạm (${count(sessions)})`, !F.sub)}`
+      + subs.map(n => opt(n, `${n} (${count(sessions.filter(s => s.substation_name === n))})`, F.sub === n)).join('')
+      + '</select></div>';
+    h += `<div class="field"><label for="dbBaySel">Ngăn lộ</label><select id="dbBaySel">${opt('', `Tất cả ngăn (${count(subRows)})`, !F.bay)}`
+      + bays.map(b => opt(bayKey(b), `${F.sub ? '' : `${b.substation_name || ''} · `}${b.bay_code} (${count(subRows.filter(s => bayKey(s) === bayKey(b)))})`, F.bay === bayKey(b))).join('')
+      + (noBay ? opt(NO_BAY, `Chưa gắn ngăn (${noBay})`, F.bay === NO_BAY) : '') + '</select></div>';
+    h += `<div class="field wide"><label for="dbEqSel">Thiết bị</label><select id="dbEqSel">${opt('', `Tất cả thiết bị (${choices.length})`, !sel)}`;
     const groups = [...new Set(choices.map(e => e.where))];
     h += groups.map(g => `<optgroup label="${esc(g)}">${choices.filter(e => e.where === g).map(e => opt(e.id, `${e.serial}${e.name ? ` — ${e.name}` : ''} (${e.n})${e.id === curEqId() ? ' · biên bản đang mở' : ''}`, e.id === sel)).join('')}</optgroup>`).join('');
-    h += `</select></div></div><div class="hint-text">${sel ? `Hiện ${shown.length}/${sessions.length} biên bản của thiết bị đã chọn.` : `Hiện tất cả ${sessions.length} biên bản.`}</div>`;
+    h += '</select></div>';
+    h += `<div class="field wide"><label for="dbSessQ">Tìm nhanh</label><input id="dbSessQ" type="search" value="${esc(F.q)}" placeholder="Số chế tạo, tên thiết bị, ngày, số biên bản, lý do…" autocomplete="off"></div>`;
+    h += `</div>${F.sub || F.bay || sel || F.q ? '<div class="row-actions" style="margin-top:0"><button class="btn small" data-act="dbFilterClear">Bỏ lọc</button></div>' : ''}`;
+    return h + `<div id="dbSessList">${sessionsListHTML()}</div>`;
+  }
+  function sessionsListHTML() {
+    const shown = shownSessions();
+    const filtered = !!(F.sub || F.bay || eqSelected() || F.q);
+    let h = `<div class="hint-text">${filtered ? `Hiện ${shown.length}/${sessions.length} biên bản theo bộ lọc.` : `Hiện tất cả ${sessions.length} biên bản.`}</div>`;
+    if (!shown.length) return h + '<div class="empty">Không có biên bản phù hợp bộ lọc.</div>';
     h += '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>';
     shown.forEach(s => {
       const cur = App.state.db && App.state.db.sessionId === s.id;
@@ -415,6 +463,7 @@
 
   // ------------------------------------------------------------------ hành động
   async function action(act, btn) {
+    if (act === 'dbFilterClear') { F.sub = ''; F.bay = ''; F.q = ''; EQ.pick = ''; EQ.forCur = curEqId(); redrawSessions(); return; }
     if (busy) return;
     if (/^dbSave/.test(act) && !DB.user) {
       if (DB.client) { Notify.show({ type: 'info', msg: 'Đăng nhập để lưu biên bản lên CSDL.' }); AuthUI.openDialog('signin'); }
@@ -511,11 +560,21 @@
     } finally { busy = false; if (btn.isConnected) btn.disabled = false; }
   }
 
-  // Chọn thiết bị để lọc "Biên bản đã lưu"
+  // Lọc "Biên bản đã lưu": trạm → ngăn → thiết bị (vẽ lại cả bộ lọc vì danh sách lựa chọn đổi theo)
+  const redrawSessions = () => { const el = $('#dbSessions'); if (el) el.innerHTML = sessionsHTML(); };
   document.addEventListener('change', e => {
-    if (!e.target || e.target.id !== 'dbEqSel') return;
-    EQ.pick = e.target.value; EQ.forCur = curEqId();
-    const el = $('#dbSessions'); if (el) el.innerHTML = sessionsHTML();
+    const id = e.target && e.target.id;
+    if (id === 'dbSubSel') { F.sub = e.target.value; F.bay = ''; EQ.pick = ''; EQ.forCur = curEqId(); redrawSessions(); }
+    else if (id === 'dbBaySel') { F.bay = e.target.value; EQ.pick = ''; EQ.forCur = curEqId(); redrawSessions(); }
+    else if (id === 'dbEqSel') { EQ.pick = e.target.value; EQ.forCur = curEqId(); redrawSessions(); }
+  });
+  // Tìm nhanh: lọc ngay khi gõ, chỉ vẽ lại bảng (giữ con trỏ trong ô tìm)
+  document.addEventListener('input', e => {
+    if (!e.target || e.target.id !== 'dbSessQ') return;
+    F.q = e.target.value;
+    const el = $('#dbSessList'); if (el) el.innerHTML = sessionsListHTML();
+    const bar = $('#dbSessions .db-filters + .row-actions');
+    if (!!bar !== !!(F.sub || F.bay || eqSelected() || F.q)) { const pos = e.target.selectionStart; redrawSessions(); const q = $('#dbSessQ'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }
   });
   // Tải tài liệu từ Storage
   document.addEventListener('click', async e => {

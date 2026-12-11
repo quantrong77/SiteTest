@@ -779,6 +779,7 @@ Một dấu trang dùng được cho mọi loại thiết bị và mọi phiếu
 - **Đăng nhập** (email / Google). Tài khoản mới **Chờ duyệt** đến khi Quản trị cấp quyền.
 - **Lưu nháp** · **Lưu & chốt** · **Lưu thành biên bản mới**.
 - **Biên bản đã lưu**: Mở · Tài liệu · Xu hướng · Xuất BBTN · Xóa.
+  - Lọc: **Trạm** → **Ngăn lộ** → **Thiết bị** (chọn trạm thì danh sách ngăn, thiết bị chỉ còn của trạm đó); **Tìm nhanh** theo số chế tạo (bỏ qua khoảng trắng), tên, trạm, ngăn, ngày (2024-10-13 hoặc 13/10/2024), số biên bản, lý do — gõ không dấu được; **Bỏ lọc** để xem hết.
 
 | Vai trò | Được làm |
 |---|---|
