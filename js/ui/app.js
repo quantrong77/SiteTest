@@ -840,19 +840,23 @@
     let h = `<h3>${fxPage ? 'Template & số liệu xuất xưởng' : 'Template'}</h3><div class="fields">`;
     h += cfgField('template', 'Mẫu BBTN theo cấu hình', { options: templateOptions.length ? templateOptions : [[state.cfg.template, topology === 'bank1p' ? 'Mẫu chung 3 MBA một pha' : topology === 'threePhase' ? 'Mẫu MBA ba pha' : 'Mẫu MBA một pha']] });
     h += `<div class="field"><label>Nạp template khác (.docx cùng cấu trúc)</label><button class="btn" data-act="loadDocx">Chọn file template…</button></div>`;
-    // nhiều file (vd AT1, AT2): chọn file đang dùng; app tự chọn theo số chế tạo máy chính khi nhập hoặc mở biên bản
-    if (fxPage) h += FXS.length > 1
-      ? `<div class="field"><label>File số liệu xuất xưởng (${FXS.length} file — tự chọn theo số chế tạo)</label><select data-fxsel>${FXS.map((x, i) => `<option value="${i}" ${x.api === FX ? 'selected' : ''}>${esc(x.name)} — ${esc(x.api.data.order.join(', '))}</option>`).join('')}</select></div>`
-      : `<div class="field"><label>File số liệu xuất xưởng</label><div class="calcval file" title="${esc(D ? D.fileName : '')}">${esc(D ? D.fileName : 'chưa nạp')}</div></div>`;
+    // File xuất xưởng chỉ hiện khi có số chế tạo của biên bản (file khác nạp trên máy không tính là "đã có");
+    // nhiều file khớp (vd AT1, AT2 cùng đợt): chọn file đang dùng — app tự chọn theo số chế tạo khi nhập hoặc mở biên bản
+    const fxHits = fxPage && !state.cfg.noFactory ? FXS.filter(x => recordSerials().some(sn => x.api.has(sn))) : [];
+    const fxOn = !!(FX && fxHits.some(x => x.api === FX));
+    if (fxPage) h += fxHits.length > 1
+      ? `<div class="field"><label>File số liệu xuất xưởng (${fxHits.length} file có số chế tạo của máy)</label><select data-fxsel>${FXS.map((x, i) => fxHits.includes(x) ? `<option value="${i}" ${x.api === FX ? 'selected' : ''}>${esc(x.name)} — ${esc(x.api.data.order.join(', '))}</option>` : '').join('')}</select></div>`
+      : `<div class="field"><label>File số liệu xuất xưởng</label><div class="calcval file" title="${esc(fxOn ? D.fileName : '')}">${esc(state.cfg.noFactory ? 'Không dùng (đã tích “Chưa có số liệu xuất xưởng”)' : fxOn ? D.fileName : 'Chưa có số liệu xuất xưởng của máy này')}</div>`
+        + `${!fxOn && FXS.length && !state.cfg.noFactory ? `<span class="note">Trên máy có ${FXS.length} file xuất xưởng nhưng không file nào có số chế tạo ${esc(recordSerials().join(', ') || 'của biên bản')}.</span>` : ''}</div>`;
     if (fxPage) h += `<div class="field"><label>Thêm file xuất xưởng (.xlsx, giữ cả các file đã nạp)</label><button class="btn" data-act="loadXlsx">Thêm file .xlsx…</button></div>`;
     h += (U.generalFiles ? U.generalFiles(App) : '') + '</div>';
     if (fxPage) h += noFactoryHTML();
     h += U.reportScopeFields ? U.reportScopeFields(App) : '';
-    if (D && D.warnings.length) h += `<div class="callout warn"><b>${esc(D.fileName)}:</b><br>${D.warnings.map(esc).join('<br>')}</div>`;
-    if (fxPage) h += fileTempsHTML(FXS.find(x => x.api === FX));
+    if (fxOn && D.warnings.length) h += `<div class="callout warn"><b>${esc(D.fileName)}:</b><br>${D.warnings.map(esc).join('<br>')}</div>`;
+    if (fxPage && fxOn) h += fileTempsHTML(FXS.find(x => x.api === FX));
     h += U.generalConfig ? U.generalConfig(App) : '';
     // "Các máy trong file xuất xưởng": xem ở mục XX (khối File .xlsx trên máy này)
-    if (D) h += '<div class="hint-text">Các máy trong file xuất xưởng (Job No., P0, nhiệt độ đo, độ ẩm DFR): xem ở <button class="btn small" data-nav="factory">XX Số liệu xuất xưởng</button>.</div>';
+    if (fxOn) h += '<div class="hint-text">Các máy trong file xuất xưởng (Job No., P0, nhiệt độ đo, độ ẩm DFR): xem ở <button class="btn small" data-nav="factory">XX Số liệu xuất xưởng</button>.</div>';
     return h;
   }
 

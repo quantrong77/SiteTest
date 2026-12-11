@@ -242,7 +242,7 @@
         + '<div class="hint-text">Chọn cùng lúc các file <b>.csv</b> xuất từ máy (điện trở một chiều, tỷ số biến, chuyển nấc) và file <b>.bin</b> cùng tên (dạng sóng chụp OLTC); có thể chọn file của cả ba pha. Bỏ qua các file .dat, .mat.</div></div>';
     }
     // mục 5: test report sứ của hãng (tra theo S/N sứ) — nạp ngay tại mục dùng nó
-    if (id === 'bushing') return `<div class="bct-tools"><div class="fields">${generalFiles(A)}${dobleField('sứ')}</div><div class="hint-text">File test report sứ Hitachi (.xlsx, sheet TestReport + TraCuu): app gộp theo S/N sứ, so C1, tanδ đo được với giá trị hãng. Nạp được nhiều file (sứ của nhiều máy). ${DOBLE_HINT}</div></div>`;
+    if (id === 'bushing') return `<div class="bct-tools"><div class="fields">${generalFiles(A)}${dobleField('sứ')}</div><div class="hint-text">File test report sứ xuyên của hãng (.xlsx, sheet TestReport + TraCuu): app gộp theo S/N sứ, so C1, tanδ đo được với giá trị hãng. Nạp được nhiều file (sứ của nhiều máy). ${DOBLE_HINT}</div></div>`;
     // mục 7: tgδ, điện dung cuộn dây từ file Doble M4000; mục 2: không tải (U rms, I0, Pm) cùng file
     if (id === 'noload') return `<div class="bct-tools"><div class="fields">${dobleField('không tải (U, I0, P)', 'không tải')}</div><div class="hint-text">${DOBLE_HINT} Không tải: mỗi pha lần đo điện áp thấp (vd 380 V) vào lần 1, điện áp cao nhất (vd 2 kV, 10 kV) vào lần 2; U'mean Doble không đo.</div></div>`;
     if (id === 'wtgd') return `<div class="bct-tools"><div class="fields">${dobleField('cuộn dây')}</div><div class="hint-text">${DOBLE_HINT}</div></div>`;
@@ -476,7 +476,12 @@
   function generalFiles(A) {
     const HB = HitachiBushing;
     const extra = hitFiles(A).length;
-    return `<div class="field"><label>Test report sứ Hitachi (quy đổi 20 °C)</label><div class="calcval file" title="${A.esc(HB.sources.join('; '))}">${A.esc(HB.sources.length ? `${HB.sources.length} file` : 'chưa nạp')}${HB.sources.length ? ` · ${HB.reports.length} sứ` : ''}</div></div>`
+    // chỉ tính test report có số chế tạo sứ của biên bản (ô số chế tạo bảng sứ mục 5); file khác trên máy không tính là "đã có"
+    const sus = [...new Set(Object.entries(A.state.v || {}).filter(([k, x]) => /^b\.\w+\.meas\.serial\./.test(k) && String(x || '').trim()).map(([, x]) => String(x).trim()))];
+    const hit = sus.filter(sn => HB.report(sn));
+    const val = hit.length ? `Có test report của ${hit.length}/${sus.length} sứ` : sus.length ? 'Chưa có test report sứ của máy này' : 'Chưa có (chưa nhập số chế tạo sứ ở mục 5)';
+    return `<div class="field"><label>Test report sứ xuyên (quy đổi 20 °C)</label><div class="calcval file" title="${A.esc(hit.join(', '))}">${A.esc(val)}</div>`
+      + `${HB.sources.length && !hit.length ? `<span class="note">Trên máy có ${HB.sources.length} file test report sứ (${HB.reports.length} sứ) — không có sứ nào của biên bản.</span>` : ''}</div>`
       + `<div class="field"><label>Thêm test report sứ (.xlsx, sheet TestReport + TraCuu; gộp theo S/N sứ)</label><div class="row-actions"><button class="btn" data-act="loadHitachi">Thêm file .xlsx…</button>${extra ? `<button class="btn" data-act="resetHitachi">Bỏ ${extra} file đã thêm</button>` : ''}</div></div>`;
   }
 
