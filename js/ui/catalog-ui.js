@@ -41,7 +41,7 @@
       title: 'Thiết bị', fields: [
         { k: 'bay_id', label: 'Thuộc ngăn lộ *', type: 'select', req: true, options: () => (C.bays || []).map(b => [b.id, `${b.substation_name} · ${b.code}${b.name ? ' – ' + b.name : ''}`]) },
         { k: 'class_code', label: 'Loại thiết bị *', type: 'select', req: true, options: () => (C.classes || []).map(c => [c.code, `${c.code} – ${c.name_vi}`]) },
-        { k: 'parent_id', label: 'Thuộc thiết bị (sứ, OLTC, BCT…)', type: 'select', options: () => [['', '— thiết bị chính —']].concat(eqOfBay(C.form && C.form.data.bay_id).filter(e => !e.parent_id && e.id !== (C.form && C.form.id)).map(e => [e.id, `${e.class_code} · ${e.serial_no}${e.name ? ' – ' + e.name : ''}`])) },
+        { k: 'parent_id', label: 'Thiết bị phụ thuộc (sứ, OLTC, BCT…)', type: 'select', options: () => [['', '— thiết bị chính —']].concat(eqOfBay(C.form && C.form.data.bay_id).filter(e => !e.parent_id && e.id !== (C.form && C.form.id)).map(e => [e.id, `${e.class_code} · ${e.serial_no}${e.name ? ' – ' + e.name : ''}`])) },
         { k: 'serial_no', label: 'Số chế tạo *', req: true },
         { k: 'name', label: 'Tên / ký hiệu vận hành', list: ['AT1 pha A', 'AT1 pha B', 'AT1 pha C'], dyn: from(() => C.eqs, 'name') },
         { k: 'phase', label: 'Pha', list: ['A', 'B', 'C', 'ABC', 'N'] },
