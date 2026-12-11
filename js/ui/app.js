@@ -1102,6 +1102,9 @@
     // trang của chức năng loại đang mở không có (vd mở biên bản loại khác khi đang ở trang 3D) → về Thông tin chung
     if (['model3d', 'factory', 'importReport', 'appendix', 'qltn'].includes(current) && !typeHas(current)) current = 'general';
     if (current === 'home' && lastMain !== 'home') HomeUI.reset(); // vào trang chính: tải lại biên bản gần đây
+    // vẽ lại cùng trang (vd tích / bỏ tích "Thực hiện"): giữ vị trí cuộn; đổi trang thì về đầu
+    const samePage = lastMain === current;
+    const keepScroll = samePage ? { main: main.scrollTop, win: window.scrollY } : null;
     lastMain = current;
     let html;
     if (current === 'home') html = HomeUI.render(App);
@@ -1129,8 +1132,20 @@
     else html = renderSection(schema.sections.find(s => s.id === current));
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (!SHARED_PAGES.includes(current)) html = crumbsHTML() + html;
-    if (activePdfReview) html = pdfReviewHTML(html);
-    main.innerHTML = html + (current === 'home' ? '' : pagerHTML()) + dl;
+    const tail = (current === 'home' ? '' : pagerHTML()) + dl;
+    // soát song song: khung PDF đang mở giữ nguyên (không nạp lại, không mất trang đang xem), chỉ vẽ lại khung biểu mẫu
+    const shell = activePdfReview && main.querySelector(':scope > .pdf-review-shell');
+    if (shell && shell.dataset.url === activePdfReview.url) {
+      const form = shell.querySelector('.pdf-review-form'), top = samePage ? form.scrollTop : 0;
+      form.innerHTML = html; form.scrollTop = top;
+      shell.querySelector('.pdf-review-fname').textContent = activePdfReview.fileName || 'Tài liệu PDF';
+      updatePdfToolbar();
+      while (shell.nextSibling) shell.nextSibling.remove();
+      shell.insertAdjacentHTML('afterend', tail);
+    } else {
+      main.innerHTML = (activePdfReview ? pdfReviewHTML(html) : html) + tail;
+    }
+    if (keepScroll) { main.scrollTop = keepScroll.main; if (window.scrollY !== keepScroll.win) window.scrollTo(0, keepScroll.win); }
     updateComputed();
     DbUI.afterRender(current); // trang khác: chỉ bỏ điểm “biên bản đang nhập” đã gửi sang trang Xu hướng
     if (current === 'model3d') MbaModel3DUI.init(main);
@@ -1178,8 +1193,8 @@
   function updatePdfToolbar() { const el = $('#pdfRevActs'); if (el) el.innerHTML = pdfToolbarActs(); }
   function pdfReviewHTML(formHTML) {
     if (!activePdfReview) return formHTML;
-    return `<div class="pdf-review-shell">
-      <div class="pdf-review-toolbar"><div><strong>Đối chiếu BBTN PDF</strong><span>${esc(activePdfReview.fileName || 'Tài liệu PDF')}</span></div>
+    return `<div class="pdf-review-shell" data-url="${esc(activePdfReview.url)}">
+      <div class="pdf-review-toolbar"><div><strong>Đối chiếu BBTN PDF</strong><span class="pdf-review-fname">${esc(activePdfReview.fileName || 'Tài liệu PDF')}</span></div>
         <div class="row-actions" id="pdfRevActs" style="margin:0">${pdfToolbarActs()}</div></div>
       <div class="pdf-review-split"><section class="pdf-review-source" aria-label="Biên bản PDF gốc">
         <iframe title="Biên bản PDF gốc" src="${esc(activePdfReview.url)}"></iframe></section>
