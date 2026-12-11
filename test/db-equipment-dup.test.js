@@ -1,0 +1,92 @@
+// Lưu biên bản: thiết bị (loại, số chế tạo) đã có trong CSDL nhưng lượt tìm gần đúng không trả về bản đó
+// (nhiều số chế tạo "giống" vượt giới hạn) → không được chèn trùng gây lỗi equipment_class_code_serial_no_key.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { load } = require('./harness');
+
+// Supabase giả: bảng equipment trong bộ nhớ, ràng buộc duy nhất (class_code, serial_no)
+function fakeSupabase(tables, opts = {}) {
+  const log = [];
+  const from = name => {
+    const q = { name, op: 'select', filters: [], lim: null, body: null };
+    const rows = () => tables[name] || (tables[name] = []);
+    const match = r => q.filters.every(f => f(r));
+    const run = () => {
+      if (q.op === 'insert') {
+        const b = q.body;
+        opts.tried = true;
+        if (name === 'equipment' && rows().some(r => r.class_code === b.class_code && r.serial_no === b.serial_no)) {
+          return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "equipment_class_code_serial_no_key"' } };
+        }
+        const row = Object.assign({ id: `eq-${rows().length + 1}` }, b);
+        rows().push(row); log.push(['insert', name, b]);
+        return { data: q.single ? row : [row], error: null };
+      }
+      if (q.op === 'update') {
+        const hit = rows().filter(match); hit.forEach(r => Object.assign(r, q.body)); log.push(['update', name, q.body]);
+        return { data: hit, error: null };
+      }
+      let out = rows().filter(match);
+      if (q.fuzzy && opts.fuzzyMiss) out = []; // mô phỏng: bản đúng nằm ngoài giới hạn trả về
+      if (opts.blind && !opts.tried) out = []; // mô phỏng: mọi lượt tìm trước khi chèn đều trượt
+      if (q.lim != null) out = out.slice(0, q.lim);
+      return { data: q.single ? out[0] : out, error: null };
+    };
+    const api = {
+      select() { return api; },
+      insert(b) { q.op = 'insert'; q.body = b; return api; },
+      update(b) { q.op = 'update'; q.body = b; return api; },
+      eq(k, v) { q.filters.push(r => r[k] === v); return api; },
+      ilike(k, pat) { q.fuzzy = true; const re = new RegExp('^' + pat.split('%').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i'); q.filters.push(r => re.test(String(r[k] || ''))); return api; },
+      limit(n) { q.lim = n; return api; },
+      single() { q.single = true; return api; },
+      then(res, rej) { return Promise.resolve(run()).then(res, rej); },
+    };
+    return api;
+  };
+  return { log, client: { from, rpc: async () => ({ data: 3, error: null }), auth: {} } };
+}
+
+function setup(tables, opts) {
+  const fake = fakeSupabase(tables, opts);
+  const ctx = load(['js/domain/common.js', 'js/data/db.js'], { localStorage: { 'bbtn-mba.supabase': JSON.stringify({ url: 'https://demo.supabase.co', key: 'k' }) } });
+  ctx.document.dispatchEvent = () => {};
+  ctx.CustomEvent = function () {};
+  ctx.supabase = { createClient: () => fake.client };
+  assert.ok(ctx.DB.connect());
+  return { ctx, fake };
+}
+
+const pack = serial => ({
+  mainRef: `TI|${serial}`,
+  refs: [{ key: `TI|${serial}`, class_code: 'TI', serial_no: serial, phase: 'A', rated: { ratio: '600/1' } }],
+  rows: [], session: { test_date: '2026-01-02', source: 'field_app' }, findings: [],
+});
+
+test('TI đã có trong CSDL, tìm gần đúng bỏ sót → dùng lại bản có sẵn, không báo trùng khóa', async () => {
+  const tables = { equipment: [{ id: 'eq-old', class_code: 'TI', serial_no: 'FAKE-001', bay_id: 'bay-1', rated: { voltage: '22' } }] };
+  const { ctx } = setup(tables, { fuzzyMiss: true });
+  const r = await ctx.DB.saveField(pack('FAKE-001'), { v: {}, cfg: {} }, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-old');
+  assert.strictEqual(tables.equipment.length, 1);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(tables.equipment[0].rated)), { voltage: '22', ratio: '600/1' });
+});
+
+test('Số chế tạo mới → chèn thiết bị mới', async () => {
+  const tables = { equipment: [{ id: 'eq-old', class_code: 'TI', serial_no: 'FAKE-001' }] };
+  const { ctx } = setup(tables);
+  const r = await ctx.DB.saveField(pack('FAKE-002'), { v: {}, cfg: { bayId: 'bay-9' } }, 'draft');
+  assert.notStrictEqual(r.equipmentId, 'eq-old');
+  assert.strictEqual(tables.equipment.length, 2);
+  assert.strictEqual(tables.equipment[1].bay_id, 'bay-9');
+});
+
+test('Tìm không thấy nhưng chèn bị trùng khóa → lấy bản có sẵn, giữ ngăn đã gắn', async () => {
+  const tables = { equipment: [{ id: 'eq-old', class_code: 'TI', serial_no: 'FAKE-003', bay_id: 'bay-1' }] };
+  const { ctx } = setup(tables, { blind: true });
+  const r = await ctx.DB.saveField(pack('FAKE-003'), { v: {}, cfg: { bayId: 'bay-9' } }, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-old');
+  assert.strictEqual(tables.equipment.length, 1);
+  assert.strictEqual(tables.equipment[0].bay_id, 'bay-1');
+});

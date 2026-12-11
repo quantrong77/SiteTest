@@ -107,8 +107,11 @@
   async function findEquipment(classCode, serial) {
     const key = Common.serialKey(serial);
     if (!key) return null;
-    const rows = chk(await need().from('equipment').select('id, rated, bay_id, serial_no').eq('class_code', classCode).ilike('serial_no', serialPattern(key)).limit(50));
-    const hits = rows.filter(x => Common.serialKey(x.serial_no) === key);
+    const cols = 'id, rated, bay_id, serial_no';
+    // khớp đúng chuỗi trước (mẫu gần đúng có thể trả nhiều hơn giới hạn và bỏ sót bản đúng → chèn trùng)
+    const exact = chk(await need().from('equipment').select(cols).eq('class_code', classCode).eq('serial_no', String(serial).trim()).limit(1));
+    const rows = exact.concat(chk(await need().from('equipment').select(cols).eq('class_code', classCode).ilike('serial_no', serialPattern(key)).limit(500)));
+    const hits = rows.filter((x, i) => Common.serialKey(x.serial_no) === key && rows.findIndex(y => y.id === x.id) === i);
     // ưu tiên: đã gắn ngăn → cách viết sạch (không dấu câu thừa) → đúng chuỗi → bản đầu
     const rank = x => (x.bay_id ? 4 : 0) + (x.serial_no === Common.cleanSerial(x.serial_no) ? 2 : 0) + (x.serial_no === serial ? 1 : 0);
     return hits.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
@@ -126,7 +129,19 @@
       if (bayId && !r.parent && !(cur && cur.bay_id)) payload.bay_id = bayId;
       if (r.rated) payload.rated = Object.assign({}, cur ? cur.rated : {}, Object.fromEntries(Object.entries(r.rated).filter(([, x]) => x !== undefined && x !== null && x !== '')));
       if (cur) { chk(await need().from('equipment').update(payload).eq('id', cur.id)); ids[r.key] = cur.id; }
-      else ids[r.key] = chk(await need().from('equipment').insert(payload).select('id').single()).id;
+      else {
+        const ins = await need().from('equipment').insert(payload).select('id').single();
+        // đã có bản (loại, số chế tạo) mà lượt tìm không thấy → dùng bản đó thay vì báo lỗi trùng khóa
+        const dup = ins.error && (ins.error.code === '23505' || /duplicate key/i.test(ins.error.message || ''))
+          ? chk(await need().from('equipment').select('id, rated, bay_id').eq('class_code', r.class_code).eq('serial_no', payload.serial_no).limit(1))[0] : null;
+        if (dup) {
+          delete payload.serial_no;
+          if (dup.bay_id) delete payload.bay_id;
+          if (r.rated) payload.rated = Object.assign({}, dup.rated || {}, payload.rated);
+          chk(await need().from('equipment').update(payload).eq('id', dup.id));
+          ids[r.key] = dup.id;
+        } else ids[r.key] = chk(ins).id;
+      }
     }
     return ids;
   }
