@@ -43,9 +43,9 @@
         { k: 'class_code', label: 'Loại thiết bị *', type: 'select', req: true, options: () => (C.classes || []).map(c => [c.code, `${c.code} – ${c.name_vi}`]) },
         { k: 'parent_id', label: 'Thiết bị phụ thuộc (sứ, OLTC, BCT…)', type: 'select', options: () => [['', '— thiết bị chính —']].concat(eqOfBay(C.form && C.form.data.bay_id).filter(e => !e.parent_id && e.id !== (C.form && C.form.id)).map(e => [e.id, `${e.class_code} · ${e.serial_no}${e.name ? ' – ' + e.name : ''}`])) },
         { k: 'serial_no', label: 'Số chế tạo *', req: true },
-        { k: 'name', label: 'Tên / ký hiệu vận hành', list: ['AT1 pha A', 'AT1 pha B', 'AT1 pha C'], dyn: from(() => C.eqs, 'name') },
+        { k: 'name', label: 'Tên / ký hiệu vận hành', dyn: () => bayNameHints().concat(formBayEqs().map(r => r.name)) },
         { k: 'phase', label: 'Pha', list: ['A', 'B', 'C', 'ABC', 'N'] },
-        { k: 'position', label: 'Vị trí lắp đặt / đầu sứ', list: ['1.1', '2.1', '2', '3.1', '3.2'], dyn: from(() => C.eqs, 'position') },
+        { k: 'position', label: 'Vị trí lắp đặt / đầu sứ', list: ['1.1', '2.1', '2', '3.1', '3.2'], dyn: () => formBayEqs().map(r => r.position) },
         { k: 'manufacturer', label: 'Hãng sản xuất', list: ['ABB', 'Hitachi Energy', 'Siemens Energy', 'GE Vernova', 'Changzhou Dongzhi Transformer', 'TBEA', 'Hyosung', 'HICO', 'EEMC – Đông Anh', 'Toshiba'], dyn: from(() => C.eqs, 'manufacturer') },
         { k: 'model', label: 'Kiểu loại', dyn: from(() => C.eqs, 'model') },
         { k: 'voltage_kv', label: 'Điện áp định mức (kV)', type: 'number', list: [500, 220, 110, 35, 22] },
@@ -58,6 +58,10 @@
   };
 
   const eqOfBay = bayId => (C.eqs || []).filter(e => e.bay_id === bayId);
+  // form thiết bị: gợi ý tên / vị trí chỉ theo thiết bị của ngăn đang chọn (không lẫn thiết bị trạm, ngăn khác)
+  const formBay = () => (C.bays || []).find(b => b.id === (C.form && C.form.data.bay_id)) || null;
+  const formBayEqs = () => { const b = formBay(); return b ? eqOfBay(b.id) : []; };
+  const bayNameHints = () => { const b = formBay(); return b && b.code ? ['A', 'B', 'C'].map(p => `${b.code} pha ${p}`) : []; };
 
   async function load(force) {
     if (C.loading || (!force && C.subs)) return;
@@ -166,7 +170,7 @@
       const id = `cf_${f.k}`;
       let ctrl;
       if (f.type === 'select') {
-        ctrl = `<select id="${id}" name="${f.k}" ${edit ? '' : 'disabled'}>${(f.req ? [] : [['', '']]).concat(f.options()).filter((o, i, a) => a.findIndex(x => x[0] === o[0]) === i)
+        ctrl = `<select id="${id}" name="${f.k}" ${edit ? '' : 'disabled'}>${(() => { const o = f.options(); return f.req || o.some(x => x[0] === '') ? o : [['', '']].concat(o); })().filter((o, i, a) => a.findIndex(x => x[0] === o[0]) === i)
           .map(([val, t]) => `<option value="${esc(val)}" ${String(val) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
       } else if (f.type === 'textarea') {
         ctrl = `<textarea id="${id}" name="${f.k}" ${edit ? '' : 'readonly'}>${esc(v)}</textarea>`;
