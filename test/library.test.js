@@ -106,3 +106,10 @@ test('mạch nội bộ: gợi ý theo loại, hãng, kiểu, cấp điện áp;
   // mạch nội bộ không hiện trong nhóm quy trình / hướng dẫn của khung hạng mục
   assert.deepEqual(Object.keys(Library.forSection(docs, 'any', 'MC')), []);
 });
+test('khung Tài liệu tham khảo: tài liệu không có số hiệu hiện tên loại (không lỗi khởi tạo kindName)', () => {
+  const { Workflow } = load(DOMAIN.concat(['js/ui/workflow.js']));
+  const docs = [{ id: 'a', kind: 'standard', code: null, title: 'TC giả không số hiệu', sections: ['x'], class_codes: ['MBA'] },
+    { id: 'b', kind: 'manual', code: '', title: 'HD giả', sections: [], class_codes: ['MBA'] }];
+  const h = Workflow.referencesHTML({ references: {} }, 'x', s => String(s), docs, 'MBA', null, { maker: '', model: '', kv: '' });
+  assert.ok(h.includes('TC giả không số hiệu') && h.includes('Tiêu chuẩn') && h.includes('Hướng dẫn máy đo'));
+});

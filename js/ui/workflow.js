@@ -72,10 +72,11 @@
     const grouped = window.Library ? Library.forSection(libraryDocs, secId, classCode) : {};
     // một nút Mở cho mỗi file của tài liệu (nhiều file: ghi tên file)
     const filesBtns = d => { const fs = Library.filesOf(d); return fs.map(f => `<button class="btn small" data-lib-open="${esc(d.id)}" data-lib-path="${esc(f.path)}" title="${esc(f.name)}" aria-label="Mở ${esc(fs.length > 1 ? f.name : d.title)}">${fs.length > 1 ? `Mở ${esc(shortName(f.name))}` : 'Mở'}</button>`).join(''); };
+    // khai báo trước items: tài liệu không có số hiệu hiện tên loại
+    const kindName = kind => ({ standard: 'Tiêu chuẩn', procedure: 'Quy trình', manual: 'Hướng dẫn máy đo' }[kind] || kind);
     const items = kind => { const list = grouped[kind] || []; return list.length ? `<ul class="wf-refs-list">${list.map(d => `<li><span class="wf-src">${esc(d.code || kindName(kind))}${d.edition ? ' · ' + esc(d.edition) : ''}</span>${esc(d.title)}${filesBtns(d)}</li>`).join('')}</ul>` : `<p class="wf-none">${EMPTY_DOC}</p>`; };
     const stdLibrary = (grouped.standard || []).length ? items('standard') : '';
     const stdEmpty = !refs.length && !stdLibrary ? `<p class="wf-none">${EMPTY_DOC}</p>` : '';
-    const kindName = kind => ({ standard: 'Tiêu chuẩn', procedure: 'Quy trình', manual: 'Hướng dẫn máy đo' }[kind] || kind);
     return `<aside class="wf-refs" id="wfRefs" aria-label="Tài liệu tham khảo"><div class="wf-refs-head"><h3>Tài liệu tham khảo</h3>`
       + '<button type="button" class="wf-refs-close" data-act="refsToggle" aria-label="Ẩn khung tài liệu tham khảo" title="Ẩn khung (mở lại bằng nút Tài liệu tham khảo)">×</button></div>'
       + `
