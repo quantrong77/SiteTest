@@ -4,6 +4,7 @@
 // cột tính ΔR/ΔK lấy từ kết quả đánh giá). Phần điền vào trang QLTN do nút dấu trang (js/ui/qltn-fill.js) làm trong trình
 // duyệt của người dùng; app không gửi gì tới QLTN.
 // Giai đoạn 1: thông tin đầu phiếu, bảng hạng mục trang 1, mục 1–10. Mục 11 (biến dòng chân sứ) chưa ánh xạ.
+// Phiếu MBA 500 kV (tổ 3 máy một pha) cùng mẫu, cùng tên ô (đối chiếu trên QLTN 17/12/2026).
 (function () {
   'use strict';
   const FORM = 'LAB_MBA220_500';
@@ -138,8 +139,24 @@
     return str(v[key]);
   }
 
+  // Tổ 3 MBA một pha (mẫu chung 3P): phiếu QLTN có chỗ cho một máy ở mục 2, 3, 6, 10 → chiếu biên bản sang mẫu theo pha của
+  // pha được chọn (như xuất BBTN riêng từng pha: R một chiều, tỷ số biến giữ cả 3 pha; sứ, OLTC theo máy đó) rồi đánh giá lại.
+  // Mẫu theo pha (1P) cùng khóa số liệu với mẫu 110–220 kV nên dùng chung bảng ánh xạ.
+  const phases = schema => (schema && schema.layout === Schema.LAYOUT_3P ? ['A', 'B', 'C'] : null);
+  function project(state, res, schema, opts = {}) {
+    if (!phases(schema)) return { state, res, schema };
+    const ph = ['A', 'B', 'C'].includes(opts.phase) ? opts.phase : 'A';
+    const cfg = JSON.parse(JSON.stringify(state.cfg || {}));
+    cfg.template = ph; cfg.topology = 'bank1p'; cfg.reportScope = 'combined';
+    const tgt = Schema.build(cfg);
+    const st = MbaReport.phaseState(state, schema, tgt, ph);
+    return { state: st, res: Evaluate.evaluate(st, opts.FX || null, tgt), schema: tgt, phase: ph };
+  }
+
   // Danh sách giá trị cần điền (bỏ ô trống). Hạng mục không thực hiện (cfg.skip) không có số liệu.
-  function values(state, res, schema) {
+  // opts (mẫu 3P): { phase: 'A' | 'B' | 'C', FX: số liệu xuất xưởng đang dùng }
+  function values(state0, res0, schema0, opts) {
+    const { state, res, schema } = project(state0, res0, schema0, opts);
     const st = window.Report && Report.performed ? Report.performed(state, schema, Schema.ATT_SECTIONS) : state;
     const cells = {};
     Common.eachGrid(schema, g => g.rows.forEach(r => g.cols.forEach(c => { cells[`${g.id}.${r.k}.${c.k}`] = { g, r, c }; })));
@@ -189,17 +206,20 @@
   // Gói dữ liệu dán sang QLTN (bộ nhớ tạm): đầu "SITETEST-QLTN" để nút điền nhận ra
   const MARK = 'SITETEST-QLTN';
   // pick: danh sách tên ô cần điền (bỏ trống = tất cả)
-  function payload(state, res, schema, pick) {
+  function payload(state, res, schema, pick, opts) {
     const only = pick ? new Set(pick) : null;
-    const list = values(state, res, schema).filter(x => !only || only.has(x.name));
+    const list = values(state, res, schema, opts).filter(x => !only || only.has(x.name));
+    const ph = phases(schema) ? project(state, res, schema, opts).phase : '';
     const v = state.v || {};
-    return { mark: MARK, ver: 1, form: FORM, serial: str(v['meta.serial']), site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '),
+    const serial = ph ? str((state.cfg.ps || {})[ph]) || str(v['meta.serial']) : str(v['meta.serial']);
+    return { mark: MARK, ver: 1, form: FORM, serial, ...(ph ? { phase: ph } : {}), site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '),
       date: str(v['meta.date']), created: new Date().toISOString(), values: Object.fromEntries(list.map(x => [x.name, x.value])) };
   }
-  // Mẫu biên bản dùng được: chỉ mẫu MBA 3 pha 110–220 kV (bố cục trùng phiếu QLTN 220kV/500kV)
-  const supports = schema => !!schema && schema.layout === Schema.LAYOUT_110;
+  // Mẫu biên bản dùng được: MBA 3 pha 110–220 kV (bố cục trùng phiếu QLTN 220kV/500kV), mẫu theo pha (cùng khóa số liệu)
+  // và mẫu chung 3 pha của tổ 3 MBA một pha (chọn pha khi chép)
+  const supports = schema => !!schema && [Schema.LAYOUT_110, '1P', Schema.LAYOUT_3P].includes(schema.layout);
 
-  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, HEADER, groupOf, groups, statusOf, defaultPick, markSent,
+  window.MbaQltn = { FORM, MARK, rules, values, payload, supports, phases, HEADER, groupOf, groups, statusOf, defaultPick, markSent,
     title: 'Kiểm định và thí nghiệm máy biến áp lực', note: 'Mục 11 (biến dòng chân sứ) nhập tay.' };
   // phiếu QLTN theo loại thiết bị (giao diện js/ui/qltn-ui.js chọn theo state.type)
   window.QltnForms = Object.assign(window.QltnForms || {}, { MBA: window.MbaQltn });

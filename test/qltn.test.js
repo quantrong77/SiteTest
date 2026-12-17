@@ -26,7 +26,10 @@ test('QLTN: mỗi ô của phiếu ánh xạ tới một khóa có trong lưới
   const ctx = load(CORE), Q = ctx.MbaQltn;
   const { schema } = make(ctx);
   assert.ok(Q.supports(schema));
-  assert.ok(!Q.supports(ctx.Schema.build(Object.assign(ctx.EquipmentTypes.get('MBA').defaultCfg(), { template: 'A' }))));
+  // mẫu theo pha (500 kV) cùng khóa số liệu, mẫu chung 3 pha chọn pha khi chép
+  assert.ok(Q.supports(ctx.Schema.build(Object.assign(ctx.EquipmentTypes.get('MBA').defaultCfg(), { template: 'A' }))));
+  assert.ok(Q.supports(ctx.Schema.build(Object.assign(ctx.EquipmentTypes.get('MBA').defaultCfg(), { template: '3P' }))));
+  assert.equal(Q.phases(schema), null);
   const keys = new Set();
   ctx.Common.eachGrid(schema, g => g.rows.forEach(r => g.cols.forEach(c => keys.add(`${g.id}.${r.k}.${c.k}`))));
   ctx.Common.eachField(schema, f => keys.add(f.k));
@@ -190,4 +193,31 @@ test('QLTN: nhóm theo hạng mục, chép một phần, lần sau mặc định
   const x = list2.find(y => y.key === 'ir.meas.r0.r60');
   assert.equal(Q.statusOf(x, sent), 'changed');
   assert.ok(Q.defaultPick(list2, sent).includes(x.name));
+});
+
+test('QLTN: tổ 3 MBA một pha (mẫu 3P) — mục theo máy lấy máy của pha chọn, R một chiều / tỷ số biến ghi cả 3 pha', () => {
+  const ctx = load(CORE), Q = ctx.MbaQltn;
+  const cfg = Object.assign(ctx.EquipmentTypes.get('MBA').defaultCfg(), { template: '3P', topology: 'bank1p', ps: { A: 'SN-A', B: 'SN-B', C: 'SN-C' } });
+  const schema = ctx.Schema.build(cfg);
+  assert.deepEqual([...Q.phases(schema)], ['A', 'B', 'C']);
+  const v = { 'meta.serial': 'SN-A', 'meta.reason': 'Định kỳ', 'meta.date': '01/02/2026',
+    'ir.A.t': '30', 'ir.B.t': '31', 'ir.A.meas.r0.r60': '11000', 'ir.B.meas.r0.r60': '22000',
+    'wtgd.B.t': '31', 'wtgd.B.meas.r0.tgd': '0,31', 'moist.r.B': '1,2',
+    'dcr.A.t': '30', 'dcr.B.t': '32', 'dcr.C.t': '34', 'dcr.hv.t1.A': '100', 'dcr.hv.t1.B': '101', 'dcr.hv.t1.C': '102',
+    'ratio.hm.t1.A': '1,9', 'ratio.hm.t1.B': '1,91', 'ratio.hm.t1.C': '1,92' };
+  const state = { type: 'MBA', cfg, v, att: {}, sum: { tick: {}, ev: {} } };
+  const res = ctx.Evaluate.evaluate(state, null, schema);
+  const get = (ph, n) => { const x = Q.values(state, res, schema, { phase: ph }).find(o => o.name === 'LAB_MBA220_500_' + n); return x && x.value; };
+  assert.equal(get('A', '03_1_cacsodochinh_R60_1'), '11000');
+  assert.equal(get('B', '03_1_cacsodochinh_R60_1'), '22000');
+  assert.equal(get('B', '03_1_dienapdo_Nhietdo'), '31');
+  assert.equal(get('B', '06_1_cacsododochinh_tgd_tgd_dt1'), '0,31');
+  assert.equal(get('B', '10_Dohamluongam'), '1,2');
+  // cả 3 pha, R quy về nhiệt độ quy đổi theo nhiệt độ từng máy
+  ['AN', 'BN', 'CN'].forEach(c => assert.ok(get('B', `07_1_cuoncaothe110kv_${c}_nac1`), c));
+  assert.ok(get('B', '07_1_cuoncaothe110kv_DeltaRabc_nac1'));
+  assert.equal(get('B', '08_1_cuonHV_MV_Ubc_Ubmcm_nac1'), '1,91');
+  const p = Q.payload(state, res, schema, null, { phase: 'C' });
+  assert.equal(p.serial, 'SN-C');
+  assert.equal(p.phase, 'C');
 });

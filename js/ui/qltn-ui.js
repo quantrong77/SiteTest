@@ -186,13 +186,29 @@
     const { state, res, schema } = App;
     Q = formOf(state, schema);
     if (!Q) {
-      App.toast('Gửi sang QLTN chưa có cho loại thiết bị / mẫu biên bản này (có: MBA 3 pha 110–220 kV, biến dòng điện, biến điện áp kiểu tụ và kiểu cảm ứng).', true); return;
+      App.toast('Gửi sang QLTN chưa có cho loại thiết bị / mẫu biên bản này (có: MBA 3 pha 110–220 kV, MBA 500 kV mẫu theo pha / tổ 3 máy một pha, biến dòng điện, biến điện áp kiểu tụ và kiểu cảm ứng).', true); return;
     }
-    const list = Q.values(state, res, schema);
-    const key = recKey(state), sent = sentOf(key);
-    last = { App, list, key, sent, groups: Q.groups(list, schema), pick: new Set(Q.defaultPick(list, sent)), open: new Set() };
+    last = { App, open: new Set() };
+    load(Q.phases && Q.phases(schema) ? (last.phase || 'A') : '');
     draw();
     dialog().showModal();
+  }
+  // Tổ 3 MBA một pha: mục theo máy (không tải, cách điện, tgδ, độ ẩm) lấy máy của pha chọn; ghi nhớ ô đã chép riêng từng pha
+  const qOpts = () => ({ phase: last.phase || undefined, FX: last.App.FX || null });
+  function load(phase) {
+    const { state, res, schema } = last.App;
+    last.phase = phase;
+    const list = Q.values(state, res, schema, qOpts());
+    const key = recKey(state) + (phase ? `#${phase}` : ''), sent = sentOf(key);
+    Object.assign(last, { list, key, sent, groups: Q.groups(list, schema), pick: new Set(Q.defaultPick(list, sent)) });
+  }
+  function phaseHTML() {
+    const phs = Q.phases && Q.phases(last.App.schema);
+    if (!phs) return '';
+    const ps = last.App.state.cfg.ps || {};
+    return `<div class="row-actions"><label>Máy của pha <select data-qltn-phase>${phs.map(p => `<option value="${p}" ${p === last.phase ? 'selected' : ''}>${p}${ps[p] ? ' – ' + esc(ps[p]) : ''}</option>`).join('')}</select></label>`
+      + '<span class="hint-text">Mục 2 (không tải), 3 (cách điện), 6 (tgδ cuộn dây), 10 (độ ẩm), sứ trung tính và OLTC lấy số liệu máy này; '
+      + 'mục 7 (R một chiều), 8 (tỷ số biến), sứ cao / trung / hạ áp ghi cả 3 pha như BBTN riêng từng pha.</span></div>';
   }
 
   function groupHTML(g) {
@@ -225,6 +241,7 @@
         <li>Kiểm tra các ô viền xanh, sửa nếu cần, rồi tự bấm <b>Ghi phiếu</b> trên QLTN.</li>
       </ol>
       <p class="hint-text">Nạp nhiều lần: app nhớ trên máy này các ô đã chép của biên bản. Lần sau mặc định chỉ chọn ô <b>chưa chép</b> hoặc <b>đã đổi giá trị</b>; ô đã chép đúng giá trị thì bỏ chọn (tích lại nếu muốn điền lại).</p>
+      ${phaseHTML()}
       <div class="row-actions"><button class="btn" data-qltn="pickNew" title="Ô chưa chép hoặc đã đổi giá trị so với lần chép trước">Chọn ô chưa chép / đã đổi</button><button class="btn" data-qltn="pickAll">Chọn tất cả</button><button class="btn" data-qltn="pickNone">Bỏ chọn tất cả</button>${nSent || Object.keys(last.sent).length ? '<button class="btn" data-qltn="forget" title="Xóa ghi nhớ các ô đã chép của biên bản này (trên máy này)">Quên lần chép trước</button>' : ''}</div>
       <div class="qltn-groups" style="max-height:45vh;overflow:auto;margin-top:8px">${last.groups.map(groupHTML).join('')}</div>
       <div class="row-actions"><button class="btn primary" data-qltn="copy" ${nPick ? '' : 'disabled'}>Chép dữ liệu (${nPick} ô đã chọn)</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button>${state.att && state.att.oltc && Object.keys(state.att.oltc).length && App.exportOltcAppendix ? '<button class="btn" data-qltn="oltc" title="Tệp .docx riêng để đính kèm ở khung Tài liệu đính kèm trên phiếu QLTN">Xuất phụ lục chụp sóng</button>' : ''}</div>
@@ -248,6 +265,7 @@
   function onChange(e) {
     if (!last) return;
     const one = e.target.closest('[data-qpick]'), grp = e.target.closest('[data-qgrp]');
+    if (e.target.matches('[data-qltn-phase]')) { keepOpen(); load(e.target.value); draw(); return; }
     if (one) { if (one.checked) last.pick.add(one.dataset.qpick); else last.pick.delete(one.dataset.qpick); keepOpen(); draw(); }
     else if (grp) {
       last.list.filter(x => x.group === grp.dataset.qgrp).forEach(x => { if (grp.checked) last.pick.add(x.name); else last.pick.delete(x.name); });
@@ -268,7 +286,7 @@
     else if (act === 'copy') {
       const names = last.list.filter(x => last.pick.has(x.name)).map(x => x.name);
       if (!names.length) { App.toast('Chưa chọn ô nào.', true); return; }
-      const ok = await copy(JSON.stringify(Q.payload(state, res, schema, names)), `Đã chép ${names.length} ô — sang QLTN bấm dấu trang "Điền từ SiteTest" rồi dán.`);
+      const ok = await copy(JSON.stringify(Q.payload(state, res, schema, names, qOpts())), `Đã chép ${names.length} ô — sang QLTN bấm dấu trang "Điền từ SiteTest" rồi dán.`);
       if (ok) { last.sent = Q.markSent(last.sent, last.list, names, Date.now()); saveSent(last.key, last.sent); keepOpen(); draw(); }
     }
     else if (act === 'oltc') App.exportOltcAppendix();

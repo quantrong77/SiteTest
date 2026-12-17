@@ -23,7 +23,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | **6 · Theo tiêu chuẩn** | `Σ` [Tổng hợp](#tong-hop-va-ket-luan) | Ngưỡng cứng, kết luận | [Mở →](#app:summary) |
 | **7 · Xu hướng** | `↗` [Xu hướng](#xu-huong) | Đồ thị, dự báo | [Mở →](#app:trend) |
 | **8 · Báo cáo & xuất** | `BC` [Báo cáo hiện trường](#bc-bao-cao-hien-truong) | Báo cáo + BBTN một tệp | [Mở →](#app:siteReport) |
-| | `QL` [Gửi sang QLTN](#ql-gui-sang-qltn) | Điền phiếu QLTN (mẫu 110–220 kV) | [Mở →](#app:qltn) |
+| | `QL` [Gửi sang QLTN](#ql-gui-sang-qltn) | Điền phiếu QLTN (MBA 110–500 kV) | [Mở →](#app:qltn) |
 | | `SO` [Phụ lục chụp sóng OLTC](#so-phu-luc-chup-song-oltc) | Tệp phụ lục riêng | [Mở →](#app:oltcAppx) |
 | | `PL` [Phụ lục BBTN](#pl-phu-luc-bbtn) | SFRA, dầu, DFR sứ… | [Mở →](#app:appendix) |
 | Tiêu chuẩn & tra cứu | `TC` [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) · `K` [Hệ số sứ](#k-he-so-quy-doi-su) · `TV` [Thư viện](#tv-thu-vien-tai-lieu) · `HD` [Cấu hình HD đo](#hd-cau-hinh-huong-dan-do) | Ngưỡng, bảng tra, tài liệu | [Mở →](#app:criteria) |
@@ -727,7 +727,13 @@ Một tệp .docx: **báo cáo đánh giá** + **BBTN** làm phụ lục.
 
 ## `QL` Gửi sang QLTN
 
-[Mở trang →](#app:qltn) Có cho MBA mẫu 110–220 kV (phiếu “máy biến áp lực 220kV/500kV”), biến dòng điện, biến điện áp (kiểu tụ và kiểu cảm ứng), kháng điện dầu và máy cắt.
+[Mở trang →](#app:qltn) Có cho MBA mẫu 110–220 kV, mẫu 500 kV theo pha và tổ 3 MBA một pha (phiếu “máy biến áp lực 220kV/500kV”), biến dòng điện, biến điện áp (kiểu tụ và kiểu cảm ứng), kháng điện dầu và máy cắt.
+
+**Tổ 3 MBA một pha (mẫu chung 3 pha), vd MBA 500 kV:** phiếu QLTN cùng mẫu “máy biến áp lực 220kV/500kV” nhưng mục 2 (không tải), 3 (cách điện), 6 (tgδ cuộn dây), 10 (độ ẩm) chỉ có chỗ cho một máy. Trong khung chép chọn **Máy của pha** A, B hoặc C:
+
+- mục 2, 3, 6, 10, sứ trung tính và OLTC lấy số liệu máy của pha đã chọn;
+- mục 7 (R một chiều, quy về nhiệt độ quy đổi theo nhiệt độ đo từng máy), mục 8 (tỷ số biến), sứ cao / trung / hạ áp ghi cả 3 pha;
+- app nhớ riêng các ô đã chép của từng pha. Phiếu chung một đối tượng (cả tổ): chép pha cần nhập. Phiếu riêng từng pha: đổi pha, chép, dán vào phiếu của pha đó.
 
 ### Tạo dấu trang “Điền từ SiteTest” (làm một lần trên mỗi máy / trình duyệt)
 
