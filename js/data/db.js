@@ -366,6 +366,8 @@
   const deleteMakerCriteria = async ids => (ids.length ? chk(await need().from('maker_criteria').delete().in('id', ids).select('id')) : []);
   const listKTables = async () => chk(await need().from('bushing_k_tables').select('*').order('basis', { ascending: false }).order('name'));
   const FK_MSG = { bays: 'ngăn lộ', substations: 'trạm', equipment: 'thiết bị' };
+  // bảng danh mục: xóa chỉ admin (RLS, migration 20261217000100_catalog_delete_admin)
+  const CATALOG_TABLES = ['substations', 'bays', 'equipment'];
   async function crud(op, table, payload, id) {
     let q = need().from(table);
     if (op === 'insert') q = q.insert(payload).select().single();
@@ -377,7 +379,7 @@
       if (error.code === '23505') throw new Error('Trùng dữ liệu: mã/tên hoặc (loại, số chế tạo) đã tồn tại.');
       throw new Error(error.message);
     }
-    if (op !== 'insert' && Array.isArray(data) && !data.length) throw new Error('Không có quyền thực hiện (cần quyền editor/admin)');
+    if (op !== 'insert' && Array.isArray(data) && !data.length) throw new Error(op === 'delete' && CATALOG_TABLES.includes(table) ? 'Không có quyền xóa (danh mục: chỉ vai trò Quản trị được xóa)' : 'Không có quyền thực hiện (cần quyền editor/admin)');
     return data;
   }
   async function trend(equipmentIds) {
