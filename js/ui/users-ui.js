@@ -63,7 +63,7 @@
     try { users = await DB.listUsers(); } catch (e) { users = []; App.toast('Lỗi tải danh sách người dùng: ' + e.message, true); }
     loading = false;
     paint();
-    if (window.App) App.render(); // cập nhật số chờ duyệt trên thanh bên
+    if (window.AuthUI) AuthUI.renderAccount(); // số chờ duyệt trên menu tài khoản (Quản trị → Người dùng & phân quyền)
   }
 
   async function setRole(id, role) {

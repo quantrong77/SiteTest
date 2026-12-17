@@ -28,7 +28,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `SO` [Phụ lục chụp sóng OLTC](#so-phu-luc-chup-song-oltc) | Tệp phụ lục riêng | [Mở →](#app:oltcAppx) |
 | | `PL` [Phụ lục BBTN](#pl-phu-luc-bbtn) | SFRA, dầu, DFR sứ… | [Mở →](#app:appendix) |
 | Tiêu chuẩn & tra cứu | `TC` [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) · `K` [Hệ số sứ](#k-he-so-quy-doi-su) · `TV` [Thư viện](#tv-thu-vien-tai-lieu) · `HD` [Cấu hình HD đo](#hd-cau-hinh-huong-dan-do) | Ngưỡng, bảng tra, tài liệu | [Mở →](#app:criteria) |
-| Quản trị | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị) | [Mở →](#app:users) |
+| Menu tài khoản (góc trên phải) | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị, nhóm Quản trị trong menu) | [Mở →](#app:users) |
 
 ## Bắt đầu nhanh: lập một biên bản
 
@@ -806,7 +806,7 @@ Một dấu trang dùng được cho mọi loại thiết bị và mọi phiếu
 
 ## `ND` Người dùng & phân quyền (quản trị)
 
-[Mở trang →](#app:users) Nhóm **Quản trị** cuối thanh bên, chỉ Quản trị thấy; tên mục kèm số đang chờ duyệt.
+[Mở trang →](#app:users) Bấm tên tài khoản ở góc trên phải → nhóm **Quản trị** → **Người dùng & phân quyền** (chỉ Quản trị thấy; không còn trên thanh bên). Có tài khoản chờ duyệt: chấm cam trên nút tài khoản và số chờ duyệt cạnh tên mục.
 
 ![Trang Người dùng & phân quyền: tài khoản chờ duyệt nền vàng, nút Duyệt, ô chọn vai trò](img/23-nguoi-dung.webp)
 

@@ -104,14 +104,17 @@
     if (!box) return;
     if (status === 'signed-in' && DB.profile) {
       const p = DB.profile, [roleTxt, lamp] = ROLE[DB.role] || ROLE.none;
+      // admin: số tài khoản chờ duyệt (UsersUI tải sau đăng nhập) — chấm báo trên nút tài khoản và trong menu
+      const pend = DB.role === 'admin' && window.UsersUI ? UsersUI.pendingCount() || 0 : 0;
       box.innerHTML = `<button class="acct" id="acctBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="acctMenu" title="${esc(p.email)} — ${esc(roleTxt)}">
-          <span class="lamp ${lamp}" aria-hidden="true"></span>${avatarHTML(p, 'av')}<span class="acct-name">${esc(p.name)}</span><span class="caret" aria-hidden="true"></span></button>
+          <span class="lamp ${lamp}" aria-hidden="true"></span>${avatarHTML(p, 'av')}<span class="acct-name">${esc(p.name)}</span>${pend ? `<span class="acct-dot" title="${pend} tài khoản chờ duyệt"><span class="sr-only">${pend} tài khoản chờ duyệt</span></span>` : ''}<span class="caret" aria-hidden="true"></span></button>
         <div class="acct-menu" id="acctMenu" role="menu" hidden>
           <div class="am-head">${avatarHTML(p, 'av lg')}<div><b>${esc(p.name)}</b><span>${esc(p.email)}</span></div></div>
           <div class="am-role"><span class="lamp ${lamp}" aria-hidden="true"></span><div><b>${esc(roleTxt)}</b>
             <span>${DB.role === 'none' ? 'Tài khoản đang chờ quản trị viên duyệt — chưa xem được số liệu trong CSDL.' : DB.role === 'viewer' ? 'Bạn xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.' : DB.role === 'admin' ? 'Toàn quyền danh mục, biên bản và người dùng.' : 'Lưu biên bản, nhập Test report, quản lý danh mục.'}</span>
             <span class="am-via">Đăng nhập bằng ${p.provider === 'google' ? 'Google' : 'email'}</span></div></div>
           <button class="am-item" role="menuitem" data-auth="db">Biên bản đã lưu</button>
+          ${DB.role === 'admin' ? `<div class="am-sec">Quản trị</div><button class="am-item" role="menuitem" data-auth="users">Người dùng & phân quyền${pend ? ` <span class="am-badge">${pend} chờ duyệt</span>` : ''}</button>` : ''}
           <button class="am-item" role="menuitem" data-auth="signout">Đăng xuất</button>
         </div>`;
     } else {
@@ -341,6 +344,7 @@
     else if (a === 'google') google();
     else if (a === 'signout') signOut();
     else if (a === 'db') { toggleMenu(false); App.go('db'); }
+    else if (a === 'users') { toggleMenu(false); if (DB.role === 'admin') App.go('users'); }
     else if (a === 'close') closeDialog();
     else if (a === 'pw') {
       const i = $('#adPass'), show = i.type === 'password';

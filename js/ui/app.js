@@ -206,7 +206,6 @@
     // danh mục thiết bị (đầu thanh bên, tra cứu nhanh) và trang chính Thí nghiệm hiện trường: không có tiêu đề nhóm
     catalog: { label: '' },
     home: { label: '' },
-    admin: { label: 'Quản trị' },
     help: { label: 'Trợ giúp' },
   };
   // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
@@ -241,9 +240,7 @@
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
-      // Quản trị: người dùng & phân quyền chỉ admin — kèm số tài khoản đang chờ duyệt
-      .concat((window.DB && DB.user && DB.role === 'admin'
-        ? [{ id: 'users', no: 'ND', title: `Người dùng & phân quyền${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('admin')))
+      // Người dùng & phân quyền: không trên thanh bên — admin mở từ menu tài khoản (góc trên phải, nhóm Quản trị)
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
   }
   // Thanh điều hướng vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, trạng thái là ký hiệu máy cắt
