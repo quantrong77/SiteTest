@@ -371,6 +371,7 @@ Mỗi lần nạp có hộp thoại xem trước, chọn / bỏ từng phép đo
 - Đề mục cột, nhãn hàng (vd "1S1-1S2") sửa được; BBTN ghi đúng nhãn đã sửa.
 - **Số liệu BCT trong BBTN**: bảng app dựng · phụ lục theo mẫu đơn vị · BBTN BCT rời · đính kèm nguyên văn.
 - MRCT: chọn nhiều file .pdbxml; phía / pha / lõi lấy theo tên file. Ô cần kiểm tra được tô nền.
+- **Phụ lục PDF** (như biến dòng điện TI): nhập báo cáo PDF của MRCT thì hộp thoại có ô **Đính kèm báo cáo PDF làm phụ lục** (tích sẵn); đính kèm thêm file PDF khác bằng nút **Đính kèm phụ lục PDF…** ở mục 11. Khi xuất, mỗi trang PDF thành một ảnh nối cuối biên bản, tiêu đề “PHỤ LỤC: …”. **Số liệu BCT trong BBTN** = BBTN BCT rời: phụ lục nối cuối BBTN BCT rời, không vào BBTN MBA; cách khác: nối cuối BBTN MBA.
 
 ## `12` Mục 12: Thí nghiệm ngắn mạch MBA
 

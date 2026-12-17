@@ -17,7 +17,7 @@
   const isN = p => /^N/.test(p || '');
   const MAXCORE = { hv: 6, mv: 5, lv: 4 }; // số cuộn tối đa template hỗ trợ
   const EXMAX = { hv: 6, mv: 5, lv: 4, n: 3 };
-  let files = [], report = [];
+  let files = [], report = [], pdfFiles = [];
   // file không có số liệu đo (chưa đánh dấu cuộn đã thí nghiệm, không có bảng kết quả): bỏ qua, chỉ liệt kê
   const EMPTY = /không có cuộn nào được đánh dấu|không tìm thấy bảng kết quả|không có số liệu biến dòng/i;
 
@@ -40,6 +40,8 @@
       Notify.show({ type: 'error', msg: `Không file nào có số liệu đo biến dòng (${all.length} file).` });
       return;
     }
+    // báo cáo PDF có số liệu: đính kèm làm phụ lục cuối BBTN (bỏ chọn được trong hộp thoại)
+    pdfFiles = Array.from(fileList).filter(f => /\.pdf$/i.test(f.name) && list.some(x => x.kind === 'pdf' && x.file === f.name));
     files = [{ file: list.length === 1 ? list[0].file : `${list.length} file có số liệu`, kind: list.every(x => x.kind === 'pdf') ? 'pdf' : 'pdbxml',
       device: [...new Set(list.map(x => x.device))].join(', '), date: [...new Set(list.map(x => x.date).filter(Boolean))].join(', '), cts: M.cts }];
     files.forEach(f => f.cts.forEach(ct => {
@@ -163,6 +165,10 @@
     });
     const cl = clashes();
     if (cl.length) h += `<div class="callout warn mrct-clash" role="alert"><b>Trùng ô:</b> ${cl.map(c => esc(c.text)).join('; ')}. Có thể file gốc chưa chỉnh mã lõi — đổi cuộn, pha hoặc bỏ chọn một lõi; nếu vẫn điền, app điền lõi gặp trước và tô nền các ô đó để xem xét.</div>`;
+    if (pdfFiles.length && window.PdfAppendixUI) {
+      const where = App.state.cfg.bctPlace === 'separate' ? 'BBTN BCT rời' : 'BBTN';
+      h += `<label class="chk"><input type="checkbox" data-mrct="attach" ${pdfFiles.attach !== false ? 'checked' : ''}> Đính kèm ${pdfFiles.length > 1 ? `${pdfFiles.length} báo cáo PDF` : 'báo cáo PDF'} làm phụ lục cuối ${where} (ảnh từng trang)</label>`;
+    }
     h += `<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-mrct="cancel">Hủy</button><button class="btn primary" data-mrct="apply">Điền vào biểu mẫu</button></div></div>`;
     const old = $('#mrctPanel .ad-body'), top = old ? old.scrollTop : 0;
     $('#mrctPanel').innerHTML = h;
@@ -175,7 +181,12 @@
   const hasRow = (cores, w, b) => CtCore.tapRows(cores, 0).some(r => r.w === w && r.s === b);
   const numText = (x, d) => String(+x.toFixed(d));
 
-  const apply = () => App.track('Nhập số liệu MRCT', doApply);
+  const apply = () => App.track('Nhập số liệu MRCT', async () => {
+    const files0 = pdfFiles.attach !== false ? pdfFiles.slice() : [];
+    doApply();
+    const n = files0.length && window.PdfAppendixUI ? await PdfAppendixUI.add(files0, App, true).catch(() => 0) : 0;
+    if (n) Notify.show({ type: 'success', title: 'Phụ lục PDF', msg: `Đã đính kèm ${n} báo cáo PDF làm phụ lục cuối ${App.state.cfg.bctPlace === 'separate' ? 'BBTN BCT rời' : 'BBTN'} (mục 11 → Phụ lục PDF).` });
+  });
   function doApply() {
     const st = App.state, v = st.v, cfg = st.cfg;
     const jobs = [];
@@ -257,6 +268,7 @@
   document.addEventListener('change', e => {
     const t = e.target;
     if (!t.dataset || !t.dataset.mrct) return;
+    if (t.dataset.mrct === 'attach') { pdfFiles.attach = t.checked; return; }
     const ct = files[+t.dataset.f].cts[+t.dataset.t];
     if (t.dataset.mrct === 'side') { ct.side = t.value; ct.phase = ct.side ? PHASES[ct.side][0] : ''; ct.cores.forEach(c => { c.use = true; }); defaultRows(ct); render(); }
     if (t.dataset.mrct === 'phase') { ct.phase = t.value; ct.cores.forEach(c => { c.use = true; }); defaultRows(ct); render(); }

@@ -205,6 +205,9 @@
     const st = A.state, out = Report.decimal(st.cfg.decSep);
     const doc = await DocxTemplate.load(t.b64);
     BctDocx.fillReport(doc, BctAppendix.model(st, A.schema, A.res, out), BctAppendix.header(st, A.res));
+    // phụ lục PDF (vd báo cáo MRCT) nối cuối BBTN BCT rời
+    const pdfAppx = window.PdfAppendixUI ? await PdfAppendixUI.blocks(A) : [];
+    if (pdfAppx.length) doc.appendBlocks(pdfAppx);
     const sn = ['A', 'B', 'C'].map(p => st.cfg.ps && st.cfg.ps[p]).filter(Boolean).join('-') || st.v['meta.serial'];
     const name = `BBTN_BCT_${A.safeName(sn)}_${A.safeName(st.v['meta.date'])}.docx`;
     A.download(await doc.toBlob(), name);
@@ -249,7 +252,8 @@
     // mục 3 mẫu chung 3 pha: bảng điện trở cách điện Excel của đơn vị (3 máy A, B, C trong một sheet)
     if (id === 'ir' && A.schema.layout === Schema.LAYOUT_3P) return `<div class="bct-tools"><div class="fields"><div class="field"><label>Số liệu từ file Excel</label><button class="btn primary" data-act="loadIrXlsx">Nhập file Excel điện trở cách điện (.xlsx)…</button></div></div><div class="hint-text">File Excel của đơn vị: mỗi máy một khối “+ PHA A: (N0: số chế tạo)”, nhiệt độ đo, bảng R15″–R600″, Kht, KpI, điện áp đo. App điền nhiệt độ, R15″–R600″, điện áp đo của đủ 6 đối tượng đo cuộn dây và 3 hàng lõi từ – gông từ; Kht, PI và bảng quy đổi về 20 °C app tự tính.</div></div>`;
     if (id !== 'bct') return '';
-    return `<div class="bct-tools"><div class="fields">${bctPlaceField(A)}${A.cfgField('bctCores.hv', 'Số cuộn thứ cấp TI phía HV', { options: [4, 5, 6] })}${A.cfgField('bctCores.mv', 'Số cuộn thứ cấp TI phía MV', { options: [4, 5] })}<div class="field"><label>Đặc tính từ hóa từ máy đo</label><button class="btn primary" data-act="loadCpc">Nhập XML CPC 100…</button></div><div class="field"><label>Tỷ số, điện trở, từ hóa</label><button class="btn primary" data-act="loadMrct">Nhập Megger MRCT (.pdbxml, PDF)…</button></div></div><div class="hint-text">CPC 100: chọn một hoặc nhiều file XML (mỗi file một pha/một phía); app lấy 3 điểm (U, I) theo IEC 61869-2 và điền vào bảng đặc tính từ hóa. Megger MRCT: chọn file .pdbxml của PowerDB và/hoặc báo cáo PDF "CT TEST REPORT"; tỷ số đo, sai số, góc pha, cực tính chỉ có trong báo cáo PDF. File có cuộn 5, 6 sẽ tự mở thêm cuộn. Phía LV và trung tính theo template chỉ có 4 và 3 cuộn.</div></div>`;
+    return `<div class="bct-tools"><div class="fields">${bctPlaceField(A)}${A.cfgField('bctCores.hv', 'Số cuộn thứ cấp TI phía HV', { options: [4, 5, 6] })}${A.cfgField('bctCores.mv', 'Số cuộn thứ cấp TI phía MV', { options: [4, 5] })}<div class="field"><label>Đặc tính từ hóa từ máy đo</label><button class="btn primary" data-act="loadCpc">Nhập XML CPC 100…</button></div><div class="field"><label>Tỷ số, điện trở, từ hóa</label><button class="btn primary" data-act="loadMrct">Nhập Megger MRCT (.pdbxml, PDF)…</button></div></div><div class="hint-text">CPC 100: chọn một hoặc nhiều file XML (mỗi file một pha/một phía); app lấy 3 điểm (U, I) theo IEC 61869-2 và điền vào bảng đặc tính từ hóa. Megger MRCT: chọn file .pdbxml của PowerDB và/hoặc báo cáo PDF "CT TEST REPORT"; tỷ số đo, sai số, góc pha, cực tính chỉ có trong báo cáo PDF. File có cuộn 5, 6 sẽ tự mở thêm cuộn. Phía LV và trung tính theo template chỉ có 4 và 3 cuộn.</div></div>`
+      + (window.PdfAppendixUI ? PdfAppendixUI.html(A, { where: A.state.cfg.bctPlace === 'separate' ? 'BBTN BCT rời' : 'BBTN' }) : '');
   }
 
   // ---------------------------------------------------------------- mục 8: dải điều chỉnh điện áp → tỷ số định mức từng nấc

@@ -46,10 +46,11 @@
     return n;
   }
 
-  function html(A) {
+  // opts.where: biên bản nhận phụ lục (mặc định "BBTN"; MBA xuất BCT rời: "BBTN BCT rời")
+  function html(A, opts = {}) {
     app = A;
-    const list = items(A.state), esc = A.esc;
-    let h = '<div class="bct-tools pdf-appx"><div class="fields"><div class="field wide"><label>Phụ lục PDF cuối BBTN</label><div class="row-actions">'
+    const list = items(A.state), esc = A.esc, where = opts.where || 'BBTN';
+    let h = `<div class="bct-tools pdf-appx"><div class="fields"><div class="field wide"><label>Phụ lục PDF cuối ${esc(where)}</label><div class="row-actions">`
       + '<button class="btn" data-act="pdfAppxAdd">Đính kèm phụ lục PDF…</button></div></div></div>';
     if (list.length) {
       h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>Dùng</th><th>Tiêu đề phụ lục</th><th>File</th><th>Trang</th><th></th></tr></thead><tbody>'
@@ -60,7 +61,7 @@
         + '</tbody></table></div>';
     }
     h += '<div class="hint-text">Mỗi trang PDF (vd báo cáo “CT TEST REPORT” của MRCT: bảng sai số theo % dòng định mức, đường cong từ hóa, đánh giá nameplate) '
-      + 'được chèn thành ảnh sau phần số liệu của BBTN, theo thứ tự trong danh sách. File giữ trên máy này, đi kèm file .json và lưu lên CSDL cùng biên bản.</div></div>';
+      + `được chèn thành ảnh sau phần số liệu của ${esc(where)}, theo thứ tự trong danh sách. File giữ trên máy này, đi kèm file .json và lưu lên CSDL cùng biên bản.</div></div>`;
     return h;
   }
 
