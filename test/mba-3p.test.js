@@ -434,3 +434,25 @@ test('BBTN BCT rời: phần đầu theo thông tin chung; nhập .docx → ô n
   assert.ok(Y.skipped.some(s => /cuộn 6/.test(s)));
   assert.equal(X.values['bct.t_ir'], '32');
 });
+
+test('mẫu chung 3 pha → BBTN riêng từng pha: điện trở một chiều, tỷ số biến giữ số liệu cả 3 pha để so sánh', () => {
+  const ctx = load(CORE);
+  const M = ctx.EquipmentTypes.get('MBA');
+  const cfg3 = Object.assign(M.defaultCfg(), { template: '3P', ps: { A: 'SN-A', B: 'SN-B', C: 'SN-C' } });
+  const src = M.buildSchema(cfg3);
+  const cfgB = Object.assign(M.defaultCfg(), { template: 'B', topology: 'bank1p', ps: cfg3.ps });
+  const tgt = M.buildSchema(cfgB);
+  const v = { 'meta.serial': 'SN-A', 'dcr.A.t': '30', 'dcr.B.t': '32', 'dcr.C.t': '34',
+    'dcr.hv.t1.A': '100', 'dcr.hv.t1.B': '101', 'dcr.hv.t1.C': '102', 'ratio.hm.t1.A': '1,9', 'ratio.hm.t1.B': '1,91', 'ratio.hm.t1.C': '1,92',
+    'b.hv.meas.r1.A': 'x', 'b.hv.meas.r1.B': 'y' };
+  const st = ctx.MbaReport.phaseState({ type: 'MBA', v, cfg: cfg3, sum: { tick: {}, ev: {} }, att: {} }, src, tgt, 'B');
+  const out = st.v;
+  same(['A', 'B', 'C'].map(p => out[`dcr.hv.t1.${p}`]), ['100', '101', '102']);
+  same(['A', 'B', 'C'].map(p => out[`ratio.hm.t1.${p}`]), ['1,9', '1,91', '1,92']);
+  assert.equal(out['dcr.hv.t'], '32', 'ô nhiệt độ của BBTN: nhiệt độ máy pha B');
+  same(['A', 'B', 'C'].map(p => out[`dcr.hv.t${p}`]), ['30', '32', '34']);
+  // đánh giá BBTN pha B: độ lệch R giữa 3 pha tính sau khi quy cùng nhiệt độ
+  const res = M.evaluate(st, null, tgt);
+  assert.ok(res.calc['dcr.hv.t1.dP'], 'có độ lệch R giữa các pha');
+  assert.ok(res.calc['ratio.hm.t1.dP'] !== undefined || res.findings.some(f => f.sec === 'ratio'), 'có so sánh tỷ số');
+});

@@ -5,6 +5,7 @@
 
   // assets: tài nguyên giao diện dựng sẵn — ảnh đồ thị chụp sóng OLTC theo pha { oltcCharts: { A: [{ png, w, h, dir, caption }] } },
   // báo cáo SFRA đã mở { fraDoc: DocxTemplate }
+  const ALL_PHASE_GRID = /^(dcr|ratio)\./;
   function phaseState(state, sourceSchema, targetSchema, phase) {
     const projected = JSON.parse(JSON.stringify(state));
     const sourceV = state.v || {}, targetV = Object.assign({}, sourceV);
@@ -41,6 +42,11 @@
       if (!targetFieldKeys.has(`dcr.${w}.t`)) return;
       const t = Schema.dcrTemp(k => num(sourceV[k]), `dcr.${w}`, phase, true);
       if (Number.isFinite(t)) targetV[`dcr.${w}.t`] = String(t).replace('.', ',');
+      // nhiệt độ đo riêng từng pha (ô ẩn dcr.<cuộn>.t<pha>): đánh giá quy R các pha về cùng nhiệt độ trước khi so độ lệch
+      ['A', 'B', 'C'].forEach(ph => {
+        const tp = Schema.dcrTemp(k => num(sourceV[k]), `dcr.${w}`, ph, true);
+        if (Number.isFinite(tp)) targetV[`dcr.${w}.t${ph}`] = String(tp).replace('.', ',');
+      });
     });
     // Vị trí lắp đặt có chữ "pha X" (vd mặc định mẫu pha A) → pha của biên bản đang tách
     if (targetV['meta.site'] !== undefined) targetV['meta.site'] = Common.sitePhase(targetV['meta.site'], phase);
@@ -107,7 +113,8 @@
           if (!sourceRow) return;
           const sourceCol = sourceForCell.cols.find(c => c.k === sourceColKey);
           if (!sourceCol || sourceCol.calc || sourceCol.nodoc) return;
-          if (sourceCol.phase && sourceCol.k !== phase && sourceCol.k !== lowerPhase) return;
+          // điện trở một chiều, tỷ số biến: giữ số liệu cả 3 pha của tổ để so sánh giữa các pha (mẫu theo pha có cột A, B, C)
+          if (sourceCol.phase && sourceCol.k !== phase && sourceCol.k !== lowerPhase && !ALL_PHASE_GRID.test(targetGrid.id)) return;
           const sourceKey = `${sourceForCell.id}.${sourceRow.k}.${sourceCol.k}`;
           if (sourceV[sourceKey] !== undefined) targetV[targetKey] = sourceV[sourceKey];
         });
