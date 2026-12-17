@@ -109,12 +109,22 @@
       <input type="search" id="catQ" data-catf="q" value="${esc(F.q)}" placeholder="Tìm trạm, ngăn lộ, thiết bị, số chế tạo… (không cần dấu)" aria-label="Tìm trong danh mục" autocomplete="off">
       <select data-catf="cls" aria-label="Lọc theo loại thiết bị"><option value="">Mọi loại thiết bị</option>${clsOpts}</select>
       <select data-catf="status" aria-label="Lọc theo trạng thái thiết bị"><option value="">Mọi trạng thái</option>${stOpts}</select>
-      <div class="cat-filter-acts"><button type="button" class="btn small" data-cat="expAll">Mở hết</button><button type="button" class="btn small" data-cat="colAll">Thu gọn hết</button>
+      <div class="cat-filter-acts"><button type="button" class="btn small cat-togall" data-cat="togAll" id="catTogAll" aria-label="Mở hết" title="Mở hết">${TOGALL_SVG}</button>
       <button type="button" class="btn small" data-cat="clearF" id="catClear" ${F.q || F.cls || F.status ? '' : 'hidden'}>Bỏ lọc</button>
       ${P.c ? '<button type="button" class="btn small primary" data-cat="add" data-type="substations">+ Trạm</button>' : ''}</div>
       <div class="cat-count" id="catCount" aria-live="polite"></div></div>`;
   }
 
+  // một nút biểu tượng: còn nhánh đang thu → mở hết (mũi tên tỏa ra); đã mở hết → thu gọn hết (mũi tên chụm vào)
+  const TOGALL_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><g class="ic-exp"><path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10"/></g>'
+    + '<g class="ic-col"><path d="M4.5 2.5 8 6 11.5 2.5M4.5 13.5 8 10 11.5 13.5"/></g></svg>';
+  function syncTogAll() {
+    const bt = $('#catTogAll');
+    if (!bt) return;
+    const keys = allKeys(), open = keys.length > 0 && keys.every(isOpen), lbl = open ? 'Thu gọn hết' : 'Mở hết';
+    bt.classList.toggle('is-open', open); bt.disabled = !keys.length;
+    bt.setAttribute('aria-label', lbl); bt.title = lbl;
+  }
   let tree = null;
   // nút đang mở: người dùng bấm (C.exp) → ưu tiên; không thì mở theo bộ lọc (nhánh có kết quả) và theo mục đang chọn
   function isOpen(k) {
@@ -130,7 +140,7 @@
     const P = perm();
     tree = CatalogTree.build({ subs: C.subs, bays: C.bays, eqs: C.eqs }, C.filter);
     const cnt = tree.counts;
-    setTimeout(() => { const cl = $('#catClear'); if (cl) cl.hidden = !tree.active; const el = $('#catCount'); if (el) el.textContent = `${tree.active ? 'Kết quả lọc: ' : ''}${cnt.subs} trạm · ${cnt.bays} ngăn lộ · ${cnt.eqs} thiết bị`; });
+    setTimeout(() => { syncTogAll(); const cl = $('#catClear'); if (cl) cl.hidden = !tree.active; const el = $('#catCount'); if (el) el.textContent = `${tree.active ? 'Kết quả lọc: ' : ''}${cnt.subs} trạm · ${cnt.bays} ngăn lộ · ${cnt.eqs} thiết bị`; });
     if (!tree.nodes.length) return `<div class="empty">${tree.active ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có trạm nào.'}</div>`;
     const typeOf = { sub: 'substations', bay: 'bays', eq: 'equipment' };
     const row = (n, depth) => {
@@ -298,8 +308,9 @@
         const c = $('#catCols'); if (c) c.innerHTML = colsHTML();
         const nb = c && c.querySelector(`[data-cat="tog"][data-key="${CSS.escape(k)}"]`); if (nb) nb.focus();
         return;
-      } else if (act === 'expAll' || act === 'colAll') {
-        allKeys().forEach(k => { C.exp[k] = act === 'expAll'; });
+      } else if (act === 'togAll') {
+        const keys = allKeys(), open = !(keys.length && keys.every(isOpen));
+        keys.forEach(k => { C.exp[k] = open; });
         const c = $('#catCols'); if (c) c.innerHTML = colsHTML();
         return;
       } else if (act === 'clearF') {

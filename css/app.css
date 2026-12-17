@@ -335,6 +335,10 @@ code { font-family: var(--mono); font-size: 12px; }
 .cat-filter select { max-width: 13em; }
 .cat-filter-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .cat-filter-acts .btn.primary { margin-left: auto; }
+.cat-togall { padding: 4px 6px; display: inline-grid; place-items: center; }
+.cat-togall svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cat-togall .ic-col, .cat-togall.is-open .ic-exp { display: none; }
+.cat-togall.is-open .ic-col { display: inline; }
 .cat-count { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
 .cat-tree, .cat-tree ul { list-style: none; margin: 0; padding: 0; }
 .cat-tree { max-height: 640px; overflow: auto; padding: 4px; }
