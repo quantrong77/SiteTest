@@ -46,7 +46,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 
 ### Bố cục
 
-![Thanh bên: 8 bước của lần thí nghiệm (nhãn trạng thái cạnh tên bước), nhóm Cơ sở dữ liệu, Tiêu chuẩn & tra cứu, Quản trị, Trợ giúp](img/17-menu.webp)
+![Thanh bên: 8 bước của lần thí nghiệm (nhãn trạng thái cạnh tên bước), nhóm Cơ sở dữ liệu, Tiêu chuẩn & tra cứu](img/17-menu.webp)
 
 | Thành phần | Thao tác |
 |---|---|

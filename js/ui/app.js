@@ -206,7 +206,6 @@
     // danh mục thiết bị (đầu thanh bên, tra cứu nhanh) và trang chính Thí nghiệm hiện trường: không có tiêu đề nhóm
     catalog: { label: '' },
     home: { label: '' },
-    help: { label: 'Trợ giúp' },
   };
   // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
   // hạng mục nhập liệu — báo cáo SFRA nạp ở trang Phụ lục → thêm mục 11 mở trang Phụ lục để số thứ tự liền mạch 1–13
@@ -239,9 +238,9 @@
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
-        { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
-      // Người dùng & phân quyền: không trên thanh bên — admin mở từ menu tài khoản (góc trên phải, nhóm Quản trị)
-      .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
+        { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')));
+    // Không đặt trên thanh bên: Người dùng & phân quyền (admin mở từ menu tài khoản, nhóm Quản trị) và Hướng dẫn sử dụng
+    // (nút ? góc trên phải, phím F1)
   }
   // Thanh điều hướng vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, trạng thái là ký hiệu máy cắt
   const BRK_LABEL = { pass: 'Đạt — máy cắt đóng', warn: 'Cần xem xét', fail: 'Không đạt — máy cắt cắt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
