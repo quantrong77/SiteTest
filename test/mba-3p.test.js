@@ -456,3 +456,40 @@ test('mẫu chung 3 pha → BBTN riêng từng pha: điện trở một chiều,
   assert.ok(res.calc['dcr.hv.t1.dP'], 'có độ lệch R giữa các pha');
   assert.ok(res.calc['ratio.hm.t1.dP'] !== undefined || res.findings.some(f => f.sec === 'ratio'), 'có so sánh tỷ số');
 });
+
+test('mẫu chung 3 pha → BBTN riêng từng pha: TI chân sứ chỉ của máy đang tách (cả trung tính N); phụ lục PDF theo máy', () => {
+  const ctx = load(CORE);
+  const M = ctx.EquipmentTypes.get('MBA');
+  const cfg3 = Object.assign(M.defaultCfg(), { template: '3P', ps: { A: 'SN-A', B: 'SN-B', C: 'SN-C' } });
+  const src = M.buildSchema(cfg3), tgt = M.buildSchema(Object.assign(M.defaultCfg(), { template: 'B', topology: 'bank1p' }));
+  const v = { 'bct.t_dcr': '30', 'bct.polarity': 'Đúng cực tính' };
+  ctx.Schema.eachGrid(src, g => {
+    if (!/^bct\./.test(g.id)) return;
+    g.rows.forEach(r => g.cols.forEach(c => { if (!c.calc) v[`${g.id}.${r.k}.${c.k}`] = `${g.id.split('.').pop()}-${c.k}`; }));
+  });
+  Object.assign(v, { 'bct.hv.ex.A.tap.w1': '1S1-1S3', 'bct.hv.ex.B.tap.w1': '1S1-1S4', 'bct.n.ex.NB.tap.w1': '1S1-1S2' });
+  const pdfAppx = [{ id: 'p1', name: 'A.pdf', phases: ['A'] }, { id: 'p2', name: 'B.pdf', phases: ['B', 'C'] }, { id: 'p3', name: 'chung.pdf' }];
+  const st = ctx.MbaReport.phaseState({ type: 'MBA', v, cfg: cfg3, sum: { tick: {}, ev: {} }, att: { pdfAppx } }, src, tgt, 'B');
+  const out = st.v;
+  assert.equal(out['bct.hv.ir.w1.B'], 'ir-B');
+  assert.equal(out['bct.hv.ir.w1.A'], undefined);
+  assert.equal(out['bct.hv.ratio.w1s2.Be'], 'ratio-Be');
+  assert.equal(out['bct.hv.ratio.w1s2.Ae'], undefined, 'sai số tỷ số của máy khác không lọt sang');
+  assert.equal(out['bct.lv.dcr.w1s2.b'], 'dcr-b');
+  assert.equal(out['bct.lv.dcr.w1s2.a'], undefined);
+  // trung tính: N của máy B → cột N phía trung áp và bảng từ hóa trung tính
+  assert.equal(out['bct.mv.ir.w1.N'], 'ir-NB');
+  assert.equal(out['bct.mv.ratio.w1s2.Ne'], 'ratio-NBe');
+  const exN = Object.entries(out).filter(([k]) => k.startsWith('bct.n.ex.N.') && !/\.(tap|src)\./.test(k));
+  assert.ok(exN.length && exN.every(([, x]) => /^NB-/.test(x)), 'từ hóa trung tính của máy B');
+  const exB = Object.entries(out).filter(([k]) => k.startsWith('bct.hv.ex.B.') && !/\.(tap|src)\./.test(k));
+  assert.ok(exB.length && exB.every(([, x]) => /^B-/.test(x)), 'từ hóa pha B');
+  assert.ok(!Object.keys(out).some(k => /^bct\.(hv|mv|lv)\.ex\.[AaCc]\./.test(k)), 'không có từ hóa máy khác');
+  assert.equal(out['bct.hv.ex.B.tap.w1'], '1S1-1S4');
+  assert.equal(out['bct.hv.ex.A.tap.w1'], undefined, 'nhãn đầu cuộn từ hóa của máy khác không sang');
+  assert.equal(out['bct.n.ex.N.tap.w1'], '1S1-1S2');
+  assert.equal(out['bct.polarity'], 'Đúng cực tính');
+  same(st.att.pdfAppx.map(x => x.id), ['p2', 'p3']);
+  const res = ctx.Evaluate.evaluate(st, null, tgt);
+  assert.ok(res.findings.some(f => f.sec === 'bct'), 'đánh giá BCT của BBTN pha có số liệu');
+});

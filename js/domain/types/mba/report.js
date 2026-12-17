@@ -6,6 +6,9 @@
   // assets: tài nguyên giao diện dựng sẵn — ảnh đồ thị chụp sóng OLTC theo pha { oltcCharts: { A: [{ png, w, h, dir, caption }] } },
   // báo cáo SFRA đã mở { fraDoc: DocxTemplate }
   const ALL_PHASE_GRID = /^(dcr|ratio)\./;
+  // TI chân sứ: cột theo máy (A/B/C, hạ áp a/b/c, trung tính NA/NB/NC; cột sai số tỷ số thêm đuôi "e")
+  const BCT_PHASE_COL = /^(N?[ABC]|[abc])$/;
+  const bctColUnit = k => String(Schema.bctUnit(String(k).replace(/e$/, ''))).toUpperCase();
   function phaseState(state, sourceSchema, targetSchema, phase) {
     const projected = JSON.parse(JSON.stringify(state));
     const sourceV = state.v || {}, targetV = Object.assign({}, sourceV);
@@ -83,6 +86,8 @@
       'ir.meas': `ir.${phase}.meas`,
       'ir.c20': `ir.${phase}.c20`,
       'wtgd.meas': `wtgd.${phase}.meas`,
+      // mẫu 3 pha: từ hóa TI sứ trung tính của từng máy (bct.n.ex.NA/NB/NC) → bảng từ hóa trung tính của mẫu theo pha
+      'bct.n.ex.N': `bct.n.ex.N${phase}`,
     };
     const lowerPhase = phase.toLowerCase();
     eachGrid(targetSchema, targetGrid => {
@@ -90,12 +95,24 @@
       const sourceGrid = sourceGrids.get(sourceId);
       targetGrid.rows.forEach(row => targetGrid.cols.forEach(col => delete targetV[`${targetGrid.id}.${row.k}.${col.k}`]));
       if (!sourceGrid) return;
+      // TI chân sứ: BBTN pha chỉ ghi TI của máy đang tách (đặc tính từ hóa: bảng của pha đó)
+      const bctEx = targetGrid.id.match(/^bct\.(hv|mv|lv)\.ex\.(\w+)$/);
+      if (bctEx && bctColUnit(bctEx[2]) !== phase) return;
+      const isBct = /^bct\.(hv|mv|lv)\.(ir|ratio|dcr)$/.test(targetGrid.id);
       targetGrid.rows.forEach(row => {
         targetGrid.cols.forEach(col => {
           const targetKey = `${targetGrid.id}.${row.k}.${col.k}`;
           if (col.calc || col.nodoc) return;
           let sourceForCell = sourceGrid;
           let sourceColKey = col.k;
+          let own = false;
+          if (isBct) {
+            const baseK = col.k.replace(/e$/, ''), tail = col.k.endsWith('e') ? 'e' : '';
+            // cột N (trung tính) phía trung áp ← TI sứ trung tính của máy đó ở mẫu 3 pha (bct.n.<hạng mục>, cột N<pha>)
+            const nGrid = baseK === 'N' && sourceGrids.get(targetGrid.id.replace(/^bct\.mv\./, 'bct.n.'));
+            if (nGrid) { sourceForCell = nGrid; sourceColKey = `N${phase}${tail}`; own = true; }
+            else if (BCT_PHASE_COL.test(baseK)) { if (bctColUnit(baseK) !== phase) return; own = true; }
+          }
           // mẫu theo pha: bảng sứ hạ áp là hai sứ của máy — cột a ← sứ 3.1, cột b ← sứ 3.2 của pha đó; cột c bỏ trống
           if (targetSchema.unitOwn && /^b\.lv\.(meas|c20)$/.test(targetGrid.id) && /^[abc]$/.test(col.k)) {
             if (col.k === 'c') return;
@@ -114,13 +131,20 @@
           const sourceCol = sourceForCell.cols.find(c => c.k === sourceColKey);
           if (!sourceCol || sourceCol.calc || sourceCol.nodoc) return;
           // điện trở một chiều, tỷ số biến: giữ số liệu cả 3 pha của tổ để so sánh giữa các pha (mẫu theo pha có cột A, B, C)
-          if (sourceCol.phase && sourceCol.k !== phase && sourceCol.k !== lowerPhase && !ALL_PHASE_GRID.test(targetGrid.id)) return;
+          if (!own && sourceCol.phase && sourceCol.k !== phase && sourceCol.k !== lowerPhase && !ALL_PHASE_GRID.test(targetGrid.id)) return;
           const sourceKey = `${sourceForCell.id}.${sourceRow.k}.${sourceCol.k}`;
           if (sourceV[sourceKey] !== undefined) targetV[targetKey] = sourceV[sourceKey];
         });
       });
     });
 
+    // nhãn đầu cuộn / nguồn số liệu từ hóa TI chân sứ (…ex.<pha>.tap|src.*): chỉ của máy đang tách; trung tính N<pha> → N
+    Object.keys(targetV).forEach(k => {
+      const m = k.match(/^bct\.(hv|mv|lv|n)\.ex\.(\w+)\.(tap|src)\.(.+)$/);
+      if (!m) return;
+      if (m[1] === 'n') { if (m[2] === `N${phase}`) targetV[`bct.n.ex.N.${m[3]}.${m[4]}`] = targetV[k]; if (m[2] !== 'N') delete targetV[k]; }
+      else if (bctColUnit(m[2]) !== phase) delete targetV[k];
+    });
     const att = projected.att || (projected.att = {});
     if (att.oltc) att.oltc = att.oltc[phase] ? { [phase]: att.oltc[phase] } : {};
     // OLTC: mẫu 3 pha ghi số vòng quay theo pha (6 lần tăng + 6 lần giảm nấc); mẫu theo pha chỉ có 2 dòng → BBTN pha ghi các
@@ -184,6 +208,8 @@
       att.dfrw.items = DfrW.forPhase(att.dfrw.items, phase);
       if (!att.dfrw.items.length) delete att.dfrw;
     }
+    // phụ lục PDF (vd báo cáo MRCT của TI chân sứ): file đã gắn máy → chỉ BBTN của máy đó; chưa gắn máy → mọi BBTN pha
+    if (Array.isArray(att.pdfAppx)) att.pdfAppx = att.pdfAppx.filter(x => !Array.isArray(x.phases) || !x.phases.length || x.phases.includes(phase));
     if (att.oil && Array.isArray(att.oil.items)) {
       att.oil.items = att.oil.items.filter(item => {
         if (item.phase && String(item.phase).toUpperCase() !== phase) return false;

@@ -184,7 +184,15 @@
   const apply = () => App.track('Nhập số liệu MRCT', async () => {
     const files0 = pdfFiles.attach !== false ? pdfFiles.slice() : [];
     doApply();
-    const n = files0.length && window.PdfAppendixUI ? await PdfAppendixUI.add(files0, App, true).catch(() => 0) : 0;
+    // mẫu chung 3 pha (tổ 3 máy 1 pha): file PDF gắn máy theo pha đã gán cho các lõi lấy số liệu từ file đó
+    // (hạ áp a/b/c, trung tính N máy A/B/C → máy A/B/C) → BBTN tách riêng pha chỉ kèm file của máy đó
+    const bank = Schema.layoutOf(App.state.cfg) === Schema.LAYOUT_3P;
+    const phasesOf = f => {
+      const out = new Set();
+      files.forEach(x => x.cts.forEach(ct => { if (ct.side && ct.phase) ct.cores.forEach(c => { if (c.use && Object.values(c.src || {}).includes(f.name)) out.add(String(Schema.bctUnit(ct.phase)).toUpperCase()); }); }));
+      return [...out];
+    };
+    const n = files0.length && window.PdfAppendixUI ? await PdfAppendixUI.add(files0, App, true, bank ? phasesOf : null).catch(() => 0) : 0;
     if (n) Notify.show({ type: 'success', title: 'Phụ lục PDF', msg: `Đã đính kèm ${n} báo cáo PDF làm phụ lục cuối ${App.state.cfg.bctPlace === 'separate' ? 'BBTN BCT rời' : 'BBTN'} (mục 11 → Phụ lục PDF).` });
   });
   function doApply() {

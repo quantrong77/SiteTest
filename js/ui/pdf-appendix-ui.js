@@ -1,5 +1,6 @@
 // Phụ lục PDF đính kèm cuối BBTN (vd báo cáo "CT TEST REPORT" in từ PowerDB / Megger MRCT của TI): file PDF giữ trong kho file
-// của trình duyệt (FileStore), danh sách ở state.att.pdfAppx = [{ id, name, size, pages, title, use }]. Khi xuất BBTN mỗi trang
+// của trình duyệt (FileStore), danh sách ở state.att.pdfAppx = [{ id, name, size, pages, title, use, phases? }] — phases: máy của
+// tổ 3 máy 1 pha mà file thuộc về (vd báo cáo MRCT TI chân sứ máy B → ['B']): BBTN tách riêng pha chỉ kèm file của máy đó. Khi xuất BBTN mỗi trang
 // được dựng thành ảnh (PdfText.renderPages) và nối sau phần số liệu; file đi kèm .json khi lưu và lên Storage khi lưu CSDL
 // (AppendixUI.filesFor / afterDbSave / ensureFiles).
 (function () {
@@ -22,21 +23,26 @@
     return input;
   }
 
-  // files: File[] (PDF). Trùng tên và dung lượng với file đã đính kèm → bỏ qua. → số file đã thêm
-  async function add(files, A, quiet) {
+  // files: File[] (PDF). Trùng tên và dung lượng với file đã đính kèm → bỏ qua (gán lại máy nếu có). → số file đã thêm
+  // phasesOf(file) → ['A','B'…] máy của file (tùy chọn)
+  const PH_RE = /^[ABC]$/;
+  const cleanPhases = arr => [...new Set((arr || []).map(x => String(x).trim().toUpperCase()).filter(x => PH_RE.test(x)))].sort();
+  async function add(files, A, quiet, phasesOf) {
     const st = A.state;
     st.att = st.att || {};
     st.att.pdfAppx = st.att.pdfAppx || [];
     let n = 0;
     for (const f of files) {
       if (!/\.pdf$/i.test(f.name)) { if (!quiet) A.toast(`${f.name}: chỉ đính kèm file PDF`, true); continue; }
-      if (st.att.pdfAppx.some(x => x.name === f.name && x.size === f.size)) continue;
+      const ph = phasesOf ? cleanPhases(phasesOf(f)) : [];
+      const old = st.att.pdfAppx.find(x => x.name === f.name && x.size === f.size);
+      if (old) { if (ph.length) { old.phases = ph; A.persist(); } continue; }
       const bytes = await f.arrayBuffer();
       let pages = null;
       try { pages = await PdfText.pageCount(bytes); } catch (err) { if (!quiet) A.toast(`${f.name}: ${err.message}`, true); continue; }
       const id = `pdfappx_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
       await FileStore.put(id, { name: f.name, type: 'application/pdf', bytes });
-      st.att.pdfAppx.push({ id, name: f.name, size: f.size, pages, title: titleOf(f.name), use: true, added: new Date().toISOString() });
+      st.att.pdfAppx.push(Object.assign({ id, name: f.name, size: f.size, pages, title: titleOf(f.name), use: true, added: new Date().toISOString() }, ph.length ? { phases: ph } : {}));
       n++;
     }
     if (n) {
@@ -46,22 +52,25 @@
     return n;
   }
 
-  // opts.where: biên bản nhận phụ lục (mặc định "BBTN"; MBA xuất BCT rời: "BBTN BCT rời")
+  // opts.where: biên bản nhận phụ lục (mặc định "BBTN"; MBA xuất BCT rời: "BBTN BCT rời"); opts.phases: hiện cột máy (tổ 3 máy 1 pha)
   function html(A, opts = {}) {
     app = A;
-    const list = items(A.state), esc = A.esc, where = opts.where || 'BBTN';
+    const list = items(A.state), esc = A.esc, where = opts.where || 'BBTN', phc = !!opts.phases;
     let h = `<div class="bct-tools pdf-appx"><div class="fields"><div class="field wide"><label>Phụ lục PDF cuối ${esc(where)}</label><div class="row-actions">`
       + '<button class="btn" data-act="pdfAppxAdd">Đính kèm phụ lục PDF…</button></div></div></div>';
     if (list.length) {
-      h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>Dùng</th><th>Tiêu đề phụ lục</th><th>File</th><th>Trang</th><th></th></tr></thead><tbody>'
+      h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>Dùng</th><th>Tiêu đề phụ lục</th>' + (phc ? '<th>Máy</th>' : '') + '<th>File</th><th>Trang</th><th></th></tr></thead><tbody>'
         + list.map((x, i) => `<tr><td><input type="checkbox" data-pdfappx-use="${esc(x.id)}" ${x.use !== false ? 'checked' : ''} aria-label="Kèm phụ lục ${i + 1} vào BBTN"></td>`
           + `<td><input data-pdfappx-title="${esc(x.id)}" value="${esc(x.title || '')}" placeholder="${esc(titleOf(x.name))}" aria-label="Tiêu đề phụ lục ${i + 1}" autocomplete="off"></td>`
+          + (phc ? `<td><input data-pdfappx-phases="${esc(x.id)}" value="${esc((x.phases || []).join(', '))}" placeholder="cả tổ" size="6" aria-label="Máy của phụ lục ${i + 1} (A, B, C; trống = cả tổ)" autocomplete="off"></td>` : '')
           + `<td>${esc(x.name)} <span class="note">(${kb(x.size || 0)})</span> <span class="badge st-none" data-pdfappx-state="${esc(x.id)}"></span></td><td class="num">${x.pages || '?'}</td>`
           + `<td><button class="btn small danger" data-act="pdfAppxDel" data-id="${esc(x.id)}" aria-label="Bỏ phụ lục ${esc(x.name)}">×</button></td></tr>`).join('')
         + '</tbody></table></div>';
     }
     h += '<div class="hint-text">Mỗi trang PDF (vd báo cáo “CT TEST REPORT” của MRCT: bảng sai số theo % dòng định mức, đường cong từ hóa, đánh giá nameplate) '
-      + `được chèn thành ảnh sau phần số liệu của ${esc(where)}, theo thứ tự trong danh sách. File giữ trên máy này, đi kèm file .json và lưu lên CSDL cùng biên bản.</div></div>`;
+      + `được chèn thành ảnh sau phần số liệu của ${esc(where)}, theo thứ tự trong danh sách. File giữ trên máy này, đi kèm file .json và lưu lên CSDL cùng biên bản.`
+      + (phc ? ' Cột Máy: khi xuất BBTN riêng từng pha, file chỉ vào BBTN của máy ghi ở đây (vd “B” hoặc “A, C”); để trống → vào BBTN của cả 3 máy. Nhập báo cáo MRCT bằng PDF tự ghi máy theo pha đã gán.' : '')
+      + '</div></div>';
     return h;
   }
 
@@ -107,14 +116,18 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (!app || !el.dataset) return;
-    const id = el.dataset.pdfappxUse || el.dataset.pdfappxTitle;
+    const id = el.dataset.pdfappxUse || el.dataset.pdfappxTitle || el.dataset.pdfappxPhases;
     if (!id) return;
     const x = items(app.state).find(i => i.id === id);
     if (!x) return;
     if (el.dataset.pdfappxUse) x.use = el.checked;
-    else x.title = el.value.trim() || titleOf(x.name);
+    else if (el.dataset.pdfappxPhases) {
+      const ph = cleanPhases(el.value.split(/[,;\s]+/));
+      if (ph.length) x.phases = ph; else delete x.phases;
+      el.value = ph.join(', ');
+    } else x.title = el.value.trim() || titleOf(x.name);
     app.persist();
   });
 
-  window.PdfAppendixUI = { html, afterRender, add, blocks, items, actions };
+  window.PdfAppendixUI = { html, afterRender, add, blocks, items, actions, cleanPhases };
 })();

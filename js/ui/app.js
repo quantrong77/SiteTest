@@ -1872,7 +1872,9 @@
         const tpl = await DocxTemplate.load(template.b64);
         if (tpl.tables.length < (phaseSchema.tables || R.stdTables) - 1) toast(`Cảnh báo: template pha ${phase} có ${tpl.tables.length} bảng — kiểm tra vị trí điền.`, true);
         const { cells, miss } = R.fill(tpl, { state: phaseState, res: phaseRes, schema: phaseSchema, assets });
-        const pdfAppx = window.PdfAppendixUI && !pdfAppxElsewhere() ? await PdfAppendixUI.blocks(phaseApp) : [];
+        // BBTN pha luôn có mục 11 (TI chân sứ của máy đó) → kèm phụ lục PDF của máy đó (phaseState đã lọc theo máy), kể cả khi
+        // BBTN chung xuất BCT rời
+        const pdfAppx = window.PdfAppendixUI ? await PdfAppendixUI.blocks(phaseApp) : [];
         if (pdfAppx.length) tpl.appendBlocks(pdfAppx);
         const blob = await tpl.toBlob();
         const name = `BBTN_${R.filePrefix}_${safeName(serial)}_${safeName(phaseState.v['meta.date'])}_Pha_${phase}.docx`;
