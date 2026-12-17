@@ -7,6 +7,19 @@
 
   const C = { subs: null, bays: null, eqs: null, classes: null, selSub: '', selBay: '', selEq: '', form: null, loading: false };
 
+  // Quyền trên danh mục theo vai trò tài khoản (app_users.role): mọi tài khoản đã đăng nhập xem (R);
+  // Nhập liệu (editor): thêm (C) và sửa (U); Quản trị (admin): thêm, sửa, xóa (D). Chờ duyệt / Chỉ xem: chỉ xem.
+  // CSDL vẫn tự kiểm quyền (RLS) — đây là lớp giao diện.
+  const ROLE_TXT = { none: 'Chờ duyệt', viewer: 'Chỉ xem', editor: 'Nhập liệu', admin: 'Quản trị' };
+  function perm(role = window.DB ? DB.role : 'none', user = !!(window.DB && DB.user)) {
+    const edit = user && (role === 'editor' || role === 'admin');
+    return { r: user, c: edit, u: edit, d: user && role === 'admin' };
+  }
+  function permText(P) {
+    const can = [P.r && 'xem', P.c && 'thêm', P.u && 'sửa', P.d && 'xóa'].filter(Boolean);
+    return `Vai trò ${ROLE_TXT[DB.role] || DB.role}: ${can.join(', ')}`
+      + (P.d ? '' : P.c ? ' (xóa cần vai trò Quản trị)' : ' (thêm / sửa cần vai trò Nhập liệu; xóa cần Quản trị)');
+  }
   const uniq = arr => [...new Set(arr.filter(x => x !== null && x !== undefined && String(x).trim() !== '').map(String))];
   const from = (list, k) => () => (list() || []).map(r => r[k]);
   const STATUS_EQ = [['in_service', 'Đang vận hành'], ['spare', 'Dự phòng'], ['retired', 'Đã thanh lý']];
@@ -80,13 +93,14 @@
   function render() {
     let h = `<div class="panel-head"><span class="secno">≡</span><h2>Danh mục Trạm – Ngăn lộ – Thiết bị</h2><span class="en">Substation · Bay · Equipment</span></div>`;
     if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để quản lý danh mục.</div></section>`;
+    h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
     h += `<div class="cat-cols" id="catCols">${colsHTML()}</div><div id="catForm">${formHTML()}</div>`;
     return `<section class="panel">${h}</section>`;
   }
 
   function colsHTML() {
     if (!C.subs) return '<div class="empty">Đang tải…</div>';
-    const edit = DB.canEdit();
+    const edit = perm().c;
     const subs = C.subs, bays = (C.bays || []).filter(b => b.substation_id === C.selSub);
     const eqs = eqOfBay(C.selBay);
     const col = (title, type, items, addLabel, disabledAdd, extra) => `<div class="cat-col"><div class="cat-col-head"><b>${title}</b>
@@ -163,7 +177,7 @@
     const F = C.form;
     if (!F) return '<div class="hint-text">Chọn một mục để xem/sửa, hoặc bấm “+” để thêm mới.</div>';
     if (F.type === 'bayset') return baysetHTML(F);
-    const def = FORMS[F.type], edit = DB.canEdit();
+    const P = perm(), def = FORMS[F.type], edit = F.id ? P.u : P.c;
     let h = `<h3>${F.id ? 'Sửa' : 'Thêm'} ${def.title.toLowerCase()}</h3><form id="catFormEl" class="fields" autocomplete="off">`;
     def.fields.forEach(f => {
       const v = F.data[f.k] ?? '';
@@ -188,9 +202,9 @@
       if (e) h += `<div class="callout">${esc(e.class_name || '')} · ${e.n_sessions} lần thí nghiệm trong CSDL${Object.keys(e.rated || {}).length ? ` · Thông số: ${esc(Object.entries(e.rated).filter(([, x]) => x !== null && x !== '').map(([k, x]) => `${k}=${x}`).join('; '))}` : ''}
         <div class="row-actions"><button class="btn small" data-act="dbTrendOf" data-eq="${e.parent_id || e.id}">Xem xu hướng</button></div></div>`;
     }
-    if (edit) {
-      h += `<div class="row-actions"><button class="btn primary" data-cat="save">${F.id ? 'Lưu thay đổi' : 'Thêm mới'}</button>
-        <button class="btn" data-cat="cancel">Hủy</button>${F.id ? '<button class="btn danger" data-cat="delete">Xóa</button>' : ''}</div>`;
+    if (edit || (F.id && P.d)) {
+      h += `<div class="row-actions">${edit ? `<button class="btn primary" data-cat="save">${F.id ? 'Lưu thay đổi' : 'Thêm mới'}</button>
+        <button class="btn" data-cat="cancel">Hủy</button>` : ''}${F.id && P.d ? '<button class="btn danger" data-cat="delete">Xóa</button>' : ''}</div>`;
     }
     return h;
   }
@@ -219,6 +233,10 @@
     const b = e.target.closest('[data-cat]');
     if (!b) return;
     const act = b.dataset.cat, type = b.dataset.type;
+    // chặn thao tác ngoài quyền (nút đã ẩn; phòng trường hợp vai trò đổi khi trang đang mở)
+    const P = perm();
+    const need = { add: 'c', bayset: 'c', bsSave: 'c', delete: 'd', save: C.form && C.form.id ? 'u' : 'c' }[act];
+    if (need && !P[need]) { App.toast(`Vai trò ${ROLE_TXT[DB.role] || DB.role} không được ${{ c: 'thêm', u: 'sửa', d: 'xóa' }[need]} mục trong danh mục.`, true); return; }
     try {
       if (act === 'select') {
         const list = type === 'substations' ? C.subs : type === 'bays' ? C.bays : C.eqs;
@@ -319,5 +337,5 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-cat]')) onClick(e); });
   document.addEventListener('change', onChange);
 
-  window.Catalog = { render, afterRender, load, bayPickerHTML, bindBayPicker, get data() { return C; }, reset() { C.subs = null; C.form = null; } };
+  window.Catalog = { perm, render, afterRender, load, bayPickerHTML, bindBayPicker, get data() { return C; }, reset() { C.subs = null; C.form = null; } };
 })();

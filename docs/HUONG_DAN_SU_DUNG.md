@@ -10,6 +10,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 
 | Bước | Trang | Dùng để | |
 |---|---|---|---|
+| Đầu thanh bên | `≡` [Danh mục thiết bị](#tram-ngan-thiet-bi) | Tra cứu Trạm – Ngăn – Thiết bị; thêm / sửa / xóa theo vai trò | [Mở →](#app:catalog) |
 | Trang chính | `TN` [Thí nghiệm hiện trường](#tn-trang-chinh-thi-nghiem-hien-truong) | Chọn loại thiết bị, tiếp tục biên bản đang mở, biên bản gần đây | [Mở →](#app:home) |
 | **1 · Xuất xưởng** | `XX` [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Nạp test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | **2 · Lịch sử** | `LS` [Các lần thí nghiệm trước](#ls-cac-lan-thi-nghiem-truoc) | Xem các lần đo đã có trong CSDL | [Mở →](#app:history) |
@@ -27,8 +28,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `SO` [Phụ lục chụp sóng OLTC](#so-phu-luc-chup-song-oltc) | Tệp phụ lục riêng | [Mở →](#app:oltcAppx) |
 | | `PL` [Phụ lục BBTN](#pl-phu-luc-bbtn) | SFRA, dầu, DFR sứ… | [Mở →](#app:appendix) |
 | Tiêu chuẩn & tra cứu | `TC` [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) · `K` [Hệ số sứ](#k-he-so-quy-doi-su) · `TV` [Thư viện](#tv-thu-vien-tai-lieu) · `HD` [Cấu hình HD đo](#hd-cau-hinh-huong-dan-do) | Ngưỡng, bảng tra, tài liệu | [Mở →](#app:criteria) |
-| Quản trị | `≡` [Danh mục thiết bị](#tram-ngan-thiet-bi) | Trạm – Ngăn – Thiết bị: xem, sửa, cập nhật | [Mở →](#app:catalog) |
-| | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị) | [Mở →](#app:users) |
+| Quản trị | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị) | [Mở →](#app:users) |
 
 ## Bắt đầu nhanh: lập một biên bản
 
@@ -841,7 +841,9 @@ Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script 
 
 ## `≡` Trạm – Ngăn – Thiết bị
 
-[Mở trang →](#app:catalog) Danh mục trạm, ngăn, thiết bị; thiết bị con (sứ, OLTC, TI) đi theo máy chính.
+[Mở trang →](#app:catalog) Danh mục trạm, ngăn, thiết bị; thiết bị con (sứ, OLTC, TI) đi theo máy chính. Mục `≡` nằm trên cùng thanh bên, ở mọi trang.
+
+- **Quyền theo vai trò** (dòng đầu trang ghi vai trò của bạn): mọi tài khoản đã đăng nhập **xem**; **Nhập liệu** thêm và sửa; **Quản trị** thêm, sửa và **xóa**. Chờ duyệt / Chỉ xem: ô nhập chỉ đọc, không có nút thêm, lưu, xóa.
 
 - Một ngăn có nhiều thiết bị khác loại. Chọn ngăn → **+ Bộ thiết bị**: app gợi ý theo loại ngăn và tên vận hành, vd ngăn kháng **KH505** → kháng KH505, máy cắt K505, DCL K505-6, chống sét CSKH505, kháng trung tính KT505; ngăn đường dây 571 → MC 571, DCL 571-1, 571-7, TI, TU, CSV.
 - Sửa / thêm / bỏ dòng, nhập **số chế tạo** từng máy (dòng trống số chế tạo bỏ qua). Máy 1 pha rời: **×3 pha** tách thành A, B, C.

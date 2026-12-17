@@ -203,7 +203,8 @@
     ...Object.fromEntries(Flow.STEPS.map(st => [st.id, { label: `${st.no} · ${st.label}`, step: st.no, collapsible: st.id === 'f4' }])),
     db: { label: 'Cơ sở dữ liệu', collapsible: true },
     std: { label: 'Tiêu chuẩn & tra cứu', collapsible: true },
-    // trang chính Thí nghiệm hiện trường: mục đầu thanh bên, không có tiêu đề nhóm
+    // danh mục thiết bị (đầu thanh bên, tra cứu nhanh) và trang chính Thí nghiệm hiện trường: không có tiêu đề nhóm
+    catalog: { label: '' },
     home: { label: '' },
     admin: { label: 'Quản trị' },
     help: { label: 'Trợ giúp' },
@@ -225,7 +226,8 @@
   function navItems() {
     const g = groupId => it => Object.assign(it, { groupId });
     const opt = (name, it) => (typeHas(name) ? [it] : []);
-    return [{ id: 'home', no: 'TN', title: 'Thí nghiệm hiện trường', groupId: 'home' }].concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
+    // Danh mục thiết bị (Trạm – Ngăn – Thiết bị) trên cùng: mọi tài khoản xem; thêm / sửa / xóa theo vai trò (Catalog.perm)
+    return [{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị', groupId: 'catalog' }, { id: 'home', no: 'TN', title: 'Thí nghiệm hiện trường', groupId: 'home' }].concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
       .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }), [{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }]).map(g('f2')))
       // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
       .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
@@ -239,11 +241,9 @@
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')))
-      // Quản trị: danh mục thiết bị (Trạm – Ngăn – Thiết bị: xem, sửa, cập nhật — mọi tài khoản; sửa cần quyền nhập liệu);
-      // người dùng & phân quyền chỉ admin — kèm số tài khoản đang chờ duyệt
-      .concat([{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị' }]
-        .concat(window.DB && DB.user && DB.role === 'admin'
-          ? [{ id: 'users', no: 'ND', title: `Người dùng & phân quyền${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('admin')))
+      // Quản trị: người dùng & phân quyền chỉ admin — kèm số tài khoản đang chờ duyệt
+      .concat((window.DB && DB.user && DB.role === 'admin'
+        ? [{ id: 'users', no: 'ND', title: `Người dùng & phân quyền${UsersUI.pendingCount() ? ` (${UsersUI.pendingCount()} chờ duyệt)` : ''}` }] : []).map(g('admin')))
       .concat([{ id: 'help', no: '?', title: 'Hướng dẫn sử dụng' }].map(g('help')));
   }
   // Thanh điều hướng vẽ như sơ đồ một sợi: mỗi hạng mục là một ngăn lộ, trạng thái là ký hiệu máy cắt
