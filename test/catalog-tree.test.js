@@ -65,6 +65,7 @@ test('lọc loại / trạng thái: chỉ nhánh có thiết bị khớp; loại
   assert.deepEqual(ids(T.nodes[0].kids), ['b2']);
   T = CatalogTree.build(data, { cls: 'SU' });
   assert.deepEqual(ids(T.nodes[0].kids[0].kids), ['e1']);
+  assert.ok(T.nodes[0].kids[0].kids[0].kids[0].hit && T.auto.has('eq:e1'), 'sứ được tô, MBA xổ sẵn');
   T = CatalogTree.build(data, { status: 'spare' });
   assert.deepEqual(ids(T.nodes), ['s1']);
   assert.deepEqual(ids(T.nodes[0].kids[0].kids), ['e2']);

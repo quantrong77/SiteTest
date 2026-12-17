@@ -33,6 +33,8 @@
       const own = ctx + ' ' + eqText(e);
       const hit = T.length > 0 && has(own);
       const kn = kids.map(k => ({ key: key('eq', k.id), type: 'eq', row: k, hit: T.length > 0 && has(own + ' ' + eqText(k)) && !hit, kids: [] }));
+      // lọc loại của thiết bị phụ thuộc (vd sứ): tô thiết bị phụ thuộc đúng loại, xổ sẵn máy chính
+      if (cls && e.class_code !== cls) kn.forEach(k => { if (k.row.class_code === cls) k.hit = true; });
       const kidHit = kn.some(k => k.hit);
       if (T.length && !parentHit && !hit && !kidHit) return null;
       if (kidHit) auto.add(key('eq', e.id));

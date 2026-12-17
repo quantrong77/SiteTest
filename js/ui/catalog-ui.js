@@ -103,18 +103,35 @@
   // Khung lọc: ô tìm kiếm (không dấu; nhiều từ — mọi từ phải có trong trạm › ngăn › thiết bị), loại thiết bị, trạng thái
   function filterHTML() {
     const F = C.filter, P = perm();
-    const clsOpts = (C.classes || []).map(c => `<option value="${esc(c.code)}" ${c.code === F.cls ? 'selected' : ''}>${esc(c.code)} – ${esc(c.name_vi)}</option>`).join('');
     const stOpts = STATUS_EQ.map(([v, t]) => `<option value="${v}" ${v === F.status ? 'selected' : ''}>${t}</option>`).join('');
     return `<div class="cat-filter" role="search">
       <input type="search" id="catQ" data-catf="q" value="${esc(F.q)}" placeholder="Tìm trạm, ngăn lộ, thiết bị, số chế tạo… (không cần dấu)" aria-label="Tìm trong danh mục" autocomplete="off">
-      <select data-catf="cls" aria-label="Lọc theo loại thiết bị"><option value="">Mọi loại thiết bị</option>${clsOpts}</select>
+      <select data-catf="cls" id="catCls" aria-label="Lọc theo loại thiết bị">${clsOptsHTML()}</select>
       <select data-catf="status" aria-label="Lọc theo trạng thái thiết bị"><option value="">Mọi trạng thái</option>${stOpts}</select>
       <div class="cat-filter-acts"><button type="button" class="btn small cat-togall" data-cat="togAll" id="catTogAll" aria-label="Mở hết" title="Mở hết">${TOGALL_SVG}</button>
-      <button type="button" class="btn small" data-cat="clearF" id="catClear" ${F.q || F.cls || F.status ? '' : 'hidden'}>Bỏ lọc</button>
+      <button type="button" class="btn small cat-icbtn" data-cat="clearF" id="catClear" aria-label="Bỏ lọc" title="Bỏ lọc" ${F.q || F.cls || F.status ? '' : 'hidden'}>${CLEAR_SVG}</button>
       ${P.c ? '<button type="button" class="btn small primary" data-cat="add" data-type="substations">+ Trạm</button>' : ''}</div>
       <div class="cat-count" id="catCount" aria-live="polite"></div></div>`;
   }
 
+  // Danh sách loại thiết bị để lọc: loại trong CSDL (equipment_classes) + loại đang có ở thiết bị mà bảng loại thiếu;
+  // chia nhóm thiết bị chính / thiết bị phụ thuộc, kèm số thiết bị mỗi loại; loại chưa có thiết bị xếp sau, vẫn chọn được
+  function clsOptsHTML() {
+    const cur = C.filter.cls, n = {};
+    (C.eqs || []).forEach(e => { n[e.class_code] = (n[e.class_code] || 0) + 1; });
+    const list = (C.classes || []).map(c => ({ code: c.code, name: c.name_vi || '', comp: !!c.is_component }));
+    Object.keys(n).filter(code => !list.some(c => c.code === code)).forEach(code => {
+      const e = (C.eqs || []).find(x => x.class_code === code);
+      list.push({ code, name: (e && e.class_name) || '', comp: !!(e && e.parent_id) });
+    });
+    const opt = c => `<option value="${esc(c.code)}" ${c.code === cur ? 'selected' : ''}>${esc(c.code)}${c.name ? ` – ${esc(c.name)}` : ''} (${n[c.code] || 0})</option>`;
+    const sort = arr => arr.sort((a, b) => (n[b.code] ? 1 : 0) - (n[a.code] ? 1 : 0) || a.code.localeCompare(b.code));
+    const grp = (lbl, arr) => (arr.length ? `<optgroup label="${lbl}">${sort(arr).map(opt).join('')}</optgroup>` : '');
+    if (!list.length) return `<option value="">${C.subs ? 'Mọi loại thiết bị' : 'Đang tải loại thiết bị…'}</option>`;
+    return '<option value="">Mọi loại thiết bị</option>' + grp('Thiết bị chính', list.filter(c => !c.comp)) + grp('Thiết bị phụ thuộc (sứ, OLTC, BCT…)', list.filter(c => c.comp));
+  }
+  // bỏ lọc: biểu tượng phễu gạch chéo
+  const CLEAR_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11l-4.2 5v4.5l-2.6 1.3V8z"/><path d="M11 10.5l3 3M14 10.5l-3 3"/></svg>';
   // một nút biểu tượng: còn nhánh đang thu → mở hết (mũi tên tỏa ra); đã mở hết → thu gọn hết (mũi tên chụm vào)
   const TOGALL_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><g class="ic-exp"><path d="M4.5 6 8 2.5 11.5 6M4.5 10 8 13.5 11.5 10"/></g>'
     + '<g class="ic-col"><path d="M4.5 2.5 8 6 11.5 2.5M4.5 13.5 8 10 11.5 13.5"/></g></svg>';
@@ -140,7 +157,10 @@
     const P = perm();
     tree = CatalogTree.build({ subs: C.subs, bays: C.bays, eqs: C.eqs }, C.filter);
     const cnt = tree.counts;
-    setTimeout(() => { syncTogAll(); const cl = $('#catClear'); if (cl) cl.hidden = !tree.active; const el = $('#catCount'); if (el) el.textContent = `${tree.active ? 'Kết quả lọc: ' : ''}${cnt.subs} trạm · ${cnt.bays} ngăn lộ · ${cnt.eqs} thiết bị`; });
+    setTimeout(() => {
+      syncTogAll();
+      const cs = $('#catCls'), html = clsOptsHTML();
+      if (cs && cs.dataset.html !== html) { cs.innerHTML = html; cs.dataset.html = html; cs.value = C.filter.cls; } const cl = $('#catClear'); if (cl) cl.hidden = !tree.active; const el = $('#catCount'); if (el) el.textContent = `${tree.active ? 'Kết quả lọc: ' : ''}${cnt.subs} trạm · ${cnt.bays} ngăn lộ · ${cnt.eqs} thiết bị`; });
     if (!tree.nodes.length) return `<div class="empty">${tree.active ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có trạm nào.'}</div>`;
     const typeOf = { sub: 'substations', bay: 'bays', eq: 'equipment' };
     const row = (n, depth) => {
