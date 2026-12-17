@@ -843,6 +843,8 @@ Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script 
 
 [Mở trang →](#app:catalog) Danh mục trạm, ngăn, thiết bị; thiết bị con (sứ, OLTC, TI) đi theo máy chính. Mục `≡` nằm trên cùng thanh bên, ở mọi trang.
 
+- **Dạng cây:** Trạm → Ngăn lộ → Thiết bị → thiết bị phụ thuộc (sứ, OLTC, BCT). Bấm mũi tên để xổ / thu gọn; **Mở hết** / **Thu gọn hết**. Bấm tên để xem / sửa ở khung bên phải. Nút **+ Ngăn** (trên dòng trạm), **+ Thiết bị**, **+ Bộ thiết bị** (trên dòng ngăn) hiện khi rê chuột hoặc chọn dòng.
+- **Khung lọc:** ô tìm không cần dấu, không phân biệt hoa thường (vd `dong hoa at1` tìm ngăn AT1 của trạm Đông Hòa — nhiều từ thì mọi từ phải có trong trạm › ngăn › thiết bị); tìm theo tên, mã, số chế tạo, hãng, kiểu, pha, vị trí. Lọc thêm theo **loại thiết bị** và **trạng thái**. Mục khớp tô vàng, nhánh có kết quả tự mở; dòng dưới ô tìm đếm số trạm, ngăn, thiết bị. **Bỏ lọc** để xem lại toàn bộ.
 - **Quyền theo vai trò** (dòng đầu trang ghi vai trò của bạn): mọi tài khoản đã đăng nhập **xem**; **Nhập liệu** thêm và sửa; **Quản trị** thêm, sửa và **xóa**. Chờ duyệt / Chỉ xem: ô nhập chỉ đọc, không có nút thêm, lưu, xóa.
 
 - Một ngăn có nhiều thiết bị khác loại. Chọn ngăn → **+ Bộ thiết bị**: app gợi ý theo loại ngăn và tên vận hành, vd ngăn kháng **KH505** → kháng KH505, máy cắt K505, DCL K505-6, chống sét CSKH505, kháng trung tính KT505; ngăn đường dây 571 → MC 571, DCL 571-1, 571-7, TI, TU, CSV.

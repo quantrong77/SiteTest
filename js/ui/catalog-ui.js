@@ -1,11 +1,13 @@
-// Danh mục Trạm → Ngăn lộ → Thiết bị: xem dạng 3 cột, thêm/sửa/xóa.
+// Danh mục Trạm → Ngăn lộ → Thiết bị: cây xổ / thu gọn (thiết bị phụ thuộc xổ dưới máy chính), khung lọc (tìm không dấu, loại,
+// trạng thái — js/domain/catalog-tree.js), thêm/sửa/xóa theo vai trò.
 // Ô nhập có danh sách gợi ý (giá trị mặc định + giá trị đã có trong CSDL), vẫn gõ tự do được.
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => App.esc(s);
 
-  const C = { subs: null, bays: null, eqs: null, classes: null, selSub: '', selBay: '', selEq: '', form: null, loading: false };
+  const C = { subs: null, bays: null, eqs: null, classes: null, selSub: '', selBay: '', selEq: '', form: null, loading: false,
+    filter: { q: '', cls: '', status: '' }, exp: {} }; // exp: khóa nút → true (xổ) / false (thu gọn) do người dùng bấm
 
   // Quyền trên danh mục theo vai trò tài khoản (app_users.role): mọi tài khoản đã đăng nhập xem (R);
   // Nhập liệu (editor): thêm (C) và sửa (U); Quản trị (admin): thêm, sửa, xóa (D). Chờ duyệt / Chỉ xem: chỉ xem.
@@ -94,30 +96,76 @@
     let h = `<div class="panel-head"><span class="secno">≡</span><h2>Danh mục Trạm – Ngăn lộ – Thiết bị</h2><span class="en">Substation · Bay · Equipment</span></div>`;
     if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để quản lý danh mục.</div></section>`;
     h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
-    h += `<div class="cat-cols" id="catCols">${colsHTML()}</div><div id="catForm">${formHTML()}</div>`;
+    h += `<div class="cat-wrap"><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div><div id="catForm" class="cat-form">${formHTML()}</div></div>`;
     return `<section class="panel">${h}</section>`;
   }
 
+  // Khung lọc: ô tìm kiếm (không dấu; nhiều từ — mọi từ phải có trong trạm › ngăn › thiết bị), loại thiết bị, trạng thái
+  function filterHTML() {
+    const F = C.filter, P = perm();
+    const clsOpts = (C.classes || []).map(c => `<option value="${esc(c.code)}" ${c.code === F.cls ? 'selected' : ''}>${esc(c.code)} – ${esc(c.name_vi)}</option>`).join('');
+    const stOpts = STATUS_EQ.map(([v, t]) => `<option value="${v}" ${v === F.status ? 'selected' : ''}>${t}</option>`).join('');
+    return `<div class="cat-filter" role="search">
+      <input type="search" id="catQ" data-catf="q" value="${esc(F.q)}" placeholder="Tìm trạm, ngăn lộ, thiết bị, số chế tạo… (không cần dấu)" aria-label="Tìm trong danh mục" autocomplete="off">
+      <select data-catf="cls" aria-label="Lọc theo loại thiết bị"><option value="">Mọi loại thiết bị</option>${clsOpts}</select>
+      <select data-catf="status" aria-label="Lọc theo trạng thái thiết bị"><option value="">Mọi trạng thái</option>${stOpts}</select>
+      <div class="cat-filter-acts"><button type="button" class="btn small" data-cat="expAll">Mở hết</button><button type="button" class="btn small" data-cat="colAll">Thu gọn hết</button>
+      <button type="button" class="btn small" data-cat="clearF" id="catClear" ${F.q || F.cls || F.status ? '' : 'hidden'}>Bỏ lọc</button>
+      ${P.c ? '<button type="button" class="btn small primary" data-cat="add" data-type="substations">+ Trạm</button>' : ''}</div>
+      <div class="cat-count" id="catCount" aria-live="polite"></div></div>`;
+  }
+
+  let tree = null;
+  // nút đang mở: người dùng bấm (C.exp) → ưu tiên; không thì mở theo bộ lọc (nhánh có kết quả) và theo mục đang chọn
+  function isOpen(k) {
+    if (k in C.exp) return C.exp[k];
+    if (tree && tree.auto.has(k)) return true;
+    const sel = new Set([C.selSub && `sub:${C.selSub}`, C.selBay && `bay:${C.selBay}`]);
+    const eq = C.selEq && (C.eqs || []).find(e => e.id === C.selEq);
+    if (eq && eq.parent_id) sel.add(`eq:${eq.parent_id}`);
+    return sel.has(k);
+  }
   function colsHTML() {
     if (!C.subs) return '<div class="empty">Đang tải…</div>';
-    const edit = perm().c;
-    const subs = C.subs, bays = (C.bays || []).filter(b => b.substation_id === C.selSub);
-    const eqs = eqOfBay(C.selBay);
-    const col = (title, type, items, addLabel, disabledAdd, extra) => `<div class="cat-col"><div class="cat-col-head"><b>${title}</b>
-      ${edit ? `<span class="cat-col-acts"><button class="btn small" data-cat="add" data-type="${type}" ${disabledAdd ? 'disabled' : ''}>+ ${addLabel}</button>${extra || ''}</span>` : ''}</div>
-      <div class="cat-list">${items || '<div class="empty">Chưa có.</div>'}</div></div>`;
-    const subItems = subs.map(s => item('substations', s.id, s.name, `${s.voltage_kv ? s.voltage_kv + ' kV · ' : ''}${s.n_bays} ngăn`, C.selSub === s.id)).join('');
-    const bayItems = bays.map(b => item('bays', b.id, b.code + (b.name ? ' – ' + b.name : ''), `${b.bay_type || ''}${b.voltage_kv ? ' · ' + b.voltage_kv + ' kV' : ''} · ${b.n_equipment} TB`, C.selBay === b.id)).join('');
-    const mains = eqs.filter(e => !e.parent_id);
-    const eqItems = mains.map(e => item('equipment', e.id, `${e.class_code} · ${e.serial_no}`, [e.name, e.phase && 'pha ' + e.phase, e.n_sessions + ' lần TN'].filter(Boolean).join(' · '), C.selEq === e.id)
-      + eqs.filter(c => c.parent_id === e.id).map(c => item('equipment', c.id, `↳ ${c.class_code} · ${c.serial_no}`, [c.position, c.n_sessions ? c.n_sessions + ' lần TN' : ''].filter(Boolean).join(' · '), C.selEq === c.id, true)).join('')).join('');
-    return col(`Trạm (${subs.length})`, 'substations', subItems, 'Trạm')
-      + col(`Ngăn lộ (${bays.length})`, 'bays', C.selSub ? bayItems : '<div class="empty">Chọn trạm.</div>', 'Ngăn', !C.selSub)
-      + col(`Thiết bị (${mains.length})`, 'equipment', C.selBay ? eqItems : '<div class="empty">Chọn ngăn lộ.</div>', 'Thiết bị', !C.selBay,
-        `<button class="btn small" data-cat="bayset" ${C.selBay ? '' : 'disabled'} title="Tạo nhiều thiết bị của ngăn một lần theo cấu trúc gợi ý (vd ngăn kháng KH505: KH505, MC K505, DCL K505-6, CSKH505, KT505)">+ Bộ thiết bị</button>`);
+    const P = perm();
+    tree = CatalogTree.build({ subs: C.subs, bays: C.bays, eqs: C.eqs }, C.filter);
+    const cnt = tree.counts;
+    setTimeout(() => { const cl = $('#catClear'); if (cl) cl.hidden = !tree.active; const el = $('#catCount'); if (el) el.textContent = `${tree.active ? 'Kết quả lọc: ' : ''}${cnt.subs} trạm · ${cnt.bays} ngăn lộ · ${cnt.eqs} thiết bị`; });
+    if (!tree.nodes.length) return `<div class="empty">${tree.active ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có trạm nào.'}</div>`;
+    const typeOf = { sub: 'substations', bay: 'bays', eq: 'equipment' };
+    const row = (n, depth) => {
+      const r = n.row, kids = n.kids || [], open = kids.length > 0 && isOpen(n.key);
+      const active = (n.type === 'sub' && C.selSub === r.id && !C.selBay && C.form && C.form.type === 'substations')
+        || (n.type === 'bay' && C.selBay === r.id && C.form && C.form.type === 'bays') || (n.type === 'eq' && C.selEq === r.id);
+      let title, sub, acts = '';
+      if (n.type === 'sub') {
+        title = r.name; sub = n.virtual ? `${kids.length} thiết bị` : `${r.voltage_kv ? r.voltage_kv + ' kV · ' : ''}${r.n_bays ?? kids.length} ngăn`;
+        if (P.c && !n.virtual) acts = `<button type="button" class="btn small" data-cat="add" data-type="bays" data-sub="${esc(r.id)}" title="Thêm ngăn lộ vào trạm ${esc(r.name)}">+ Ngăn</button>`;
+      } else if (n.type === 'bay') {
+        title = r.code + (r.name ? ' – ' + r.name : ''); sub = [r.bay_type, r.voltage_kv && `${r.voltage_kv} kV`, `${r.n_equipment ?? kids.length} TB`].filter(Boolean).join(' · ');
+        if (P.c) acts = `<button type="button" class="btn small" data-cat="add" data-type="equipment" data-bay="${esc(r.id)}">+ Thiết bị</button>`
+          + `<button type="button" class="btn small" data-cat="bayset" data-bay="${esc(r.id)}" title="Tạo nhiều thiết bị của ngăn một lần theo cấu trúc gợi ý (vd ngăn kháng KH505: KH505, MC K505, DCL K505-6, CSKH505, KT505)">+ Bộ thiết bị</button>`;
+      } else {
+        title = `${r.class_code} · ${r.serial_no}`;
+        sub = [r.name, r.position, r.phase && 'pha ' + r.phase, r.n_sessions ? r.n_sessions + ' lần TN' : (r.parent_id ? '' : '0 lần TN'), kids.length && `${kids.length} thiết bị phụ thuộc`].filter(Boolean).join(' · ');
+      }
+      const tog = kids.length
+        ? `<button type="button" class="cat-tog" data-cat="tog" data-key="${esc(n.key)}" aria-expanded="${open}" aria-label="${open ? 'Thu gọn' : 'Xổ'} ${esc(title)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+        : '<span class="cat-tog-sp" aria-hidden="true"></span>';
+      const sel = n.virtual ? `<span class="cat-node-lbl"><span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></span>`
+        : `<button type="button" class="cat-node-lbl" data-cat="select" data-type="${typeOf[n.type]}" data-id="${esc(r.id)}"><span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></button>`;
+      let h = `<li role="treeitem" aria-level="${depth + 1}"${kids.length ? ` aria-expanded="${open}"` : ''}><div class="cat-node cat-${n.type}${active ? ' active' : ''}${n.hit ? ' hit' : ''}" style="--d:${depth}">${tog}${sel}${acts ? `<span class="cat-node-acts">${acts}</span>` : ''}</div>`;
+      if (open) h += `<ul role="group">${kids.map(k => row(k, depth + 1)).join('')}</ul>`;
+      return h + '</li>';
+    };
+    return `<ul class="cat-tree" role="tree" aria-label="Danh mục trạm, ngăn lộ, thiết bị">${tree.nodes.map(n => row(n, 0)).join('')}</ul>`;
   }
-  const item = (type, id, title, sub, active, child) => `<button class="cat-item ${active ? 'active' : ''} ${child ? 'child' : ''}" data-cat="select" data-type="${type}" data-id="${id}">
-    <span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></button>`;
+  function allKeys() {
+    const out = [];
+    const walk = ns => ns.forEach(n => { if (n.kids && n.kids.length) { out.push(n.key); walk(n.kids); } });
+    walk((tree || CatalogTree.build({ subs: C.subs, bays: C.bays, eqs: C.eqs }, C.filter)).nodes);
+    return out;
+  }
 
   // ---- Bộ thiết bị của ngăn: nhiều dòng (loại, tên vận hành, pha, số chế tạo, hãng, kiểu) tạo một lần
   const BS_COLS = [['name', 'Tên vận hành'], ['phase', 'Pha'], ['serial_no', 'Số chế tạo *'], ['manufacturer', 'Hãng sản xuất'], ['model', 'Kiểu loại']];
@@ -242,14 +290,30 @@
         const list = type === 'substations' ? C.subs : type === 'bays' ? C.bays : C.eqs;
         const row = list.find(x => x.id === b.dataset.id);
         if (type === 'substations') { C.selSub = row.id; C.selBay = ''; C.selEq = ''; }
-        if (type === 'bays') { C.selBay = row.id; C.selEq = ''; }
-        if (type === 'equipment') C.selEq = row.id;
+        if (type === 'bays') { C.selSub = row.substation_id; C.selBay = row.id; C.selEq = ''; }
+        if (type === 'equipment') { C.selEq = row.id; if (row.bay_id) { C.selBay = row.bay_id; C.selSub = row.substation_id || ((C.bays || []).find(x => x.id === row.bay_id) || {}).substation_id || C.selSub; } }
         C.form = { type, id: row.id, data: Object.assign({}, row) };
+      } else if (act === 'tog') {
+        const k = b.dataset.key; C.exp[k] = !isOpen(k);
+        const c = $('#catCols'); if (c) c.innerHTML = colsHTML();
+        const nb = c && c.querySelector(`[data-cat="tog"][data-key="${CSS.escape(k)}"]`); if (nb) nb.focus();
+        return;
+      } else if (act === 'expAll' || act === 'colAll') {
+        allKeys().forEach(k => { C.exp[k] = act === 'expAll'; });
+        const c = $('#catCols'); if (c) c.innerHTML = colsHTML();
+        return;
+      } else if (act === 'clearF') {
+        C.filter = { q: '', cls: '', status: '' }; C.exp = {};
+        App.renderMain();
+        return;
       } else if (act === 'add') {
+        if (b.dataset.sub) { C.selSub = b.dataset.sub; C.selBay = ''; C.exp[`sub:${b.dataset.sub}`] = true; }
+        if (b.dataset.bay) { const bay = (C.bays || []).find(x => x.id === b.dataset.bay); C.selBay = b.dataset.bay; if (bay) C.selSub = bay.substation_id; C.exp[`bay:${b.dataset.bay}`] = true; }
         const data = type === 'bays' ? { substation_id: C.selSub, status: 'in_service' }
           : type === 'equipment' ? { bay_id: C.selBay, class_code: App.type ? App.type.classCode : EquipmentTypes.classOf(), status: 'in_service' } : {};
         C.form = { type, id: null, data };
       } else if (act === 'bayset') {
+        if (b.dataset.bay) { C.selBay = b.dataset.bay; const x = (C.bays || []).find(y => y.id === C.selBay); if (x) C.selSub = x.substation_id; }
         const bay = (C.bays || []).find(x => x.id === C.selBay);
         C.form = { type: 'bayset', bayId: C.selBay, rows: EquipmentSpecs.bayTemplate(bay, eqOfBay(C.selBay)) };
       } else if (act === 'bsAdd' || act === 'bsDel' || act === 'bsSplit') {
@@ -299,7 +363,18 @@
   }
 
   // Đổi ngăn trong form thiết bị → cập nhật danh sách thiết bị cha
+  // khung lọc: gõ tìm → vẽ lại riêng cây (giữ con trỏ trong ô tìm); đổi loại / trạng thái → vẽ lại cây
+  let qTimer = null;
+  function onFilter(e) {
+    const el = e.target, k = el.dataset && el.dataset.catf;
+    if (!k) return;
+    if (k === 'q' && e.type === 'change') return;
+    C.filter[k] = el.value; C.exp = {};
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { const c = $('#catCols'); if (c) c.innerHTML = colsHTML(); }, k === 'q' ? 150 : 0);
+  }
   function onChange(e) {
+    if (e.target.dataset && e.target.dataset.catf) return onFilter(e);
     if (e.target.id === 'cf_bay_id' && C.form) {
       C.form.data = Object.assign(C.form.data, readFormLoose(), { bay_id: e.target.value, parent_id: '' });
       const f = $('#catForm'); if (f) f.innerHTML = formHTML();
@@ -336,6 +411,7 @@
 
   document.addEventListener('click', e => { if (e.target.closest('[data-cat]')) onClick(e); });
   document.addEventListener('change', onChange);
+  document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.catf === 'q') onFilter(e); });
 
   window.Catalog = { perm, render, afterRender, load, bayPickerHTML, bindBayPicker, get data() { return C; }, reset() { C.subs = null; C.form = null; } };
 })();
