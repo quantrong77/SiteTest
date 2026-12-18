@@ -4,7 +4,7 @@
   "description": "Site Test Report — biên bản thí nghiệm hiện trường thiết bị nhất thứ",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node tools/copy-static.mjs",
+    "build": "vite build && node tools/copy-static.mjs && node tools/build-sw.mjs",
     "build:cloudflare": "node tools/write-config.mjs && npm run build",
     "preview": "vite preview",
     "test": "node --test test/*.test.js",

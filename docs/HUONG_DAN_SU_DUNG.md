@@ -134,6 +134,19 @@ Trên điện thoại:
 - Chạm ô số: hiện bàn phím số; màn hình không tự phóng to.
 - Nhập nhiều ô liên tiếp bằng một tay: dùng trang `HT` Nhập hiện trường (một ô lớn, nút **Trước / Đọc số / Tiếp** ở đáy).
 
+### Dùng khi mất mạng
+
+Sau lần mở đầu tiên có mạng, app lưu sẵn trên máy: mở lại, nhập số, đánh giá và xuất BBTN .docx đều được khi mất mạng
+(trạm không có sóng, chế độ máy bay).
+
+- Số liệu đang nhập lưu trên máy như trước; mất mạng không làm mất số liệu.
+- Cần mạng: đăng nhập, lưu / đọc CSDL, các lần thí nghiệm trước, danh mục thiết bị. Khi mất mạng, các trang này báo lỗi
+  kèm nút **Thử lại**.
+- Đọc PDF, nhận chữ trong ảnh (OCR), mô hình 3D: cần mạng ở lần dùng đầu, sau đó dùng được khi mất mạng.
+- Ảnh minh họa trong Hướng dẫn chỉ có khi đã xem lúc có mạng.
+- Khi có bản app mới, góc màn hình hiện **Có bản mới của app** → bấm **Tải lại**. Số liệu đang nhập giữ nguyên.
+  Chưa bấm thì vẫn dùng bản đang mở.
+
 ## `TN` Trang chính: Thí nghiệm hiện trường
 
 ![Trang chính: biên bản đang mở, ô chọn loại thiết bị (loại chưa có ghi Sắp có), biên bản gần đây](img/26-trang-chinh.webp)

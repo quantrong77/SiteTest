@@ -104,5 +104,8 @@ Repo là **công khai**.
   - Mục mờ / không áp dụng dùng màu `--faint`, không dùng `opacity` (làm chữ thiếu tương phản). Màu trạng thái và màu pha
     không là tín hiệu duy nhất: kèm chữ hoặc hình (biểu đồ xu hướng: pha A tròn, B vuông, C tam giác).
   - Báo cho trình đọc màn hình qua `A11y.announce(msg)` (`js/ui/a11y.js`); vùng cuộn được tự thêm `tabindex` và nhãn.
+  - Dùng khi mất mạng: `src/sw.js` (service worker) — `tools/build-sw.mjs` sinh `dist/sw.js` lúc `npm run build`, lưu sẵn mọi tệp
+    trong `dist/` (trừ source map, ảnh Hướng dẫn). Tệp app cần lúc chạy phải nằm trong `dist/` (không tải từ máy chủ khác ngoài CSP);
+    service worker không chặn Supabase / POST — đừng thêm cache cho số liệu CSDL. Bản mới chỉ chạy khi người dùng bấm "Tải lại".
   - Đổi giao diện thì chạy `python tools/a11y_audit.py` (axe-core, WCAG 2.1 A / AA, 1440 và 390 px) — phải ra 0 vi phạm.
 - Câu chữ: tiếng Việt rõ ràng, viết theo cách người thí nghiệm hiểu. Thông báo lỗi nói cái gì sai và cách sửa.

@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { AppShell } from './app-shell';
 import { ReactPages } from './react-pages';
 import { watchHeads } from './nav-icons';
+import { registerServiceWorker } from './sw-register';
 import './index.css';
 // danh sách script cổ điển: dev = từng file trong src/legacy-scripts.mjs; build = các gói của tools/legacy-bundle.mjs
 import legacyScripts from 'virtual:legacy-scripts';
@@ -83,3 +84,6 @@ if (failedScripts.length && !('App' in window) && mainArea && !mainArea.children
     <div class="row-actions"><button type="button" class="btn small primary" id="reloadApp">Tải lại trang</button></div></div></section>`;
   document.getElementById('reloadApp')?.addEventListener('click', () => location.reload());
 }
+
+// Dùng được khi mất mạng (GĐ 8): đăng ký sau khi mã app đã nạp xong để không tranh băng thông lần mở đầu
+void registerServiceWorker();

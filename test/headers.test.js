@@ -72,7 +72,7 @@ test('_headers: mọi máy chủ ngoài mà mã nạp script / gọi tới đề
 
 test('_headers: cache dài cho tệp có mã băm, luôn hỏi lại cho vỏ app', () => {
   assert.match(rules['/assets/*']['cache-control'], /max-age=31536000.*immutable/);
-  for (const p of ['/', '/index.html', '/js/*']) assert.equal(rules[p]?.['cache-control'], 'no-cache', p);
+  for (const p of ['/', '/index.html', '/js/*', '/sw.js']) assert.equal(rules[p]?.['cache-control'], 'no-cache', p);
 });
 
 test('index.html: tiêu đề và theme-color khớp manifest, manifest không qua Vite (giữ đường dẫn icon)', () => {

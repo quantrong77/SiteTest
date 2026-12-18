@@ -26,5 +26,8 @@
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
+# Service worker: trình duyệt phải luôn thấy bản mới nhất để báo "Có bản mới"
+/sw.js
+  Cache-Control: no-cache
 /docs/*
   Cache-Control: no-cache

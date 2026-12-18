@@ -106,6 +106,7 @@ button.acct.ghost { cursor: pointer; }
 .toast-item[data-type="loading"] .ti-icon { color: var(--sig-busy-soft); }
 .ti-body { flex: 1; min-width: 0; }
 .ti-body b { display: block; margin-bottom: 1px; }
+.ti-body .ti-action { display: flex; width: max-content; margin-top: 8px; }
 .ti-close { flex: none; border: 0; background: none; color: var(--on-dark-muted); font-size: var(--fs-lg); line-height: 1; cursor: pointer; padding: 0 2px; }
 .ti-close:hover { color: var(--on-dark); }
 .spin {

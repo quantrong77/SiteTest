@@ -27,17 +27,23 @@
         el = document.createElement('div');
         el.id = id; el.className = 'toast-item';
         region.appendChild(el);
-        while (region.children.length > 4) region.firstElementChild.remove();
+        // giữ tối đa 4 thông báo; thông báo không tự tắt (có bản mới…) không bị đẩy ra
+        const extra = [...region.children].filter(c => !c.classList.contains('toast-keep'));
+        while (region.children.length > 4 && extra.length) extra.shift().remove();
       }
       const type = opts.type || 'info';
       el.dataset.type = type;
       el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-      el.innerHTML = `<span class="ti-icon">${ICON[type]}</span><div class="ti-body">${opts.title ? `<b>${esc(opts.title)}</b>` : ''}<span>${esc(opts.msg || '')}</span></div>
+      el.innerHTML = `<span class="ti-icon">${ICON[type]}</span><div class="ti-body">${opts.title ? `<b>${esc(opts.title)}</b>` : ''}<span>${esc(opts.msg || '')}</span>${opts.action ? `<button type="button" class="btn small ti-action">${esc(opts.action.label)}</button>` : ''}</div>
         ${type === 'loading' ? '' : '<button class="ti-close" aria-label="Đóng thông báo">×</button>'}`;
       const close = el.querySelector('.ti-close');
       if (close) close.onclick = () => Notify.dismiss(id);
+      // opts.action = { label, run }: nút làm việc tiếp theo ngay trong thông báo (vd "Tải lại" khi có bản mới)
+      const act = el.querySelector('.ti-action');
+      if (act) act.onclick = () => { act.disabled = true; opts.action.run(); };
       clearTimeout(el._t);
       const t = opts.timeout ?? TIMEOUT[type];
+      el.classList.toggle('toast-keep', t === 0 && type !== 'loading');
       if (t) el._t = setTimeout(() => Notify.dismiss(id), t);
       return id;
     },
