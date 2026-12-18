@@ -78,9 +78,11 @@
   }
 
   // OCR từng trang chưa có lớp chữ; PDF.js dựng ảnh, Tesseract.js nhận dạng ngay trên trình duyệt.
-  async function extractWithOcr(file, onProgress) {
+  // opts.force: OCR lại mọi trang, bỏ lớp chữ có sẵn (bản scan đã OCR bằng phần mềm khác, mất dấu / sai ký tự)
+  async function extractWithOcr(file, onProgress, opts) {
+    const force = !!(opts && opts.force);
     const pages = await readTextPages(file);
-    const missing = pages.map((page, index) => page.length ? -1 : index).filter(index => index >= 0);
+    const missing = pages.map((page, index) => page.length && !force ? -1 : index).filter(index => index >= 0);
     if (!missing.length) return { pages, ocrPages: 0, confidence: null };
 
     if (onProgress) onProgress({ status: 'Đang tải OCR', page: 0, total: missing.length, progress: 0 });

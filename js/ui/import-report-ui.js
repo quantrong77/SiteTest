@@ -239,12 +239,22 @@
         if (format === 'pdf') {
           // vẽ lại cả trang mỗi lần OCR báo tiến độ làm bảng co giãn liên tục (giật màn hình) và làm mất chỗ đang
           // soát ở trang khác: chỉ thay chữ trong ô trạng thái nếu đang hiện, không thì bỏ qua (xong file mới vẽ lại)
-          const extracted = await PdfText.extractWithOcr(f, progress => {
+          const onProgress = progress => {
             it.progress = progress;
             const el = document.querySelector(`[data-impprog="${it.id}"]`);
             if (el) el.textContent = progressText(it);
-          });
-          parsed = T.importPdfReport(extracted.pages, f.name, { ocr: extracted.ocrPages > 0 });
+          };
+          let extracted = await PdfText.extractWithOcr(f, onProgress), redone = false;
+          try {
+            parsed = T.importPdfReport(extracted.pages, f.name, { ocr: extracted.ocrPages > 0 });
+          } catch (e) {
+            // lớp chữ có sẵn (bản scan đã OCR bằng phần mềm khác) đọc không ra mẫu: OCR lại mọi trang rồi đọc lần nữa
+            if (extracted.ocrPages >= extracted.pages.length) throw e;
+            extracted = await PdfText.extractWithOcr(f, onProgress, { force: true });
+            parsed = T.importPdfReport(extracted.pages, f.name, { ocr: true });
+            redone = true;
+          }
+          if (redone) parsed.warnings.unshift('Lớp chữ có sẵn trong PDF đọc không ra mẫu biên bản (bản scan đã OCR bằng phần mềm khác) — app đã OCR lại toàn bộ.');
           it.ocrPages = extracted.ocrPages;
           it.ocrConfidence = extracted.confidence;
           if (it.ocrPages) {
