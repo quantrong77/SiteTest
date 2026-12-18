@@ -179,13 +179,17 @@
     const n = Number(number(value));
     if (!Number.isFinite(n)) return false;
     if (ocr) {
+      // OCR làm rơi dấu thập phân ("0453" của 0,453): không đoán, để trống cho người soát nhập
+      if (lostDecimal(value)) return false;
       if (/\.tgd[12]?(?:\.|$)|\.tgd(?:\.|$)/i.test(key) && (n < 0 || n > 10)) return false;
-      if (/\.c[12](?:\.|$)/i.test(key) && (n < 0 || n > 10000)) return false;
+      // điện dung sứ C1/C2 hàng trăm pF: số nhỏ là tgδ của hàng bên cạnh bị lấy nhầm
+      if (/\.c[12](?:\.|$)/i.test(key) && (n < 10 || n > 10000)) return false;
       if (/^wtgd\..*\.c$/i.test(key) && (n < 0 || n > 200000)) return false;
       if (/^dcr\./i.test(key) && (n < 0 || n > 3000)) return false;
     }
     return putNumber(v, key, value);
   }
+  const lostDecimal = value => /^0\d/.test(String(value || '').trim().replace(/[^\d.,]/g, ''));
   function putText(v, key, value) {
     const s = String(value || '').replace(/\s+/g, ' ').trim();
     if (!s || s === '/' || String(v[key] || '').trim()) return false;
@@ -254,7 +258,9 @@
         let row = terminalRow(label) || coreRow(label);
         if (opts.ocr && legacyOcr) {
           if (row === 'r0') r0AnchorY = line.y;
-          const first = nearestCellNumber(page, line.y, centers, 0, 16), second = nearestCellNumber(page, line.y, centers, 1, 16);
+          // bảng cũ ghi MΩ có dấu phân nhóm nghìn ("29,200" = 29 200 MΩ, khớp trị số quy đổi ×K1)
+          const thousands = s => /^\d{1,3}\.\d{3}$/.test(s) ? s.replace('.', '') : s;
+          const first = thousands(nearestCellNumber(page, line.y, centers, 0, 16)), second = thousands(nearestCellNumber(page, line.y, centers, 1, 16));
           const voltage = nearestCellNumber(page, line.y, centers, 3, 16);
           if (!row && r0AnchorY != null && r0AnchorY - line.y >= 25 && first && second) row = 'r1';
           if (!row || (!first && !second && !voltage)) return;
@@ -386,11 +392,16 @@
         else if (label.includes('c1')) row = 'c1';
         else if (label.includes('c2')) row = 'c2';
         else if (label.includes('rcd')) row = ctx.tgRows <= 1 ? 'r1' : 'r2';
-        else if (label.includes('tgdelta') || (label.includes('tg') && label.includes('percent')) || (opts.ocr && ctx.legacy && /tg[o0]/.test(label))) row = ctx.tgRows++ === 0 ? 'tgd1' : 'tgd2';
+        else if (opts.ocr && ctx.legacy && /tg[o0]/.test(label)) row = ctx.seenC1 ? 'tgd2' : 'tgd1';
+        else if (label.includes('tgdelta') || (label.includes('tg') && label.includes('percent'))) row = ctx.tgRows++ === 0 ? 'tgd1' : 'tgd2';
         if (!row && opts.ocr && ctx.legacy) {
-          const values = phases.slice(0, 3).map((_, index) => Number(cellNumber(page, line.y, ctx.centers, index))).filter(Number.isFinite);
-          if (values.some(value => value >= 100 && value <= 10000)) row = 'c1';
-          else if (values.some(value => value > 0 && value <= 2)) row = 'tgd1';
+          // bảng sứ mẫu cũ (scan): nhãn hàng OCR hỏng → nhận hàng theo độ lớn số; thứ tự hàng tgδ1, C1, tgδ2, C2
+          // chỉ số trên chính dòng này (dòng nhãn "(pF)" ngay dưới hàng C1 không được lấy lại số C1 thành C2)
+          const values = phases.slice(0, 3).map((_, index) => cellItem(page, line.y, ctx.centers, index, 3))
+            .map(item => item && !lostDecimal(item.str) ? Number(number(item.str)) : NaN).filter(Number.isFinite);
+          const big = values.filter(value => value >= 100 && value <= 10000).length, small = values.filter(value => value > 0 && value <= 2).length;
+          if (big && big >= small) row = ctx.seenC1 ? 'c2' : 'c1';
+          else if (small) row = ctx.seenC1 ? 'tgd2' : 'tgd1';
         }
         if (!row) return;
         if (opts.ocr && ctx.legacy && ['type', 'manuf', 'serial'].includes(row)) return;
@@ -403,6 +414,8 @@
           if (['type', 'manuf', 'serial'].includes(row)) putText(v, key, row === 'type' ? String(value || '').replace(/-\s+(?=\S)/g, '-') : value);
           else putMeasurementNumber(v, key, value, Boolean(opts.ocr));
         });
+        // đã có số C1 (không tính dòng nhãn "C1" trống mà số nằm dòng dưới) → các hàng sau là tgδ2, C2
+        if (row === 'c1' && opts.ocr && ctx.legacy && phases.some(phase => String(v[prefix + 'meas.c1.' + phase] || '').trim())) ctx.seenC1 = true;
         if (row === 'tgd1' || row === 'tgd2') {
           putMeasurementNumber(v, prefix + 'meas.' + row + '.u', cellNumber(page, line.y, CC, phases.length + off), Boolean(opts.ocr));
           if (!(opts.ocr && ctx.legacy)) putText(v, prefix + 'meas.' + row + '.d', cellText(page, line.y, CC, phases.length + 1 + off));
@@ -829,6 +842,48 @@
     }
   }
 
+  // Bìa BBTN cũ dạng scan (OCR): bìa 2 cột nên nhãn xen nhau, giá trị rơi xuống dòng dưới nhãn, chữ O lẫn với số 0
+  function vectorOf(text) {
+    const re = /(?:^|[^A-Za-z0-9])((?:YN|ZN|D|Y|Z)(?:yn|zn|[ydza])?[0-9O]{1,2}(?:(?:yn|zn|[ydz])[0-9O]{1,2})?)(?![A-Za-z0-9])/g;
+    let m;
+    while ((m = re.exec(String(text || '')))) {
+      const s = m[1].replace(/O/g, '0');
+      if (s.length >= 4 && /[a-z]/.test(s) && /\d$/.test(s)) return s;
+    }
+    return '';
+  }
+  function ocrCover(cover, all, v, warnings) {
+    const lines = cover.split(/\r?\n/);
+    if (!String(v['meta.serial'] || '').trim()) {
+      const at = lines.findIndex(line => /số\s*chế|serial/i.test(line));
+      for (const line of at < 0 ? [] : lines.slice(at, at + 3)) {
+        const m = line.match(/(?:^|[^\w])([A-Z]{0,3}\d{5,10})(?![\w])/);
+        if (m) { v['meta.serial'] = m[1]; warnings.push(`Số chế tạo đọc từ bản scan: ${m[1]} — kiểm tra lại theo PDF.`); break; }
+      }
+    }
+    const vec = vectorOf(v['meta.vector']) || vectorOf(cover) || vectorOf(all);
+    v['meta.vector'] = vec;
+    if (!String(v['meta.ambT'] || '').trim() || !String(v['meta.hum'] || '').trim()) {
+      const at = lines.findIndex(line => /môi\s*trường|ambient/i.test(line));
+      const near = at < 0 ? '' : lines.slice(Math.max(0, at - 2), at + 3).join(' ');
+      const t = near.match(/(\d{1,2}(?:[.,]\d)?)\s*°\s*C/), h = near.match(/(\d{2}(?:[.,]\d)?)\s*%/);
+      if (t) putNumber(v, 'meta.ambT', t[1]);
+      if (h) putNumber(v, 'meta.hum', h[1]);
+    }
+  }
+  // Ngày trên bìa bị mất số năm (scan cắt mép, OCR): lấy theo tên file "… 02.04.2019.pdf" khi ngày, tháng khớp phần đọc được
+  function dateFromFileName(cover, fileName, v, warnings) {
+    if (Common.isoDate(v['meta.date'])) return;
+    const fm = String(fileName || '').match(/(?:^|\D)(\d{1,2})[.\-_ ](\d{1,2})[.\-_ ](\d{4})(?!\d)/);
+    const part = cover.match(/(?:ngày\s*(?:kiểm\s*định,?\s*)?thí\s*nghiệm|\(date\)|\(da\w{0,2}\))[^\d]{0,20}(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*\d{0,3}(?!\d)/i)
+      || cover.match(/(?:^|[^\d\/])(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(?:19|20)\d?(?![\d\/])/);
+    if (!fm || !part || +part[1] !== +fm[1] || +part[2] !== +fm[2]) return;
+    const date = normDate(`${fm[1]}/${fm[2]}/${fm[3]}`);
+    if (!Common.isoDate(date)) return;
+    v['meta.date'] = date;
+    warnings.push(`Ngày thí nghiệm trên bìa đọc thiếu năm — lấy theo tên file: ${date}. Kiểm tra lại.`);
+  }
+
   function measurementCount(v) {
     const re = /^(?:ir\.meas|b\.(?:hv|mv|lv)\.meas|wtgd\.meas|nl\.(?:lv|hv|rated)|dcr\.(?:hv|mv|lv)|ratio)\./;
     return Object.entries(v).filter(([key, value]) => re.test(key) && number(value) !== '' && Number.isFinite(Number(number(value)))).length;
@@ -871,12 +926,10 @@
     if (!v['meta.reason']) v['meta.reason'] = between(cover, 'Lý do thí nghiệm', 'Ngày thí nghiệm');
     if (v['meta.reason']) v['meta.reason'] = Common.optionOf(v['meta.reason'], Schema.REASONS);
     if (!v['meta.date']) v['meta.date'] = between(cover, 'Ngày thí nghiệm (Date)', 'Điều kiện môi trường');
-    if (opts.ocr && !String(v['meta.serial'] || '').trim()) {
-      const serialLine = cover.split(/\r?\n/).find(line => /số\s*chế|serial/i.test(line));
-      const serial = serialLine && serialLine.match(/(?:^|\D)([A-Z]?\d{5,8})(?:\D|$)/i);
-      if (serial) v['meta.serial'] = serial[1];
-    }
+    const coverWarnings = [];
+    if (opts.ocr) ocrCover(cover, all, v, coverWarnings);
     v['meta.date'] = normDate(v['meta.date']) || v['meta.date'];
+    dateFromFileName(cover, fileName, v, coverWarnings);
     const envLine = lines[0].find(x => fold(x).includes('ambient condition')) || '';
     const temp = envLine.match(/(?:Temp\.)\s*=\s*([\d.,+-]+)/i);
     const humidity = envLine.match(/Humidity\)\s*=\s*([\d.,+-]+)/i);
@@ -897,7 +950,7 @@
     const winding = detectDcrWinding(positioned, v['meta.voltage']);
     if (winding.winding && !perUnit) cfg.oltcWinding = winding.winding;
     const schema = EquipmentTypes.get('MBA').buildSchema(cfg);
-    const parserWarnings = [];
+    const parserWarnings = coverWarnings;
     if (!winding.winding) parserWarnings.push('Chưa xác định được cuộn đặt OLTC từ bảng R một chiều; giữ cấu hình cao áp, cần kiểm tra PDF.');
     if (winding.warning) parserWarnings.push(winding.warning);
     const visualResult = parseCoverResults(positioned, v);

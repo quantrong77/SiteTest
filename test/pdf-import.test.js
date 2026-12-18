@@ -147,3 +147,66 @@ test('cảnh báo và ưu tiên cột pha khi nhãn Việt/Anh cuộn OLTC mâu 
   assert.equal(result.state.v['dcr.hv.t9.B'], undefined);
   assert.ok(result.warnings.some(w => w.includes('đã nhận là cuộn trung áp; kiểm tra lại')));
 });
+
+// BBTN mẫu cũ dạng scan đã OCR (số liệu giả): bìa 2 cột nhãn xen nhau, bảng sứ nhãn hàng hỏng, số MΩ có dấu nghìn
+function ocrLegacyPages() {
+  const W = 595, at = (str, x, y) => ({ str, x, y, w: Math.max(6, str.length * 5) });
+  const col = (str, cx, y) => ({ str, x: cx - str.length * 2.5, y, w: str.length * 5 });
+  const cover = [
+    at('Số chế (Manufacturer): tạo (Serial No):', 40, 700),
+    at('Hãng sản xuất Hãng Thử 900123 i', 40, 688),
+    at('Tổ đấu dây (Vector group): định mức (Rated current)(A): 100/200/300', 40, 660),
+    at('YNaOd11 - | Dòng', 40, 648),
+    at('Lý do Ngày thí nghiệm (Da):05/6/201 sốt', 40, 620),
+    at('t/7emp, : Độ ẩm : 70%', 40, 600),
+    at('Điều kiện môi trường(Ambient condition): 30°C, (Humidity)', 40, 588),
+  ];
+  cover.pageWidth = W;
+  const [h1, h2, h3, h4] = [0.425, 0.560, 0.700, 0.840].map(r => r * W);
+  const [p1, p2, p3] = [0.420, 0.540, 0.660].map(r => r * W);
+  const p = [
+    at('3,Đo điện trở cách điện (Insulation resistance) (MΩ)', 40, 760),
+    at('(Tested teminals) (DC Voltage)', 40, 740),
+    at('Cao/Hạ,Vỏ', 40, 720), col('22,400', h1, 720), col('29,200', h2, 720), col('1,303', h3, 720), col('5000', h4, 720),
+    at('4,Tổ đấu dây (Vector group)', 40, 690),
+    at('b,Sứ phía 110kV (110kV bushings)', 40, 660),
+    at('Pha', 40, 640), at('(Phase)', 60, 640), col('A', p1, 640), col('B', p2, 640), col('C', p3, 640),
+    col('0,412', p1, 600), col('0471', p2, 600), col('0,455', p3, 600),
+    at('(Core-testtap) C1', 40, 592),
+    at('| (pF)', 40, 580), col('231,10', p1, 580), col('240,20', p2, 580), col('228,30', p3, 580),
+    at('|(88(9)', 40, 560), col('0,520', p1, 560), col('0,530', p2, 560), col('0,540', p3, 560),
+    at('(Test tap-earth) C2 (pF)', 40, 540), col('410,00', p1, 540), col('420,00', p2, 540), col('430,00', p3, 540),
+    at('6,Trị số tgδ các cuộn dây (tgδ of windings)', 40, 500),
+  ];
+  p.pageWidth = W;
+  return [cover, p];
+}
+
+test('BBTN mẫu cũ dạng scan (OCR): bìa, R cách điện có dấu nghìn, bảng sứ theo thứ tự hàng', () => {
+  const ctx = load(DOMAIN);
+  const out = ctx.MbaPdfImportReport.read(ocrLegacyPages(), 'MBA T9 05.06.2018.pdf', { ocr: true });
+  const v = out.state.v;
+  assert.equal(v['meta.serial'], '900123');
+  assert.equal(v['meta.vector'], 'YNa0d11');
+  assert.equal(v['meta.date'], '05/06/2018');
+  assert.ok(out.warnings.some(w => /lấy theo tên file/.test(w)));
+  assert.equal(v['meta.ambT'], '30');
+  assert.equal(v['meta.hum'], '70');
+  assert.equal(v['ir.meas.r0.r15'], '22400');
+  assert.equal(v['ir.meas.r0.r60'], '29200');
+  assert.equal(v['ir.meas.r0.u'], '5000');
+  // tgδ1: "0471" (OCR rơi dấu phẩy) để trống, không đoán
+  assert.equal(v['b.mv.meas.tgd1.A'], '0.412');
+  assert.equal(v['b.mv.meas.tgd1.B'], undefined);
+  assert.equal(v['b.mv.meas.tgd1.C'], '0.455');
+  // dòng nhãn "C1" trống không lấy nhầm tgδ dòng trên; số C1 ở dòng "(pF)" bên dưới
+  assert.deepEqual(['A', 'B', 'C'].map(p => v['b.mv.meas.c1.' + p]), ['231.10', '240.20', '228.30']);
+  assert.deepEqual(['A', 'B', 'C'].map(p => v['b.mv.meas.tgd2.' + p]), ['0.520', '0.530', '0.540']);
+  assert.deepEqual(['A', 'B', 'C'].map(p => v['b.mv.meas.c2.' + p]), ['410.00', '420.00', '430.00']);
+});
+
+test('BBTN scan: ngày theo tên file chỉ khi ngày, tháng khớp phần đọc được trên bìa', () => {
+  const ctx = load(DOMAIN);
+  const v = ctx.MbaPdfImportReport.read(ocrLegacyPages(), 'MBA T9 06.06.2018.pdf', { ocr: true }).state.v;
+  assert.ok(!/2018/.test(v['meta.date'] || ''));
+});
