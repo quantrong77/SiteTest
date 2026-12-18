@@ -148,6 +148,20 @@ test('thư viện CDN có số phiên bản: lưu lần đầu, mất mạng v�
   env.online = false;
   assert.equal((await request(env, pdf)).status, 0, 'lấy bản đã lưu (opaque) khi mất mạng');
   assert.equal(await request(env, 'https://cdn.jsdelivr.net/npm/pdfjs-dist/build/pdf.min.js'), null);
+  assert.equal(await request(env, 'https://cdn.jsdelivr.net/npm/pdfjs-dist@latest/build/pdf.min.js'), null, '@latest đổi nội dung');
+});
+
+test('thư viện CDN: nhận đủ dạng số phiên bản mà OCR dùng (worker, lõi wasm, dữ liệu ngôn ngữ)', async () => {
+  const urls = [
+    'https://cdn.jsdelivr.net/npm/tesseract.js@v7.0.0/dist/worker.min.js',
+    'https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/tesseract-core-relaxedsimd-lstm.wasm.js',
+    'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  ];
+  const env = await installed(Object.fromEntries(urls.map(u => [u, 'x'])));
+  for (const u of urls) assert.equal((await request(env, u)).body, 'x', u);
+  env.online = false;
+  for (const u of urls) assert.equal((await request(env, u)).body, 'x', 'mất mạng: ' + u);
 });
 
 test('tệp khác cùng nguồn (ảnh Hướng dẫn): mạng trước, mất mạng dùng bản đã xem', async () => {

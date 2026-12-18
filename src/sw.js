@@ -22,6 +22,9 @@ const APP_CACHE = `${PREFIX}app-${VERSION}`;
 const RUNTIME_CACHE = `${PREFIX}runtime`;
 const CDN_CACHE = `${PREFIX}cdn`;
 const CDN_HOST = 'cdn.jsdelivr.net';
+// đường dẫn có số phiên bản → nội dung cố định: pdfjs-dist@3.11.174/…, tesseract.js@v7.0.0/… (worker, lõi wasm của
+// Tesseract), @tesseract.js-data/eng/4.0.0_best_int/… (dữ liệu ngôn ngữ: phiên bản nằm ở tên thư mục)
+const VERSIONED = /@v?\d+\.\d+|\/v?\d+\.\d+\.\d+[\w.-]*\//;
 // vỏ app lưu theo đường dẫn gốc của app ('' = phạm vi): Cloudflare chuyển /index.html → / (307), và trình duyệt không nhận
 // phản hồi đã chuyển hướng cho yêu cầu mở trang
 const SHELL = '';
@@ -97,8 +100,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.hostname === CDN_HOST) {
-    // chỉ lưu đường dẫn có số phiên bản (…@3.11.174/…): nội dung cố định
-    if (/@\d/.test(url.pathname)) event.respondWith(cacheFirst(request));
+    if (VERSIONED.test(url.pathname)) event.respondWith(cacheFirst(request));
     return;
   }
   const path = relPath(url);
