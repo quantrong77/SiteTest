@@ -32,6 +32,9 @@
 .field.span-2 { grid-column: span 2; }
 .fill-w { width: 100%; }
 .bay-select { max-width: 220px; }   /* chọn trạm / ngăn khi nhập BBTN cũ */
+/* Nhập BBTN cũ: cột trạng thái rộng cố định, số tiến độ OCR cùng bề rộng — chữ tiến độ đổi không làm bảng co giãn */
+table.imp-table td.imp-st { width: 17rem; min-width: 17rem; }
+.imp-prog { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .sidenav { position: static; height: auto; display: flex; overflow-x: auto; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }

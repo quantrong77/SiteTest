@@ -166,6 +166,14 @@
     if (it.saved) return `<button class="btn small" data-act="impDel" data-id="${it.id}" title="Bỏ khỏi danh sách; biên bản đã chốt vẫn giữ trong CSDL" aria-label="Ẩn ${esc(it.file)}">Ẩn</button>`;
     return `<button class="btn small danger" data-act="impDel" data-id="${it.id}" title="Bỏ file này khỏi danh sách (chưa lưu gì vào CSDL)" aria-label="Xóa ${esc(it.file)} khỏi danh sách">Xóa</button>`;
   }
+  // Chữ tiến độ đọc file (OCR): cập nhật tại chỗ trong ô trạng thái, không vẽ lại cả trang
+  function progressText(it) {
+    if (!it.progress) return 'Đang xử lý';
+    const raw = String(it.progress.status || 'Đang xử lý');
+    const label = /recogniz/i.test(raw) ? 'Đang nhận dạng OCR' : /loading/i.test(raw) ? 'Đang tải OCR' : /initializ/i.test(raw) ? 'Đang khởi tạo OCR' : raw;
+    const pct = it.progress.progress > 0 ? ` · ${Math.round(it.progress.progress * 100)}%` : '';
+    return `${label}${it.progress.page ? ` ${it.progress.page}/${it.progress.total}` : ''}${pct}`;
+  }
   function render(A) {
     const esc = A.esc;
     let h = '<div class="panel-head"><span class="secno">NB</span><h2>Nhập BBTN cũ</h2><span class="en">Import reports</span></div>';
@@ -178,15 +186,11 @@
       ${items.some(it => canSave(it, A)) ? `<button class="btn primary" data-act="impSaveAll"${busy ? ' disabled' : ''}>Lưu các biên bản đã soát (${items.filter(it => canSave(it, A)).length})</button>` : ''}</div>`;
     if (!items.length) return `<section class="panel">${h}<p class="wf-none">Chưa chọn file nào.</p></section>`;
     markListDups(A);
-    h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>File</th><th>Định dạng / mẫu</th><th>Số chế tạo</th><th>Trạm / ngăn</th><th>Ngày TN</th><th>Lý do</th><th>Số biên bản</th><th>Ô số liệu</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
+    h += '<div class="grid-wrap"><table class="ftable imp-table"><thead><tr><th>File</th><th>Định dạng / mẫu</th><th>Số chế tạo</th><th>Trạm / ngăn</th><th>Ngày TN</th><th>Lý do</th><th>Số biên bản</th><th>Ô số liệu</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
     items.forEach(it => { canonSerial(it, A); suggestBay(it, A); });
     h += items.map(it => {
       const st = activeState(it, A), v = st && st.v || {};
-      const progressStatus = String(it.progress && it.progress.status || 'Đang xử lý');
-      const progressLabel = /recogniz/i.test(progressStatus) ? 'Đang nhận dạng OCR' : /loading/i.test(progressStatus) ? 'Đang tải OCR' : /initializ/i.test(progressStatus) ? 'Đang khởi tạo OCR' : progressStatus;
-      const progressPct = it.progress && it.progress.progress > 0 ? ` · ${Math.round(it.progress.progress * 100)}%` : '';
-      const progress = it.progress ? `${esc(progressLabel)} ${it.progress.page ? `${it.progress.page}/${it.progress.total}` : ''}${progressPct}` : 'Đang xử lý';
-      const status = it.processing ? `<span class="badge st-info">${progress}</span>`
+      const status = it.processing ? `<span class="badge st-info imp-prog" data-impprog="${it.id}">${esc(progressText(it))}</span>`
         : it.saving ? '<span class="badge st-info">Đang lưu bản nháp</span>'
         : it.error ? '<span class="badge st-fail">Lỗi đọc</span>'
         : it.saved ? `<span class="badge ${it.saved.status === 'final' ? 'st-pass' : 'st-info'}">${it.saved.status === 'final' ? 'Đã lưu · đã soát' : it.reviewed ? 'Đã soát · chờ cập nhật' : 'Đã lưu nháp · chờ soát'}</span>`
@@ -201,7 +205,7 @@
       const kind = v['meta.reason'] ? Common.kindOf(v['meta.reason']) : '';
       return `<tr><td>${esc(it.file)}</td><td>${format}</td><td>${esc(v['meta.serial'] || '—')}</td><td>${bayCell(it, A)}</td><td>${esc(v['meta.date'] || '—')}</td>`
         + `<td>${esc(v['meta.reason'] || '—')}${kind === 'SAT' ? ' <span class="badge st-pass" title="Lần sau lắp đặt: giá trị khởi đầu khi không có test report">khởi đầu</span>' : ''}</td><td>${esc(it.reportNo || st && st.imported && st.imported.reportNo || '—')}</td>
-        <td class="num">${Number(it.count) || 0}</td><td>${status}${warnings}${fxCell(it, A)}</td><td><div class="row-actions flush">
+        <td class="num">${Number(it.count) || 0}</td><td class="imp-st">${status}${warnings}${fxCell(it, A)}</td><td><div class="row-actions flush">
         ${it.state && !it.error && !it.processing ? `<button class="btn small" data-act="impOpen" data-id="${it.id}">${it.format === 'pdf' ? 'Soát cạnh PDF' : 'Mở để soát'}</button>` : ''}
         ${it.state && !it.error && !it.processing && !it.reviewed ? `<button class="btn small" data-act="impReviewDone" data-id="${it.id}">Đã soát</button>` : ''}
         ${dupPending(it) && it.dup ? `<button class="btn small" data-act="impDupOver" data-id="${it.id}"${busy ? ' disabled' : ''} title="Ghi số liệu file này vào lần thí nghiệm đã có (thay số liệu cũ)">Ghi đè</button>` : ''}
@@ -233,10 +237,12 @@
         const T = A.type;
         let parsed;
         if (format === 'pdf') {
-          let lastUpdate = 0;
+          // vẽ lại cả trang mỗi lần OCR báo tiến độ làm bảng co giãn liên tục (giật màn hình) và làm mất chỗ đang
+          // soát ở trang khác: chỉ thay chữ trong ô trạng thái nếu đang hiện, không thì bỏ qua (xong file mới vẽ lại)
           const extracted = await PdfText.extractWithOcr(f, progress => {
             it.progress = progress;
-            if (Date.now() - lastUpdate > 250 || progress.progress >= 1) { lastUpdate = Date.now(); A.render(); }
+            const el = document.querySelector(`[data-impprog="${it.id}"]`);
+            if (el) el.textContent = progressText(it);
           });
           parsed = T.importPdfReport(extracted.pages, f.name, { ocr: extracted.ocrPages > 0 });
           it.ocrPages = extracted.ocrPages;
