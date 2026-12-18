@@ -1,0 +1,324 @@
+"""Ảnh mốc giao diện để refactor CSS / đóng gói mà không làm giao diện đổi ngoài ý muốn (docs/KE_HOACH_PRODUCTION.md, GĐ 0).
+
+Chụp các màn chính ở 3 cỡ màn hình bằng Playwright cho Python, rồi so điểm ảnh giữa hai lần chụp.
+
+    python tools/visual_baseline.py capture [THƯ_MỤC] [--url http://127.0.0.1:5173/] [--only mba,catalog]
+    python tools/visual_baseline.py compare THƯ_MỤC_CŨ THƯ_MỤC_MỚI [--diff THƯ_MỤC_ẢNH_KHÁC] [--max 0.1]
+
+capture: không có --url thì tự chạy vite ở một cổng trống trong thư mục repo và tắt khi xong. Mặc định lưu vào
+tmp/visual/<mã commit>/ (tmp/ không đưa lên git). Repo công khai nên ảnh chỉ chứa số liệu giả:
+- chặn js/embedded.js và js/config.js (template, Test report xuất xưởng, khóa Supabase của máy này);
+- chặn mọi yêu cầu ra ngoài máy, trừ Google Fonts (để chụp đúng phông như người dùng thấy);
+- CSDL giả lập trong trình duyệt bằng tên trạm, số chế tạo giả; không đăng nhập CSDL thật.
+Đồng hồ cố định, tắt hiệu ứng chuyển động, localStorage trống → hai lần chụp cùng mã cho ảnh giống nhau.
+
+compare: báo % điểm ảnh khác (bỏ qua chênh màu nhỏ do khử răng cưa) cho từng màn; màn đổi kích thước báo riêng.
+Mã thoát 1 nếu có màn khác quá --max % (mặc định 0,1 %) hoặc thiếu ảnh.
+
+Cần: pip install playwright pillow && playwright install chromium; npm ci (để có vite).
+"""
+import argparse
+import datetime as dt
+import os
+import pathlib
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+sys.stdout.reconfigure(encoding='utf-8')
+APP = pathlib.Path(__file__).resolve().parents[1]
+
+VIEWPORTS = {'1440': (1440, 900), '1024': (1024, 768), '390': (390, 844)}
+FIXED_NOW = dt.datetime(2026, 1, 15, 9, 0, 0)
+BLOCKED_LOCAL = re.compile(r'/js/(embedded|config)\.js(\?|$)')
+ALLOWED_HOSTS = ('127.0.0.1', 'localhost', 'fonts.googleapis.com', 'fonts.gstatic.com')
+
+# Số liệu giả cho MBA để bảng có ô đạt / không đạt (không phải số liệu thật)
+MBA_FAKE = {
+    'meta.project': 'Dự án kiểm thử', 'meta.site': 'TBA Thử Nghiệm', 'meta.serial': 'FAKE-0001', 'meta.date': '15/01/2026',
+    'meta.ambT': '30', 'meta.hum': '70',
+}
+
+# Danh mục giả (giống test/catalog-*.test.js): trạm, ngăn, thiết bị, thiết bị phụ thuộc
+CATALOG_STUB = """() => {
+  Object.defineProperty(DB, 'user', { get: () => ({ id: 'u-fake', email: 'fake@example.test' }), configurable: true });
+  Object.defineProperty(DB, 'role', { get: () => 'admin', configurable: true });
+  const now = x => Promise.resolve(x);
+  DB.listSubstations = () => now([{ id: 's1', name: 'TBA 500kV Thử Nghiệm', code: 'TN5', n_bays: 2 }, { id: 's2', name: 'TBA 220kV Đồng Giả', n_bays: 1 }]);
+  DB.listBays = () => now([{ id: 'b1', substation_id: 's1', code: 'AT1', n_equipment: 2 }, { id: 'b2', substation_id: 's1', code: 'KH505', n_equipment: 1 },
+    { id: 'b3', substation_id: 's2', code: '271', n_equipment: 2 }]);
+  DB.listEquipment = () => now([
+    { id: 'e1', bay_id: 'b1', substation_id: 's1', class_code: 'MBA', serial_no: 'FAKE-001', manufacturer: 'Hãng Giả', n_sessions: 3 },
+    { id: 'e1s', bay_id: 'b1', substation_id: 's1', parent_id: 'e1', class_code: 'SU', serial_no: 'SU-FAKE', n_sessions: 0 },
+    { id: 'e2', bay_id: 'b2', substation_id: 's1', class_code: 'KH', serial_no: 'FAKE-KH', n_sessions: 1 },
+    { id: 'e3', bay_id: 'b3', substation_id: 's2', class_code: 'MC', serial_no: 'FAKE-MC', n_sessions: 0 },
+    { id: 'e4', bay_id: 'b3', substation_id: 's2', class_code: 'TI', serial_no: 'FAKE-TI', n_sessions: 2 }]);
+  DB.listClasses = () => now([{ code: 'MBA', name_vi: 'Máy biến áp' }, { code: 'KH', name_vi: 'Kháng điện' }, { code: 'MC', name_vi: 'Máy cắt' },
+    { code: 'TI', name_vi: 'Biến dòng điện' }, { code: 'TU', name_vi: 'Biến điện áp' }, { code: 'SU', name_vi: 'Sứ xuyên', is_component: true }]);
+  DB.listGroups = () => now([]);
+  if (window.Catalog && Catalog.reset) Catalog.reset();
+}"""
+
+FREEZE_CSS = """*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
+html, body { scroll-behavior: auto !important; overflow-anchor: none !important; }
+.toasts { display: none !important; }"""
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def start_vite():
+    port = free_port()
+    cmd = f'npx vite --port {port} --host 127.0.0.1 --strictPort'
+    proc = subprocess.Popen(cmd, cwd=APP, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            creationflags=getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
+    url = f'http://127.0.0.1:{port}/'
+    for _ in range(120):
+        try:
+            urllib.request.urlopen(url, timeout=1)
+            return proc, url
+        except OSError:
+            time.sleep(0.5)
+    stop_vite(proc)
+    sys.exit('Không chạy được vite (đã chạy npm ci chưa?)')
+
+
+def stop_vite(proc):
+    if os.name == 'nt':
+        subprocess.run(f'taskkill /PID {proc.pid} /T /F', shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        proc.terminate()
+
+
+def git_sha():
+    try:
+        return subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=APP, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return 'nogit'
+
+
+# ---------------------------------------------------------------- màn cần chụp
+# (tên, hàm chuẩn bị). Mỗi màn chụp từ trạng thái mới (localStorage trống) để không phụ thuộc màn trước.
+def go(pg, page_id):
+    pg.evaluate('id => App.go(id)', page_id)
+    pg.wait_for_timeout(250)
+
+
+def new_record(pg, code, fake=None):
+    go(pg, 'home')
+    pg.click(f'[data-newtype="{code}"]')
+    pg.wait_for_function("code => App.type && App.type.code === code", arg=code, timeout=15000)
+    pg.wait_for_timeout(300)
+    if fake:
+        pg.evaluate('v => { Object.assign(App.state.v, v); App.rebuild(false); }', fake)
+        pg.wait_for_timeout(200)
+
+
+def first_section(pg):
+    """Mục thí nghiệm đầu tiên của loại thiết bị (nút số trên thanh bên)."""
+    return pg.evaluate("""() => { const s = App.schema && App.schema.sections || [];
+      const x = s.find(x => !/^(meta|visual)$/.test(x.id)) || s[0]; return x && x.id; }""")
+
+
+def type_screens(code, pages, fake=None, with_section=True):
+    out = []
+    for p in pages:
+        def prep(pg, p=p):
+            new_record(pg, code, fake)
+            go(pg, p)
+        out.append((f'{code.lower()}-{p}', prep))
+    if with_section:
+        def prep_sec(pg):
+            new_record(pg, code, fake)
+            sec = first_section(pg)
+            if sec:
+                go(pg, sec)
+        out.append((f'{code.lower()}-section', prep_sec))
+    return out
+
+
+def catalog(pg):
+    pg.evaluate(CATALOG_STUB)
+    go(pg, 'catalog')
+    pg.wait_for_selector('.cat-tree', timeout=10000)
+    pg.wait_for_timeout(300)
+
+
+def catalog_selected(pg):
+    catalog(pg)
+    pg.locator('.cat-node-lbl', has_text='AT1').first.click()
+    pg.wait_for_timeout(300)
+
+
+def help_dialog(pg):
+    go(pg, 'home')
+    pg.keyboard.press('F1')
+    pg.wait_for_timeout(600)
+    return 'viewport'  # trang Hướng dẫn dài hàng chục nghìn px và đổi theo tài liệu: chỉ chụp phần đầu
+
+
+def nav_open_mobile(pg):
+    go(pg, 'home')
+    if not pg.locator('#navToggle').is_visible():
+        return 'skip'  # màn rộng: thanh bên luôn hiện, đã có trong ảnh các màn khác
+    pg.click('#navToggle')
+    pg.wait_for_timeout(300)
+    return 'viewport'
+
+
+SCREENS = (
+    [('home', lambda pg: go(pg, 'home')), ('catalog', catalog), ('catalog-selected', catalog_selected)]
+    + type_screens('MBA', ['general', 'field', 'compare', 'summary', 'trend', 'siteReport'], MBA_FAKE)
+    + type_screens('TI', ['general'])
+    + type_screens('TU', ['general'])
+    + type_screens('KH', ['general'])
+    + type_screens('MC', ['general'])
+    + [('criteria', lambda pg: go(pg, 'criteria')), ('kconf', lambda pg: go(pg, 'kconf')),
+       ('standards', lambda pg: go(pg, 'standards')), ('guidecfg', lambda pg: go(pg, 'guidecfg')),
+       ('db', lambda pg: go(pg, 'db')), ('help', help_dialog), ('nav-mobile', nav_open_mobile)]
+)
+
+
+def settle(pg):
+    """Về đầu trang và chờ thanh trên (điện thoại: ẩn khi cuộn xuống, hiện lại khi về đầu) đứng yên ở vị trí cuối."""
+    # thanh trên hiện lại làm trang cuộn bù vài px → cuộn về 0 lặp lại tới khi đứng yên
+    for _ in range(10):
+        pg.evaluate('() => window.scrollTo(0, 0)')
+        pg.wait_for_timeout(120)
+        if pg.evaluate('() => window.scrollY') == 0:
+            break
+    pg.wait_for_function("""() => window.scrollY === 0 && !document.querySelector('.shell-header.hdr-hidden')""", timeout=5000)
+    pg.evaluate("""() => new Promise(done => { let last = '', same = 0;
+      const tick = () => { const h = document.querySelector('.shell-header'), b = document.querySelector('.mnav, .mobile-nav, nav[aria-label]');
+        const k = [h, b].map(e => e ? JSON.stringify(e.getBoundingClientRect()) : '').join('|');
+        same = k === last ? same + 1 : 0; last = k;
+        if (same >= 5) done(); else requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); setTimeout(done, 2000); })""")
+    pg.wait_for_timeout(150)
+
+
+def route(r):
+    u = r.request.url
+    host = re.sub(r'^\w+://([^/:]+).*$', r'\1', u)
+    if host not in ALLOWED_HOSTS or BLOCKED_LOCAL.search(u):
+        return r.abort()
+    return r.continue_()
+
+
+def capture(args):
+    from playwright.sync_api import sync_playwright
+    out = pathlib.Path(args.out or APP / 'tmp' / 'visual' / git_sha())
+    out.mkdir(parents=True, exist_ok=True)
+    only = set(filter(None, (args.only or '').split(',')))
+    proc, url = (None, args.url) if args.url else start_vite()
+    problems = []
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            for vw, (w, h) in VIEWPORTS.items():
+                ctx = b.new_context(viewport={'width': w, 'height': h}, locale='vi-VN', timezone_id='Asia/Ho_Chi_Minh',
+                                    device_scale_factor=1, reduced_motion='reduce')
+                ctx.route('**/*', route)
+                # localStorage trống trước khi script của app chạy (app tự lưu lại khi rời trang nên không xóa sau được)
+                ctx.add_init_script('try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}')
+                for name, prep in SCREENS:
+                    if only and not any(name.startswith(o) for o in only):
+                        continue
+                    pg = ctx.new_page()
+                    errs = []
+                    pg.on('pageerror', lambda e, errs=errs: errs.append(str(e)))
+                    pg.clock.set_fixed_time(FIXED_NOW)
+                    pg.goto(url)
+                    pg.wait_for_function('() => window.App && App.state && document.querySelector("#main, main")', timeout=30000)
+                    pg.add_style_tag(content=FREEZE_CSS)
+                    pg.evaluate('() => document.fonts && document.fonts.ready')
+                    pg.wait_for_timeout(400)
+                    try:
+                        mode = prep(pg)
+                        if mode == 'skip':
+                            pg.close()
+                            continue
+                        settle(pg)
+                        pg.screenshot(path=str(out / f'{vw}-{name}.png'), full_page=mode != 'viewport')
+                        print(f'  {vw}-{name}' + (f'  ⚠ lỗi trang: {errs[0][:120]}' if errs else ''))
+                        if errs:
+                            problems.append(f'{vw}-{name}: {errs[0][:200]}')
+                    except Exception as e:  # màn không mở được: ghi lại, chụp tiếp màn khác
+                        problems.append(f'{vw}-{name}: {str(e).splitlines()[0][:200]}')
+                        print(f'  {vw}-{name}  ✖ {str(e).splitlines()[0][:120]}')
+                    pg.close()
+                ctx.close()
+            b.close()
+    finally:
+        if proc:
+            stop_vite(proc)
+    print(f'Đã lưu ảnh vào {out}')
+    if problems:
+        print('Có vấn đề:\n  ' + '\n  '.join(problems))
+    return 1 if problems else 0
+
+
+def compare(args):
+    from PIL import Image, ImageChops
+    a, b = pathlib.Path(args.old), pathlib.Path(args.new)
+    diff_dir = pathlib.Path(args.diff) if args.diff else None
+    if diff_dir:
+        diff_dir.mkdir(parents=True, exist_ok=True)
+    names = sorted({f.name for f in a.glob('*.png')} | {f.name for f in b.glob('*.png')})
+    bad = 0
+    for n in names:
+        fa, fb = a / n, b / n
+        if not fa.exists() or not fb.exists():
+            print(f'  {n:40s} thiếu ở {"cũ" if not fa.exists() else "mới"}')
+            bad += 1
+            continue
+        ia, ib = Image.open(fa).convert('RGB'), Image.open(fb).convert('RGB')
+        if ia.size != ib.size:
+            print(f'  {n:40s} đổi kích thước {ia.size[0]}×{ia.size[1]} → {ib.size[0]}×{ib.size[1]}')
+            bad += 1
+            if diff_dir:
+                w, h = max(ia.width, ib.width), max(ia.height, ib.height)
+                pa, pb = Image.new('RGB', (w, h), 'white'), Image.new('RGB', (w, h), 'white')
+                pa.paste(ia), pb.paste(ib)
+                ia, ib = pa, pb
+            else:
+                continue
+        d = ImageChops.difference(ia, ib).convert('L').point(lambda v: 255 if v > args.tol else 0)
+        changed = sum(d.histogram()[255:])
+        pct = 100 * changed / (d.width * d.height)
+        mark = '' if pct <= args.max else '  ← khác'
+        if pct > args.max and ia.size == ib.size:
+            bad += 1
+        print(f'  {n:40s} {pct:7.3f} %{mark}')
+        if diff_dir and changed:
+            red = Image.new('RGB', ib.size, (220, 30, 30))
+            Image.composite(red, ib.point(lambda v: 150 + v * 105 // 255), d).save(diff_dir / n)
+    print(f'{len(names)} màn, {bad} màn khác hoặc thiếu (ngưỡng {args.max} %)')
+    return 1 if bad else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    c = sub.add_parser('capture')
+    c.add_argument('out', nargs='?')
+    c.add_argument('--url')
+    c.add_argument('--only', help='chỉ chụp các màn có tên bắt đầu bằng (phân cách bằng dấu phẩy), vd: mba,catalog')
+    k = sub.add_parser('compare')
+    k.add_argument('old')
+    k.add_argument('new')
+    k.add_argument('--diff', help='thư mục lưu ảnh tô đỏ chỗ khác')
+    k.add_argument('--max', type=float, default=0.1, help='%% điểm ảnh khác tối đa cho mỗi màn (mặc định 0.1)')
+    k.add_argument('--tol', type=int, default=24, help='chênh độ sáng bỏ qua (khử răng cưa), 0–255')
+    args = ap.parse_args()
+    sys.exit(capture(args) if args.cmd == 'capture' else compare(args))
+
+
+if __name__ == '__main__':
+    main()

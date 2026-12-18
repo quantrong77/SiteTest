@@ -122,11 +122,18 @@ Ba mốc cho bố cục trang: `≤ 600` (điện thoại), `≤ 1023` (máy tí
 
 ## 6. Các giai đoạn
 
-Mỗi giai đoạn là một hoặc vài commit nhỏ, chạy `npm test`, so ảnh chụp với mốc ở giai đoạn 0.
+Mỗi giai đoạn là một hoặc vài commit nhỏ, chạy `npm test`, so ảnh chụp với mốc ở giai đoạn 0:
+
+```
+npm run visual                                   # chụp vào tmp/visual/<commit>/ (tự chạy vite)
+npm run visual:compare tmp/visual/8ecf8f3 tmp/visual/<commit mới> -- --diff tmp/visual/diff
+```
+
+Muốn có ảnh mốc trên máy khác: checkout 8ecf8f3 (hoặc commit trước giai đoạn đang làm), `npm ci`, `npm run visual`.
 
 | GĐ | Nội dung | Tệp chính | Xong khi |
 | --- | --- | --- | --- |
-| 0 | **Mốc so sánh.** Script Playwright chụp ~20 màn (trang chủ, danh mục, MBA các bước, TI, TU, KH, MC, CSDL, hộp thoại) ở 1440, 1024, 390 px với dữ liệu giả; so khác biệt điểm ảnh | `tools/visual_baseline.py`, `test/visual/` (ảnh không chứa dữ liệu thật) | Có bộ ảnh mốc; script báo % khác biệt từng màn |
+| 0 | **Mốc so sánh.** Script Playwright chụp 25 màn (trang chủ, danh mục, MBA 7 màn, TI / TU / KH / MC, tiêu chí, hệ số K, thư viện, hướng dẫn đo, biên bản đã lưu, hướng dẫn, thanh bên điện thoại) ở 1440, 1024, 390 px với dữ liệu giả; so khác biệt điểm ảnh | `tools/visual_baseline.py`; ảnh lưu ở `tmp/visual/<commit>/` (không đưa lên git: repo công khai, ~12 MB mỗi bộ) | **Xong.** 73 ảnh; hai lần chụp cùng commit khác 0,000 % |
 | 1 | **Token.** Thêm thang chữ, khoảng cách, bo góc, lớp, bóng vào `:root`; thay mã màu và cỡ chữ viết cứng trong CSS | `css/app.css`, `css/auth.css`, `src/shell.css` | 0 mã màu ngoài `:root`; ≤ 7 cỡ chữ; khác biệt ảnh chỉ ở chỗ đổi cỡ chữ lẻ |
 | 2 | **Sắp xếp CSS.** Tách `app.css` theo `@layer base, components, pages, utilities`, mỗi trang một tệp (`css/pages/catalog.css`…), một quy tắc một dòng; bỏ `!important`; gộp mốc `@media`; xóa quy tắc không còn lớp nào dùng (kiểm bằng grep tên lớp) | `css/**` | 0 `!important`; ≤ 3 mốc trang; ảnh không đổi |
 | 3 | **Bỏ style trong JS.** Thay 49 `style="…"` và 63 mã màu trong `js/ui` bằng lớp CSS hoặc biến CSS (`style="--w:…"` vẫn được phép cho giá trị động) | `js/ui/**` | 0 mã màu trong `js/ui` |
@@ -149,7 +156,7 @@ lợi ích lớn nhất ở hiện trường; 8 cần thử kỹ nhất nên là
 | Service worker giữ bản cũ sau triển khai | Mã bản build trong tên cache; nút tải lại; có cách tắt SW bằng tham số `?nosw` |
 | CSP chặn Supabase hoặc thư viện bên thứ ba | Bật ở chế độ `Report-Only` trước một tuần |
 | Xung đột với nhánh `claude/thiet-bi-chung` đang làm tiếp | Gộp `claude/thiet-bi-chung` vào nhánh này đầu mỗi giai đoạn; GĐ 2 (tách tệp CSS) làm nhanh trong một lần |
-| Ảnh mốc lộ dữ liệu thật (repo công khai) | Chỉ chụp với dữ liệu giả, mã giả; không chụp khi đã đăng nhập CSDL thật |
+| Ảnh mốc lộ dữ liệu thật (repo công khai) | Script chặn `js/embedded.js`, `js/config.js` và mọi kết nối ra ngoài (trừ Google Fonts); CSDL giả lập trong trình duyệt; ảnh không đưa lên git |
 
 ## 8. Không làm trong nhánh này
 
