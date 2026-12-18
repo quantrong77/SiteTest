@@ -736,7 +736,7 @@ body.is-resizing {
   }
 }
 
-/* Sơ đồ một sợi (tái sử dụng từ bản main, css/app.css): thanh cái dọc "đóng điện" khi mở app, mỗi mục là một ngăn lộ
+/* Sơ đồ một sợi (tái sử dụng từ bản main, css/app/04-nav.css): thanh cái dọc "đóng điện" khi mở app, mỗi mục là một ngăn lộ
    rẽ từ thanh cái tới ký hiệu máy cắt; mục đang mở có dòng điện chạy trên nhánh. Thanh cái nằm trong lề trái của menu
    nên không đổi kích thước, vị trí các mục. Thu gọn menu thì ẩn (dải hẹp). */
 .workspace-sidebar .sld .bus {
@@ -759,7 +759,7 @@ body.is-resizing {
   display: none;
 }
 
-/* Nút shadcn: css/app.css đặt lại "button { color: inherit }" ngoài @layer nên thắng lớp tiện ích Tailwind (text-primary-foreground…)
+/* Nút shadcn: css/app/02-base.css đặt lại "button { color: inherit }" ngoài @layer nên thắng lớp tiện ích Tailwind (text-primary-foreground…)
    → nút chính (Xuất BBTN .docx) chữ tối trên nền xanh. Khôi phục màu chữ của từng biến thể. */
 button.text-primary-foreground, a.text-primary-foreground { color: var(--ui-primary-foreground); }
 button.text-secondary-foreground { color: var(--color-secondary-foreground); }
@@ -771,7 +771,7 @@ button.bg-primary { font-weight: 600; }
 /* Tên nhóm (Biên bản, Hạng mục thí nghiệm, Kết quả…): đậm, tương phản đủ */
 .workspace-sidebar .nav-group { color: var(--ink-2); font-weight: 700; }
 
-/* ---------- Nhận diện ngành điện: xanh điện lực + cam (biến ở css/app.css :root) ---------- */
+/* ---------- Nhận diện ngành điện: xanh điện lực + cam (biến ở css/app/01-tokens.css) ---------- */
 /* Đầu thanh bên: nền xanh điện lực đậm, vạch cam; biểu tượng máy biến áp trên nền cam */
 .sidebar-brand { background: var(--brand-900); border-bottom: 3px solid var(--spark); }
 .sidebar-brand .brand-title { color: var(--on-dark); }
@@ -782,7 +782,13 @@ button.bg-primary { font-weight: 600; }
 .sidebar-brand .sidebar-collapse:focus-visible { outline-color: var(--spark); }
 /* Thân thanh bên nền xanh rất nhạt; mục đang chọn: vạch cam bên trái, chữ xanh đậm */
 .workspace-sidebar { background: var(--brand-50); }
-.workspace-sidebar .nav-item.active { border-color: var(--brand-200); background: var(--brand-100); box-shadow: inset 4px 0 0 var(--spark); color: var(--brand-900); font-weight: 700; }
+.workspace-sidebar .nav-item.active {
+  border-color: var(--brand-200);
+  background: var(--brand-100);
+  box-shadow: inset 4px 0 0 var(--spark);
+  color: var(--brand-900);
+  font-weight: 700;
+}
 .workspace-sidebar .nav-item.active .nav-no { color: var(--brand-800); font-weight: 700; }
 /* Thanh trên: vạch xanh điện lực */
 .shell-header { border-top: 3px solid var(--brand-900); }
@@ -815,7 +821,16 @@ button.bg-primary { font-weight: 600; }
   background: var(--evn-red); color: var(--on-dark); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .sess-now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--panel); box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
 .record .sess-edit { flex-wrap: nowrap; gap: 0; min-width: 0; overflow: hidden; }
-.sess-dev { flex-shrink: 0; padding: 4px 10px; margin-right: 6px; border-radius: var(--r-md); background: var(--evn-navy); color: var(--on-dark); font-size: var(--fs-xs); font-weight: 700; }
+.sess-dev {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  margin-right: 6px;
+  border-radius: var(--r-md);
+  background: var(--evn-navy);
+  color: var(--on-dark);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
 .sess-f { display: inline-flex; flex-direction: column; justify-content: center; min-width: 0; padding: 0 8px; border-left: 1px solid var(--line-soft); line-height: 1.15; }
 .sess-f small { font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
 .sess-f b { font-size: var(--fs-sm); font-weight: 700; color: var(--evn-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -899,7 +914,18 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
   /* bảng số đo: cột tên hàng dính trái khi cuộn ngang, chữ gọn */
   .grid-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-  table.grid tbody th { position: sticky; left: 0; z-index: 2; white-space: normal; min-width: 96px; max-width: 132px; font-size: var(--fs-xs); line-height: 1.25; padding: 4px 8px; box-shadow: 1px 0 0 var(--line-soft); }
+  table.grid tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    white-space: normal;
+    min-width: 96px;
+    max-width: 132px;
+    font-size: var(--fs-xs);
+    line-height: 1.25;
+    padding: 4px 8px;
+    box-shadow: 1px 0 0 var(--line-soft);
+  }
   table.grid thead th:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface-2); }
   table.grid td { min-width: 84px; }
 

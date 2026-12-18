@@ -1,0 +1,10 @@
+/* Nhãn trạng thái Đạt / Cần xem xét / Không đạt / Thiếu. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- status badges ---------- */
+.badge { display: inline-block; padding: 2px 9px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.badge.st-pass { background: var(--pass-bg); color: var(--pass); }
+.badge.st-warn { background: var(--warn-bg); color: var(--warn); }
+.badge.st-fail { background: var(--fail-bg); color: var(--fail); }
+.badge.st-missing { background: var(--missing-bg); color: var(--missing); }
+.badge.st-info { background: var(--info-bg); color: var(--info); }
+.badge.st-none { background: var(--info-bg); color: var(--faint); font-weight: 500; }

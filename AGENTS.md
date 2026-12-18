@@ -74,7 +74,7 @@ Repo là **công khai**.
 - Trước khi bắt đầu, **ghi tên mình và nhánh vào dòng việc** trong `docs/PHAN_CONG.md`. Việc đang có người nhận thì không làm.
 - **Vùng file:** mỗi việc trong bảng phân công ghi rõ các file được sửa.
   - Cần sửa file ngoài vùng: sửa nhỏ, chỉ thêm, không tái cấu trúc, và ghi trong PR.
-  - Các file dùng chung (`js/ui/app.js`, `index.html`, `css/app.css`, `README.md`, `test/harness.js`) hay xung đột: chỉ thêm đoạn mới, không sắp xếp lại; rebase lên `main` trước khi mở PR.
+  - Các file dùng chung (`js/ui/app.js`, `index.html`, `css/app/*.css`, `README.md`, `test/harness.js`) hay xung đột: chỉ thêm đoạn mới, không sắp xếp lại; rebase lên `main` trước khi mở PR.
 - **Review chéo:** PR của Codex và của Gemini do Claude Code review; PR của Claude Code do Codex review; chủ dự án duyệt và gộp. Review tập trung vào lỗi đúng/sai, ranh giới lớp, dữ liệu nhạy cảm, test ảnh chụp.
 - **Xong việc:**
   - Cập nhật trạng thái trong `docs/PHAN_CONG.md`.

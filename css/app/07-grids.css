@@ -1,0 +1,91 @@
+/* Bảng nhập số liệu. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- data grids ---------- */
+.grid-block { margin: 8px 0 18px; }
+.grid-title { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.grid-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+/* display: table bắt buộc: Tailwind (vỏ React) sinh tiện ích .grid { display: grid } trùng tên lớp này → thead / tbody
+   thành khối riêng, tiêu đề cột lệch với ô số liệu. CSS của app không thuộc layer nên luôn thắng tiện ích Tailwind. */
+table.grid { display: table; border-collapse: collapse; min-width: 100%; font-size: var(--fs-sm); }
+table.grid th, table.grid td { border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); padding: 0; }
+table.grid thead th[data-ph="A"] { box-shadow: inset 0 3px 0 var(--ph-a); }
+table.grid thead th[data-ph="B"] { box-shadow: inset 0 3px 0 var(--ph-b); }
+table.grid thead th[data-ph="C"] { box-shadow: inset 0 3px 0 var(--ph-c); }
+table.grid thead th[data-ph="N"] { box-shadow: inset 0 3px 0 var(--ph-n); }
+table.grid thead th {
+  position: sticky; top: 0; background: var(--surface-2); font-weight: 600; font-size: var(--fs-xs); color: var(--muted);
+  padding: 6px 8px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--line);
+}
+table.grid tbody th { text-align: left; font-weight: 500; padding: 4px 10px; white-space: nowrap; background: var(--surface-2); color: var(--ink); font-size: var(--fs-xs); }
+table.grid td { position: relative; min-width: 96px; }
+table.grid td.na { background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 5px, var(--line-soft) 5px, var(--line-soft) 6px); }
+table.grid input, table.grid select {
+  width: 100%; border: 0; padding: 7px 8px 15px; background: transparent; text-align: right;
+  font-family: var(--num); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; border-left: 3px solid transparent;
+}
+table.grid input.text { text-align: left; font-family: var(--font); }
+/* Đề mục cột sửa được (mục 8) và đối tượng đo sửa/thêm dòng (mục 6) */
+table.grid thead th:has(input.hdr) { padding: 0; }
+table.grid input.hdr { padding: 6px 8px; text-align: center; font: 600 var(--fs-xs) var(--font); color: var(--muted); min-width: 90px; border-bottom: 1px dashed transparent; }
+table.grid input.hdr:hover, table.grid input.lbl:hover { border-bottom-color: var(--line-strong); }
+table.grid tbody th.lbl-cell { padding: 0; position: relative; }
+table.grid input.lbl {
+  padding: 7px 28px 7px 10px;
+  text-align: left;
+  font: 500 var(--fs-xs) var(--font);
+  color: var(--ink);
+  min-width: 250px;
+  border-bottom: 1px dashed transparent;
+}
+table.grid .row-del {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--faint);
+  font-size: var(--fs-md);
+  line-height: 1;
+  cursor: pointer;
+}
+table.grid .row-del:hover, table.grid .row-del:focus-visible { background: var(--fail-tint); color: var(--fail); }
+.grid-block > .row-actions { margin-top: 6px; }
+table.grid select { text-align: left; font-family: var(--font); padding-bottom: 7px; }
+table.grid input:focus, table.grid select:focus { background: var(--brand-100); outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+table.grid td.calc { background: var(--calc); }
+table.grid td.calc .cv { display: block; padding: 7px 8px 15px; text-align: right; font-family: var(--num); color: var(--ink-2); min-height: 33px; }
+table.grid input.auto::placeholder { color: var(--ink-2); opacity: .75; font-style: italic; }
+/* Chép nhanh giá trị một pha sang các pha còn lại (tỷ số biến): hiện khi rê chuột / đang ở ô có số */
+table.grid .ph-copy {
+  position: absolute; left: 5px; top: 5px; display: none; padding: 0 5px; height: 20px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--accent); font-size: var(--fs-sm); line-height: 18px; cursor: pointer;
+}
+table.grid td:hover .ph-copy, table.grid td:focus-within .ph-copy { display: block; }
+table.grid td input:placeholder-shown ~ .ph-copy { display: none; }
+table.grid .ph-copy:hover { background: var(--brand-100); border-color: var(--accent); }
+table.grid .hint { position: absolute; right: 6px; bottom: 1px; font: 500 var(--fs-2xs) var(--num); color: var(--faint); pointer-events: none; white-space: nowrap; }
+table.grid input.st-pass, table.grid .cv.st-pass { border-left-color: var(--pass); }
+table.grid input.st-warn, table.grid .cv.st-warn { border-left-color: var(--warn-line); }
+table.grid input.st-fail, table.grid .cv.st-fail { border-left-color: var(--fail); background: var(--fail-tint); }
+table.grid input.st-missing { border-left-color: var(--missing); }
+table.grid .hint.st-pass { color: var(--pass); }
+table.grid .hint.st-warn { color: var(--warn); }
+table.grid .hint.st-fail { color: var(--fail); font-weight: 600; }
+/* Ô có dòng xu hướng (Gốc / Trước) bên dưới: gợi ý % lệch nằm ngay dưới con số (trong phần đệm dưới của ô nhập),
+   không ghim đáy ô — tránh đè lên dòng xu hướng */
+table.grid td:has(> .trend-inline) > input { display: block; }
+table.grid td:has(> .trend-inline) > .hint {
+  position: relative;
+  display: block;
+  right: auto;
+  bottom: auto;
+  margin: -15px 6px 1px 0;
+  height: 14px;
+  line-height: 14px;
+  text-align: right;
+}
+.grid-wrap.readonly { opacity: .95; }

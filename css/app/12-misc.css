@@ -1,0 +1,50 @@
+/* Khung chung, nút, in ấn. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- misc ---------- */
+.callout {
+  border: 1px solid var(--brand-200);
+  background: var(--brand-100);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  margin: 8px 0 14px;
+}
+.callout.warn { border-color: var(--warn-line-soft); background: var(--warn-tint); color: var(--check-ink); }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: var(--fs-xs); }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.summary-table td, .summary-table th { padding: 7px 8px; }
+.summary-table select { border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 3px 6px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
+.tabs button { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); padding: 4px 10px; font-size: var(--fs-xs); cursor: pointer; }
+.tabs button.on { background: var(--accent); color: var(--on-dark); border-color: var(--accent); }
+.raw { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: var(--r-md); }
+.raw table { border-collapse: collapse; font-size: var(--fs-xs); }
+.raw td { border: 1px solid var(--line-soft); padding: 3px 6px; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidenav { position: static; height: auto; display: flex; overflow-x: auto; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .nav-group, .bus, .nav-item::before { display: none; }
+  .sld { display: contents; }
+  #navItems { display: flex; gap: 4px; }
+  .nav-item { width: auto; flex: none; white-space: nowrap; padding: 7px 10px; grid-template-columns: 14px auto auto; }
+  .nav-item { width: auto; white-space: nowrap; }
+  main { padding: 12px 16px 60px; }
+  .panel { padding: 14px; }
+  .record { flex-basis: 100%; order: 3; }
+  table.ftable th { top: 0; }
+}
+
+@media print {
+  .sidenav, .filters, .row-actions { display: none !important; }
+  .layout { display: block; }
+  .panel { border: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bus { animation: none; background: var(--live-strong); }
+  .bus::after { display: none; }
+  .nav-item.active::before, .brk.flip { animation: none; }
+}

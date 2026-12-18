@@ -1,5 +1,29 @@
 @import 'tailwindcss';
-@import '../css/app.css';
+/* Giao diện chung (mã cổ điển js/ui): các đoạn nối nhau theo đúng thứ tự — quy tắc sau ghi đè quy tắc trước cùng độ ưu tiên.
+   Thêm quy tắc mới vào file đúng chủ đề; đổi thứ tự file sẽ đổi kết quả. Biến màu, chữ… ở css/app/01-tokens.css. */
+@import '../css/app/01-tokens.css';
+@import '../css/app/02-base.css';
+@import '../css/app/03-topbar.css';
+@import '../css/app/04-nav.css';
+@import '../css/app/05-status.css';
+@import '../css/app/06-fields.css';
+@import '../css/app/07-grids.css';
+@import '../css/app/08-findings-trend.css';
+@import '../css/app/09-catalog.css';
+@import '../css/app/10-instrument-import.css';
+@import '../css/app/11-criteria.css';
+@import '../css/app/12-misc.css';
+@import '../css/app/13-kconf.css';
+@import '../css/app/14-workflow.css';
+@import '../css/app/15-new-record.css';
+@import '../css/app/16-factory.css';
+@import '../css/app/17-setup-guide-field.css';
+@import '../css/app/18-buttons-3d.css';
+@import '../css/app/19-tables-mobile.css';
+@import '../css/app/20-flow-pages.css';
+@import '../css/app/21-tables.css';
+@import '../css/app/22-model3d-photo.css';
+@import '../css/app/23-home-misc.css';
 @import '../css/auth.css';
 @import './shell.css';
 
@@ -27,7 +51,7 @@
   --radius-lg: var(--ui-radius);
 }
 
-/* Biến của khung React (shadcn / Tailwind) trỏ về bảng màu chung ở css/app.css */
+/* Biến của khung React (shadcn / Tailwind) trỏ về bảng màu chung ở css/app/01-tokens.css */
 :root {
   --ui-background: var(--bg);
   --ui-foreground: var(--ink);

@@ -1,0 +1,111 @@
+/* Chọn loại thiết bị, DFR, thư viện, bố cục 3D, hạng mục thực hiện, cảnh báo xu hướng. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- biên bản mới: chọn loại thiết bị ---------- */
+.auth-dialog.type-dialog { width: min(640px, calc(100vw - 32px)); }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 14px; }
+.type-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  text-align: left;
+  font: var(--fs-sm) var(--font);
+  color: var(--ink);
+}
+button.type-opt { cursor: pointer; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+button.type-opt:hover { background: var(--brand-100); }
+button.type-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.type-opt span { font-size: var(--fs-xs); color: var(--faint); }
+.type-opt.off { background: var(--surface-2); color: var(--muted); }
+.record .chip.chip-type { background: var(--accent); color: var(--on-dark); font-weight: 600; }
+.voice-controls { display: inline-flex; align-items: center; gap: 8px; }
+.voice-cont { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--fs-2xs); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .wf-meter span { transition: none; } }
+@media (min-width: 1380px) { .panel:has(.wf-layout) { max-width: 1560px; } }
+@media (max-width: 600px) {
+  .wf-steps { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .wf-step { border-bottom: 1px solid var(--line); }
+  .wf-step:nth-child(2n) { border-right: 0; }
+  .wf-step:nth-child(n+3) { border-bottom: 0; }
+}
+
+/* X6: bản xem nhanh đồ thị DFR co theo chiều rộng thẻ phụ lục. */
+.dfr-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-top:14px}
+.dfr-preview canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r-md)}
+.appx-card .ftable-wrap{max-width:100%;overflow-x:auto}
+.dfr-preview.compact{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.mdfr-table{max-width:100%;overflow-x:auto}
+.mdfr-table .mdfr-num{width:5.5em}
+
+/* X3: Thư viện tài liệu */
+.lib-filters,.lib-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:14px 0}
+.lib-form{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--panel)}
+.lib-form fieldset{display:flex;flex-wrap:wrap;gap:8px 16px;border:1px solid var(--line);border-radius:var(--r-md);margin:12px 0;padding:10px}
+.lib-form .field{min-width:0}
+.lib-form input,.lib-form textarea,.lib-form select{max-width:100%;box-sizing:border-box}
+.lib-form textarea{min-height:100px}
+.lib-summary{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--panel-soft);border-radius:var(--r-md);margin-top:8px}
+.wf-refs-list .btn{margin-left:6px}
+.lib-files ul{list-style:none;margin:4px 0 8px;padding:0}
+.lib-files li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line-soft)}
+.lib-files li>span{flex:1 1 200px;overflow-wrap:anywhere}
+.wf-refs-list li{overflow-wrap:anywhere}
+@media(max-width:600px){.lib-filters,.lib-fields{grid-template-columns:minmax(0,1fr)}.lib-form{padding:10px}.wf-refs{min-width:0;max-width:100%;overflow-wrap:anywhere}}
+
+/* Bố cục mô hình 3D MBA và menu bộ phận. */
+.m3d-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:1rem;align-items:start}
+.m3d-canvas{position:relative;width:100%;min-height:280px;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.m3d-canvas canvas{display:block;width:100%;touch-action:none}
+.m3d-toolbar{display:flex;justify-content:flex-end;margin-bottom:.5rem}
+.m3d-parts{display:grid;gap:.65rem;max-height:70vh;overflow:auto}
+.m3d-part{padding:.55rem;border:1px solid var(--line);border-radius:var(--r-md)}
+.m3d-part>.btn{width:100%;text-align:left}
+.m3d-links{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
+.m3d-link{border:0;background:transparent;color:var(--accent);text-align:left;text-decoration:underline;cursor:pointer;padding:.25rem}
+.m3d-note{font-size:var(--fs-sm)}
+.m3d-part.is-hover{outline:2px solid var(--accent);background:var(--panel)}
+.m3d-part.st-pass{border-left:4px solid var(--pass)}
+.m3d-part.st-fail{border-left:4px solid var(--fail)}
+.m3d-part.st-warn{border-left:4px solid var(--warn)}
+.m3d-part.st-missing{border-left:4px solid var(--missing)}
+.m3d-legend{display:flex;flex-wrap:wrap;gap:.7rem;margin:.65rem 0;color:var(--muted);font-size:var(--fs-xs)}
+.m3d-legend span::before{content:"";display:inline-block;width:.65rem;height:.65rem;margin-right:.3rem;border-radius:50%;background:currentColor}
+.m3d-legend .st-pass{color:var(--pass)}
+.m3d-legend .st-warn{color:var(--warn)}
+.m3d-legend .st-fail{color:var(--fail)}
+.m3d-legend .st-missing{color:var(--missing)}
+.m3d-menu {
+  position:absolute;
+  z-index:5;
+  max-height:calc(100% - 16px);
+  overflow-y:auto;
+  display:grid;
+  min-width:210px;
+  max-width:min(270px,90%);
+  gap:.35rem;
+  padding:.65rem;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--r-md);
+  box-shadow:var(--shadow-1);
+}
+.m3d-menu strong{font-size:var(--fs-sm)}
+.m3d-menu .m3d-link{white-space:normal}
+@media(max-width:700px){.m3d-layout{grid-template-columns:1fr}.m3d-parts{max-height:none}.m3d-canvas{min-height:280px}}
+
+/* Hạng mục thực hiện / không thực hiện */
+.sec-do{display:inline-flex;align-items:center;gap:.35rem;font-size:var(--fs-sm);font-weight:600;margin-right:.6rem;white-space:nowrap;cursor:pointer}
+.sec-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:.35rem 1rem;margin:.5rem 0 1rem}
+.sec-checklist label{display:flex;align-items:flex-start;gap:.45rem;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+.nav-item.skipped{opacity:.5}
+.nav-item.skipped .nav-st{font-style:italic}
+tr.sec-skipped td{color:var(--muted)}
+
+/* Cảnh báo xu hướng tại hiện trường (vd R60@20 giảm >30% — QĐ 1901 Điều 29 mục 3) */
+.callout.bad{border-color:var(--fail);background:var(--fail-bg);color:var(--fail)}
+.callout.bad ul{margin:.3rem 0 .4rem 1.1rem;padding:0}
+.callout.bad li{margin:.15rem 0;overflow-wrap:anywhere}
+.callout.bad div{color:var(--text)}

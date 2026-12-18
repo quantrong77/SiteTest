@@ -1,0 +1,35 @@
+/* Thanh trên cùng (thương hiệu, thông tin biên bản). Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- top bar ---------- */
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-lg); background: var(--accent); color: var(--on-dark); }
+.brand-mark svg { width: 24px; height: 24px; }
+.brand-title { font-weight: 650; font-size: var(--fs-md); letter-spacing: .2px; }
+.brand-sub { font-size: var(--fs-xs); color: var(--muted); }
+.record { flex: 1; min-width: 0; display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; font-size: var(--fs-xs); }
+.record .chip {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--top-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.record .chip b { color: var(--on-dark); font-weight: 600; }
+.record .chip:nth-child(-n+3) { flex-shrink: 0; }
+@media (max-width: 1500px) { .brand-sub { display: none; } }
+.actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.actions .sep { width: 1px; height: 24px; background: var(--ink-2); margin: 0 4px; }
+
+.btn {
+  border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink);
+  padding: 6px 12px; border-radius: var(--r-md); cursor: pointer; font-size: var(--fs-sm); white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 3px 9px; font-size: var(--fs-xs); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

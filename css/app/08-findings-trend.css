@@ -1,0 +1,35 @@
+/* Kết luận, xu hướng. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- findings ---------- */
+.findings { margin-top: 26px; border-top: 1px solid var(--line-soft); padding-top: 10px; }
+.findings-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.findings-head h3 { margin: 8px 0; }
+.filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.filters button { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-pill); padding: 2px 10px; font-size: var(--fs-xs); cursor: pointer; }
+.filters button.on { background: var(--ink); color: var(--on-dark); border-color: var(--ink); }
+table.ftable { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
+.findings table.ftable { min-width: 1080px; }
+.findings table.ftable td:first-child { min-width: 130px; }
+table.ftable th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+table.ftable td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+table.ftable td.num { font-family: var(--num); white-space: nowrap; }
+table.ftable td.note { color: var(--muted); font-size: var(--fs-xs); max-width: 320px; }
+table.ftable tr.st-fail td:first-child { box-shadow: inset 3px 0 var(--fail); }
+table.ftable tr.st-warn td:first-child { box-shadow: inset 3px 0 var(--warn-line); }
+.empty { color: var(--faint); padding: 14px 4px; font-size: var(--fs-sm); }
+
+/* ---------- trend ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 14px; font-size: var(--fs-xs); color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.legend i.hollow { background: var(--panel); border: 2px solid var(--muted); width: 10px; height: 10px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+code { font-family: var(--mono); font-size: var(--fs-xs); }

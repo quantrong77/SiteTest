@@ -1,0 +1,45 @@
+/* Căn số liệu, bảng sứ, màn hẹp, bảng số liệu trên điện thoại, nhập tay xuất xưởng. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* Số liệu trong bảng: căn giữa cột (ô nhập, ô tự tính, bảng số liệu xuất xưởng); chữ (text) vẫn căn trái */
+table.grid input:not(.text):not(.hdr):not(.lbl), table.grid td.calc .cv { text-align: center; }
+/* Bảng sứ xuyên: hàng nhận dạng và định mức (S/N, kiểu loại, mã hiệu, Uđm, Iđm — không có dòng gợi ý độ lệch dưới ô)
+   căn giữa cả ngang lẫn dọc như các ô số liệu */
+table.grid[data-grid^="b."] input.text, table.grid[data-grid^="b."] input.auto { text-align: center; padding-top: 11px; padding-bottom: 11px; }
+table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid td input { text-align: center; }
+.trend-inline { text-align: center; }
+
+/* Màn hẹp: nút có chữ dài trong hàng nút được xuống dòng, không đẩy trang cuộn ngang */
+@media (max-width: 600px) { .row-actions .btn { white-space: normal; max-width: 100%; text-align: left; } }
+
+/* Bảng số liệu trên điện thoại: cột nhãn hàng hẹp, xuống dòng và ghim bên trái khi kéo ngang;
+   ô số liệu đủ rộng; chữ ô nhập 16 px để trình duyệt điện thoại không tự phóng to khi chạm vào ô */
+@media (max-width: 700px) {
+  table.grid tbody th { position: sticky; left: 0; z-index: 2; white-space: normal; min-width: 112px; max-width: 40vw;
+    padding: 6px 8px; font-size: var(--fs-xs); line-height: 1.3; box-shadow: 1px 0 0 var(--line); }
+  table.grid thead th:first-child { position: sticky; left: 0; z-index: 3; }
+  table.grid td { min-width: 80px; }
+  table.grid td input, table.grid td select { font-size: var(--fs-md); }
+  table.grid tbody th.lbl-cell input.lbl { min-width: 0; width: 100%; white-space: normal; }
+  table.grid tbody th.lbl-edit { white-space: nowrap; }
+  table.grid tbody th.lbl-edit { padding: 0 6px 0 0; }
+  table.grid tbody th.lbl-edit input.lbl { width: 5.6em; padding: 7px 2px 7px 8px; font-size: var(--fs-xs); }
+  table.grid th.lbl-edit .lbl-suffix { margin-left: 2px; font-size: var(--fs-xs); }
+}
+
+/* Số liệu xuất xưởng nhập / sửa tay ở mục điện trở cách điện, tgδ cuộn dây */
+.fxo-box { margin: 10px 0 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); }
+.fxo-box > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.fxo-units { display: flex; flex-wrap: wrap; gap: 14px; }
+.fxo-unit { flex: 1 1 100%; min-width: 0; }
+.fxo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0; }
+.fxo-head label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--muted); }
+.fxo-table th { text-align: left; font-weight: 500; white-space: normal; }
+.fxo-table tbody th { min-width: 220px; }
+.fxo-in { width: 6.2em; padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); text-align: center; font: inherit; background: var(--panel); }
+.fxo-in.is-edited { background: var(--brand-100); border-color: var(--brand-700); }
+.fxo-table td.na { background: var(--surface-2); }
+.fxo-box .btn[aria-disabled="true"] { opacity: .6; }
+.fxo-status { margin: 6px 0 2px; padding-left: 18px; font-size: var(--fs-xs); }
+.fxo-status li.st-pass { color: var(--pass); }
+.fxo-status li.st-fail { color: var(--fail); }
+.osc-data tr.muted { opacity: .45; }

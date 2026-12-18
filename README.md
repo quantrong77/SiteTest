@@ -360,7 +360,7 @@ npm test
 ## Giao diện và bảng màu
 
 - Tông màu ngành điện: **xanh điện lực** (`--brand-900` #0b3c7a đầu thanh bên, thanh trên; `--brand-700` #0b5cad nút chính, liên kết) và **cam** (`--spark` #f29200: nút **Xuất BBTN**, vạch mục đang chọn; chữ trên nền cam `--spark-ink` #10243d).
-- Mọi màu giao diện lấy từ biến trên `:root` ở `css/app.css` (nền, chữ, viền, trạng thái Đạt / Không đạt, màu pha A vàng · B xanh lá · C đỏ). Biến của khung React (`--ui-*` trong `src/index.css`, dùng cho shadcn / Tailwind) trỏ về cùng bảng màu — đổi màu chỉ sửa một chỗ.
+- Mọi màu giao diện lấy từ biến trên `:root` ở `css/app/01-tokens.css` (nền, chữ, viền, trạng thái Đạt / Không đạt, màu pha A vàng · B xanh lá · C đỏ). Biến của khung React (`--ui-*` trong `src/index.css`, dùng cho shadcn / Tailwind) trỏ về cùng bảng màu — đổi màu chỉ sửa một chỗ.
 - Không viết mã màu cứng trong CSS / JS mới; màu có nghĩa riêng (vàng ô cần kiểm tra, đỏ / xanh trạng thái, xanh "có điện") đã có biến hoặc giữ nguyên ở quy tắc tương ứng.
 - Nhận diện (đầu thanh bên, mục đang chọn, nút Xuất BBTN) ở cuối `src/shell.css`.
 

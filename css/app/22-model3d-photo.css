@@ -1,0 +1,25 @@
+/* Mô hình 3D chế độ ảnh. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* Mô hình 3D MBA — chế độ Ảnh: vùng bấm SVG trên ảnh MBA */
+.m3d-toolbar { align-items: center; gap: 8px; }
+.m3d-toolbar .spacer { flex: 1; }
+.m3d-views { display: inline-flex; }
+.m3d-views .btn { border-radius: 0; }
+.m3d-views .btn:first-child { border-radius: var(--r-md) 0 0 var(--r-md); }
+.m3d-views .btn:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; margin-left: -1px; }
+.m3d-views .btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
+.m3d-photo { position: relative; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); overflow: hidden; }
+.m3d-photo-svg { display: block; width: 100%; height: auto; max-height: 72vh; }
+.m3d-hs { cursor: pointer; outline: none; }
+.m3d-hs polygon { fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-linejoin: round; transition: fill .12s, stroke .12s; }
+.m3d-hs.st-pass { --hs: var(--pass); }
+.m3d-hs.st-warn { --hs: var(--warn); }
+.m3d-hs.st-fail { --hs: var(--fail); }
+.m3d-hs.st-missing { --hs: var(--missing); }
+.m3d-hs:not(.st-missing) polygon { stroke: var(--hs); stroke-opacity: .45; stroke-dasharray: 5 4; }
+.m3d-hs:hover polygon, .m3d-hs:focus-visible polygon, .m3d-hs.on polygon { fill: var(--hs); fill-opacity: .22; stroke: var(--hs); stroke-opacity: 1; stroke-dasharray: none; }
+.m3d-tag rect { fill: var(--on-dark); stroke: var(--hs); stroke-width: 1.5; }
+.m3d-tag text { font-size: var(--fs-base); font-weight: 700; fill: var(--ink); pointer-events: none; }
+.m3d-hs:hover .m3d-tag rect, .m3d-hs:focus-visible .m3d-tag rect, .m3d-hs.on .m3d-tag rect { fill: var(--hs); }
+.m3d-hs:hover .m3d-tag text, .m3d-hs:focus-visible .m3d-tag text, .m3d-hs.on .m3d-tag text { fill: var(--on-dark); }
+.m3d-tag.st-fail rect { stroke-width: 2.5; }

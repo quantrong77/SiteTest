@@ -1,0 +1,88 @@
+/* Biến dùng chung: màu, chữ, khoảng cách, bo góc, lớp, bóng. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+:root {
+  /* Bảng màu ngành điện: xanh điện lực (thương hiệu, thao tác) + cam tia lửa điện (điểm nhấn hành động chính).
+     Mọi màu giao diện lấy từ các biến này (kể cả khung React: src/index.css --ui-* trỏ về đây). */
+  --brand-900: #0b3c7a;       /* xanh điện lực đậm: đầu thanh bên, thanh trên, tiêu đề */
+  --brand-800: #0d4a92;
+  --brand-700: #0b5cad;       /* xanh thao tác: nút chính, liên kết, viền chọn */
+  --brand-200: #b9d2ee;
+  --brand-100: #e3eefa;       /* nền mục đang chọn, nút phụ */
+  --brand-50: #f2f6fb;        /* nền thanh bên, vùng phụ */
+  /* màu nhận diện EVNNPT (đo từ logo trên mẫu BBTN): icon đầu mục */
+  --evn-navy: #2b2b77;
+  --evn-red: #db232b;
+  --evn-navy-50: #ecedf7;
+  --spark: #f29200;           /* cam: nút hành động chính (Xuất BBTN), vạch mục đang chọn */
+  --spark-strong: #d97e00;
+  --spark-bg: #fff1dc;
+  --spark-ink: #10243d;       /* chữ trên nền cam (tương phản ≈ 6,6:1) */
+  --bg: #f3f6fa;
+  --panel: #ffffff;
+  --surface-2: #f6f8fb;       /* nền phụ trong thẻ (hàng tiêu đề bảng, vùng công cụ) */
+  --ink: #10243d;
+  --ink-2: #2c3f55;           /* chữ phụ đậm */
+  --muted: #4f6072;
+  --faint: #56677a;            /* chữ phụ: tương phản ≥ 4,5:1 trên nền trắng và nền xám */
+  --line: #d3dce6;
+  --line-strong: #b8c4d1;
+  --line-soft: #e5ebf2;
+  --calc: #f0f4f8;
+  --accent: var(--brand-700); /* thao tác, liên kết */
+  --accent-ink: #ffffff;
+  --live: #18bfe0;            /* xanh "có điện": chỉ dùng cho hiệu ứng dòng điện */
+  --bus: #4b5864;             /* thanh cái chưa mang điện */
+  --top: var(--brand-900);
+  --top-ink: #eef4fb;
+  --on-dark: #ffffff;         /* chữ trên nền xanh điện lực đậm */
+  --pass: #1a7f4b; --pass-bg: #e2f3e9;
+  --warn: #8f5d00; --warn-bg: #fcf0d2;
+  --fail: #b8261c; --fail-bg: #fde6e3;
+  --missing: #6a4c9c; --missing-bg: #efe9f9;
+  --info: #4b5966; --info-bg: #eceff2;
+  /* màu pha theo quy ước Việt Nam */
+  --ph-a: #e0b000; --ph-b: #1e9e57; --ph-c: #d23b2e; --ph-n: #5b6b7a;
+  --radius: var(--r-md);      /* tên cũ, giữ cho mã đang dùng */
+
+  /* ---- Màu vai trò phụ (gom các mã màu viết cứng trước đây; không thêm màu mới) ---- */
+  --check-bg: #fff4cc; --check-line: #e0b100; --check-ink: #5c4300;   /* ô cần kiểm tra lại, kết quả tìm */
+  --warn-line: #d99a12; --warn-line-soft: #efd9a4; --warn-fill: #e8a317; --warn-tint: #fdf8ea;
+  --pass-tint: #f6fbf8;
+  --fail-line: #e7b6b1; --fail-tint: #fff6f5;
+  --hl: #ffe08a;              /* tô vị trí đang xem trong Hướng dẫn */
+  --live-strong: #2a7f97; --live-tint: #e9fbff;
+  --paper-ink: #111111; --print-line: #333333; --print-head: #f2f2f2;   /* bản xem trước giấy (báo cáo hiện trường) */
+  /* nền tối: nút tài khoản trên thanh trên, thông báo nổi */
+  --chrome-bg: #1c2834; --chrome-line: #3d4b5c; --chrome-line-hover: #8fb3d9; --chrome-hover: #243243;
+  --on-dark-muted: #a4b2c1;
+  --sig-ok: #2fbf71; --sig-err: #ff6b5e; --sig-warn: #f0b429; --sig-busy: #3d8fe6; --sig-busy-soft: #8fc3ff;
+  --sig-info: #8fa3b8; --sig-info-line: #6b7c8e; --sig-ink: #101820;
+  /* đèn trạng thái kết nối CSDL */
+  --lamp-off: #5b6875; --lamp-idle: #8a96a2;
+  --lamp-ok-hi: #b8f5cf; --lamp-ok-lo: #17864a;
+  --lamp-warn-hi: #ffe7a8; --lamp-warn: #f2a516; --lamp-warn-lo: #b57204;
+  --lamp-busy-hi: #cfe5ff; --lamp-busy-lo: #1c5fae;
+  --avatar-bg: #3a5a7c;
+  --gbtn-ink: #1f1f1f;        /* chữ nút "Đăng nhập với Google" theo quy định của Google */
+
+  /* ---- Thang chữ (docs/KE_HOACH_PRODUCTION.md §3) ---- */
+  --fs-2xs: 11px; --fs-xs: 12px; --fs-sm: 13px; --fs-base: 14px; --fs-md: 16px; --fs-lg: 19px; --fs-xl: 22px;
+  --fs-display: 30px;         /* số lớn ở chế độ nhập từng ô trên máy tính bảng */
+  /* ---- Khoảng cách (dùng cho mã mới) ---- */
+  --sp-1: 2px; --sp-2: 4px; --sp-3: 6px; --sp-4: 8px; --sp-5: 12px; --sp-6: 16px; --sp-7: 24px; --sp-8: 32px;
+  /* ---- Bo góc theo cấp ---- */
+  --r-xs: 2px;                /* vạch, thanh tiến độ */
+  --r-sm: 4px;                /* ô nhỏ, nhãn, ảnh nhỏ */
+  --r-md: 6px;                /* nút, ô nhập, thẻ */
+  --r-lg: 10px;               /* khung lớn, hộp thoại, menu */
+  --r-pill: 999px;            /* chip, huy hiệu */
+  /* ---- Lớp chồng (giữ đúng thứ tự cũ) ---- */
+  --z-nav: 30; --z-backdrop: 35; --z-float: 40; --z-pop: 50; --z-overlay: 60; --z-menu: 80;
+  /* ---- Bóng: 0 = nổi nhẹ, 1 = menu / thông báo, 2 = hộp thoại ---- */
+  --shadow-0: 0 1px 3px rgba(16, 36, 61, .08);
+  --shadow-1: 0 10px 28px rgba(16, 36, 61, .2);
+  --shadow-2: 0 24px 60px rgba(10, 18, 28, .35);
+  --font: "Be Vietnam Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --num: var(--font);
+  --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+}

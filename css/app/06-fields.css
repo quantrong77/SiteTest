@@ -1,0 +1,148 @@
+/* Trường nhập, lưới trường. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
+
+/* ---------- fields ---------- */
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; margin: 6px 0 12px; }
+.serial-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+.field label { font-size: var(--fs-xs); color: var(--muted); }
+.field input, .field select, .field textarea {
+  border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 6px 8px; background: var(--panel); min-width: 0;
+}
+.help-layout { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 16px; }
+.help-toc { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 110px); overflow: auto; }
+.help-toc a { display: block; padding: 5px 8px; border-radius: var(--r-sm); color: var(--accent); text-decoration: none; font-size: var(--fs-xs); }
+.help-toc a:hover { background: var(--calc); }
+.help-content { min-width: 0; overflow-wrap: anywhere; }
+.help-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.help-content th, .help-content td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }
+.help-content th { background: var(--calc); }
+.help-result { background: var(--warn-bg); }
+.help-current { background: var(--hl); outline: 2px solid var(--warn-line); outline-offset: 2px; border-radius: var(--r-sm); scroll-margin: 90px 0; }
+/* Ô tìm trong hướng dẫn: kính lúp, bộ đếm, ▲▼, danh sách kết quả bấm để nhảy tới */
+.help-search {
+  position: sticky;
+  top: var(--hdr-h, 0px);
+  z-index: 6;
+  margin: 6px -4px 12px;
+  padding: 6px 4px 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 8px -8px rgba(16, 40, 63, .25);
+}
+.help-search > label { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 3px; }
+.help-search-box { position: relative; display: flex; align-items: center; gap: 6px; }
+.help-search-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px 8px 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  font: inherit;
+}
+.help-search-box input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.help-search-ico {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.help-count { min-width: 64px; text-align: right; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.help-results { margin-top: 6px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); }
+.help-hit {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  cursor: pointer;
+}
+.help-hit:hover, .help-hit.on { background: var(--brand-100); }
+.help-hit small { display: block; font-size: var(--fs-2xs); color: var(--accent); font-weight: 600; }
+.help-hit mark, .help-content mark { background: var(--hl); color: inherit; padding: 0 1px; border-radius: var(--r-xs); }
+.help-noresult { padding: 8px 10px; font-size: var(--fs-xs); color: var(--muted); }
+.help-back { margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .help-layout { grid-template-columns: minmax(0, 1fr); }
+  .help-toc { position: static; max-height: 180px; }
+  .serial-fields { grid-template-columns: 1fr; }
+}
+.field textarea { min-height: 62px; resize: vertical; }
+.field .note { font-size: var(--fs-xs); color: var(--faint); }
+.phase-export { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; margin: 4px 0 14px; background: var(--panel-soft); }
+.phase-export-title { display: block; font-size: var(--fs-xs); font-weight: 650; margin-bottom: 8px; }
+.phase-export-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.phase-export-options label {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 8px;
+  background: var(--panel);
+  font-size: var(--fs-xs);
+}
+.phase-export-options input[type="checkbox"] { grid-row: span 2; }
+.phase-export-card { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; background: var(--panel); }
+.phase-export-card > label { border: 0; padding: 0; background: none; font-weight: 600; }
+.phase-export-card > input:not([type]) {
+  width: 100%;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 6px 8px;
+  background: var(--panel);
+}
+.phase-export-card.flag-missing { border-color: var(--fail); }
+.phase-export-sn { grid-column: 2; color: var(--muted); font-size: var(--fs-2xs); overflow-wrap: anywhere; }
+.phase-export > .note { display: block; margin-top: 8px; font-size: var(--fs-xs); color: var(--faint); }
+.field input.st-pass, .field select.st-pass { border-color: var(--pass); background: var(--pass-tint); }
+.field input.st-fail, .field select.st-fail { border-color: var(--fail); background: var(--fail-tint); }
+.field input.st-warn, .field select.st-warn { border-color: var(--warn-line); background: var(--warn-tint); }
+.field input.st-missing, .field select.st-missing { border-color: var(--missing); }
+.field .calcval { padding: 6px 8px; border-radius: var(--r-md); background: var(--calc); font-family: var(--num); font-size: var(--fs-sm); min-height: 33px; }
+.trend-inline {
+  display: flex;
+  flex-direction: column;
+  margin-top: 3px;
+  padding: 1px 3px;
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.25;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trend-inline svg { width: 100%; height: 14px; overflow: visible; }
+.trend-inline polyline { fill: none; stroke: var(--muted); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.trend-inline.is-warning { color: var(--warn); background: var(--warn-bg); border-radius: var(--r-sm); }
+.trend-inline.is-warning polyline { stroke: var(--warn); }
+.trend-inline circle { fill: var(--muted); }
+.trend-inline.is-warning circle { fill: var(--warn); }
+/* Căn hàng: mỗi trường chiếm 3 dòng con chung của lưới (nhãn · ô nhập · ghi chú) —
+   nhãn dài xuống dòng vẫn giữ các ô nhập cùng hàng thẳng nhau */
+@supports (grid-template-rows: subgrid) {
+  .fields { row-gap: 0; }
+  .field { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; padding-bottom: 12px; }
+  .field > label { align-self: end; }
+  .field > .note { align-self: start; }
+}
+.field > input, .field > select, .field > .btn, .field > .calcval { height: 36px; min-height: 36px; }
+.field > .btn { width: 100%; }
+.field > .calcval { height: auto; line-height: 22px; }
+.field > .calcval.file { height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field > .calcval:empty::before { content: '\00a0'; }
