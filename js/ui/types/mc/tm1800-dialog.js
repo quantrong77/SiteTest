@@ -89,7 +89,7 @@
     const keys = Object.keys(res.writes);
     if (!keys.some(k => k.startsWith('mc.'))) { A.toast('Chưa chọn thao tác nào có số liệu để điền', true); return; }
     const changed = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== res.writes[k]);
-    if (changed.length && !confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`)) return;
+    if (changed.length && !(await AppDialog.confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`, { ok: 'Ghi đè' }))) return;
     const cfgKeys = Object.keys(res.cfg);
     $('#tmDialog').close();
     await A.track('Nhập file TM1800', () => {

@@ -326,7 +326,7 @@
     if (act === 'impDelDraft' && it && it.saved) {
       if (busy) return;
       if (it.saved.status !== 'draft') { A.toast('Biên bản đã chốt — không xóa ở đây.', true); return; }
-      if (!confirm(`Xóa bản nháp của “${it.file}” khỏi CSDL (số liệu đo, file đính kèm)? Không thể hoàn tác. Thiết bị trong danh mục được giữ nguyên.`)) return;
+      if (!(await AppDialog.confirm(`Xóa bản nháp của “${it.file}” khỏi CSDL (số liệu đo, file đính kèm)? Không thể hoàn tác. Thiết bị trong danh mục được giữ nguyên.`, { ok: 'Xóa bản nháp', danger: true }))) return;
       busy = true; A.render();
       try {
         const id = it.saved.id, r = await DB.deleteDraft(id);
@@ -340,7 +340,7 @@
     }
     if (act === 'impOpen' && it && !it.error) {
       const cur = A.state && A.state.v && Object.values(A.state.v).some(x => String(x ?? '').trim());
-      if (cur && A.state.imported?.importId !== it.id && !confirm('Biên bản đang mở sẽ được thay bằng biên bản nhập. Đã lưu dữ liệu đang làm chưa? Tiếp tục?')) return;
+      if (cur && A.state.imported?.importId !== it.id && !(await AppDialog.confirm('Biên bản đang mở sẽ được thay bằng biên bản nhập. Đã lưu dữ liệu đang làm chưa? Tiếp tục?', { ok: 'Mở biên bản nhập' }))) return;
       const st = JSON.parse(JSON.stringify(activeState(it, A)));
       if (it.format === 'pdf') A.openState(st, st.db || null, { blob: it.blob, fileName: it.file, returnTo: 'importReport' });
       else A.openState(st, st.db || null);

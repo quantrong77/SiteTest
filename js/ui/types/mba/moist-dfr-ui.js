@@ -105,8 +105,8 @@
       if (!att.dfrw.items.length) delete att.dfrw;
       A.persist(); A.renderMain();
     },
-    moistDfrClear(b, A) {
-      if (!confirm('Bỏ các phép đo DFR cuộn dây khỏi biên bản? Đồ thị sẽ không còn trong phụ lục BBTN.')) return;
+    async moistDfrClear(b, A) {
+      if (!(await AppDialog.confirm('Bỏ các phép đo DFR cuộn dây khỏi biên bản? Đồ thị sẽ không còn trong phụ lục BBTN.', { ok: 'Bỏ phép đo DFR', danger: true }))) return;
       delete A.state.att.dfrw;
       A.persist(); A.renderMain(); A.toast('Đã bỏ các phép đo DFR cuộn dây');
     },

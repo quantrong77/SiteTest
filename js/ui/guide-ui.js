@@ -206,7 +206,7 @@
     if (act === 'goedit') { const c = custom(secId); G.edit = { secId, text: c ? c.md : defaultMd(secId), note: c ? c.note : '' }; Workflow.setStep(secId, 'guide'); App.go(secId); return; }
     if (act === 'edit') { const c = custom(secId); G.edit = { secId, text: c ? c.md : defaultMd(secId), note: c ? c.note : '' }; }
     else if (act === 'cancel') G.edit = null;
-    else if (act === 'default') { if (!confirm('Thay nội dung đang soạn bằng nội dung mặc định của app?')) return; G.edit.text = defaultMd(G.edit.secId); }
+    else if (act === 'default') { if (!(await AppDialog.confirm('Thay nội dung đang soạn bằng nội dung mặc định của app?', { ok: 'Dùng nội dung mặc định' }))) return; G.edit.text = defaultMd(G.edit.secId); }
     else if (act === 'save') {
       const text = (document.getElementById('gdText') || {}).value || '';
       const note = ((document.getElementById('gdNote') || {}).value || '').trim();
@@ -215,7 +215,7 @@
       G.rows[keyOf(secId)] = { md: row.content_md, at: row.updated_at, note: row.note || '' }; cache();
       G.edit = null; App.toast('Đã lưu hướng dẫn đo cho đơn vị');
     } else if (act === 'reset') {
-      if (!confirm('Xóa nội dung đơn vị đã chỉnh và dùng lại nội dung mặc định của app?')) return;
+      if (!(await AppDialog.confirm('Xóa nội dung đơn vị đã chỉnh và dùng lại nội dung mặc định của app?', { ok: 'Xóa nội dung đơn vị', danger: true }))) return;
       await DB.deleteGuide(classOf(), secId, 'guide');
       delete G.rows[keyOf(secId)]; cache(); G.edit = null; App.toast('Đã khôi phục hướng dẫn mặc định');
     } else if (act === 'insert') {

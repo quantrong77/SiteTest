@@ -51,7 +51,7 @@
     const keys = Object.keys(p.writes);
     if (!p.rows.length) { A.toast('Không có phép đo nào khớp sơ đồ đã chọn', true); return; }
     const changed = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== p.writes[k]);
-    if (changed.length && !confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`)) return;
+    if (changed.length && !(await AppDialog.confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`, { ok: 'Ghi đè' }))) return;
     const cfgChanged = Object.keys(p.cfg).length > 0;
     $('#tuDobleDialog').close();
     await A.track('Nhập tgδ TU từ Doble M4000', () => {

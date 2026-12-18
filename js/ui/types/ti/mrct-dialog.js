@@ -106,7 +106,7 @@
     const keys = Object.keys(res.writes);
     if (!keys.length) { A.toast('Chưa gán CT nào vào pha, hoặc chưa chọn lõi nào để điền', true); return; }
     const changed = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== res.writes[k]);
-    if (changed.length && !confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`)) return;
+    if (changed.length && !(await AppDialog.confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`, { ok: 'Ghi đè' }))) return;
     const more = res.cores > TiSchema.clampCores(st.cfg.cores);
     $('#mrctDialog').close();
     await A.track('Nhập số liệu MRCT', () => {

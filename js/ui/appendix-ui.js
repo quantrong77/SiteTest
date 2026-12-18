@@ -236,7 +236,7 @@
     try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${f.name}: không phải file Word .docx`, true); return; }
     const R = BctDocx.read(doc);
     const isBct = R.tables > 0 || doc.lines().some(x => /BIẾN DÒNG CHÂN SỨ|BCT/i.test(x.text));
-    if (!isBct && !confirm(`${f.name} không thấy nội dung biến dòng chân sứ (BCT). Vẫn đính kèm file này làm phụ lục?`)) return;
+    if (!isBct && !(await AppDialog.confirm(`${f.name} không thấy nội dung biến dòng chân sứ (BCT). Vẫn đính kèm file này làm phụ lục?`, { ok: 'Vẫn đính kèm' }))) return;
     const old = st.att && st.att.bctFile;
     const id = `bctfile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     await FileStore.put(id, { name: f.name, type: f.type, bytes });
@@ -248,7 +248,7 @@
     const X = R.tables ? BctAppendix.toValues(R, st.cfg) : { values: {}, ctNo: {}, cores: {}, skipped: [] };
     const n = Object.keys(X.values).length;
     let imported = 0;
-    if (n && confirm(`Đã đính kèm ${f.name}. Nhập luôn ${n} ô số liệu BCT trong file vào mục này (để đánh giá và lưu CSDL)? Ô đang có số sẽ được ghi theo file.`)) {
+    if (n && (await AppDialog.confirm(`Đã đính kèm ${f.name}. Nhập luôn ${n} ô số liệu BCT trong file vào mục này (để đánh giá và lưu CSDL)? Ô đang có số sẽ được ghi theo file.`, { ok: 'Nhập số liệu', cancel: 'Chỉ đính kèm' }))) {
       await App.track('Nhập phụ lục BCT (.docx)', () => {
         Object.assign(st.cfg.ctNo, X.ctNo);
         Object.assign(st.cfg.bctCores, X.cores);
@@ -266,7 +266,7 @@
     let doc;
     try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${f.name}: không phải file Word .docx`, true); return; }
     const sum = Appendix.scDocSummary(doc.lines());
-    if (!sum.isSc && !confirm(`${f.name} không thấy tiêu đề “THÍ NGHIỆM NGẮN MẠCH”. Vẫn dùng file này làm phụ lục?`)) return;
+    if (!sum.isSc && !(await AppDialog.confirm(`${f.name} không thấy tiêu đề “THÍ NGHIỆM NGẮN MẠCH”. Vẫn dùng file này làm phụ lục?`, { ok: 'Vẫn dùng file' }))) return;
     const old = st.att && st.att.scDoc;
     const id = `scdoc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
     await FileStore.put(id, { name: f.name, type: f.type, bytes });
@@ -289,10 +289,10 @@
     let filled = 0;
     if (d) {
       const manual = Object.keys(d.ukRef || {}).filter(k => p.ukRef[k] !== undefined && String(d.ukRef[k]) !== String(p.ukRef[k]));
-      if (manual.length && !confirm(`${manual.length} ô Uk xuất xưởng đã nhập tay khác số trong Excel sẽ bị ghi đè. Tiếp tục?`)) return;
+      if (manual.length && !(await AppDialog.confirm(`${manual.length} ô Uk xuất xưởng đã nhập tay khác số trong Excel sẽ bị ghi đè. Tiếp tục?`, { ok: 'Ghi đè' }))) return;
     }
     const sc = st.att.shortCircuit, oldXls = ((sc && sc.rows) || []).filter(r => r.src === 'xls');
-    if (oldXls.length && !confirm(`${oldXls.length} thẻ phép đo tạo từ file Excel trước (kể cả số đã sửa trên thẻ) sẽ được thay bằng số liệu file mới. Tiếp tục?`)) return;
+    if (oldXls.length && !(await AppDialog.confirm(`${oldXls.length} thẻ phép đo tạo từ file Excel trước (kể cả số đã sửa trên thẻ) sẽ được thay bằng số liệu file mới. Tiếp tục?`, { ok: 'Thay số liệu' }))) return;
     const reason = String(st.v['meta.reason'] || '').toLowerCase();
     const testCase = /đại tu|sửa chữa/.test(reason) ? 'overhaul' : /định kỳ|bất thường|dự phòng|vận hành/.test(reason) ? 'operation' : 'new';
     const made = MbaScXlsx.cards(p, { testCase }).map((r, i) => Object.assign({ id: `sc-x${Date.now().toString(36)}-${i}` }, r));
@@ -336,8 +336,8 @@
       let bytes = await f.arrayBuffer(), doc;
       try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${f.name}: không phải file Word .docx`, true); continue; }
       const sum = Appendix.oilSummary(doc.lines());
-      if (!sum.kind && !confirm(`${f.name} không giống BBTN dầu xuất từ app DGA. Vẫn dùng file này làm phụ lục?`)) continue;
-      if (sum.serial && !Appendix.serialMatch(sum.serial, serials) && !confirm(`Số chế tạo trong file (${sum.serial}) không khớp số chế tạo của biên bản (${serials.filter(Boolean).join(' / ') || 'chưa khai báo'}). Vẫn nạp file?`)) continue;
+      if (!sum.kind && !(await AppDialog.confirm(`${f.name} không giống BBTN dầu xuất từ app DGA. Vẫn dùng file này làm phụ lục?`, { ok: 'Vẫn dùng file', cancel: 'Bỏ qua file này' }))) continue;
+      if (sum.serial && !Appendix.serialMatch(sum.serial, serials) && !(await AppDialog.confirm(`Số chế tạo trong file (${sum.serial}) không khớp số chế tạo của biên bản (${serials.filter(Boolean).join(' / ') || 'chưa khai báo'}). Vẫn nạp file?`, { ok: 'Vẫn dùng file', cancel: 'Bỏ qua file này' }))) continue;
       const id = `oil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
       await FileStore.put(id, { name: f.name, type: f.type, bytes });
       state.att.oil.items.push({ id, name: f.name, size: f.size, importedAt: new Date().toISOString(), ...sum, use: true });
@@ -350,7 +350,7 @@
     let doc;
     try { doc = await DocxTemplate.load(buf); } catch (e) { throw new Error(`${f.name}: không phải file Word .docx`); }
     const sum = Appendix.fraSummary(doc.outline());
-    if (!sum.isSfra && !confirm(`${f.name} không giống báo cáo SFRA (không thấy SFRA / Rxy / DL/T 911). Vẫn dùng file này làm phụ lục?`)) return;
+    if (!sum.isSfra && !(await AppDialog.confirm(`${f.name} không giống báo cáo SFRA (không thấy SFRA / Rxy / DL/T 911). Vẫn dùng file này làm phụ lục?`, { ok: 'Vẫn dùng file' }))) return;
     const st = A.state, old = st.att && st.att.fra;
     const id = 'fra-' + Date.now().toString(36);
     await FileStore.put(id, { name: f.name, type: f.type, bytes: buf });
@@ -379,7 +379,7 @@
       A.recompute(); A.persist(); A.render();
     }
     if (act === 'appxScClear' && st.att && st.att.shortCircuit) {
-      if (!confirm('Xóa toàn bộ số liệu thí nghiệm ngắn mạch khỏi biên bản?')) return;
+      if (!(await AppDialog.confirm('Xóa toàn bộ số liệu thí nghiệm ngắn mạch khỏi biên bản?', { ok: 'Xóa số liệu', danger: true }))) return;
       delete st.att.shortCircuit;
       A.recompute(); A.persist(); A.render(); A.toast('Đã xóa số liệu thí nghiệm ngắn mạch');
     }
@@ -389,7 +389,7 @@
     if (act === 'appxScXlsLoad') $('#fileScXls').click();
     if (act === 'appxScXlsDel' && st.att && st.att.scXls) {
       const nx = ((st.att.shortCircuit || {}).rows || []).filter(r => r.src === 'xls').length;
-      if (!confirm(`Bỏ số liệu ngắn mạch từ “${st.att.scXls.name}”?${nx ? ` ${nx} thẻ phép đo tạo từ file này cũng bị xóa.` : ''}`)) return;
+      if (!(await AppDialog.confirm(`Bỏ số liệu ngắn mạch từ “${st.att.scXls.name}”?${nx ? ` ${nx} thẻ phép đo tạo từ file này cũng bị xóa.` : ''}`, { ok: 'Bỏ số liệu', danger: true }))) return;
       delete st.att.scXls;
       if (nx) {
         st.att.shortCircuit.rows = st.att.shortCircuit.rows.filter(r => r.src !== 'xls');
@@ -399,13 +399,13 @@
     }
     if (act === 'appxBctFileLoad') $('#fileBctFile').click();
     if (act === 'appxBctFileDel' && st.att && st.att.bctFile) {
-      if (!confirm(`Bỏ phụ lục BCT đính kèm “${st.att.bctFile.name}”? Số liệu đã nhập vào mục BCT giữ nguyên; xuất BBTN dùng lại bảng app tự dựng.`)) return;
+      if (!(await AppDialog.confirm(`Bỏ phụ lục BCT đính kèm “${st.att.bctFile.name}”? Số liệu đã nhập vào mục BCT giữ nguyên; xuất BBTN dùng lại bảng app tự dựng.`, { ok: 'Bỏ phụ lục', danger: true }))) return;
       FileStore.del(st.att.bctFile.id).catch(() => {});
       delete st.att.bctFile;
       A.persist(); A.render(); A.toast('Đã bỏ phụ lục BCT đính kèm');
     }
     if (act === 'appxScDocDel' && st.att && st.att.scDoc) {
-      if (!confirm(`Bỏ phụ lục ngắn mạch “${st.att.scDoc.name}” khỏi biên bản? File gốc trên máy của anh/chị không bị xóa.`)) return;
+      if (!(await AppDialog.confirm(`Bỏ phụ lục ngắn mạch “${st.att.scDoc.name}” khỏi biên bản? File gốc trên máy của anh/chị không bị xóa.`, { ok: 'Bỏ phụ lục', danger: true }))) return;
       FileStore.del(st.att.scDoc.id).catch(() => {});
       delete st.att.scDoc;
       A.persist(); A.render(); A.toast('Đã bỏ phụ lục ngắn mạch');
@@ -417,13 +417,13 @@
     }
     if (act === 'appxOilDel' && st.att && st.att.oil) {
       const item = st.att.oil.items.find(x => x.id === b.dataset.id);
-      if (!item || !confirm(`Bỏ phụ lục dầu “${item.name}” khỏi biên bản? File gốc trên máy của anh/chị không bị xóa.`)) return;
+      if (!item || !(await AppDialog.confirm(`Bỏ phụ lục dầu “${item.name}” khỏi biên bản? File gốc trên máy của anh/chị không bị xóa.`, { ok: 'Bỏ phụ lục', danger: true }))) return;
       st.att.oil.items = st.att.oil.items.filter(x => x.id !== b.dataset.id);
       if (item) FileStore.del(item.id).catch(() => {});
       A.persist(); A.render();
     }
     if (act === 'appxDelFra' && st.att && st.att.fra) {
-      if (!confirm('Bỏ phụ lục SFRA khỏi biên bản? File báo cáo gốc trên máy của anh/chị không bị xóa.')) return;
+      if (!(await AppDialog.confirm('Bỏ phụ lục SFRA khỏi biên bản? File báo cáo gốc trên máy của anh/chị không bị xóa.', { ok: 'Bỏ phụ lục', danger: true }))) return;
       FileStore.del(st.att.fra.id).catch(() => {});
       delete st.att.fra;
       opened = { id: null, doc: null };
@@ -432,7 +432,7 @@
     if (act === 'dfrFiles') $('#fileDirana').click();
     if (act === 'dfrFolder') $('#diranaFolder').click();
     if (act === 'dfrDelete' || act === 'dfrClear') {
-      if (act === 'dfrClear' && !confirm('Bỏ phụ lục DFR khỏi biên bản? Các phép đo đã nạp sẽ bị xóa khỏi biên bản.')) return;
+      if (act === 'dfrClear' && !(await AppDialog.confirm('Bỏ phụ lục DFR khỏi biên bản? Các phép đo đã nạp sẽ bị xóa khỏi biên bản.', { ok: 'Bỏ phụ lục DFR', danger: true }))) return;
       const xs = st.att.dfr.items;
       if (act === 'dfrDelete') st.att.dfr.items = xs.filter(m => m.id !== b.dataset.id);
       else delete st.att.dfr;

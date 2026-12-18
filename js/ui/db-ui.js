@@ -536,7 +536,7 @@
       } else if (act === 'dbDocs') {
         docs[btn.dataset.id] = await DB.listDocs(btn.dataset.id);
       } else if (act === 'dbDelete') {
-        if (!confirm('Xóa biên bản này và toàn bộ số liệu đo khỏi CSDL? Không thể hoàn tác.')) { busy = false; btn.disabled = false; return; }
+        if (!(await AppDialog.confirm('Xóa biên bản này và toàn bộ số liệu đo khỏi CSDL? Không thể hoàn tác.', { ok: 'Xóa biên bản', danger: true }))) { busy = false; btn.disabled = false; return; }
         const del = await DB.deleteSession(btn.dataset.id);
         if (!del.length) throw new Error('Không có quyền xóa (chỉ admin, hoặc editor xóa bản nháp do mình tạo)');
         if (App.state.db && App.state.db.sessionId === btn.dataset.id) { App.state.db = null; App.persist(); }

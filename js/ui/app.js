@@ -71,10 +71,10 @@
     recompute(); renderNav(); renderMain(); persist();
     toast(`Đã hoàn tác: ${st.label}`);
   }
-  function clearSection(sec) {
+  async function clearSection(sec) {
     const s = schema.sections.find(x => x.id === sec);
     if (!s || !EditHistory.hasData(sec, state, secOf(), T().attSections)) return;
-    if (!confirm(`Xóa toàn bộ số liệu đã nhập của hạng mục ${s.no}. ${s.title}?\nCó thể hoàn tác bằng nút “Hoàn tác”.`)) return;
+    if (!(await AppDialog.confirm(`Xóa toàn bộ số liệu đã nhập của hạng mục ${s.no}. ${s.title}?\nCó thể hoàn tác bằng nút “Hoàn tác”.`, { ok: 'Xóa số liệu', danger: true }))) return;
     let n = 0;
     track(`Xóa số liệu hạng mục ${s.no}`, () => { n = EditHistory.clearSection(sec, state, secOf(), T().attSections); }).then(() => {
       recompute(); renderNav(); renderMain(); persist();
@@ -1590,7 +1590,7 @@
 
   // Chép nhanh giá trị một pha sang các pha còn lại cùng hàng (ô trống; các pha đã có số thì hỏi trước khi ghi đè),
   // rồi đưa con trỏ về cuối số ở pha kế tiếp để sửa số lẻ
-  function phaseCopy(srcKey) {
+  async function phaseCopy(srcKey) {
     const src = $('#main').querySelector(`input[data-k="${CSS.escape(srcKey)}"]`);
     if (!src) return;
     const val = src.value.trim();
@@ -1603,7 +1603,7 @@
     const empty = targets.filter(x => !x.value.trim());
     let to = empty;
     if (!empty.length) {
-      if (!confirm(`Các pha còn lại đã có số liệu. Ghi đè bằng ${val}?`)) return;
+      if (!(await AppDialog.confirm(`Các pha còn lại đã có số liệu. Ghi đè bằng ${val}?`, { ok: 'Ghi đè' }))) return;
       to = targets;
     }
     const before = EditHistory.snapshot(state, false);
@@ -1698,7 +1698,7 @@
         // mở phiên lịch sử thay cho biên bản đang lập
         const saved = !!(state.db && state.db.sessionId);
         const warn = saved ? '' : '\n\nPhiên hiện tại CHƯA lưu CSDL — số liệu chưa lưu sẽ mất. Bấm Hủy rồi Lưu (CSDL hoặc file .json) trước nếu cần giữ.';
-        if (!confirm(`Mở phiên ${b.dataset.label || ''} thay cho phiên hiện tại?${warn}`)) return;
+        if (!(await AppDialog.confirm(`Mở phiên ${b.dataset.label || ''} thay cho phiên hiện tại?${warn}`, { ok: 'Mở phiên', danger: !saved }))) return;
         await DbUI.action('dbOpen', b);
       }
       else if (act && act.startsWith('db')) {

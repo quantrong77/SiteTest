@@ -383,7 +383,7 @@
         C.form = row ? { type: C.form.type, id: row.id, data: Object.assign({}, row) } : null;
       } else if (act === 'delete') {
         const def = FORMS[C.form.type];
-        if (!confirm(`Xóa ${def.title.toLowerCase()} này? Chỉ xóa được khi không còn dữ liệu phụ thuộc.`)) return;
+        if (!(await AppDialog.confirm(`Xóa ${def.title.toLowerCase()} này? Chỉ xóa được khi không còn dữ liệu phụ thuộc.`, { ok: `Xóa ${def.title.toLowerCase()}`, danger: true }))) return;
         await DB.crud('delete', C.form.type, null, C.form.id);
         App.toast('Đã xóa');
         if (C.form.type === 'substations') C.selSub = '';

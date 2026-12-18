@@ -106,7 +106,7 @@
     pdfAppxAdd: () => { picker().click(); },
     pdfAppxDel: async (btn, A) => {
       const st = A.state, id = btn.dataset.id, x = items(st).find(i => i.id === id);
-      if (!x || !confirm(`Bỏ phụ lục “${x.name}” khỏi BBTN?`)) return;
+      if (!x || !(await AppDialog.confirm(`Bỏ phụ lục “${x.name}” khỏi BBTN?`, { ok: 'Bỏ phụ lục', danger: true }))) return;
       st.att.pdfAppx = items(st).filter(i => i.id !== id);
       FileStore.del(id).catch(() => {});
       A.persist(); A.render();

@@ -150,13 +150,13 @@
       else if(act==='summary') { const box=document.createElement('div'); box.className='lib-summary'; box.textContent=d.summary_md; b.after(box); b.disabled=true; }
       else if(act==='open') await openDoc(d, b.dataset.path);
       else if(act==='rmfile') {
-        const f=Library.filesOf(d).find(x=>x.path===b.dataset.path); if(!f||!confirm(`Xóa tệp “${f.name}” khỏi tài liệu “${d.title}”? Tệp bị xóa khỏi kho file, không khôi phục được.`))return;
+        const f=Library.filesOf(d).find(x=>x.path===b.dataset.path); if(!f||!(await AppDialog.confirm(`Xóa tệp “${f.name}” khỏi tài liệu “${d.title}”? Tệp bị xóa khỏi kho file, không khôi phục được.`, { ok: 'Xóa tệp', danger: true })))return;
         const saved=await DB.removeLibraryFile(d.id,f.path); S.docs=S.docs.map(x=>x.id===d.id?saved:x); cache();
         if(S.edit&&S.edit.id===d.id) Object.assign(S.edit,{files:saved.files,file_path:saved.file_path,file_name:saved.file_name,size_bytes:saved.size_bytes});
         App.toast(`Đã xóa tệp ${f.name}`);
       }
       else if(act==='excel') { document.querySelector('[data-lib-excel]').click(); return; }
-      else if(act==='delete') { if(!confirm(`Xóa “${d.title}” và file đã tải lên?`))return; await DB.deleteLibraryDoc(d.id); S.docs=S.docs.filter(x=>x.id!==d.id); cache(); }
+      else if(act==='delete') { if(!(await AppDialog.confirm(`Xóa “${d.title}” và file đã tải lên?`, { ok: 'Xóa tài liệu', danger: true })))return; await DB.deleteLibraryDoc(d.id); S.docs=S.docs.filter(x=>x.id!==d.id); cache(); }
       else if(act==='save') {
         const row=Object.assign({},S.edit); document.querySelectorAll('[data-lib-field]').forEach(x=>row[x.dataset.libField]=x.value.trim());
         if(!canWrite(row))throw new Error(row.kind==='schematic'?'Cần quyền nhập liệu (Editor) hoặc Admin để lưu mạch nội bộ.':'Cần quyền Admin để lưu tài liệu.'); if(S.offline)throw new Error('Đang xem bản lưu tạm — kết nối lại CSDL rồi lưu.');
@@ -214,7 +214,7 @@
       const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
       const incoming = Library.parseCatalog(rows);
       const result = Library.mergeImport(S.docs, incoming, App.schema.sections || []);
-      if (!confirm(`Xem trước ${result.rows.length} dòng: ${result.added} thêm mới, ${result.updated} cập nhật, ${result.unchanged} không đổi${result.duplicates ? `, ${result.duplicates} dòng trùng số hiệu (lấy dòng sau)` : ''}. Chỉ ghi các dòng có thay đổi. Tiếp tục?`)) return;
+      if (!(await AppDialog.confirm(`Xem trước ${result.rows.length} dòng: ${result.added} thêm mới, ${result.updated} cập nhật, ${result.unchanged} không đổi${result.duplicates ? `, ${result.duplicates} dòng trùng số hiệu (lấy dòng sau)` : ''}. Chỉ ghi các dòng có thay đổi. Tiếp tục?`, { ok: 'Ghi vào thư viện' }))) return;
       const changed = result.rows.filter(row => !S.docs.some(old => old.id === row.id && JSON.stringify(old) === JSON.stringify(row)));
       for (const row of changed) await DB.saveLibraryDoc(row);
       S.loaded = false;

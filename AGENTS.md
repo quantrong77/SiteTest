@@ -89,6 +89,9 @@ Repo là **công khai**.
 - **Giao diện:**
   - Dùng các lớp CSS sẵn có (`.btn`, `.field`, `.callout`, `.badge st-*`, `.ftable`, `.grid`).
   - Màu lấy từ biến trên `:root`.
+  - Không viết `style="…"` trong HTML do JS dựng; giá trị động truyền qua biến CSS (`style="--pct:…"`).
+  - Hỏi xác nhận / nhập bằng `await AppDialog.confirm(msg, { ok: 'Xóa thiết bị', danger: true })` / `AppDialog.prompt(…)`,
+    không dùng `alert` / `confirm` / `prompt` của trình duyệt (test chặn). Nhãn nút OK nêu đúng việc sẽ làm.
   - Không tràn ngang ở bề rộng 390 px.
   - Có nhãn cho ô nhập và `aria-label` cho nút chỉ có ký hiệu.
 - Câu chữ: tiếng Việt rõ ràng, viết theo cách người thí nghiệm hiểu. Thông báo lỗi nói cái gì sai và cách sửa.

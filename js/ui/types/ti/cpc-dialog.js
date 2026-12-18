@@ -82,7 +82,7 @@
     const keys = Object.keys(res.writes);
     if (!keys.length) { A.toast('Chưa chọn cuộn hay tỷ số nào để điền', true); return; }
     const changed = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== res.writes[k]);
-    if (changed.length && !confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`)) return;
+    if (changed.length && !(await AppDialog.confirm(`${changed.length} ô đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`, { ok: 'Ghi đè' }))) return;
     const more = res.cores > TiSchema.clampCores(st.cfg.cores);
     $('#cpcDialog').close();
     await A.track('Nhập XML CPC 100', () => {

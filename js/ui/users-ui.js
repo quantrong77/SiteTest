@@ -70,8 +70,8 @@
     const u = (users || []).find(x => x.user_id === id);
     if (!u || u.role === role) return;
     const who = u.email || u.full_name || id;
-    if (role === 'admin' && !confirm(`Cấp quyền Quản trị cho ${who}? Người này sẽ đổi được quyền của mọi tài khoản và sửa bộ tiêu chí.`)) { paint(); return; }
-    if (role === 'none' && !confirm(`Thu hồi quyền của ${who}? Tài khoản sẽ không xem được số liệu nữa.`)) { paint(); return; }
+    if (role === 'admin' && !(await AppDialog.confirm(`Cấp quyền Quản trị cho ${who}? Người này sẽ đổi được quyền của mọi tài khoản và sửa bộ tiêu chí.`, { ok: 'Cấp quyền Quản trị' }))) { paint(); return; }
+    if (role === 'none' && !(await AppDialog.confirm(`Thu hồi quyền của ${who}? Tài khoản sẽ không xem được số liệu nữa.`, { ok: 'Thu hồi quyền', danger: true }))) { paint(); return; }
     try {
       await DB.setUserRole(id, role);
       Object.assign(u, { role, role_changed_at: new Date().toISOString() });

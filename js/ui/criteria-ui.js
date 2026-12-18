@@ -108,7 +108,7 @@
       keep.push({ id: id || undefined, class_code: typeCode(), maker, model_pattern: f('model_pattern') || null, voltage_kv: kv === '' ? null : kv, key: f('key') || tr.dataset.key, value, note: f('note') || null });
     });
     if (bad.length) throw new Error('Dòng chưa hợp lệ (cần tên hãng, giới hạn là số ≥ 0, cấp điện áp là số > 0 hoặc để trống): ' + bad.join('; '));
-    if (dropIds.length && !confirm(`Bỏ ${dropIds.length} dòng tiêu chuẩn theo hãng khỏi CSDL? Không khôi phục được.`)) return;
+    if (dropIds.length && !(await AppDialog.confirm(`Bỏ ${dropIds.length} dòng tiêu chuẩn theo hãng khỏi CSDL? Không khôi phục được.`, { ok: 'Bỏ dòng và lưu', danger: true }))) return;
     const r = await MakerCriteriaRepo.save(keep, dropIds);
     App.rebuild(false);
     App.toast(`Đã lưu tiêu chuẩn theo hãng: ${r.updated + r.inserted} dòng${dropIds.length ? `, bỏ ${dropIds.length} dòng` : ''}`);
@@ -141,7 +141,7 @@
       if (b.dataset.critAct === 'mkAdd') { addMakerRow(); return; }
       if (b.dataset.critAct === 'mkSave') { await saveMaker(); return; }
       if (b.dataset.critAct === 'reset') {
-        if (!confirm('Khôi phục mọi ngưỡng về giá trị QĐ 1901? Các ghi chú của đơn vị cũng bị xóa.')) return;
+        if (!(await AppDialog.confirm('Khôi phục mọi ngưỡng về giá trị QĐ 1901? Các ghi chú của đơn vị cũng bị xóa.', { ok: 'Khôi phục QĐ 1901', danger: true }))) return;
         const r = await CriteriaRepo.save(Criteria.list(typeCode()).map(c => ({ key: c.key, value: '' })));
         App.rebuild(false); App.toast(`Đã khôi phục ${r.reset} ngưỡng theo QĐ 1901`);
         return;

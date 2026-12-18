@@ -172,7 +172,7 @@
         K.sel = saved.id; K.form = clone(BushingK.all().find(x => x.id === saved.id) || saved);
         App.toast('Đã lưu bảng hệ số ' + saved.name);
       } else if (act === 'delete') {
-        if (!confirm(`Xóa bảng “${K.form.name}”? Biên bản đang chọn bảng này ở mục 5 sẽ không quy đổi được nữa.`)) return;
+        if (!(await AppDialog.confirm(`Xóa bảng “${K.form.name}”? Biên bản đang chọn bảng này ở mục 5 sẽ không quy đổi được nữa.`, { ok: 'Xóa bảng', danger: true }))) return;
         await DB.crud('delete', 'bushing_k_tables', null, K.form.id);
         K.sel = null; K.form = null;
         await load(true);

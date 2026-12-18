@@ -121,6 +121,7 @@ button.acct.ghost { cursor: pointer; }
 /* ---------- hộp thoại đăng nhập ---------- */
 .auth-dialog {
   width: min(420px, calc(100vw - 32px));
+  margin: auto;        /* căn giữa: lớp reset của Tailwind đặt margin 0 cho mọi phần tử, mất margin: auto mặc định của <dialog> */
   padding: 0;
   border: 0;
   border-radius: var(--r-lg);
@@ -207,6 +208,13 @@ button.acct.ghost { cursor: pointer; }
   background: var(--brand-100);
   color: var(--accent);
 }
+/* hộp xác nhận / nhập của app (js/ui/dialog.js), thay confirm() / prompt() của trình duyệt */
+.auth-dialog.app-dialog { width: min(460px, calc(100vw - 32px)); }
+.app-dialog.danger .ad-band { border-bottom-color: var(--fail); }
+.app-dlg-msg { margin: 0 0 18px; white-space: pre-line; line-height: 1.5; overflow-wrap: anywhere; }
+.app-dlg-input { width: 100%; box-sizing: border-box; margin: -6px 0 18px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 9px 10px; font-size: var(--fs-base); color: var(--ink); }
+.app-dlg-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.app-dialog .btn.primary.danger, .app-dialog .btn.primary.danger:hover:not(:disabled) { background: var(--fail); border-color: var(--fail); color: var(--on-dark); }
 .auth-dialog button:disabled, .auth-dialog input:disabled { opacity: .6; cursor: progress; }
 
 @media (max-width: 900px) {

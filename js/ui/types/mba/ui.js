@@ -90,13 +90,13 @@
     const FXo = Factory.overlay(A.FX, ov);
     let date = FXo.data.reportDate ? (Common.isoDate(FXo.data.reportDate) || '') : '';
     if (!date) {
-      const typed = prompt('Test Report không ghi ngày thí nghiệm. Nhập ngày thí nghiệm xuất xưởng (dd/mm/yyyy):', '');
+      const typed = await AppDialog.prompt('Test Report không ghi ngày thí nghiệm. Nhập ngày thí nghiệm xuất xưởng (dd/mm/yyyy):', { title: 'Ngày thí nghiệm xuất xưởng', placeholder: 'dd/mm/yyyy', ok: 'Tiếp tục' });
       if (typed === null) { Notify.show({ type: 'info', msg: 'Đã hủy lưu số liệu XX vào CSDL.' }); return; }
       date = Common.isoDate(typed) || '';
       if (!date) { Notify.show({ type: 'error', title: 'Chưa lưu số liệu XX', msg: `Ngày “${typed}” không hợp lệ — nhập theo dạng dd/mm/yyyy.` }); return; }
     }
-    if (!confirm(`Lưu số liệu xuất xưởng của ${serials.join(', ')} vào CSDL (ngày ${date.split('-').reverse().join('/')})?\n`
-      + 'Lần nhập Test Report đã lưu của máy này (nếu có) được thay bằng Test Report đang dùng cộng số liệu sửa / nhiệt độ nhập tay.')) {
+    if (!(await AppDialog.confirm(`Lưu số liệu xuất xưởng của ${serials.join(', ')} vào CSDL (ngày ${date.split('-').reverse().join('/')})?\n`
+      + 'Lần nhập Test Report đã lưu của máy này (nếu có) được thay bằng Test Report đang dùng cộng số liệu sửa / nhiệt độ nhập tay.', { ok: 'Lưu vào CSDL' }))) {
       Notify.show({ type: 'info', msg: 'Đã hủy lưu số liệu XX vào CSDL.' });
       return;
     }
@@ -601,9 +601,9 @@
     },
     fillBushingSN: (b, A) => fillBushingSN(A),
     xxManualSave: (b, A) => fxoSave(A, b).catch(err => Notify.show({ type: 'error', title: 'Không lưu được số liệu XX', msg: err.message || String(err) })),
-    xxManualClear(b, A) {
+    async xxManualClear(b, A) {
       const units = fxoUnits(A.state).map(u => u.serial);
-      if (!confirm(`Bỏ số liệu xuất xưởng nhập tay của ${units.join(', ')}? (Test Report và CSDL không đổi)`)) return;
+      if (!(await AppDialog.confirm(`Bỏ số liệu xuất xưởng nhập tay của ${units.join(', ')}? (Test Report và CSDL không đổi)`, { ok: 'Bỏ số liệu nhập tay', danger: true }))) return;
       units.forEach(s => { if (A.state.fxo) delete A.state.fxo[s]; });
       A.recompute(); A.persist(); A.renderMain();
     },
@@ -646,9 +646,9 @@
     },
     load2293: () => $('#file2293').click(),
     loadNameplate: () => $('#fileNameplate').click(),
-    delOltc(b, A) {
+    async delOltc(b, A) {
       const st = A.state, ph = b.dataset.ph;
-      if (!st.att || !st.att.oltc || !confirm(`Xóa số liệu chụp sóng OLTC pha ${ph}? Các ô đã điền ở mục 7, 8, 9 giữ nguyên.`)) return;
+      if (!st.att || !st.att.oltc || !(await AppDialog.confirm(`Xóa số liệu chụp sóng OLTC pha ${ph}? Các ô đã điền ở mục 7, 8, 9 giữ nguyên.`, { ok: 'Xóa số liệu OLTC', danger: true }))) return;
       delete st.att.oltc[ph];
       const sum = Mba2293.oltcSummary(st.att.oltc);
       if (String(st.v['oltc.osc'] ?? '').trim() === st.att.oscAuto) st.v['oltc.osc'] = sum;
@@ -700,9 +700,9 @@
     if (!keys.length) { A.toast(`${f.name}: không thấy khối “PHA A/B/C” có bảng R15″–R600″ — kiểm tra lại file.`, true); return; }
     const st = A.state;
     const mism = MbaIrXlsx.serialMismatch(parsed, st.cfg.ps);
-    if (mism.length && !confirm(`Số chế tạo trong file khác mục 0: ${mism.map(m => `pha ${m.phase} file ghi ${m.file}, biên bản ${m.form}`).join('; ')}. Vẫn nhập?`)) return;
+    if (mism.length && !(await AppDialog.confirm(`Số chế tạo trong file khác mục 0: ${mism.map(m => `pha ${m.phase} file ghi ${m.file}, biên bản ${m.form}`).join('; ')}. Vẫn nhập?`, { ok: 'Vẫn nhập' }))) return;
     const filled = keys.filter(k => String(st.v[k] ?? '').trim() && String(st.v[k]).trim() !== res.writes[k]);
-    if (filled.length && !confirm(`${filled.length} ô điện trở cách điện đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`)) return;
+    if (filled.length && !(await AppDialog.confirm(`${filled.length} ô điện trở cách điện đã có số liệu khác sẽ bị ghi đè. Tiếp tục?`, { ok: 'Ghi đè' }))) return;
     await App.track('Nhập điện trở cách điện từ Excel', () => { keys.forEach(k => { st.v[k] = res.writes[k]; }); });
     A.rebuild(false);
     const skip = [...new Set(res.skipped.map(x => x.row))];
