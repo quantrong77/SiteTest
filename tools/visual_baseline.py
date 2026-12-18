@@ -8,7 +8,7 @@ Chụp các màn chính ở 3 cỡ màn hình bằng Playwright cho Python, rồ
 capture: không có --url thì tự chạy vite ở một cổng trống trong thư mục repo và tắt khi xong. Mặc định lưu vào
 tmp/visual/<mã commit>/ (tmp/ không đưa lên git). Repo công khai nên ảnh chỉ chứa số liệu giả:
 - chặn js/embedded.js và js/config.js (template, Test report xuất xưởng, khóa Supabase của máy này);
-- chặn mọi yêu cầu ra ngoài máy, trừ Google Fonts (để chụp đúng phông như người dùng thấy);
+- chặn mọi yêu cầu ra ngoài máy (phông Be Vietnam Pro đã tự lưu trữ trong css/fonts);
 - CSDL giả lập trong trình duyệt bằng tên trạm, số chế tạo giả; không đăng nhập CSDL thật.
 Đồng hồ cố định, tắt hiệu ứng chuyển động, localStorage trống → hai lần chụp cùng mã cho ảnh giống nhau.
 
@@ -34,7 +34,7 @@ APP = pathlib.Path(__file__).resolve().parents[1]
 VIEWPORTS = {'1440': (1440, 900), '1024': (1024, 768), '390': (390, 844)}
 FIXED_NOW = dt.datetime(2026, 1, 15, 9, 0, 0)
 BLOCKED_LOCAL = re.compile(r'/js/(embedded|config)\.js(\?|$)')
-ALLOWED_HOSTS = ('127.0.0.1', 'localhost', 'fonts.googleapis.com', 'fonts.gstatic.com')
+ALLOWED_HOSTS = ('127.0.0.1', 'localhost')  # phông đã tự lưu trữ (css/fonts) — không cho phép máy chủ ngoài nào
 
 # Số liệu giả cho MBA để bảng có ô đạt / không đạt (không phải số liệu thật)
 MBA_FAKE = {

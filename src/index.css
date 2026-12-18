@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* phông tự lưu trữ (Be Vietnam Pro) — không còn tải từ Google Fonts */
+@import '../css/fonts.css';
 /* Giao diện chung (mã cổ điển js/ui): các đoạn nối nhau theo đúng thứ tự — quy tắc sau ghi đè quy tắc trước cùng độ ưu tiên.
    Thêm quy tắc mới vào file đúng chủ đề; đổi thứ tự file sẽ đổi kết quả. Biến màu, chữ… ở css/app/01-tokens.css. */
 @import '../css/app/01-tokens.css';
