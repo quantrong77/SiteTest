@@ -96,7 +96,10 @@
     let h = `<div class="panel-head"><span class="secno">≡</span><h2>Danh mục Trạm – Ngăn lộ – Thiết bị</h2><span class="en">Substation · Bay · Equipment</span></div>`;
     if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để quản lý danh mục.</div></section>`;
     h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
-    h += `<div class="cat-wrap"><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div><div id="catForm" class="cat-form">${formHTML()}</div></div>`;
+    const w = treeW();
+    h += `<div class="cat-wrap"${w ? ` style="--cat-tree-w:${w}px"` : ''}><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div>`
+      + `<div class="cat-split" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh bề rộng cột danh mục (nhấp đúp: về mặc định)" title="Kéo để chỉnh bề rộng · nhấp đúp: về mặc định" tabindex="0"${w ? ` aria-valuenow="${w}"` : ''}></div>`
+      + `<div id="catForm" class="cat-form">${formHTML()}</div></div>`;
     return `<section class="panel">${h}</section>`;
   }
 
@@ -439,6 +442,43 @@
     s.onchange = () => { App.state.cfg.pickSub = s.value; App.state.cfg.bayId = ''; App.persist(); const w = $('#bayPicker'); if (w) { w.innerHTML = bayPickerHTML(); bindBayPicker(); } };
     b.onchange = () => { App.state.cfg.bayId = b.value; App.persist(); };
   }
+
+  // ------------------------------------------------------------------ kéo chỉnh bề rộng cột cây (lưu trên máy này)
+  const W_KEY = 'catTreeW', W_MIN = 260, FORM_MIN = 320, W_STEP = 24;
+  function treeW() { const v = parseInt(LocalStore.get(W_KEY), 10); return v >= W_MIN ? v : 0; }
+  function clampW(wrap, px) {
+    const max = Math.max(W_MIN, wrap.getBoundingClientRect().width - FORM_MIN - 14);
+    return Math.round(Math.min(max, Math.max(W_MIN, px)));
+  }
+  function setW(wrap, px, save) {
+    const sp = wrap.querySelector('.cat-split');
+    if (px == null) { wrap.style.removeProperty('--cat-tree-w'); if (sp) sp.removeAttribute('aria-valuenow'); }
+    else { wrap.style.setProperty('--cat-tree-w', px + 'px'); if (sp) sp.setAttribute('aria-valuenow', px); }
+    if (save) LocalStore.set(W_KEY, px == null ? null : px);
+  }
+  document.addEventListener('pointerdown', e => {
+    const sp = e.target.closest && e.target.closest('.cat-split');
+    if (!sp || e.button !== 0) return;
+    const wrap = sp.parentElement, box = wrap.querySelector('.cat-tree-box');
+    const x0 = e.clientX, w0 = box.getBoundingClientRect().width;
+    let last = null;
+    e.preventDefault(); sp.setPointerCapture(e.pointerId); wrap.classList.add('is-resizing');
+    const move = ev => { last = clampW(wrap, w0 + ev.clientX - x0); setW(wrap, last, false); };
+    const up = () => {
+      sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up);
+      wrap.classList.remove('is-resizing'); if (last != null) setW(wrap, last, true);
+    };
+    sp.addEventListener('pointermove', move); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+  });
+  document.addEventListener('dblclick', e => { const sp = e.target.closest && e.target.closest('.cat-split'); if (sp) setW(sp.parentElement, null, true); });
+  document.addEventListener('keydown', e => {
+    const sp = e.target.closest && e.target.closest('.cat-split');
+    if (!sp || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const wrap = sp.parentElement, cur = wrap.querySelector('.cat-tree-box').getBoundingClientRect().width;
+    const px = e.key === 'Home' ? W_MIN : e.key === 'End' ? Infinity : cur + (e.key === 'ArrowRight' ? W_STEP : -W_STEP);
+    setW(wrap, clampW(wrap, px), true);
+  });
 
   document.addEventListener('click', e => { if (e.target.closest('[data-cat]')) onClick(e); });
   document.addEventListener('change', onChange);

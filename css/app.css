@@ -328,13 +328,25 @@ code { font-family: var(--mono); font-size: 12px; }
 .btn.danger:hover { border-color: var(--fail); }
 @media (max-width: 900px) { .cat-cols { grid-template-columns: 1fr; } }
 /* danh mục dạng cây: trái cây + khung lọc, phải form xem / sửa */
-.cat-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.cat-wrap { display: grid; grid-template-columns: minmax(0, var(--cat-tree-w, 1.25fr)) 10px minmax(320px, 1fr); gap: 0 2px; align-items: stretch; }
+.cat-wrap > .cat-tree-box, .cat-wrap > .cat-form { align-self: start; }
+.cat-split { cursor: col-resize; position: relative; touch-action: none; border-radius: 4px; outline-offset: -2px; }
+.cat-split::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%); background: var(--line); border-radius: 2px; transition: background .15s, width .15s; }
+.cat-split:hover::before, .cat-split:focus-visible::before, .cat-wrap.is-resizing .cat-split::before { background: var(--accent, #2563eb); width: 4px; }
+.cat-wrap.is-resizing { cursor: col-resize; user-select: none; }
 .cat-tree-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); min-width: 0; }
 .cat-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .cat-filter input[type=search] { min-width: 0; }
 .cat-filter select { max-width: 13em; }
 .cat-filter-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .cat-filter-acts .btn.primary { margin-left: auto; }
+/* Cột cây bị kéo hẹp: ô tìm kiếm chiếm cả dòng, hai ô chọn chia đôi dòng dưới */
+.cat-tree-box { container-type: inline-size; }
+@container (max-width: 440px) {
+  .cat-filter { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cat-filter input[type=search] { grid-column: 1 / -1; }
+  .cat-filter select { max-width: none; min-width: 0; width: 100%; }
+}
 .cat-togall, .cat-icbtn { padding: 4px 6px; display: inline-grid; place-items: center; }
 .cat-icbtn[hidden] { display: none; }
 .cat-icbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -362,7 +374,7 @@ span.cat-node-lbl { cursor: default; }
 .cat-node-acts { display: none; gap: 4px; flex: 0 0 auto; }
 .cat-node:hover .cat-node-acts, .cat-node:focus-within .cat-node-acts, .cat-node.active .cat-node-acts { display: flex; }
 .cat-form { min-width: 0; position: sticky; top: 8px; }
-@media (max-width: 1000px) { .cat-wrap { grid-template-columns: 1fr; } .cat-form { position: static; } .cat-node-acts { display: flex; } }
+@media (max-width: 1000px) { .cat-wrap { grid-template-columns: 1fr; gap: 14px; } .cat-split { display: none; } .cat-form { position: static; } .cat-node-acts { display: flex; } }
 
 /* ---------- nhập CPC 100 ---------- */
 .bct-tools { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 10px 12px 4px; margin: 4px 0 14px; background: var(--surface-2); }
