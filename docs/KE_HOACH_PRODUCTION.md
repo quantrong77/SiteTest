@@ -64,6 +64,10 @@ không thêm màu mới. Sửa `theme-color` thành `#0b3c7a`.
 | `--fs-md` | 16 / 22 px | tiêu đề khối | 15 · 16 |
 | `--fs-lg` | 19 / 26 px | tiêu đề trang | 18 · 19 · 20 |
 | `--fs-xl` | 22 / 28 px | trang chủ | 22 |
+| `--fs-display` | 30 px | số lớn khi nhập từng ô trên máy tính bảng (ngoại lệ) | 30 |
+
+Cột "cỡ / dòng" là chiều cao dòng khuyến nghị cho mã mới; GĐ 1 chỉ thay cỡ chữ, giữ nguyên `line-height` từng chỗ để bố cục không nhảy.
+Cỡ chữ theo `em` (tương đối với khung cha) giữ nguyên.
 
 Số liệu giữ `tabular-nums`. Đậm: 400 nội dung, 600 nhãn và tiêu đề, 700 chỉ cho số kết luận. Tự lưu trữ phông
 (woff2 tập con Latin + Vietnamese, 4 độ đậm) trong `public/fonts/` thay Google Fonts.
@@ -71,10 +75,13 @@ Số liệu giữ `tabular-nums`. Đậm: 400 nội dung, 600 nhãn và tiêu đ
 ### Khoảng cách, bo góc, lớp
 
 - Khoảng cách: `--sp-1…8` = 2, 4, 6, 8, 12, 16, 24, 32 px.
-- Bo góc 3 bậc theo cấp: `--r-sm` 4 px (ô nhập, nhãn), `--r-md` 6 px (nút, thẻ — giá trị `--radius` hiện tại),
-  `--r-lg` 10 px (hộp thoại, khung lớn); `--r-pill` cho chip. Bỏ 7, 8, 9 px.
-- Lớp: `--z-sticky` 10, `--z-nav` 30, `--z-pop` 40, `--z-dialog` 50, `--z-toast` 60.
-- Bóng: 2 bậc `--shadow-1` (nổi nhẹ: menu, chip kéo), `--shadow-2` (hộp thoại). Thẻ thường không đổ bóng, dùng viền.
+- Bo góc theo cấp: `--r-xs` 2 px (vạch, thanh tiến độ), `--r-sm` 4 px (ô nhỏ, nhãn; gồm 3 px cũ), `--r-md` 6 px (nút, ô nhập, thẻ —
+  `--radius` cũ trỏ về đây; gồm 7 px cũ), `--r-lg` 10 px (khung lớn, hộp thoại, menu; gồm 8, 9, 11, 12 px cũ), `--r-pill` cho chip, huy hiệu.
+- Lớp (giữ đúng giá trị cũ để thứ tự chồng không đổi): `--z-nav` 30, `--z-backdrop` 35, `--z-float` 40 (nút lên đầu trang, menu
+  tài khoản, thanh dưới điện thoại), `--z-pop` 50, `--z-overlay` 60 (thông báo nổi, danh sách phiên), `--z-menu` 80 (menu chuột phải).
+  Giá trị 1–6 trong nội bộ một khối giữ nguyên.
+- Bóng: `--shadow-0` (nổi nhẹ: mục đang chọn, ảnh minh họa), `--shadow-1` (menu, thông báo nổi, gợi ý), `--shadow-2` (hộp thoại).
+  Thẻ thường không đổ bóng, dùng viền. Bóng màu dùng làm hiệu ứng (đèn trạng thái, thanh cái mang điện) giữ nguyên.
 
 ### Mốc màn hình
 
@@ -134,7 +141,7 @@ Muốn có ảnh mốc trên máy khác: checkout 8ecf8f3 (hoặc commit trướ
 | GĐ | Nội dung | Tệp chính | Xong khi |
 | --- | --- | --- | --- |
 | 0 | **Mốc so sánh.** Script Playwright chụp 25 màn (trang chủ, danh mục, MBA 7 màn, TI / TU / KH / MC, tiêu chí, hệ số K, thư viện, hướng dẫn đo, biên bản đã lưu, hướng dẫn, thanh bên điện thoại) ở 1440, 1024, 390 px với dữ liệu giả; so khác biệt điểm ảnh | `tools/visual_baseline.py`; ảnh lưu ở `tmp/visual/<commit>/` (không đưa lên git: repo công khai, ~12 MB mỗi bộ) | **Xong.** 73 ảnh; hai lần chụp cùng commit khác 0,000 % |
-| 1 | **Token.** Thêm thang chữ, khoảng cách, bo góc, lớp, bóng vào `:root`; thay mã màu và cỡ chữ viết cứng trong CSS | `css/app.css`, `css/auth.css`, `src/shell.css` | 0 mã màu ngoài `:root`; ≤ 7 cỡ chữ; khác biệt ảnh chỉ ở chỗ đổi cỡ chữ lẻ |
+| 1 | **Token.** Thêm thang chữ, khoảng cách, bo góc, lớp, bóng vào `:root`; thay mã màu và cỡ chữ viết cứng trong CSS | `css/app.css`, `css/auth.css`, `src/shell.css` | **Xong.** 0 mã màu ngoài `:root` (161 chỗ thay bằng token, 38 màu dự phòng thừa bỏ); 208 cỡ chữ → 7 bậc + 1 ngoại lệ; 94 bo góc → 5 bậc; 11 z-index, 11 bóng → token. Kiểm tách: chỉ màu + bóng → 73/73 màn khác 0,000 %; thêm bo góc + z-index → ≤ 0,2 % (chỉ ở góc bo); thêm cỡ chữ → chữ dịch dòng, đã xem từng cặp ảnh |
 | 2 | **Sắp xếp CSS.** Tách `app.css` theo `@layer base, components, pages, utilities`, mỗi trang một tệp (`css/pages/catalog.css`…), một quy tắc một dòng; bỏ `!important`; gộp mốc `@media`; xóa quy tắc không còn lớp nào dùng (kiểm bằng grep tên lớp) | `css/**` | 0 `!important`; ≤ 3 mốc trang; ảnh không đổi |
 | 3 | **Bỏ style trong JS.** Thay 49 `style="…"` và 63 mã màu trong `js/ui` bằng lớp CSS hoặc biến CSS (`style="--w:…"` vẫn được phép cho giá trị động) | `js/ui/**` | 0 mã màu trong `js/ui` |
 | 4 | **Hộp thoại trong app.** `UI.confirm()` / `UI.prompt()` dùng `<dialog>` theo theme (trả Promise), thay 44 `alert/confirm/prompt`; nhãn nút nêu đúng hành động ("Xóa thiết bị", không "OK"); bỏ `onclick` trong `index.html` | `js/ui/dialog.js` (mới), các module gọi | 0 hộp thoại trình duyệt; test cho `UI.confirm` |
