@@ -19,3 +19,4 @@ Thumbs.db
 # số liệu giả tạm khi chụp ảnh hướng dẫn (tools/docs-shots)
 tmp/
 __pycache__/
+.wrangler/

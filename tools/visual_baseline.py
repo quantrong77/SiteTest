@@ -280,6 +280,9 @@ def capture(args):
                 ctx.route('**/*', route)
                 # localStorage trống trước khi script của app chạy (app tự lưu lại khi rời trang nên không xóa sau được)
                 ctx.add_init_script('try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}')
+                # vi phạm CSP (khi chạy trên máy chủ có public/_headers, vd. wrangler dev): kể cả chế độ Report-Only
+                ctx.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', "
+                                    "e => window.__csp.push(e.effectiveDirective + ' ← ' + (e.blockedURI || 'inline')))")
                 for name, prep in SCREENS:
                     if only and not any(name.startswith(o) for o in only):
                         continue
@@ -299,6 +302,7 @@ def capture(args):
                             continue
                         settle(pg)
                         pg.screenshot(path=str(out / f'{vw}-{name}.png'), full_page=mode != 'viewport')
+                        errs += [f'CSP: {v}' for v in pg.evaluate('() => window.__csp || []')]
                         print(f'  {vw}-{name}' + (f'  ⚠ lỗi trang: {errs[0][:120]}' if errs else ''))
                         if errs:
                             problems.append(f'{vw}-{name}: {errs[0][:200]}')

@@ -15,7 +15,6 @@ for (const file of ['js/config.js', 'js/embedded.js']) {
   if (existsSync(resolve(root, file))) await copyFile(resolve(root, file), resolve(output, file));
 }
 
-await copyFile(resolve(root, 'manifest.webmanifest'), resolve(output, 'manifest.webmanifest'));
 await mkdir(resolve(output, 'docs'), { recursive: true });
 await copyFile(resolve(root, 'docs/HUONG_DAN_SU_DUNG.md'), resolve(output, 'docs/HUONG_DAN_SU_DUNG.md'));
 // ảnh minh họa của Hướng dẫn sử dụng (số liệu giả)

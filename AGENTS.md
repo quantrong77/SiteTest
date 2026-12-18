@@ -93,6 +93,8 @@ Repo là **công khai**.
   - Không viết `style="…"` trong HTML do JS dựng; giá trị động truyền qua biến CSS (`style="--pct:…"`).
   - Hỏi xác nhận / nhập bằng `await AppDialog.confirm(msg, { ok: 'Xóa thiết bị', danger: true })` / `AppDialog.prompt(…)`,
     không dùng `alert` / `confirm` / `prompt` của trình duyệt (test chặn). Nhãn nút OK nêu đúng việc sẽ làm.
+  - Không viết script nội tuyến hay `onclick=`; nạp thư viện / gọi máy chủ ngoài mới thì thêm nguồn đó vào CSP
+    trong `public/_headers` (test `headers.test.js` quét URL trong mã và báo thiếu).
   - Không tràn ngang ở bề rộng 390 px.
   - Có nhãn cho ô nhập và `aria-label` cho nút chỉ có ký hiệu.
 - Câu chữ: tiếng Việt rõ ràng, viết theo cách người thí nghiệm hiểu. Thông báo lỗi nói cái gì sai và cách sửa.
