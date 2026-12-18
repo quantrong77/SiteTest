@@ -256,7 +256,7 @@ export function AppShell() {
 
   const collapsed = sidebar.collapsed;
   return (
-    <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`} style={{ '--sidebar-w': `${sidebar.width}px` } as CSSProperties}>
+    <div className={`app-shell${collapsed ? ' sidebar-collapsed' : ''}`} style={{ '--sidebar-w-user': `${sidebar.width}px` } as CSSProperties}>
       <aside className="workspace-sidebar" id="nav" aria-label="Điều hướng biên bản">
         <div className="sidebar-brand">
           <BrandMark />

@@ -56,7 +56,9 @@
 .m3d-ph.st-fail { border-bottom-color: var(--fail); color: var(--fail); }
 .m3d-ph.st-missing { border-bottom-color: var(--missing); }
 /* ô vừa mở từ mô hình 3D */
-.m3d-target { outline: 3px solid var(--accent) !important; outline-offset: 1px; animation: m3d-pulse 1.2s ease-out 2; }
+.m3d-target { outline-offset: 1px; animation: m3d-pulse 1.2s ease-out 2; }
+/* đè viền tiêu điểm của nút (.btn:focus-visible) và ô bảng (table.grid input:focus { outline: none }) */
+.m3d-target, .m3d-target:focus-visible, table.grid input.m3d-target:focus, table.grid select.m3d-target:focus { outline: 3px solid var(--accent); }
 @keyframes m3d-pulse { from { box-shadow: 0 0 0 0 rgba(22, 99, 166, .5); } to { box-shadow: 0 0 0 10px rgba(22, 99, 166, 0); } }
 @media (prefers-reduced-motion: reduce) { .m3d-target { animation: none; } }
 /* Icon xu hướng tại ô: mở trang Xu hướng của đúng chuỗi số liệu (máy · cuộn · nấc) */

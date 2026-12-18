@@ -120,7 +120,8 @@ td.flag-check input { background: var(--check-bg); border-color: var(--check-lin
 .np-val { width: 100%; min-width: 180px; border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 5px 7px; font: inherit; }
 tr.np-check .np-val { background: var(--check-bg); border-color: var(--check-line); }
 tr.np-missing .np-val { background: var(--fail-bg); border-color: var(--fail); }
-.np-weak { color: var(--fail) !important; }
+/* .cpc-tbl td span (chữ phụ xám) đè màu nếu chỉ dùng .np-weak */
+.np-weak, .cpc-tbl td .np-weak { color: var(--fail); }
 .np-raw { margin: 10px 0; font-size: var(--fs-xs); }
 .np-raw pre { white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--surface-2); padding: 8px; border-radius: var(--r-md); }
 @media (max-width: 760px) { .np-grid, .np-wait { grid-template-columns: 1fr; } .np-img { position: static; } }
