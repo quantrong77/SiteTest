@@ -237,6 +237,8 @@ body {
 
 
 main.legacy-main {
+  /* khung chứa cho @container page (…): bố cục theo bề rộng vùng nội dung, không theo màn hình — thanh bên mở / thu gọn đều đúng */
+  container: page / inline-size;
   min-width: 0;
   padding: 0;
   outline: none;

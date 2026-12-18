@@ -20,7 +20,6 @@
 }
 .record .chip b { color: var(--on-dark); font-weight: 600; }
 .record .chip:nth-child(-n+3) { flex-shrink: 0; }
-@media (max-width: 1500px) { .brand-sub { display: none; } }
 .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .actions .sep { width: 1px; height: 24px; background: var(--ink-2); margin: 0 4px; }
 

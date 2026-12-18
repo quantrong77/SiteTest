@@ -104,4 +104,12 @@ span.cat-node-lbl { cursor: default; }
 .cat-node-acts { display: none; gap: 4px; flex: 0 0 auto; }
 .cat-node:hover .cat-node-acts, .cat-node:focus-within .cat-node-acts, .cat-node.active .cat-node-acts { display: flex; }
 .cat-form { min-width: 0; position: sticky; top: 8px; }
-@media (max-width: 1000px) { .cat-wrap { grid-template-columns: 1fr; gap: 14px; } .cat-split { display: none; } .cat-form { position: static; } .cat-node-acts { display: flex; } }
+/* vùng nội dung hẹp (điện thoại): hai khung xếp chồng. Khi thanh bên là ngăn kéo (< 1024 px) nội dung đủ rộng cho hai cột */
+@container page (max-width: 640px) {
+  .cat-wrap { grid-template-columns: 1fr; gap: 14px; }
+  .cat-split { display: none; }
+  .cat-form { position: static; }
+  .cat-node-acts { display: flex; }
+}
+/* máy cảm ứng không rê chuột được: nút + Ngăn / + Thiết bị luôn hiện */
+@media (hover: none) { .cat-node-acts { display: flex; } }

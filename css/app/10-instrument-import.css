@@ -124,4 +124,7 @@ tr.np-missing .np-val { background: var(--fail-bg); border-color: var(--fail); }
 .np-weak, .cpc-tbl td .np-weak { color: var(--fail); }
 .np-raw { margin: 10px 0; font-size: var(--fs-xs); }
 .np-raw pre { white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--surface-2); padding: 8px; border-radius: var(--r-md); }
-@media (max-width: 760px) { .np-grid, .np-wait { grid-template-columns: 1fr; } .np-img { position: static; } }
+@media (max-width: 700px) {
+  .np-grid, .np-wait { grid-template-columns: 1fr; }
+  .np-img { position: static; }
+}

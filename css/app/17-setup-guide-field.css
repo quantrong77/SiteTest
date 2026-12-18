@@ -43,7 +43,10 @@
   box-sizing: border-box;
 }
 .gd-preview { max-height: 640px; overflow: auto; padding: 4px 10px; border: 1px dashed var(--line); border-radius: var(--r-lg); }
-@media (max-width: 900px) { .gd-split { grid-template-columns: minmax(0, 1fr); } .gd-split textarea { min-height: 320px; } }
+@media (max-width: 900px) {
+  .gd-split { grid-template-columns: minmax(0, 1fr); }
+  .gd-split textarea { min-height: 320px; }
+}
 .gd-body ul { list-style: disc; padding-left: 22px; margin: 4px 0 8px; }
 .gd-body ol { list-style: decimal; padding-left: 24px; margin: 4px 0 8px; }
 .gd-body li + li { margin-top: 3px; }
@@ -108,11 +111,11 @@
 .fe-chip.st-fail { border-color: var(--fail); background: var(--fail-bg); color: var(--fail); }
 .fe-chip.st-fail::after { content: "✕"; margin-left: 2px; }
 .fe-chip.cur { outline: 3px solid var(--accent); outline-offset: 1px; }
-@media (max-width: 600px) {
+@container page (max-width: 580px) {
   .fe-top { grid-template-columns: minmax(0, 1fr); }
   .fe-nav { position: sticky; bottom: 0; z-index: 5; padding: 8px 0; background: var(--bg); margin: 8px 0; }
 }
-@media (min-width: 1101px) { .fe-open { display: none; } }
+@media (min-width: 1100px) { .fe-open { display: none; } }
 
 /* Trang Cấu hình hướng dẫn đo (HD) */
 .gc-h { margin: 18px 0 8px; font-size: var(--fs-md); }

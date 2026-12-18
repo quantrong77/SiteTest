@@ -85,9 +85,20 @@ Số liệu giữ `tabular-nums`. Đậm: 400 nội dung, 600 nhãn và tiêu đ
 
 ### Mốc màn hình
 
-Ba mốc cho bố cục trang: `≤ 600` (điện thoại), `≤ 1023` (máy tính bảng, thanh bên thu gọn — đã có trong vỏ React),
-`≥ 1280` (màn rộng). Mọi chỗ chỉ cần co giãn theo khung chứa (bảng số liệu, khung lọc, cột danh mục) chuyển sang
-`@container`, như đã làm ở khung lọc Danh mục thiết bị.
+Mốc theo màn hình (sau GĐ 2c, trước có 11 giá trị):
+
+| Mốc | Dùng cho |
+| --- | --- |
+| `≤ 700` | chế độ điện thoại của vỏ React: thanh đáy, thanh trên gọn, nút dính đáy, hộp thoại một cột |
+| `≤ 900` | máy tính bảng dọc: bố cục hai cột (cây xuất xưởng, hệ số K, hướng dẫn đo) xếp chồng; bố cục thanh bên cũ |
+| `≤ 1023` / `≥ 1024` | thanh bên ngăn kéo / thanh bên cố định |
+| `≤ 1099` / `≥ 1100` | khung tài liệu tham khảo cạnh vùng nhập |
+| `≥ 1280` | màn rộng |
+
+Bố cục chỉ phụ thuộc chỗ trống của vùng nội dung dùng `@container page (…)` (`main.legacy-main` là khung chứa `page`):
+`≤ 580 px` (trước là màn hình ≤ 600 — cùng hành vi khi thanh bên mở, rộng rãi hơn khi thanh bên thu gọn) và
+`≤ 640 px` cho Danh mục thiết bị. Khung lọc danh mục dùng `@container` của chính nó. Mốc 900 chưa đổi sang `@container`:
+khi thanh bên cố định ở 1024 px vùng nội dung (696 px) hẹp hơn ở màn 900 px (844 px), đổi sẽ làm khác bố cục máy tính.
 
 ## 4. Bố cục — giữ nguyên, chỉ làm chặt
 
@@ -124,7 +135,9 @@ Ba mốc cho bố cục trang: `≤ 600` (điện thoại), `≤ 1023` (máy tí
 - Bản nháp đầu có thêm chế độ tối và làm lại thẻ trang chủ. Đã bỏ: yêu cầu giữ theme hiện tại, và chế độ tối không
   giúp đọc số ngoài trời.
 - Bản nháp đầu tính chuyển hết CSS sang lớp tiện ích Tailwind. Đã bỏ: phá vỡ tên lớp mà ~95 module cổ điển dựa vào.
-  Thay bằng `@layer` và token trên CSS hiện có.
+  Thay bằng token và tách file trên CSS hiện có.
+- Bản kế hoạch đầu tính chia CSS theo `@layer`. Đã bỏ (GĐ 2a): giữa các lớp, thứ tự lớp xét trước độ ưu tiên selector,
+  trong khi CSS hiện tại dựa vào độ ưu tiên selector giữa các file — chia lớp sẽ đổi kết quả. Tách file giữ đúng thứ tự nạp.
 - Nút cam hiện xuất hiện ở nhiều chỗ trên cùng một màn. Giữ màu, chỉ siết quy tắc "mỗi màn một nút cam".
 
 ## 6. Các giai đoạn
@@ -142,7 +155,7 @@ Muốn có ảnh mốc trên máy khác: checkout 8ecf8f3 (hoặc commit trướ
 | --- | --- | --- | --- |
 | 0 | **Mốc so sánh.** Script Playwright chụp 25 màn (trang chủ, danh mục, MBA 7 màn, TI / TU / KH / MC, tiêu chí, hệ số K, thư viện, hướng dẫn đo, biên bản đã lưu, hướng dẫn, thanh bên điện thoại) ở 1440, 1024, 390 px với dữ liệu giả; so khác biệt điểm ảnh | `tools/visual_baseline.py`; ảnh lưu ở `tmp/visual/<commit>/` (không đưa lên git: repo công khai, ~12 MB mỗi bộ) | **Xong.** 73 ảnh; hai lần chụp cùng commit khác 0,000 % |
 | 1 | **Token.** Thêm thang chữ, khoảng cách, bo góc, lớp, bóng vào `:root`; thay mã màu và cỡ chữ viết cứng trong CSS | `css/app.css`, `css/auth.css`, `src/shell.css` | **Xong.** 0 mã màu ngoài `:root` (161 chỗ thay bằng token, 38 màu dự phòng thừa bỏ); 208 cỡ chữ → 7 bậc + 1 ngoại lệ; 94 bo góc → 5 bậc; 11 z-index, 11 bóng → token. Kiểm tách: chỉ màu + bóng → 73/73 màn khác 0,000 %; thêm bo góc + z-index → ≤ 0,2 % (chỉ ở góc bo); thêm cỡ chữ → chữ dịch dòng, đã xem từng cặp ảnh |
-| 2 | **Sắp xếp CSS.** Tách `app.css` theo `@layer base, components, pages, utilities`, mỗi trang một tệp (`css/pages/catalog.css`…), một quy tắc một dòng; bỏ `!important`; gộp mốc `@media`; xóa quy tắc không còn lớp nào dùng (kiểm bằng grep tên lớp) | `css/**` | 0 `!important`; ≤ 3 mốc trang; ảnh không đổi |
+| 2 | **Sắp xếp CSS.** 2a: tách `css/app.css` thành `css/app/01-tokens.css … 23-home-misc.css` (đoạn liền nhau, nạp đúng thứ tự trong `src/index.css`), mỗi quy tắc một dòng. 2b: bỏ `!important` (tăng độ ưu tiên selector / bỏ thẳng). 2c: gộp mốc `@media`, `@container page` cho vùng nội dung, xóa quy tắc chết `.brand-sub` | `css/**`, `src/shell.css`, `src/index.css`, `tools/css_same.mjs` | **Xong.** 2a: nội dung CSS giống hệt (lightningcss), file build trùng mã băm. 2b: 0 `!important` ngoài `@media print` (6 chỗ ẩn khi in — giữ, đè style nội dòng của JS); 73/73 màn 0,000 %. 2c: 11 → 5 mốc màn hình; 73/73 màn 0,000 % ở 1440 / 1024 / 390; thêm 8 độ rộng 650–1450: chỉ Danh mục ở 690–750 px đổi (hai cột thay vì xếp chồng) |
 | 3 | **Bỏ style trong JS.** Thay 49 `style="…"` và 63 mã màu trong `js/ui` bằng lớp CSS hoặc biến CSS (`style="--w:…"` vẫn được phép cho giá trị động) | `js/ui/**` | 0 mã màu trong `js/ui` |
 | 4 | **Hộp thoại trong app.** `UI.confirm()` / `UI.prompt()` dùng `<dialog>` theo theme (trả Promise), thay 44 `alert/confirm/prompt`; nhãn nút nêu đúng hành động ("Xóa thiết bị", không "OK"); bỏ `onclick` trong `index.html` | `js/ui/dialog.js` (mới), các module gọi | 0 hộp thoại trình duyệt; test cho `UI.confirm` |
 | 5 | **Trạng thái rỗng, đang tải, lỗi.** Một mẫu chung: nói rõ việc gì xảy ra và bấm gì tiếp; bắt `window.onerror` / `unhandledrejection` → thông báo + ghi lại, không trắng trang | `js/ui/app.js`, `js/ui/states.js` (mới) | Mỗi trang có đủ 3 trạng thái; ngắt mạng thử không trắng trang |

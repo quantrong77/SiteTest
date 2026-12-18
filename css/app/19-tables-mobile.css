@@ -9,7 +9,7 @@ table.grid.fx-table td.num, .fx-values table.grid td.num, .fx-values table.grid 
 .trend-inline { text-align: center; }
 
 /* Màn hẹp: nút có chữ dài trong hàng nút được xuống dòng, không đẩy trang cuộn ngang */
-@media (max-width: 600px) { .row-actions .btn { white-space: normal; max-width: 100%; text-align: left; } }
+@container page (max-width: 580px) { .row-actions .btn { white-space: normal; max-width: 100%; text-align: left; } }
 
 /* Bảng số liệu trên điện thoại: cột nhãn hàng hẹp, xuống dòng và ghim bên trái khi kéo ngang;
    ô số liệu đủ rộng; chữ ô nhập 16 px để trình duyệt điện thoại không tự phóng to khi chạm vào ô */

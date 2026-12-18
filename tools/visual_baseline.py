@@ -221,7 +221,8 @@ def capture(args):
     try:
         with sync_playwright() as p:
             b = p.chromium.launch()
-            for vw, (w, h) in VIEWPORTS.items():
+            viewports = VIEWPORTS if not args.widths else {w: (int(w), 900) for w in args.widths.split(',')}
+            for vw, (w, h) in viewports.items():
                 ctx = b.new_context(viewport={'width': w, 'height': h}, locale='vi-VN', timezone_id='Asia/Ho_Chi_Minh',
                                     device_scale_factor=1, reduced_motion='reduce')
                 ctx.route('**/*', route)
@@ -309,6 +310,7 @@ def main():
     c = sub.add_parser('capture')
     c.add_argument('out', nargs='?')
     c.add_argument('--url')
+    c.add_argument('--widths', help='chụp ở các độ rộng khác (px, phân cách bằng dấu phẩy), vd: 640,720,1010 — khi sửa mốc @media')
     c.add_argument('--only', help='chỉ chụp các màn có tên bắt đầu bằng (phân cách bằng dấu phẩy), vd: mba,catalog')
     k = sub.add_parser('compare')
     k.add_argument('old')
