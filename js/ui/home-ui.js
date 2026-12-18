@@ -16,7 +16,7 @@
     H.loading = true; H.error = '';
     DB.listSessions()
       .then(rows => { H.sessions = rows.filter(s => s.kind !== 'FAT'); })
-      .catch(e => { H.error = e.message || String(e); H.sessions = []; })
+      .catch(e => { H.error = e; H.sessions = []; })
       .finally(() => { H.loading = false; if (A.currentSection() === 'home') A.render(); });
   }
 
@@ -69,15 +69,19 @@
     let h = '<h3>Biên bản gần đây</h3>';
     if (!signedIn()) return `${h}<div class="callout">Đăng nhập CSDL để xem các biên bản đã lưu. <button type="button" class="btn small" data-nav="db">Đăng nhập CSDL ›</button></div>`;
     load(A);
-    if (!H.sessions) return `${h}<div class="empty">Đang tải…</div>`;
-    if (H.error) h += `<div class="callout warn">Không tải được danh sách: ${esc(H.error)}</div>`;
+    if (!H.sessions) return h + States.loading('Đang tải biên bản gần đây…');
+    // lỗi tải: không hiện như danh sách rỗng
+    if (H.error) return h + States.error('Không tải được biên bản gần đây', H.error, { retry: 'home' });
     const classes = [...new Set(H.sessions.map(s => s.class_code).filter(Boolean))];
     if (classes.length > 1) {
       const chip = (val, label) => `<button type="button" class="btn small${H.filter === val ? ' primary' : ''}" data-home-filter="${esc(val)}" aria-pressed="${H.filter === val}">${esc(label)}</button>`;
       h += `<div class="row-actions home-filter" role="group" aria-label="Lọc theo loại thiết bị">${chip('', 'Tất cả')}${classes.map(c => chip(c, (typeOfClass(c) || { label: c }).label)).join('')}</div>`;
     }
     const list = H.sessions.filter(s => !H.filter || s.class_code === H.filter).slice(0, RECENT_MAX);
-    if (!list.length) return `${h}<div class="empty">Chưa có biên bản nào.</div>`;
+    if (!list.length) {
+      return h + (H.filter ? States.empty('Không có biên bản loại này.', { label: 'Xem tất cả', attrs: 'data-home-filter=""' })
+        : States.empty('Chưa có biên bản nào trong CSDL. Biên bản lưu vào CSDL sẽ hiện ở đây — chọn loại thiết bị ở trên để lập biên bản mới.'));
+    }
     h += '<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại thiết bị</th><th>Thiết bị</th><th>Lần TN</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
     list.forEach(s => {
       const t = typeOfClass(s.class_code);
@@ -107,6 +111,7 @@
   });
   // đăng nhập / đăng xuất → tải lại danh sách
   document.addEventListener('auth:changed', () => { H.sessions = null; H.error = ''; });
+  States.onRetry('home', () => { H.sessions = null; H.error = ''; App.render(); });
 
   window.HomeUI = { render, reset() { H.sessions = null; H.error = ''; } };
 })();

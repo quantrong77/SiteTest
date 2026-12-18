@@ -108,7 +108,8 @@
     let h = '<h3>Chọn thiết bị từ danh mục</h3>';
     if (!window.DB || !DB.client) return h + '<div class="callout warn">Chưa cấu hình CSDL — nhập thông tin thiết bị trực tiếp bên dưới.</div>';
     if (!DB.user) return h + '<div class="callout">Đăng nhập để chọn <b>Trạm → Ngăn → Thiết bị</b> từ danh mục và tự nạp thông số kỹ thuật. Chưa đăng nhập: nhập trực tiếp bên dưới.</div>';
-    if (!C().subs) return h + '<div class="empty" id="suPicker">Đang tải danh mục…</div>';
+    if (!C().subs) return h + `<div id="suPicker">${States.loading('Đang tải danh mục…')}</div>`;
+    if (C().error) return h + States.error('Không tải được danh mục thiết bị', C().error, { retry: 'catalog', note: 'Vẫn nhập được thông tin thiết bị trực tiếp bên dưới.' });
     return h + `<div id="suPicker">${pickerHTML()}</div><div class="hint-text">Trạm / ngăn / thiết bị chưa có trong danh mục: thêm ở <button class="btn small" data-nav="catalog">Trạm – Ngăn – Thiết bị</button>, hoặc chọn “Thiết bị mới”.</div>`;
   }
 

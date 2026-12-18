@@ -26,7 +26,10 @@ function load(files, opts = {}) {
   vm.createContext(ctx);
   // kho lưu cục bộ (lớp dữ liệu) nạp sẵn: mọi mô-đun đọc / ghi localStorage qua LocalStore
   const LS_MOD = 'js/data/local-store.js';
-  (files.some(f => !f.startsWith('js/domain/')) && !files.includes(LS_MOD) ? [LS_MOD] : []).concat(files).forEach(f => {
+  // trạng thái chung (đang tải / rỗng / lỗi) nạp sẵn cho mô-đun giao diện, như thứ tự trong src/legacy-scripts.mjs
+  const ST_MOD = 'js/ui/states.js';
+  (files.some(f => !f.startsWith('js/domain/')) && !files.includes(LS_MOD) ? [LS_MOD] : [])
+    .concat(files.some(f => f.startsWith('js/ui/')) && !files.includes(ST_MOD) ? [ST_MOD] : []).concat(files).forEach(f => {
     const file = path.join(ROOT, f);
     vm.runInContext(source(file, f), ctx, { filename: file });
   });

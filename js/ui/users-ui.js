@@ -6,7 +6,7 @@
   const esc = s => App.esc(s);
   const ROLE_LABEL = { none: 'Chờ duyệt / thu hồi', viewer: 'Chỉ xem', editor: 'Nhập liệu', admin: 'Quản trị' };
   const ROLE_BADGE = { none: 'st-warn', viewer: 'st-info', editor: 'st-pass', admin: 'st-pass' };
-  let users = null, loading = false;
+  let users = null, usersErr = null, loading = false;
 
   const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
   const when = t => (t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—');
@@ -28,8 +28,9 @@
   }
 
   function listHTML() {
-    if (!users) return '<div class="empty">Đang tải danh sách người dùng…</div>';
-    if (!users.length) return '<div class="empty">Chưa có tài khoản nào.</div>';
+    if (!users) return States.loading('Đang tải danh sách người dùng…');
+    if (usersErr) return States.error('Không tải được danh sách người dùng', usersErr, { retry: 'users' });
+    if (!users.length) return States.empty('Chưa có tài khoản nào. Người dùng mới tự đăng ký ở menu tài khoản, rồi được duyệt ở đây.');
     const pending = pendingOf(users);
     const sorted = pending.concat(users.filter(u => !pending.includes(u)));
     return `${pending.length ? `<div class="callout warn"><b>${pending.length}</b> tài khoản mới đang chờ duyệt — chưa xem được số liệu cho tới khi được cấp quyền.</div>` : ''}
@@ -60,7 +61,8 @@
   async function load(force) {
     if (!isAdmin() || loading || (users && !force)) return;
     loading = true;
-    try { users = await DB.listUsers(); } catch (e) { users = []; App.toast('Lỗi tải danh sách người dùng: ' + e.message, true); }
+    usersErr = null;
+    try { users = await DB.listUsers(); } catch (e) { users = []; usersErr = e; }
     loading = false;
     paint();
     if (window.AuthUI) AuthUI.renderAccount(); // số chờ duyệt trên menu tài khoản (Quản trị → Người dùng & phân quyền)
@@ -90,7 +92,8 @@
     if (sel) setRole(sel.dataset.usrRole, sel.value);
   });
 
-  function reset() { users = null; }
+  function reset() { users = null; usersErr = null; }
+  States.onRetry('users', () => { users = null; paint(); return load(true); });
   // đăng nhập bằng tài khoản quản trị: tải danh sách để thanh bên báo số tài khoản chờ duyệt
   document.addEventListener('auth:changed', () => { reset(); if (isAdmin()) load(true); });
 

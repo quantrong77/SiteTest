@@ -51,6 +51,7 @@ window.addEventListener('resize', () => {
 });
 
 const scriptBase = import.meta.env.BASE_URL;
+const failedScripts: string[] = [];
 await Promise.all(legacyScripts.map(({ path, versioned, optional }) => new Promise<void>(resolve => {
   const script = document.createElement('script');
   script.async = false;
@@ -58,8 +59,19 @@ await Promise.all(legacyScripts.map(({ path, versioned, optional }) => new Promi
   script.src = new URL(`${scriptBase}${path}${versioned ? `?v=${__BUILD_ID__}` : ''}`, document.baseURI).href;
   script.onload = () => resolve();
   script.onerror = () => {
-    if (!optional) console.warn(`Không nạp được script: ${path}`);
+    if (!optional) { console.warn(`Không nạp được script: ${path}`); failedScripts.push(path); }
     resolve();
   };
   document.body.append(script);
 })));
+
+// Gói mã chính không tải được (mạng rớt khi mở app, bản triển khai đang thay): báo rõ và cho tải lại, không để vùng trắng.
+// Biên bản đang nhập nằm trong bộ nhớ trình duyệt (LocalStore) nên không mất.
+const mainArea = document.getElementById('main');
+if (failedScripts.length && !('App' in window) && mainArea && !mainArea.children.length) {
+  mainArea.innerHTML = `<section class="panel"><div class="panel-head"><h2>Không mở được ứng dụng</h2></div>
+    <div class="callout warn state-error" role="alert"><div class="state-msg"><b>Chưa tải được mã ứng dụng${navigator.onLine === false ? ': mất kết nối mạng' : ''}.</b>
+    <span>Biên bản đang nhập vẫn lưu trên máy này. Kiểm tra mạng rồi bấm Tải lại trang.</span></div>
+    <div class="row-actions"><button type="button" class="btn small primary" id="reloadApp">Tải lại trang</button></div></div></section>`;
+  document.getElementById('reloadApp')?.addEventListener('click', () => location.reload());
+}

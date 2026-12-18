@@ -20,6 +20,10 @@ export interface HistoryPageProps {
   loggedIn: boolean;
   /** phiên CSDL của biên bản đang mở (đã lưu) — không tính là lần trước */
   sessionId?: string | null;
+  /** đang tải lịch sử từ CSDL */
+  loading?: boolean;
+  /** không tải được từ CSDL (đang dùng bản lưu tạm trên máy) — States.explain */
+  loadError?: { title: string; hint: string; raw: string } | null;
 }
 
 const KIND: Record<string, string> = {
@@ -53,7 +57,7 @@ const iso = (d: string) => {
 };
 const vn = (d: string) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
 
-export function HistoryPage({ serial, date, rows, loggedIn, sessionId }: HistoryPageProps) {
+export function HistoryPage({ serial, date, rows, loggedIn, sessionId, loading, loadError }: HistoryPageProps) {
   const until = iso(date);
   // cùng điều kiện với TrendInline.series: bỏ phiên đang mở, chỉ lần đo trước ngày thí nghiệm
   const all = groupSessions(rows).filter(s => !sessionId || s.key !== sessionId);
@@ -77,6 +81,10 @@ export function HistoryPage({ serial, date, rows, loggedIn, sessionId }: History
           Biên bản chưa có số chế tạo — chọn thiết bị ở bước 3 để xem lịch sử.{' '}
           <button type="button" className="btn small" data-act="setupStep" data-step="device">Chọn thiết bị</button>
         </div>
+      ) : !before.length && loading ? (
+        <div className="empty state-loading" role="status" aria-live="polite"><span className="spin" aria-hidden="true" /><span>Đang tải lịch sử thí nghiệm…</span></div>
+      ) : !before.length && loadError ? (
+        <LoadError error={loadError} />
       ) : !before.length ? (
         <div className="callout warn">
           {loggedIn
@@ -86,6 +94,7 @@ export function HistoryPage({ serial, date, rows, loggedIn, sessionId }: History
         </div>
       ) : (
         <>
+          {loadError && <LoadError error={loadError} cached />}
           <p className="hint-text">
             {before.length} lần thí nghiệm trước ngày thí nghiệm của biên bản{after ? ` (bỏ ${after} lần sau ngày này)` : ''}. Xu hướng so với
             <b> mốc khởi đầu</b> và <b>lần trước</b>; mốc khởi đầu ưu tiên lần sau sửa chữa được chọn làm khởi đầu mới, rồi xuất xưởng, sau lắp đặt, lần sớm nhất. Từng đại lượng có thể có mốc khác nếu lần đó không đo đại lượng ấy.
@@ -120,5 +129,22 @@ export function HistoryPage({ serial, date, rows, loggedIn, sessionId }: History
         <button type="button" className="btn" data-nav="trend">Xem xu hướng</button>
       </div>
     </>
+  );
+}
+
+// Không tải được lịch sử từ CSDL: nói rõ lý do, việc nên làm, nút Thử lại (data-state-retry → js/ui/states.js)
+function LoadError({ error, cached }: { error: NonNullable<HistoryPageProps['loadError']>; cached?: boolean }) {
+  const what = cached ? 'Chưa tải được lịch sử mới nhất từ CSDL' : 'Không tải được lịch sử thí nghiệm';
+  return (
+    <div className="callout warn state-error" role="alert">
+      <div className="state-msg">
+        <b>{what}{error.title ? `: ${error.title.toLocaleLowerCase('vi')}` : ''}.</b>{' '}
+        <span>{cached ? 'Bảng dưới là bản lưu tạm trên máy này, có thể thiếu lần mới. ' : ''}{error.hint}</span>
+      </div>
+      <div className="row-actions"><button type="button" className="btn small primary" data-state-retry="history">Thử lại</button></div>
+      {error.raw && error.raw !== error.title && (
+        <details className="state-detail"><summary>Chi tiết lỗi</summary><code>{error.raw}</code></details>
+      )}
+    </div>
   );
 }

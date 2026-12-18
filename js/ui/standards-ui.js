@@ -13,6 +13,7 @@
   const schDesc = d => [(d.class_codes || []).join(', '), d.manufacturer, d.model, kvText(d.voltage_kv)].filter(Boolean).join(' · ');
   const statusName = { have: 'Đã có', old: 'Đã có bản cũ', searching: 'Đang tìm', missing: 'Còn thiếu' };
   const cache = () => LocalStore.setJSON(KEY, S.docs);
+  States.onRetry('library', () => load(true).then(() => App.render()));
   async function load(force) {
     if (!DB.user) return;
     if (!force && S.loaded) return;
@@ -57,7 +58,8 @@
       + `<label class="field"><span>Hãng</span><select data-sch-filter="maker"><option value="">Tất cả</option>${fc.makers.map(m => opt(m, m, f.maker)).join('')}</select></label>`
       + `<label class="field"><span>Cấp điện áp</span><select data-sch-filter="kv"><option value="">Tất cả</option>${fc.kvs.map(k => opt(k, kvText(k), f.kv)).join('')}</select></label>`
       + `<label class="field"><span>Tìm</span><input data-sch-filter="q" value="${esc(f.q)}" placeholder="Kiểu máy, tên bản vẽ, số hiệu…"></label></div>`;
-    if (S.offline) h += '<div class="callout warn">Đang xem bản lưu tạm trên máy này (không tải được từ CSDL). Thêm, sửa tạm khóa cho đến khi kết nối lại.</div>';
+    if (S.offline) h += '<div class="callout warn">Đang xem bản lưu tạm trên máy này (không tải được từ CSDL). Thêm, sửa tạm khóa cho đến khi kết nối lại.'
+      + ' <button type="button" class="btn small" data-state-retry="library">Thử lại</button></div>';
     if (DB.canEdit() && !S.offline) h += '<div class="row-actions"><button class="btn primary" data-lib-act="newsch">Thêm mạch nội bộ (PDF)</button></div>';
     const rows = schFiltered();
     h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>Loại TB</th><th>Hãng</th><th>Kiểu</th><th>Cấp điện áp</th><th>Tên bản vẽ / số hiệu</th><th></th></tr></thead><tbody>';
@@ -77,7 +79,8 @@
     const groups = [...new Set(S.docs.map(d => d.equipment_group).filter(Boolean))];
     let h = '<div class="panel-head"><span class="secno">TV</span><h2>Thư viện tài liệu</h2><span class="en">Tài liệu đơn vị</span></div>';
     h += `<div class="lib-filters"><label class="field"><span>Loại tài liệu</span><select data-lib-filter="kind"><option value="">Tất cả</option>${Object.entries(kindName).map(([k,v]) => `<option value="${k}" ${S.filter.kind===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="field"><span>Nhóm thiết bị</span><select data-lib-filter="equipment_group"><option value="">Tất cả</option>${groups.map(x => `<option ${S.filter.equipment_group===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="field"><span>Trạng thái</span><select data-lib-filter="status"><option value="">Tất cả</option>${Object.entries(statusName).map(([k,v]) => `<option value="${k}" ${S.filter.status===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="field"><span>Tìm tài liệu</span><input data-lib-filter="q" value="${esc(S.filter.q)}" placeholder="Số hiệu, tên, nội dung…"></label></div>`;
-    if (S.offline) h += '<div class="callout warn">Đang xem bản lưu tạm trên máy này (không tải được từ CSDL). Thêm, sửa, xóa tạm khóa cho đến khi kết nối lại.</div>';
+    if (S.offline) h += '<div class="callout warn">Đang xem bản lưu tạm trên máy này (không tải được từ CSDL). Thêm, sửa, xóa tạm khóa cho đến khi kết nối lại.'
+      + ' <button type="button" class="btn small" data-state-retry="library">Thử lại</button></div>';
     if (DB.role === 'admin' && !S.offline) h += '<div class="row-actions"><button class="btn primary" data-lib-act="new">Thêm tài liệu</button><button class="btn" data-lib-act="excel">Nhập danh mục từ Excel…</button><input type="file" accept=".xlsx,.xlsm" data-lib-excel hidden></div>';
     h += '<div class="grid-wrap"><table class="ftable"><thead><tr><th>Số hiệu / phiên bản</th><th>Tên tài liệu</th><th>Hạng mục</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
         h += filtered().map(d => {

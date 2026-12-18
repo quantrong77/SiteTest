@@ -25,6 +25,15 @@ table.ftable td.note { color: var(--muted); font-size: var(--fs-xs); max-width: 
 table.ftable tr.st-fail td:first-child { box-shadow: inset 3px 0 var(--fail); }
 table.ftable tr.st-warn td:first-child { box-shadow: inset 3px 0 var(--warn-line); }
 .empty { color: var(--faint); padding: 14px 4px; font-size: var(--fs-sm); }
+.empty .btn { margin-left: 6px; vertical-align: baseline; }
+/* Trạng thái chung (js/ui/states.js): đang tải / rỗng / lỗi */
+.state-loading { display: flex; align-items: center; gap: 8px; }
+.state-loading .spin { color: var(--brand-700); }
+.state-error .state-msg span { color: var(--ink-2); }
+.state-error .row-actions { margin: 8px 0 0; }
+.state-detail { margin-top: 6px; color: var(--muted); }
+.state-detail summary { cursor: pointer; }
+.state-detail code { display: block; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-xs); }
 
 /* ---------- trend ---------- */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 14px; font-size: var(--fs-xs); color: var(--muted); }

@@ -28,16 +28,19 @@
   async function load(force) {
     if (!signedIn()) return;
     if (data.loading || (!force && data.sessions && data.forUser === DB.user.id)) return;
+    // lỗi lần trước: chờ người dùng bấm Thử lại (afterRender gọi load() sau mỗi lần vẽ — không tự tải lại liên tục)
+    if (!force && data.error) return;
     data.loading = true; data.error = '';
     try {
       const [equipment, sessions, subs, bays, groups] = await Promise.all([DB.listEquipment(), DB.listFactorySessions(), DB.listSubstations(), DB.listBays(),
         DB.listGroups ? DB.listGroups().catch(() => []) : []]);
       Object.assign(data, { equipment, sessions, subs, bays, groups, forUser: DB.user.id });
-    } catch (err) { data.error = err.message; }
+    } catch (err) { data.error = err; }
     data.loading = false;
     if (A.currentSection() === 'factory') A.renderMain();
   }
-  function reset() { data.equipment = data.sessions = data.subs = data.bays = null; data.forUser = null; ui.detail = null; }
+  function reset() { data.equipment = data.sessions = data.subs = data.bays = null; data.forUser = null; data.error = ''; ui.detail = null; }
+  States.onRetry('factory', () => load(true));
 
   // ---------------------------------------------------------------- vẽ
   function render(App) {
@@ -67,15 +70,19 @@
   function statusHTML() {
     if (!window.DB || !DB.client) return '<div class="callout warn">Chưa cấu hình CSDL — chỉ xem được file .xlsx trên máy này.</div>';
     if (!DB.user) return '<div class="callout">Đăng nhập để xem và sửa số liệu xuất xưởng đã lưu trong CSDL.</div>';
-    if (data.error) return `<div class="callout warn">Không tải được số liệu xuất xưởng: ${esc(data.error)}</div>`;
-    if (data.loading || !data.sessions) return '<div class="empty">Đang tải số liệu xuất xưởng…</div>';
+    if (data.loading) return States.loading('Đang tải số liệu xuất xưởng…');
+    if (data.error) return States.error('Không tải được số liệu xuất xưởng trong CSDL', data.error, { retry: 'factory', note: 'File .xlsx trên máy này vẫn xem được bên dưới.' });
+    if (!data.sessions) return States.loading('Đang tải số liệu xuất xưởng…');
     return '';
   }
 
   function treeHTML() {
     const { tree, open } = FactoryTree.filter(fullTree(), ui.query);
     const st = statusHTML();
-    if (!tree.length) return `${st}<div class="empty">${ui.query ? 'Không có kết quả phù hợp.' : 'Chưa có số liệu xuất xưởng.'}</div>`;
+    if (!tree.length) {
+      if (data.error || data.loading || (signedIn() && !data.sessions)) return st; // chưa biết có hay không: không ghi “Chưa có”
+      return st + (ui.query ? States.empty('Không có kết quả phù hợp.') : States.empty('Chưa có số liệu xuất xưởng.', { label: 'Nhập test report (.xlsx)…', attrs: 'data-act="fxImport"' }));
+    }
     const isOpen = n => open.has(n.id) || ui.open.has(n.id);
     const node = (n, level) => {
       const kids = n.children || [];
@@ -138,6 +145,8 @@
         + '<b>giá trị khởi đầu</b> — BBTN sau lắp đặt, định kỳ sẽ lấy thông số và so sánh với số liệu này.'
         + `<div class="row-actions"><button class="btn" data-act="fxImportFor" data-ctx="nofat:${esc(sel.equipmentId)}">Nhập test report cho thiết bị này (.xlsx)…</button></div></div>`;
     }
+    if (!rows.length && data.loading) return head + States.loading('Đang tải số liệu xuất xưởng…');
+    if (!rows.length && data.error) return head + States.empty('Chưa tải được số liệu xuất xưởng từ CSDL.');
     if (!rows.length) return head + '<div class="empty">Không có số liệu xuất xưởng phù hợp.</div>';
     return head + '<div class="grid-wrap"><table class="grid fx-table"><thead><tr><th>Số chế tạo</th><th>Thiết bị</th><th>Trạm · Ngăn</th><th>Ngày TN</th>'
       + '<th>Số report</th><th>Số giá trị</th><th>Nguồn</th><th><span class="sr-only">Thao tác</span></th></tr></thead><tbody>'

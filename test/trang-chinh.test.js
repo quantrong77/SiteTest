@@ -15,7 +15,7 @@ function setup({ user = null, sessions = [], register } = {}) {
     state, get type() { return ctx.EquipmentTypes.get(state.type); }, currentSection: () => 'home', render: () => { renders++; },
   };
   ctx.DB = { user, role: user ? 'editor' : null, listSessions: async () => sessions };
-  require('node:vm').runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'ui', 'home-ui.js'), 'utf8'), ctx);
+  ['states.js', 'home-ui.js'].forEach(f => require('node:vm').runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'ui', f), 'utf8'), ctx));
   return { ctx, html: () => ctx.HomeUI.render(ctx.App), renders: () => renders };
 }
 

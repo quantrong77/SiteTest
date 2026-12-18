@@ -303,6 +303,8 @@ def capture(args):
                         settle(pg)
                         pg.screenshot(path=str(out / f'{vw}-{name}.png'), full_page=mode != 'viewport')
                         errs += [f'CSP: {v}' for v in pg.evaluate('() => window.__csp || []')]
+                        # lỗi trang đã được bắt (khung báo lỗi thay trang, js/ui/states.js) — vẫn tính là vấn đề
+                        errs += [f'States: {e}' for e in pg.evaluate("() => (window.States ? States.errors : []).map(e => e.where + ': ' + e.msg)")]
                         print(f'  {vw}-{name}' + (f'  ⚠ lỗi trang: {errs[0][:120]}' if errs else ''))
                         if errs:
                             problems.append(f'{vw}-{name}: {errs[0][:200]}')

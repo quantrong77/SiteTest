@@ -128,6 +128,7 @@
     if (!signedIn()) return '<span class="muted">Đăng nhập để chọn</span>';
     const c = cat();
     if (!c.subs) { ensureCatalog(A); return '<span class="muted">Đang tải danh mục…</span>'; }
+    if (c.error) return '<span class="muted">Không tải được danh mục</span> <button type="button" class="btn small" data-state-retry="catalog">Thử lại</button>';
     const eq = eqOfSerial(st.v['meta.serial'], typeOf(st).classCode);
     const bayOf = id => (c.bays || []).find(b => b.id === id);
     const subOf = b => (c.subs || []).find(s => s.id === (b && b.substation_id)) || {};

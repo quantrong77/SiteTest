@@ -80,14 +80,18 @@
 
   async function load(force) {
     if (C.loading || (!force && C.subs)) return;
-    C.loading = true;
+    C.loading = true; C.error = null;
     try {
       [C.subs, C.bays, C.eqs, C.classes, C.groups] = await Promise.all([DB.listSubstations(), DB.listBays(), DB.listEquipment(), DB.listClasses(),
         DB.listGroups ? DB.listGroups().catch(() => []) : []]);
       if (C.selSub && !C.subs.some(s => s.id === C.selSub)) C.selSub = '';
       if (!C.selSub && C.subs.length) C.selSub = C.subs[0].id;
       if (C.selBay && !C.bays.some(b => b.id === C.selBay)) C.selBay = '';
-    } catch (e) { App.toast('Lỗi tải danh mục: ' + e.message, true); C.subs = C.subs || []; }
+    } catch (e) {
+      // đã có danh mục (tải lại lỗi): giữ bản đang xem, báo bằng thông báo; chưa có: trang hiện lỗi + Thử lại (không hiện “Chưa có trạm”)
+      if (C.subs) App.toast('Lỗi tải lại danh mục: ' + e.message, true);
+      else { C.error = e; C.subs = []; C.bays = C.bays || []; C.eqs = C.eqs || []; C.classes = C.classes || []; }
+    }
     finally { C.loading = false; }
   }
 
@@ -156,7 +160,8 @@
     return sel.has(k);
   }
   function colsHTML() {
-    if (!C.subs) return '<div class="empty">Đang tải…</div>';
+    if (!C.subs) return States.loading('Đang tải danh mục…');
+    if (C.error) return States.error('Không tải được danh mục thiết bị', C.error, { retry: 'catalog' });
     const P = perm();
     tree = CatalogTree.build({ subs: C.subs, bays: C.bays, eqs: C.eqs }, C.filter);
     const cnt = tree.counts;
@@ -164,7 +169,11 @@
       syncTogAll();
       const cs = $('#catCls'), html = clsOptsHTML();
       if (cs && cs.dataset.html !== html) { cs.innerHTML = html; cs.dataset.html = html; cs.value = C.filter.cls; } const cl = $('#catClear'); if (cl) cl.hidden = !tree.active; const el = $('#catCount'); if (el) el.textContent = `${tree.active ? 'Kết quả lọc: ' : ''}${cnt.subs} trạm · ${cnt.bays} ngăn lộ · ${cnt.eqs} thiết bị`; });
-    if (!tree.nodes.length) return `<div class="empty">${tree.active ? 'Không có mục nào khớp bộ lọc.' : 'Chưa có trạm nào.'}</div>`;
+    if (!tree.nodes.length) {
+      return tree.active ? States.empty('Không có mục nào khớp bộ lọc.', { label: 'Bỏ lọc', attrs: 'data-cat="clearF"' })
+        : P.c ? States.empty('Chưa có trạm nào trong danh mục.', { label: '+ Trạm', attrs: 'data-cat="add" data-type="substations"' })
+          : States.empty('Chưa có trạm nào trong danh mục. Nhờ người có quyền Nhập liệu thêm trạm.');
+    }
     const typeOf = { sub: 'substations', bay: 'bays', eq: 'equipment' };
     const row = (n, depth) => {
       const r = n.row, kids = n.kids || [], open = kids.length > 0 && isOpen(n.key);
@@ -428,7 +437,8 @@
 
   // Chọn trạm/ngăn để gắn thiết bị khi lưu biên bản hoặc nhập Test report
   function bayPickerHTML() {
-    if (!C.subs) return '<div class="empty">Đang tải danh mục…</div>';
+    if (!C.subs) return States.loading('Đang tải danh mục…');
+    if (C.error) return States.error('Không tải được danh mục trạm / ngăn', C.error, { retry: 'catalog' });
     const cur = App.state.cfg.bayId || '';
     const bay = (C.bays || []).find(b => b.id === cur);
     const sub = bay ? bay.substation_id : (App.state.cfg.pickSub || C.selSub || '');
@@ -484,5 +494,6 @@
   document.addEventListener('change', onChange);
   document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.catf === 'q') onFilter(e); });
 
-  window.Catalog = { perm, render, afterRender, load, bayPickerHTML, bindBayPicker, get data() { return C; }, reset() { C.subs = null; C.form = null; } };
+  window.Catalog = { perm, render, afterRender, load, bayPickerHTML, bindBayPicker, get data() { return C; }, reset() { C.subs = null; C.error = null; C.form = null; } };
+  States.onRetry('catalog', () => { C.subs = null; C.error = null; App.render(); return load(true).then(() => App.render()); });
 })();

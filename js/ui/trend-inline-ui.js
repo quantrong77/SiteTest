@@ -134,19 +134,32 @@
       if (onChange) onChange();
     }
     if (window.DB && DB.user && DB.trendForSerials) {
+      setStatus({ loading: true, error: null });
       try {
         const fresh = await DB.trendForSerials(serials);
         if (my !== seq || loadedFor !== key) return;
         const changed = JSON.stringify(fresh || []) !== JSON.stringify(hist);
         hist = fresh || [];
         writeCache(key, hist);
+        setStatus({ loading: false, error: null, fresh: true }, !changed);
         if (changed && onChange) onChange();
-      } catch (_) { /* mất mạng: dùng bản lưu tạm */ }
-    }
+      } catch (e) {
+        // mất mạng: dùng bản lưu tạm; trang Lịch sử báo rõ là chưa tải được (không ghi “chưa có lần trước”)
+        if (my === seq) setStatus({ loading: false, error: e, fresh: false });
+      }
+    } else setStatus({ loading: false, error: null, fresh: false }, true);
     prepare(ctx); // trang có thể đã dựng lại trong lúc chờ: dùng ngữ cảnh mới nhất
     decorate(root);
   }
-  function reset() { hist = []; loadedFor = ''; cells = new Map(); seq++; }
+  function reset() { hist = []; loadedFor = ''; cells = new Map(); seq++; st = { loading: false, error: null, fresh: false }; }
+  // Trạng thái tải lịch sử từ CSDL cho trang Lịch sử (bước 2): đang tải / lỗi (đang dùng bản lưu tạm) / đã tải mới
+  let st = { loading: false, error: null, fresh: false };
+  const status = () => st;
+  function setStatus(next, repaint = true) {
+    st = next;
+    // trang Lịch sử đang mở: vẽ lại để bỏ “đang tải” / hiện lỗi (onChange chỉ chạy khi số liệu đổi)
+    if (repaint && window.App && App.currentSection && App.currentSection() === 'history') App.render();
+  }
   // lịch sử kèm R một chiều cuộn cao áp tính thêm (SER ↔ SER + COM, TrendInline.expand) — dùng cho xu hướng tại ô và đánh giá
   const history = () => TrendInline.expand(hist);
 
@@ -170,5 +183,6 @@
     DbUI.openSeries(target, sec ? { sec, key, label } : null, current);
   });
 
-  window.TrendInlineUI = { prepare, decorate, load, reset, has, history, cellMap };
+  States.onRetry('history', () => App.loadTrend());
+  window.TrendInlineUI = { prepare, decorate, load, reset, has, history, cellMap, status };
 })();

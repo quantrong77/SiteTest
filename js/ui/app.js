@@ -1108,6 +1108,8 @@
     const keepScroll = samePage ? { main: main.scrollTop, win: window.scrollY } : null;
     lastMain = current;
     let html;
+    // trình vẽ trang lỗi → khung báo lỗi có Thử lại / Về trang chính (States.pageError), không trắng trang
+    try {
     if (current === 'home') html = HomeUI.render(App);
     else if (current === 'general') html = renderGeneral();
     else if (current === 'model3d') html = MbaModel3DUI.render(schema, res);
@@ -1131,6 +1133,12 @@
     else if (current === 'qltn') html = renderQltnPage();
     else if (current === 'oltcAppx') html = renderOltcAppxPage();
     else html = renderSection(schema.sections.find(s => s.id === current));
+    } catch (err) {
+      States.report(err, `Vẽ trang ${current}`, { quiet: true });
+      let title = '';
+      try { const it = navItems().find(x => x.id === current); title = it ? it.title : ''; } catch (_) { /* thanh bên cũng lỗi: tiêu đề mặc định */ }
+      html = States.pageError(title, err);
+    }
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (!SHARED_PAGES.includes(current)) html = crumbsHTML() + html;
     const tail = (current === 'home' ? '' : pagerHTML()) + dl;
@@ -1147,6 +1155,9 @@
       main.innerHTML = (activePdfReview ? pdfReviewHTML(html) : html) + tail;
     }
     if (keepScroll) { main.scrollTop = keepScroll.main; if (window.scrollY !== keepScroll.win) window.scrollTo(0, keepScroll.win); }
+    try { afterRenderMain(main); } catch (err) { States.report(err, `Hoàn tất trang ${current}`); }
+  }
+  function afterRenderMain(main) {
     updateComputed();
     DbUI.afterRender(current); // trang khác: chỉ bỏ điểm “biên bản đang nhập” đã gửi sang trang Xu hướng
     if (current === 'model3d') MbaModel3DUI.init(main);
@@ -1986,6 +1997,7 @@
     // ?preview=1: mở được loại thiết bị đang phát triển (EquipmentTypes preview) để thử trên máy phát triển
     if (/[?&]preview=1(&|$)/.test(location.search)) EquipmentTypes.enablePreview(true);
     Records.setRepo(DB);
+    States.onRetry('page', () => { renderNav(); renderMain(); }); // nút Thử lại trên khung báo lỗi trang
     loadFactoryDefault();
     await tagCustomLayout();
     Object.values(window.TypeUI || {}).forEach(u => { if (u.init) u.init(App); });
@@ -2132,5 +2144,15 @@
       recompute(); current = 'general'; renderMain(); persist(); loadInlineTrend();
     },
   };
-  boot().catch(err => { console.error(err); toast('Lỗi khởi động: ' + err.message, true); });
+  boot().catch(err => {
+    States.report(err, 'Khởi động', { quiet: true });
+    toast('Lỗi khởi động: ' + err.message, true);
+    // chưa vẽ được trang nào: khung báo lỗi thay cho vùng trắng (Thử lại = tải lại trang; biên bản đang nhập vẫn lưu trên máy)
+    const main = $('#main');
+    if (main && !main.children.length) {
+      States.onRetry('boot', () => location.reload());
+      main.innerHTML = '<section class="panel"><div class="panel-head"><h2>Không khởi động được ứng dụng</h2></div>'
+        + States.error('Ứng dụng gặp lỗi khi mở', err, { retry: 'boot', hint: 'Biên bản đang nhập vẫn lưu trên máy này. Bấm Thử lại để tải lại trang.' }) + '</section>';
+    }
+  });
 })();

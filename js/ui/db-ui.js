@@ -39,8 +39,8 @@
     return items;
   }
 
-  let sessions = null, docs = {}, busy = false;
-  const T = { equipment: null, eqId: '', withChildren: true, data: null, series: '', loadedFor: '', fcYears: 3, pending: null, back: null, current: null };
+  let sessions = null, sessErr = null, docs = {}, busy = false;
+  const T = { equipment: null, eqErr: null, eqId: '', withChildren: true, data: null, dataErr: null, series: '', loadedFor: '', fcYears: 3, pending: null, back: null, current: null };
   const CUR_LABEL = 'Biên bản đang nhập';
 
   // ------------------------------------------------------------------ trang CSDL
@@ -135,8 +135,9 @@
     return base.filter((_, i) => words.every(w => hasText(texts[i], w)));
   }
   function sessionsHTML() {
-    if (!sessions) return '<div class="empty">Đang tải…</div>';
-    if (!sessions.length) return '<div class="empty">Chưa có biên bản nào trong CSDL.</div>';
+    if (!sessions) return States.loading('Đang tải danh sách biên bản…');
+    if (sessErr) return States.error('Không tải được danh sách biên bản', sessErr, { retry: 'dbSessions' });
+    if (!sessions.length) return States.empty('Chưa có biên bản nào trong CSDL. Biên bản đang mở lưu vào CSDL bằng nút Lưu ở trên sẽ hiện ở đây.');
     // thiết bị đang chọn nằm ngoài trạm / ngăn đã lọc → bỏ chọn thiết bị
     let sel = eqSelected();
     if (sel && !sessions.some(s => s.equipment_id === sel && inLoc(s))) { EQ.pick = ''; EQ.forCur = curEqId(); sel = ''; }
@@ -191,7 +192,8 @@
   }
 
   async function loadSessions() {
-    try { sessions = (await DB.listSessions()).map(s => Object.assign(s, { test_date: String(s.test_date).slice(0, 10) })); } catch (e) { sessions = []; App.toast('Lỗi tải danh sách: ' + e.message, true); }
+    sessErr = null;
+    try { sessions = (await DB.listSessions()).map(s => Object.assign(s, { test_date: String(s.test_date).slice(0, 10) })); } catch (e) { sessions = []; sessErr = e; }
     const el = $('#dbSessions');
     if (el) el.innerHTML = sessionsHTML();
   }
@@ -212,6 +214,7 @@
     return `<section class="panel">${h}</section>`;
   }
   function eqOptions() {
+    if (T.eqErr) return '<option value="">Không tải được danh sách thiết bị</option>';
     if (!T.equipment) return '<option>Đang tải…</option>';
     // Nhóm theo Trạm · Ngăn lộ
     const groups = {};
@@ -255,7 +258,9 @@
   }
 
   function chartHTML() {
-    if (!T.data) return '<div class="empty">Chọn thiết bị để tải dữ liệu.</div>';
+    if (T.eqErr) return States.error('Không tải được danh sách thiết bị', T.eqErr, { retry: 'trendEq' });
+    if (T.dataErr) return States.error('Không tải được số liệu xu hướng', T.dataErr, { retry: 'trend' });
+    if (!T.data) return T.eqId || !T.equipment ? States.loading('Đang tải số liệu xu hướng…') : States.empty('Chọn thiết bị ở trên để xem xu hướng.');
     const pts = withCurrent(T.data.filter(r => seriesKey(r) === T.series && r.value_cmp !== null));
     if (!pts.length) return '<div class="empty">Chưa có số liệu cho chuỗi này.</div>';
     const lines = {};
@@ -417,11 +422,11 @@
     const ids = [T.eqId].concat(T.withChildren ? T.equipment.filter(e => e.parent_id === T.eqId).map(e => e.id) : []);
     const key = ids.join(',');
     if (T.loadedFor !== key) {
-      T.data = null; refreshTrend();
+      T.data = null; T.dataErr = null; refreshTrend();
       try {
         T.data = (await DB.trend(ids)).map(r => Object.assign(r, { test_date: String(r.test_date).slice(0, 10) }));
         T.loadedFor = key;
-      } catch (e) { T.data = []; App.toast('Lỗi tải xu hướng: ' + e.message, true); }
+      } catch (e) { T.data = null; T.dataErr = e; }
     }
     refreshTrend();
   }
@@ -441,7 +446,8 @@
     }
     if (page === 'trend' && DB.user) {
       if (!T.equipment) {
-        try { T.equipment = await DB.listEquipment(); } catch (e) { T.equipment = []; App.toast(e.message, true); }
+        T.eqErr = null;
+        try { T.equipment = await DB.listEquipment(); } catch (e) { T.equipment = []; T.eqErr = e; refreshTrend(); }
         const main = T.equipment.find(e => !e.parent_id && e.serial_no === App.state.v['meta.serial']);
         if (!T.eqId) T.eqId = main ? main.id : ((T.equipment.find(e => !e.parent_id) || {}).id || '');
         const sel = $('#trEq'); if (sel) sel.innerHTML = eqOptions();
@@ -585,7 +591,10 @@
     try { App.download(await DB.downloadDoc(a.dataset.dl), a.dataset.name); } catch (err) { App.toast('Lỗi tải tài liệu: ' + err.message, true); }
   });
 
-  function reset() { sessions = null; docs = {}; T.equipment = null; T.data = null; T.loadedFor = ''; T.eqId = ''; }
+  function reset() { sessions = null; sessErr = null; docs = {}; T.equipment = null; T.eqErr = null; T.data = null; T.dataErr = null; T.loadedFor = ''; T.eqId = ''; }
+  States.onRetry('dbSessions', () => { sessions = null; const el = $('#dbSessions'); if (el) el.innerHTML = sessionsHTML(); return loadSessions(); });
+  States.onRetry('trend', () => { T.loadedFor = ''; T.dataErr = null; return loadTrend(); });
+  States.onRetry('trendEq', () => { T.equipment = null; T.eqErr = null; App.render(); });
   // Mở trang Xu hướng cho chuỗi số liệu của một ô (icon xu hướng tại ô): target { item, param, config, tap, serial_no, phase }
   function openSeries(target, back, current) {
     T.pending = { serial_no: target.serial_no, series: seriesKey(target) };
