@@ -4,9 +4,10 @@ Mở app, chọn mẫu chung 3 pha (3P), điền số liệu giả, bấm "Xuấ
 thông tin chung, bảng tổng hợp, số liệu theo máy A/B/C, hàng nhiệt độ sứ chèn thêm, R một chiều mΩ, tỷ số, ẩm, OLTC,
 phụ lục biến dòng chân sứ và chân trang "Page x of y" (PAGEREF tới cuối biên bản). Kiểm thêm mẫu theo pha (A) vẫn xuất được.
 
+Chạy trên bản build (dist/): index.html nguồn nạp src/main.tsx, chỉ Vite mới chạy được.
 Cần: Python 3, `pip install playwright` + `playwright install chromium`, và js/embedded.js có template 3P
 (chạy tools/build_embedded.py với bản trống "BBTN MBA 500kV 3 pha chung (trong).docx"). Thiếu thì test bỏ qua (mã thoát 0).
-Chạy: npm run test:e2e   (hoặc python tools/e2e_export_3p.py)
+Chạy: npm run test:e2e   (= npm run build rồi python tools/e2e_export_3p.py)
 """
 import functools
 import http.server
@@ -28,7 +29,11 @@ except ImportError:
     print('BỎ QUA: chưa cài playwright cho Python (pip install playwright && playwright install chromium)')
     sys.exit(0)
 
-emb = APP / 'js' / 'embedded.js'
+DIST = APP / 'dist'
+if not (DIST / 'index.html').exists():
+    print('LỖI: chưa có dist/index.html — chạy npm run build trước (npm run test:e2e tự build)')
+    sys.exit(1)
+emb = DIST / 'js' / 'embedded.js'  # tools/copy-static.mjs chép js/embedded.js vào dist khi build
 if not emb.exists() or '"3P"' not in emb.read_text(encoding='utf-8', errors='ignore')[:2000000]:
     print('BỎ QUA: js/embedded.js chưa có template 3P (chạy tools/build_embedded.py)')
     sys.exit(0)
@@ -106,16 +111,23 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def serve():
-    handler = functools.partial(QuietHandler, directory=str(APP))
+    handler = functools.partial(QuietHandler, directory=str(DIST))
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
 
 def export(pg, template, vals):
-    pg.evaluate("App.go('general')")
-    pg.select_option('[data-cfg="template"]', template)
-    pg.wait_for_timeout(1500)
+    # Khởi tạo: bước Thiết bị chọn cấu hình (mẫu 3P chỉ hiện với tổ 3 máy 1 pha), bước Mẫu & cấu hình chọn mẫu
+    topology = 'bank1p' if template == '3P' else 'single1p'
+    pg.evaluate("App.setupGo('device')")
+    if pg.eval_on_selector('[data-cfg="topology"]', 'e => e.value') != topology:
+        pg.select_option('[data-cfg="topology"]', topology)
+        pg.wait_for_timeout(1500)
+    pg.evaluate("App.setupGo('config')")
+    if pg.eval_on_selector('[data-cfg="template"]', 'e => e.value') != template:
+        pg.select_option('[data-cfg="template"]', template)
+        pg.wait_for_timeout(1500)
     pg.evaluate("([ps, v]) => { Object.assign(App.state.cfg.ps, ps); Object.assign(App.state.v, v); App.rebuild(true); }", [PS, vals])
     pg.wait_for_timeout(500)
     with pg.expect_download(timeout=60000) as dl:
@@ -156,7 +168,10 @@ def main():
         check(any('N0:' in x and 'TEST-C' in x for x in paras), 'số chế tạo máy C trước bảng cách điện pha C')
         eq([d.cell(5, 1, c) for c in range(1, 6)], ['16200', '18300', '23900', '30300', '37800'], 'R15…R600 máy A')
         eq((d.cell(5, 1, 6), d.cell(5, 1, 7)), ('1,13', '2,07'), 'Kht, PI tự tính')
-        eq((d.cell(5, 5, 1), d.cell(5, 5, 2), d.cell(5, 5, 8)), ('/', '6290', '2500'), 'lõi từ: giữ "/", R60, điện áp mặc định')
+        core = next((r for r in range(d.rows(5)) if (d.cell(5, r, 0) or '').startswith('Lõi từ - Gông từ')), None)
+        check(core is not None, 'bảng cách điện máy A có hàng "Lõi từ - Gông từ"')
+        if core is not None:
+            eq((d.cell(5, core, 1), d.cell(5, core, 2), d.cell(5, core, 8)), ('/', '6290', '2500'), 'lõi từ: giữ "/", R60, điện áp mặc định')
         check(d.cell(6, 1, 2) not in ('', None), 'R60 quy đổi 20 °C máy A')
         eq(d.cell(9, 4, 2), '44900', 'máy C: hàng Cao, trung/Hạ')
         check(any(re.search(r'temperature\)\s*/\s*32\s*oC', x) for x in paras), 'nhiệt độ đo cách điện máy C')
@@ -180,9 +195,17 @@ def main():
         # 8. R một chiều mΩ
         check(any('(mΩ)' in x for x in paras), 'đơn vị mΩ ở tiêu đề mục 8')
         check(any(re.search(r'Pha C:\s*t\s*=\s*26\s*oC', x) for x in paras), 'nhiệt độ đo R một chiều máy C')
-        eq([d.cell(19, 17, c) for c in range(1, 4)], ['154,7', '154,9', '156,9'], 'R nấc 17 A/B/C')
+        # BBTN ghi R đã quy về nhiệt độ quy đổi (mặc định 75 °C): R75 = R·(235 + 75)/(235 + t), t đo của từng máy
+        def r75(r, t):
+            return r * (235 + 75) / (235 + t)
+        def num(x):
+            return float(str(x).replace(',', '.'))
+        got = [d.cell(19, 17, c) for c in range(1, 4)]
+        want = [r75(154.7, 30), r75(154.9, 30), r75(156.9, 26)]
+        check(all(g and abs(num(g) - w) < 0.01 for g, w in zip(got, want)), f'R nấc 17 A/B/C quy về 75 °C: {got} (cần ≈ {[round(w, 2) for w in want]})')
         check(d.cell(19, 17, 4) != '', 'ΔRmax nấc 17 tự tính')
-        eq(d.cell(21, 1, 2), '14,7', 'R cuộn hạ áp cz')
+        cz = d.cell(21, 1, 2)
+        check(cz and abs(num(cz) - r75(14.7, 26)) < 0.01, f'R cuộn hạ áp cz quy về 75 °C: {cz!r} (cần ≈ {r75(14.7, 26):.3f})')
         # 9. tỷ số
         eq(d.cell(23, 9, 2), '8,2506', 'tỷ số HV:LV nấc 9 pha B')
         eq(d.cell(24, 1, 3), '3,7067', 'tỷ số MV:LV pha C')

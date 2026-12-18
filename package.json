@@ -11,7 +11,7 @@
     "test:inline": "node --test --test-isolation=none test/*.test.js",
     "test:min": "node tools/test-min.mjs",
     "test:update": "UPDATE_SNAPSHOTS=1 node --test test/*.test.js",
-    "test:e2e": "python tools/e2e_export_3p.py",
+    "test:e2e": "npm run build && python tools/e2e_export_3p.py",
     "visual": "python tools/visual_baseline.py capture",
     "visual:compare": "python tools/visual_baseline.py compare",
     "typecheck": "tsc -p ."

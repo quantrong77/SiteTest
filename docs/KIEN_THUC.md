@@ -382,7 +382,8 @@ PR phải nêu tên file migration cần áp dụng.
 `npm run test:inline` gọi `node --test --test-isolation=none test/*.test.js`.
 Lệnh inline dùng trong môi trường sandbox không cho tiến trình con.
 `npm run test:update` cập nhật snapshot có chủ ý.
-`npm run test:e2e` gọi `python tools/e2e_export_3p.py`.
+`npm run test:e2e` chạy `npm run build` rồi `python tools/e2e_export_3p.py` trên bản build trong `dist/`
+(index.html nguồn nạp `src/main.tsx`, chỉ chạy được qua Vite).
 E2E cần Playwright cho Python và `js/embedded.js` có template 3P.
 Script E2E tự bỏ qua khi không có template 3P nhúng.
 
