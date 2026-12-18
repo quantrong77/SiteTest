@@ -20,3 +20,5 @@ jobs:
       # Kiểm tra kiểu TypeScript (src/*.ts(x) và file js/ có // @ts-check) — cần cài gói
       - run: npm ci
       - run: npm run typecheck
+      # chạy lại toàn bộ test trên mã đã nén như bản build (tools/legacy-min.cjs)
+      - run: npm run test:min

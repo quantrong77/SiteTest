@@ -157,7 +157,8 @@ test('QLTN: mã dấu trang ghi ô trong khung con (số đổi dấu thập ph�
   assert.ok(fillPage({ values: {} }, top).error, 'gói không có dấu nhận dạng → không điền');
   // dấu trang: tự chứa, không tải mã ngoài, không gửi mạng, không bấm nút trên trang
   const src = decodeURIComponent(bookmarklet().replace(/^javascript:/, ''));
-  assert.ok(!/fetch\(|XMLHttpRequest|<script|\.src\s*=|sendBeacon|submit\(|Ghi phiếu.*click/i.test(src));
+  // "Ghi phiếu" … .click trong cùng một câu lệnh (không xuyên qua thẻ HTML hay ';'): bản nén gộp nhiều dòng thành một dòng
+  assert.ok(!/fetch\(|XMLHttpRequest|<script|\.src\s*=|sendBeacon|submit\(|Ghi phiếu[^;<\n]*\.click/i.test(src));
   assert.doesNotThrow(() => new Function(src));
 });
 

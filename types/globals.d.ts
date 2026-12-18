@@ -17,3 +17,9 @@ interface Window {
   /** Mô-đun cổ điển khác (App, Schema, Evaluate, …) — chưa có kiểu */
   [name: string]: any;
 }
+
+/** Danh sách script cổ điển cần nạp (tools/legacy-bundle.mjs): dev = từng file, build = gói có mã băm */
+declare module 'virtual:legacy-scripts' {
+  const scripts: { path: string; versioned: boolean; optional: boolean }[];
+  export default scripts;
+}

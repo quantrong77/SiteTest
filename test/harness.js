@@ -6,6 +6,9 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
+// npm run test:min: chạy test trên mã đã nén giống bản build (tools/legacy-min.cjs)
+const MIN = process.env.TEST_MINIFIED === '1' ? require('../tools/legacy-min.cjs').minifyClassic : null;
+const source = (file, f) => { const code = fs.readFileSync(file, 'utf8'); return MIN ? MIN(f, code).code : code; };
 
 function load(files, opts = {}) {
   const store = new Map(Object.entries(opts.localStorage || {}));
@@ -25,7 +28,7 @@ function load(files, opts = {}) {
   const LS_MOD = 'js/data/local-store.js';
   (files.some(f => !f.startsWith('js/domain/')) && !files.includes(LS_MOD) ? [LS_MOD] : []).concat(files).forEach(f => {
     const file = path.join(ROOT, f);
-    vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
+    vm.runInContext(source(file, f), ctx, { filename: file });
   });
   return ctx;
 }

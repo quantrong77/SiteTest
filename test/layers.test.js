@@ -55,15 +55,27 @@ test('js/data/: không quyết định Đạt/Không đạt', () => {
   assert.deepEqual(bad, []);
 });
 
-test('vỏ React (src/main.tsx) nạp đủ các file của ba lớp, nghiệp vụ trước dữ liệu trước giao diện', () => {
-  // index.html chỉ có #app-root; danh sách script cổ điển nằm trong src/main.tsx (nạp tuần tự sau khi vỏ React dựng xong)
-  const src = fs.readFileSync(path.join(ROOT, 'src/main.tsx'), 'utf8');
+test('src/legacy-scripts.mjs nạp đủ các file của ba lớp, nghiệp vụ trước dữ liệu trước giao diện', () => {
+  // index.html chỉ có #app-root; danh sách script cổ điển nằm trong src/legacy-scripts.mjs (src/main.tsx nạp sau khi vỏ React dựng xong)
+  const src = fs.readFileSync(path.join(ROOT, 'src/legacy-scripts.mjs'), 'utf8');
   const order = [...src.matchAll(/'(js\/(?:domain|data|ui)\/[^']+)'/g)].map(m => m[1]);
-  assert.ok(order.length > 0, 'không đọc được danh sách script trong src/main.tsx');
+  assert.ok(order.length > 0, 'không đọc được danh sách script trong src/legacy-scripts.mjs');
   const all = files('js/domain').concat(files('js/data'), files('js/ui'));
-  assert.deepEqual(all.filter(f => !order.includes(f)), [], 'file chưa được nạp trong src/main.tsx');
+  assert.deepEqual(all.filter(f => !order.includes(f)), [], 'file chưa được nạp trong src/legacy-scripts.mjs');
   const layer = f => ['domain', 'data', 'ui'].indexOf(f.split('/')[1]);
   order.forEach((f, i) => { if (i) assert.ok(layer(f) >= layer(order[i - 1]), `${f} nạp trước lớp dưới`); });
+});
+
+// Bản build nối các file thành một gói (tools/legacy-bundle.mjs) — chỉ an toàn khi mỗi file là đúng một IIFE:
+// không khai báo const / let / function / class ở cấp ngoài cùng (sẽ dùng chung phạm vi toàn cục khi nối)
+test('js/domain, js/data, js/ui: mỗi file là một IIFE, không khai báo ở cấp ngoài cùng', () => {
+  const bad = files('js/domain').concat(files('js/data'), files('js/ui')).filter(f => {
+    // bỏ dòng chú thích // trước (có thể chứa '/*' như 'types/*/x.js'), rồi mới bỏ khối /* */
+    const s = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    return !/^[!;]?\((async\s+)?(function\b|\(\)\s*=>)/.test(s) || !/\}\)\(\s*[\w.]*\s*\);?$/.test(s)
+      || /^(const|let|var|function|class|async function)\b/m.test(s);
+  });
+  assert.deepEqual(bad, []);
 });
 
 // Lưu trên trình duyệt đi qua một chỗ (lớp dữ liệu): giữ khóa bbtn-mba.*, xử lý chặn lưu trữ / đầy bộ nhớ thống nhất
