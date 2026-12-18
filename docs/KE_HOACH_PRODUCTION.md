@@ -1,0 +1,158 @@
+# Kế hoạch refactor giao diện lên bản production
+
+Nhánh: `claude/production-ui` (tách từ `claude/thiet-bi-chung` tại ed92fe9). Chưa gộp vào nhánh triển khai hay `main`
+cho tới khi chủ dự án duyệt.
+
+## 1. Phạm vi
+
+**Giữ nguyên**
+- Cấu trúc: module IIFE trong `js/` (nạp theo danh sách trong `src/main.tsx`), vỏ React `src/app-shell.tsx`,
+  các lớp domain / data / ui, tên lớp CSS và thuộc tính `data-*` mà mã cổ điển đang dùng.
+- Theme: bảng màu xanh điện lực + cam tia lửa, màu trạng thái đạt / cảnh báo / không đạt / thiếu số liệu, màu pha
+  A vàng / B xanh lá / C đỏ, phông Be Vietnam Pro, bố cục thanh trên + thanh bên + vùng nội dung.
+- Logic nghiệp vụ, kết quả đánh giá MBA, mẫu BBTN, dữ liệu CSDL, quy tắc phân quyền.
+
+**Thay đổi**: chỉ cách viết CSS, cách đóng gói và phân phối, độ ổn định, khả năng truy cập. Người dùng không thấy
+giao diện khác đi, trừ chỗ sửa lỗi hiển thị (tràn chữ, lệch cỡ chữ, tiêu điểm bàn phím không thấy).
+
+## 2. Hiện trạng đo được (ed92fe9)
+
+| Chỉ số | Giá trị | Vấn đề |
+| --- | --- | --- |
+| Cỡ chữ khác nhau trong CSS + JS | 20 giá trị (9,5 → 22 px, có 12,5 / 11,5 / 13,5 / 14,5 px) | Không có thang chữ, các trang lệch nhau |
+| Bo góc | 12 giá trị (2, 3, 4, 6, 7, 8, 9, 10 px, 99 px…) | `--radius` chỉ dùng ở 41 / ~140 chỗ |
+| Mã màu viết cứng ngoài `:root` | 188 trong CSS, 63 trong `js/ui` | Đổi theme phải sửa tay nhiều nơi |
+| `style="…"` trong chuỗi HTML của `js/ui` | 49 | Khó bảo trì, cản CSP |
+| `!important` | 19 | Xung đột độ ưu tiên |
+| Mốc `@media` | > 25 độ rộng (600, 700, 760, 820, 900, 1000, 1023, 1099, 1100, 1101, 1280, 1380, 1500…) | Bố cục nhảy ở các mốc lệch nhau 1 px |
+| `z-index` | 1, 2, 3, 5, 6, 30, 35, 40, 50, 60, 80 | Không có thang lớp |
+| `alert` / `confirm` / `prompt` | 44 | Hộp thoại trình duyệt, không theo theme, chặn luồng |
+| `onclick=` trong `index.html` | 4 | Cản CSP |
+| Dòng CSS dài nhất | 1 077 ký tự | Khó đọc, khó review |
+| Script cổ điển | ~95 tệp nạp riêng, không nén; `dist/js` 4,5 MB | Chậm ở hiện trường mạng yếu |
+| `xlsx.full.min.js` | 880 KB, nạp ngay khi mở trang | Chỉ cần khi nhập / xuất Excel |
+| Phông chữ | Google Fonts | Phụ thuộc mạng ngoài; offline thì rơi về Segoe UI |
+| `theme-color` | `#1663a6` | Lệch với `--brand-900` `#0b3c7a` |
+| Tiêu đề trang | "Biên bản thí nghiệm MBA" | App đã có TI, TU, KH, MC |
+| Service worker / offline | Không có | Trạm không có sóng thì không mở lại được app |
+| CSP, header bảo mật | Không có | |
+
+## 3. Hệ thống token (giữ màu, chuẩn hóa phần còn lại)
+
+### Màu — giữ nguyên giá trị, chỉ đặt tên vai trò
+
+| Vai trò | Token | Giá trị |
+| --- | --- | --- |
+| Khung, tiêu đề | `--brand-900` | `#0b3c7a` |
+| Thao tác, liên kết, viền chọn | `--brand-700` / `--accent` | `#0b5cad` |
+| Hành động chính duy nhất mỗi màn (Xuất BBTN, Lưu) | `--spark` | `#f29200` (chữ `--spark-ink` `#10243d`) |
+| Nền trang / thẻ | `--bg` / `--panel` | `#f3f6fa` / `#ffffff` |
+| Chữ | `--ink` / `--muted` | `#10243d` / `#4f6072` |
+| Trạng thái | `--pass` `--warn` `--fail` `--missing` | giữ nguyên cặp chữ / nền |
+
+Việc cần làm: thay 188 + 63 mã màu viết cứng bằng token. Màu nào không có token thì thêm token có tên vai trò,
+không thêm màu mới. Sửa `theme-color` thành `#0b3c7a`.
+
+### Chữ — Be Vietnam Pro, thang 7 bậc
+
+| Token | Cỡ / dòng | Dùng cho | Thay các giá trị cũ |
+| --- | --- | --- | --- |
+| `--fs-2xs` | 11 / 14 px | chú thích dưới ô, nhãn đơn vị | 9,5 · 10 · 10,5 · 11 |
+| `--fs-xs` | 12 / 16 px | nhãn trường, chữ phụ trong bảng | 11,5 · 12 · 12,5 |
+| `--fs-sm` | 13 / 18 px | ô bảng số liệu, nút nhỏ | 13 · 13,5 |
+| `--fs-base` | 14 / 21 px | nội dung | 14 · 14,5 |
+| `--fs-md` | 16 / 22 px | tiêu đề khối | 15 · 16 |
+| `--fs-lg` | 19 / 26 px | tiêu đề trang | 18 · 19 · 20 |
+| `--fs-xl` | 22 / 28 px | trang chủ | 22 |
+
+Số liệu giữ `tabular-nums`. Đậm: 400 nội dung, 600 nhãn và tiêu đề, 700 chỉ cho số kết luận. Tự lưu trữ phông
+(woff2 tập con Latin + Vietnamese, 4 độ đậm) trong `public/fonts/` thay Google Fonts.
+
+### Khoảng cách, bo góc, lớp
+
+- Khoảng cách: `--sp-1…8` = 2, 4, 6, 8, 12, 16, 24, 32 px.
+- Bo góc 3 bậc theo cấp: `--r-sm` 4 px (ô nhập, nhãn), `--r-md` 6 px (nút, thẻ — giá trị `--radius` hiện tại),
+  `--r-lg` 10 px (hộp thoại, khung lớn); `--r-pill` cho chip. Bỏ 7, 8, 9 px.
+- Lớp: `--z-sticky` 10, `--z-nav` 30, `--z-pop` 40, `--z-dialog` 50, `--z-toast` 60.
+- Bóng: 2 bậc `--shadow-1` (nổi nhẹ: menu, chip kéo), `--shadow-2` (hộp thoại). Thẻ thường không đổ bóng, dùng viền.
+
+### Mốc màn hình
+
+Ba mốc cho bố cục trang: `≤ 600` (điện thoại), `≤ 1023` (máy tính bảng, thanh bên thu gọn — đã có trong vỏ React),
+`≥ 1280` (màn rộng). Mọi chỗ chỉ cần co giãn theo khung chứa (bảng số liệu, khung lọc, cột danh mục) chuyển sang
+`@container`, như đã làm ở khung lọc Danh mục thiết bị.
+
+## 4. Bố cục — giữ nguyên, chỉ làm chặt
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ thanh trên: logo · tên phiếu · lưu / đồng bộ · ? · tài khoản │
+├────────────┬─────────────────────────────────────────────────┤
+│ thanh bên  │ tiêu đề trang                      [hành động]  │
+│ Danh mục   │ ─────────────────────────────────────────────── │
+│ Thí nghiệm │ khối nội dung (căn trái, rộng tối đa theo bảng) │
+│ hiện trường│   bảng số liệu: số căn phải, nhãn căn trái      │
+│ Tiêu chuẩn │                                                 │
+│            │                       [Xuất BBTN] ← cam, 1 nút  │
+└────────────┴─────────────────────────────────────────────────┘
+```
+
+- Căn trái mọi nội dung; số trong bảng căn phải theo hàng đơn vị; đơn vị đặt ở tiêu đề cột, không lặp trong ô.
+- Mỗi màn có tối đa một nút cam. Các nút còn lại dùng xanh thao tác hoặc nút viền.
+- Bảng số liệu là trung tâm của app: hàng tiêu đề dính khi cuộn, cột pha có vạch màu pha, ô ngoài ngưỡng tô nền
+  trạng thái (không chỉ đổi màu chữ, để người mù màu đỏ / lục vẫn phân biệt được qua biểu tượng kèm theo).
+
+## 5. Nguyên tắc riêng cho app này
+
+1. **Số liệu đọc được ngoài trời.** Người dùng nhập số trên máy tính bảng ở sân trạm: tương phản ≥ 4,5:1 cho mọi chữ,
+   vùng chạm ≥ 40 px ở chế độ chạm (`pointer: coarse`), không dùng chữ dưới 11 px.
+2. **Màu là thông tin, không là trang trí.** Cam = hành động chính; màu pha = pha; màu trạng thái = kết quả đánh giá.
+   Không dùng ba nhóm màu này cho việc khác.
+3. **Không mất dữ liệu.** Mọi thao tác xóa hoặc ghi đè có hộp xác nhận trong app, nêu rõ sẽ mất gì; lỗi mạng không
+   làm mất số đã nhập.
+4. **Chạy được khi mất sóng.** Đã mở app một lần ở văn phòng thì ở trạm vẫn mở được, nhập được, xuất được BBTN.
+
+### Rà lại kế hoạch so với yêu cầu
+
+- Bản nháp đầu có thêm chế độ tối và làm lại thẻ trang chủ. Đã bỏ: yêu cầu giữ theme hiện tại, và chế độ tối không
+  giúp đọc số ngoài trời.
+- Bản nháp đầu tính chuyển hết CSS sang lớp tiện ích Tailwind. Đã bỏ: phá vỡ tên lớp mà ~95 module cổ điển dựa vào.
+  Thay bằng `@layer` và token trên CSS hiện có.
+- Nút cam hiện xuất hiện ở nhiều chỗ trên cùng một màn. Giữ màu, chỉ siết quy tắc "mỗi màn một nút cam".
+
+## 6. Các giai đoạn
+
+Mỗi giai đoạn là một hoặc vài commit nhỏ, chạy `npm test`, so ảnh chụp với mốc ở giai đoạn 0.
+
+| GĐ | Nội dung | Tệp chính | Xong khi |
+| --- | --- | --- | --- |
+| 0 | **Mốc so sánh.** Script Playwright chụp ~20 màn (trang chủ, danh mục, MBA các bước, TI, TU, KH, MC, CSDL, hộp thoại) ở 1440, 1024, 390 px với dữ liệu giả; so khác biệt điểm ảnh | `tools/visual_baseline.py`, `test/visual/` (ảnh không chứa dữ liệu thật) | Có bộ ảnh mốc; script báo % khác biệt từng màn |
+| 1 | **Token.** Thêm thang chữ, khoảng cách, bo góc, lớp, bóng vào `:root`; thay mã màu và cỡ chữ viết cứng trong CSS | `css/app.css`, `css/auth.css`, `src/shell.css` | 0 mã màu ngoài `:root`; ≤ 7 cỡ chữ; khác biệt ảnh chỉ ở chỗ đổi cỡ chữ lẻ |
+| 2 | **Sắp xếp CSS.** Tách `app.css` theo `@layer base, components, pages, utilities`, mỗi trang một tệp (`css/pages/catalog.css`…), một quy tắc một dòng; bỏ `!important`; gộp mốc `@media`; xóa quy tắc không còn lớp nào dùng (kiểm bằng grep tên lớp) | `css/**` | 0 `!important`; ≤ 3 mốc trang; ảnh không đổi |
+| 3 | **Bỏ style trong JS.** Thay 49 `style="…"` và 63 mã màu trong `js/ui` bằng lớp CSS hoặc biến CSS (`style="--w:…"` vẫn được phép cho giá trị động) | `js/ui/**` | 0 mã màu trong `js/ui` |
+| 4 | **Hộp thoại trong app.** `UI.confirm()` / `UI.prompt()` dùng `<dialog>` theo theme (trả Promise), thay 44 `alert/confirm/prompt`; nhãn nút nêu đúng hành động ("Xóa thiết bị", không "OK"); bỏ `onclick` trong `index.html` | `js/ui/dialog.js` (mới), các module gọi | 0 hộp thoại trình duyệt; test cho `UI.confirm` |
+| 5 | **Trạng thái rỗng, đang tải, lỗi.** Một mẫu chung: nói rõ việc gì xảy ra và bấm gì tiếp; bắt `window.onerror` / `unhandledrejection` → thông báo + ghi lại, không trắng trang | `js/ui/app.js`, `js/ui/states.js` (mới) | Mỗi trang có đủ 3 trạng thái; ngắt mạng thử không trắng trang |
+| 6 | **Truy cập.** Duyệt bàn phím từng luồng (lập biên bản → nhập → đánh giá → xuất); bẫy tiêu điểm trong hộp thoại; `aria-live` cho kết quả đánh giá; kiểm tương phản màu trạng thái và màu pha trên nền; vùng chạm 40 px khi `pointer: coarse` | toàn bộ `js/ui`, CSS | Báo cáo kiểm WCAG 2.1 AA không còn lỗi mức A / AA |
+| 7 | **Đóng gói.** Plugin Vite nối các script cổ điển theo đúng thứ tự trong danh sách thành 1–3 gói đã nén, có mã băm trong tên (vẫn là IIFE, vẫn gán `window.*`); `xlsx` / `jszip` nạp khi cần; tự lưu trữ phông; `copy-static` thôi chép `css/` và `js/` nguồn; chặn `config.js` / `embedded.js` lọt vào `dist` khi build cục bộ | `vite.config.mjs`, `tools/copy-static.mjs`, `src/main.tsx` | JS tải lần đầu ≤ 1 MB (nén gzip); ≤ 10 yêu cầu script; test e2e xuất BBTN vẫn đạt |
+| 8 | **Offline.** Service worker lưu vỏ app, gói JS, phông, mẫu BBTN; dữ liệu nhập vẫn ở `LocalStore` như hiện nay; nút "Có bản mới — tải lại" khi triển khai bản mới | `src/sw.ts` (mới), `manifest.webmanifest` | Tắt mạng sau lần mở đầu: mở, nhập, xuất được |
+| 9 | **Triển khai.** Tệp `_headers` cho Cloudflare: CSP (cho phép Supabase, không `unsafe-inline` cho script), `X-Content-Type-Options`, `Referrer-Policy`, cache dài cho tệp có mã băm, không cache `index.html`; sửa `<title>` thành "Site Test Report"; `theme-color` | `public/_headers`, `index.html` | Kiểm header trên bản xem trước; không lỗi CSP trên console |
+
+Thứ tự đề xuất: 0 → 1 → 2 → 3 → 4 → 7 → 9 → 5 → 6 → 8. Giai đoạn 0–3 không đổi hành vi nên làm trước; 7 và 9 cho
+lợi ích lớn nhất ở hiện trường; 8 cần thử kỹ nhất nên làm cuối.
+
+## 7. Rủi ro
+
+| Rủi ro | Cách giảm |
+| --- | --- |
+| Đổi CSS làm lệch trang ít người mở (MC, TU, hộp thoại CPC / MRCT) | Bộ ảnh mốc GĐ 0 phủ cả các hộp thoại; so trước khi commit |
+| Nối script đổi thứ tự nạp, module tham chiếu `window.X` chưa có | Giữ đúng thứ tự danh sách; test e2e xuất BBTN 3 pha và từng loại thiết bị sau GĐ 7 |
+| Service worker giữ bản cũ sau triển khai | Mã bản build trong tên cache; nút tải lại; có cách tắt SW bằng tham số `?nosw` |
+| CSP chặn Supabase hoặc thư viện bên thứ ba | Bật ở chế độ `Report-Only` trước một tuần |
+| Xung đột với nhánh `claude/thiet-bi-chung` đang làm tiếp | Gộp `claude/thiet-bi-chung` vào nhánh này đầu mỗi giai đoạn; GĐ 2 (tách tệp CSS) làm nhanh trong một lần |
+| Ảnh mốc lộ dữ liệu thật (repo công khai) | Chỉ chụp với dữ liệu giả, mã giả; không chụp khi đã đăng nhập CSDL thật |
+
+## 8. Không làm trong nhánh này
+
+- Đổi màu, phông, bố cục; chế độ tối.
+- Chuyển module cổ điển sang React hoặc TypeScript.
+- Sửa logic đánh giá, ngưỡng, mẫu BBTN, CSDL, quy tắc RLS.
