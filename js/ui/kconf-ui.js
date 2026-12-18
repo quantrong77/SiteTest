@@ -60,9 +60,9 @@
       <div class="field wide"><label for="kf_note">Ghi chú / nguồn</label><input id="kf_note" value="${esc(F.note || '')}" ${ro}></div></div>`;
     h += `<div class="grid-wrap k-grid"><table class="grid"><thead><tr><th>t (°C)</th>${F.columns.map(c => `<th>K – ${esc(c)}</th>`).join('')}${ed ? '<th></th>' : ''}</tr></thead><tbody>`;
     F.rows.forEach((r, i) => {
-      h += `<tr><td><input data-kr="${i}" data-kcol="0" value="${fmtK(r[0])}" inputmode="decimal" ${ed ? '' : 'readonly'}></td>`;
-      F.columns.forEach((c, j) => { h += `<td><input data-kr="${i}" data-kcol="${j + 1}" value="${fmtK(r[j + 1])}" inputmode="decimal" ${ed ? '' : 'readonly'}></td>`; });
-      if (ed) h += `<td class="k-del"><button class="row-del" data-kc="delRow" data-i="${i}" title="Xóa dòng" aria-label="Xóa dòng">×</button></td>`;
+      h += `<tr><td><input data-kr="${i}" data-kcol="0" value="${fmtK(r[0])}" inputmode="decimal" aria-label="Nhiệt độ dòng ${i + 1} (°C)" ${ed ? '' : 'readonly'}></td>`;
+      F.columns.forEach((c, j) => { h += `<td><input data-kr="${i}" data-kcol="${j + 1}" value="${fmtK(r[j + 1])}" inputmode="decimal" aria-label="K – ${esc(c)} ở ${esc(fmtK(r[0]))} °C" ${ed ? '' : 'readonly'}></td>`; });
+      if (ed) h += `<td class="k-del"><button class="row-del" data-kc="delRow" data-i="${i}" title="Xóa dòng" aria-label="Xóa dòng ${i + 1}">×</button></td>`;
       h += '</tr>';
     });
     h += '</tbody></table></div>';

@@ -13,6 +13,9 @@
 .help-toc { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 110px); overflow: auto; }
 .help-toc a { display: block; padding: 5px 8px; border-radius: var(--r-sm); color: var(--accent); text-decoration: none; font-size: var(--fs-xs); }
 .help-toc a:hover { background: var(--calc); }
+/* bảng trong Hướng dẫn: cuộn ngang trên màn hẹp thay vì bóp cột tới mức chữ xuống dòng từng ký tự (A11y.scrollRegions cho tiêu điểm) */
+.help-table-wrap { overflow-x: auto; }
+.help-table-wrap > table { min-width: 34rem; }
 .help-content { min-width: 0; overflow-wrap: anywhere; }
 .help-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .help-content th, .help-content td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }

@@ -111,6 +111,9 @@
 .fe-chip.st-fail { border-color: var(--fail); background: var(--fail-bg); color: var(--fail); }
 .fe-chip.st-fail::after { content: "✕"; margin-left: 2px; }
 .fe-chip.cur { outline: 3px solid var(--accent); outline-offset: 1px; }
+/* tiêu điểm bàn phím khác ô hiện tại (viền ngoài thêm một vòng sẫm) */
+.fe-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fe-chip.cur:focus-visible { box-shadow: 0 0 0 6px var(--brand-900); }
 @container page (max-width: 580px) {
   .fe-top { grid-template-columns: minmax(0, 1fr); }
   .fe-nav { position: sticky; bottom: 0; z-index: 5; padding: 8px 0; background: var(--bg); margin: 8px 0; }

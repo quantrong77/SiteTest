@@ -950,7 +950,21 @@ html.is-touch input:not([type='checkbox']):not([type='radio']):not([type='range'
 html.is-touch select, html.is-touch textarea { font-size: var(--fs-md); }
 @media (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: var(--fs-md); }
-  input[type='checkbox'], input[type='radio'] { min-width: 20px; min-height: 20px; }
+  input[type='checkbox'], input[type='radio'] { min-width: 24px; min-height: 24px; }
+  /* Vùng chạm ≥ 40 px (GĐ 6): nút, mục thanh bên, thanh bước, ô chọn, dòng mở / đóng. Ô của bảng số liệu (table.grid) giữ lưới dày:
+     các ô liền nhau, cả hàng là vùng chạm. Chỉ áp dụng màn cảm ứng — giao diện dùng chuột không đổi. */
+  .btn, .btn.small, .row-actions .btn, .nav-item, .nav-group-toggle, .wf-step, .record-edit, .sess-item, .acct, .fe-sec, .help-back, .bnav-btn,
+  .shell-header button, .filters > button, .page-wrap summary, .sess-menu > summary, .acct-menu [role="menuitem"] { min-height: 40px; }
+  .shell-header button, .sess-menu > summary, .btn { min-width: 40px; }
+  .fe-chip { min-width: 40px; min-height: 40px; }
+  select, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']), textarea { min-height: 40px; }
+  table.grid input, table.grid select { min-height: 0; }
+  .crumb-link { display: inline-flex; align-items: center; min-height: 40px; }
+  .help-toc a { min-height: 40px; padding-block: 10px; }
+  .cat-tog, .cat-tog-sp { flex-basis: 40px; width: 40px; height: 40px; } /* cây danh mục: hàng cao ra trên màn cảm ứng, không phủ sang hàng bên */
+  /* nút biểu tượng nhỏ: giữ hình, nới vùng chạm bằng lớp phủ trong suốt */
+  .ti-close, .ad-x, .wf-refs-close { position: relative; } /* .row-del đã position: absolute — lớp phủ bám theo */
+  .ti-close::after, .wf-refs-close::after, .ad-x::after, .row-del::after { content: ''; position: absolute; inset: -10px; }
 }
 
 /* Thanh điều hướng đáy (điện thoại): Trang chính · Nhập số · Đánh giá · Báo cáo · Menu */

@@ -21,6 +21,28 @@
     return PHASES.includes(k) ? token(`--ph-${k.toLowerCase()}`) || 'currentColor' : '';
   }
   const seriesColor = j => token(`--series-${j % N_SERIES + 1}`) || 'currentColor';
+  // Ký hiệu điểm từng đường: pha A tròn, B vuông, C tam giác (không phân biệt chỉ bằng màu — vàng pha A chỉ ~2:1 trên nền trắng,
+  // WCAG 1.4.1 / 1.4.11); đường không gắn pha lần lượt theo thứ tự. Điểm đặc có viền sẫm; xuất xưởng: cùng hình, rỗng; đang nhập: hình thoi.
+  const SHAPES = ['circle', 'square', 'triangle', 'tri-down'];
+  function lineShapes(lines, names) {
+    const used = new Set(), out = {};
+    let j = 0;
+    names.forEach(n => {
+      const ph = String(lines[n][0] && lines[n][0].phase || '').trim().toUpperCase(), i = ['A', 'B', 'C'].indexOf(ph);
+      if (i >= 0 && !used.has(i)) { out[n] = SHAPES[i]; used.add(i); } else out[n] = SHAPES[j++ % SHAPES.length];
+    });
+    return out;
+  }
+  // hình điểm tại (cx, cy), cỡ r (bán kính tương đương); attrs: thuộc tính SVG thêm (fill, stroke, class…)
+  function marker(shape, cx, cy, r, attrs, inner = '') {
+    const p = pts => `<polygon points="${pts.map(([x, y]) => `${(cx + x).toFixed(1)},${(cy + y).toFixed(1)}`).join(' ')}" ${attrs}>${inner}</polygon>`;
+    if (shape === 'square') { const s = r * 0.9; return p([[-s, -s], [s, -s], [s, s], [-s, s]]); }
+    if (shape === 'triangle') { const s = r * 1.25; return p([[0, -s], [s, s * 0.75], [-s, s * 0.75]]); }
+    if (shape === 'tri-down') { const s = r * 1.25; return p([[0, s], [s, -s * 0.75], [-s, -s * 0.75]]); }
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" ${attrs}>${inner}</circle>`;
+  }
+  const legendMark = (shape, col, hollow) => `<svg class="lg-mark" viewBox="0 0 14 14" aria-hidden="true" focusable="false">${marker(shape, 7, 7, 4.2,
+    hollow ? `class="tc-hollow"${col ? ` stroke="${col}"` : ''} stroke-width="1.8"` : `fill="${col}" class="tc-mark"`)}</svg>`;
   // màu từng đường (máy · pha): theo pha nếu có, trùng pha / không pha → bảng màu phụ
   function lineColors(lines, names) {
     const used = new Set(), out = {};
@@ -266,7 +288,7 @@
     const lines = {};
     pts.forEach(r => { const k = `${r.serial_no}${r.phase ? ' · pha ' + r.phase : ''}`; (lines[k] = lines[k] || []).push(r); });
     const names = Object.keys(lines).sort();
-    const colOf = lineColors(lines, names);
+    const colOf = lineColors(lines, names), shapeOf = lineShapes(lines, names);
     const tagOf = n => (lines[n][0] && lines[n][0].phase ? `pha ${lines[n][0].phase}` : n);
     const t = s => new Date(s + 'T00:00:00').getTime();
     const fcs = forecastsOf(lines, names);
@@ -335,7 +357,7 @@
           svg += `<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" class="tc-hollow" stroke="${col}" stroke-width="3"><title>${esc(n)} — ${esc(r.test_date)} (${CUR_LABEL}, chưa lưu CSDL)\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></polygon>`;
           return;
         }
-        svg += `<circle cx="${sx(t(r.test_date))}" cy="${sy(Number(r.value_cmp))}" r="${fat ? 5 : 4}" ${fat ? 'class="tc-hollow"' : `fill="${col}"`} stroke="${col}" stroke-width="2"><title>${esc(n)} — ${esc(r.test_date)} (${esc(Common.KIND_LABEL[r.kind] || r.kind)})\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></circle>`;
+        svg += marker(shapeOf[n], sx(t(r.test_date)), sy(Number(r.value_cmp)), fat ? 5 : 4.5, fat ? `class="tc-hollow" stroke="${col}" stroke-width="2"` : `fill="${col}" class="tc-mark"`, `<title>${esc(n)} — ${esc(r.test_date)} (${esc(Common.KIND_LABEL[r.kind] || r.kind)})\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title>`);
       });
     });
     spread(limLabels, 13, Tp + 10, H - B - 4).forEach(l => {
@@ -343,7 +365,7 @@
     });
     svg += '</svg>';
     const hasFc = Object.values(fcs).some(f => f.fc.ok);
-    const legend = `<div class="legend">${names.map(n => `<span><i class="swatch" style="--c:${colOf[n]}"></i>${esc(n)}</span>`).join('')}<span><i class="hollow"></i>Xuất xưởng (FAT)</span>${pts.some(r => r.kind === 'CUR') ? `<span><i class="diamond"></i>${CUR_LABEL}</span>` : ''}`
+    const legend = `<div class="legend">${names.map(n => `<span>${legendMark(shapeOf[n], colOf[n])}${esc(n)}</span>`).join('')}<span>${legendMark(names.length > 1 ? 'circle' : shapeOf[names[0]], '', true)}Xuất xưởng (FAT)</span>${pts.some(r => r.kind === 'CUR') ? `<span><i class="diamond"></i>${CUR_LABEL}</span>` : ''}`
       + (hasFc ? `<span>— — dự báo (độ dốc Sen) · vùng mờ: khoảng dự báo 95% · <span class="tc-limit-key">- - ngưỡng QĐ 1901</span>${names.length > 1 ? ' (màu theo pha)' : ''}</span>` : '') + '</div>';
     let tbl = '<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày</th><th>Lần TN</th><th>Thiết bị / pha</th><th>Giá trị đo</th><th>Nhiệt độ</th><th>Giá trị so sánh</th><th>Khởi đầu</th><th>% thay đổi</th><th>Đánh giá lúc đo</th></tr></thead><tbody>';
     pts.slice().sort((a, b) => a.test_date.localeCompare(b.test_date) || a.serial_no.localeCompare(b.serial_no)).forEach(r => {

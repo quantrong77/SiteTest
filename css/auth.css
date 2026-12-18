@@ -6,6 +6,8 @@
 }
 .acct:hover { border-color: var(--chrome-line-hover); }
 .acct.ghost { background: transparent; cursor: default; }
+/* thanh trên nền sáng (src/shell.css): chữ nút "Kết nối CSDL" / "Đang kết nối…" theo màu chữ phụ đậm, không dùng chữ sáng của nền tối */
+.shell-header .acct.ghost { color: var(--ink-2); border-color: var(--line-strong); }
 button.acct.ghost { cursor: pointer; }
 .acct.signin { background: var(--top-ink); color: var(--top); border-color: var(--top-ink); font-weight: 600; }
 .acct-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

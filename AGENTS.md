@@ -98,5 +98,11 @@ Repo là **công khai**.
   - Không viết script nội tuyến hay `onclick=`; nạp thư viện / gọi máy chủ ngoài mới thì thêm nguồn đó vào CSP
     trong `public/_headers` (test `headers.test.js` quét URL trong mã và báo thiếu).
   - Không tràn ngang ở bề rộng 390 px.
-  - Có nhãn cho ô nhập và `aria-label` cho nút chỉ có ký hiệu.
+  - Có nhãn cho ô nhập và `aria-label` cho nút chỉ có ký hiệu. Ô nhập / ô chọn trong bảng (không có `<label>`) cần `aria-label`
+    nêu cột và dòng. Nút có chữ hiện mà cần thêm ngữ cảnh thì thêm `<span class="sr-only">…</span>`, không dùng `aria-label`
+    khác chữ hiện (axe báo `label-content-name-mismatch`).
+  - Mục mờ / không áp dụng dùng màu `--faint`, không dùng `opacity` (làm chữ thiếu tương phản). Màu trạng thái và màu pha
+    không là tín hiệu duy nhất: kèm chữ hoặc hình (biểu đồ xu hướng: pha A tròn, B vuông, C tam giác).
+  - Báo cho trình đọc màn hình qua `A11y.announce(msg)` (`js/ui/a11y.js`); vùng cuộn được tự thêm `tabindex` và nhãn.
+  - Đổi giao diện thì chạy `python tools/a11y_audit.py` (axe-core, WCAG 2.1 A / AA, 1440 và 390 px) — phải ra 0 vi phạm.
 - Câu chữ: tiếng Việt rõ ràng, viết theo cách người thí nghiệm hiểu. Thông báo lỗi nói cái gì sai và cách sửa.

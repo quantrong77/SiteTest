@@ -35,7 +35,7 @@
   --top: var(--brand-900);
   --top-ink: #eef4fb;
   --on-dark: #ffffff;         /* chữ trên nền xanh điện lực đậm */
-  --pass: #1a7f4b; --pass-bg: #e2f3e9;
+  --pass: #17773f; --pass-bg: #e2f3e9;
   --warn: #8f5d00; --warn-bg: #fcf0d2;
   --fail: #b8261c; --fail-bg: #fde6e3;
   --missing: #6a4c9c; --missing-bg: #efe9f9;

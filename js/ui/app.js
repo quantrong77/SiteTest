@@ -326,7 +326,7 @@
     wrap.innerHTML = '<div class="sess-bar">'
       + '<span class="sess-now" title="Biên bản đang lập / đang mở trong app">Phiên hiện tại</span>'
       + `<button type="button" class="record-edit sess-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
-      + 'title="Sửa thông tin chung & cấu hình biên bản" aria-label="Phiên hiện tại — sửa thông tin chung & cấu hình biên bản">'
+      + 'title="Sửa thông tin chung & cấu hình biên bản"><span class="sr-only">Sửa thông tin chung & cấu hình biên bản: </span>'
       + `<span class="sess-dev">${esc(T().label)}</span>${sn}`
       + f('Ngày', esc(v['meta.date'] ? `${v['meta.date']}${v['meta.time'] ? ' ' + v['meta.time'] : ''}` : 'chưa có'))
       + f('Loại', esc(v['meta.reason'] || 'chưa chọn'))
@@ -918,11 +918,11 @@
       const tick = !S.skipped && (state.sum.tick[s.id] ?? autoTick);
       const ev = state.sum.ev[s.id] || '';
       h += `<tr class="${S.skipped ? 'sec-skipped' : S.status ? 'st-' + S.status : ''}"><td>${s.no}</td><td>${esc(s.title)}</td>
-        <td><input type="checkbox" data-sumtick="${s.id}" ${tick ? 'checked' : ''} ${S.skipped ? 'disabled aria-label="Hạng mục không thực hiện"' : ''}></td>
+        <td><input type="checkbox" data-sumtick="${s.id}" ${tick ? 'checked' : ''} ${S.skipped ? `disabled aria-label="Hạng mục ${esc(String(s.no))} không thực hiện"` : `aria-label="Đã thí nghiệm hạng mục ${esc(String(s.no))}"`}></td>
         <td><span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span></td>
         ${(() => { const c = FindingKind.counts(byKind.standard.filter(f => f.sec === s.id)), tl = byKind.trend.filter(f => f.sec === s.id), tb = tl.filter(f => f.trendFail).length;
           return `<td class="num">${c.pass} / ${c.warn} / ${c.fail} / ${c.missing}</td><td class="num">${tl.length ? `${tl.length - tb} / ${tb ? `<b class="t-fail">${tb}</b>` : 0}` : '—'}</td>`; })()}
-        <td><select data-sumev="${s.id}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`;
+        <td><select data-sumev="${s.id}" aria-label="Ghi vào BBTN — hạng mục ${esc(String(s.no))}. ${esc(s.title)}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`;
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
@@ -1336,12 +1336,30 @@
     const head = $('.panel[data-sec] .panel-head .badge', main);
     const secEl = $('.panel[data-sec]', main);
     if (head && secEl) { const S = res.sec[secEl.dataset.sec]; head.className = `badge ${S.status ? 'st-' + S.status : 'st-none'}`; head.textContent = S.text || 'Chưa nhập'; }
+    announceEval(secEl, byKey);
     const flag = $('[data-wfflag]', main);
     if (flag && secEl) { const c = res.sec[secEl.dataset.sec].counts, n = c.fail + c.warn; flag.textContent = n || ''; flag.hidden = !n; }
     renderNav();
     renderRecordChip();
     // trang Nhập hiện trường: trạng thái ô, tiến độ, bản đồ ô (không vẽ lại để giữ bàn phím)
     if (current === 'field' && window.FieldUI) FieldUI.refresh();
+  }
+
+  // Trình đọc màn hình: báo khi đánh giá của hạng mục đang mở hoặc của ô đang nhập đổi (màu viền / huy hiệu không tự được đọc)
+  let lastEval = null;
+  function announceEval(secEl, byKey) {
+    const stOf = {}; Object.keys(byKey).forEach(x => { if (byKey[x].status !== 'info') stOf[x] = byKey[x].status; });
+    if (!secEl || !window.A11y) { lastEval = null; return; }
+    const sec = secEl.dataset.sec, S = res.sec[sec], a = document.activeElement;
+    const k = a && a.dataset && a.dataset.k, f = k && byKey[k];
+    const now = { sec, text: S.text || 'Chưa nhập', stOf };
+    const was = lastEval; lastEval = now;
+    if (!was || was.sec !== sec) return; // mở trang mới: tiêu đề trang đã có trạng thái, không đọc
+    const parts = [];
+    // ô đang nhập đổi trạng thái (so với lần đánh giá trước của chính ô đó)
+    if (k && stOf[k] && stOf[k] !== 'missing' && was.stOf[k] !== stOf[k]) parts.push(`Ô đang nhập: ${ST_TEXT[stOf[k]]}${f.dev ? ` (${f.dev.trim()})` : ''}`);
+    if (was.text !== now.text) parts.push(`Hạng mục ${(schema.sections.find(s => s.id === sec) || {}).no || ''}: ${now.text}`);
+    if (parts.length) A11y.announce(parts.join('. '));
   }
 
   let evalT = null;

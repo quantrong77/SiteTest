@@ -102,7 +102,7 @@
     h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
     const w = treeW();
     h += `<div class="cat-wrap"${w ? ` style="--cat-tree-w:${w}px"` : ''}><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div>`
-      + `<div class="cat-split" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh bề rộng cột danh mục (nhấp đúp: về mặc định)" title="Kéo để chỉnh bề rộng · nhấp đúp: về mặc định" tabindex="0"${w ? ` aria-valuenow="${w}"` : ''}></div>`
+      + `<div class="cat-split" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh bề rộng cột danh mục (nhấp đúp: về mặc định)" title="Kéo để chỉnh bề rộng · nhấp đúp: về mặc định" tabindex="0" aria-valuemin="${W_MIN}"${w ? ` aria-valuenow="${w}"` : ''}></div>`
       + `<div id="catForm" class="cat-form">${formHTML()}</div></div>`;
     return `<section class="panel">${h}</section>`;
   }
@@ -431,6 +431,7 @@
 
   async function afterRender() {
     if (!DB.user) return;
+    syncSplit();
     await load(false);
     refresh();
   }
@@ -460,9 +461,14 @@
     const max = Math.max(W_MIN, wrap.getBoundingClientRect().width - FORM_MIN - 14);
     return Math.round(Math.min(max, Math.max(W_MIN, px)));
   }
+  // thanh kéo (role="separator" có tiêu điểm) cần aria-valuenow: bề rộng cột danh mục đang hiển thị (px), cả khi đang ở bề rộng mặc định
+  function syncSplit(wrap = $('.cat-wrap')) {
+    const sp = wrap && wrap.querySelector('.cat-split'), box = wrap && wrap.querySelector('.cat-tree-box');
+    if (sp && box) sp.setAttribute('aria-valuenow', Math.round(box.getBoundingClientRect().width));
+  }
   function setW(wrap, px, save) {
     const sp = wrap.querySelector('.cat-split');
-    if (px == null) { wrap.style.removeProperty('--cat-tree-w'); if (sp) sp.removeAttribute('aria-valuenow'); }
+    if (px == null) { wrap.style.removeProperty('--cat-tree-w'); syncSplit(wrap); }
     else { wrap.style.setProperty('--cat-tree-w', px + 'px'); if (sp) sp.setAttribute('aria-valuenow', px); }
     if (save) LocalStore.set(W_KEY, px == null ? null : px);
   }

@@ -54,4 +54,9 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .trend-svg .tc-limit-ink { fill: var(--chart-limit); }
 .trend-svg .tc-reset { stroke: var(--chart-reset); }
 .trend-svg .tc-hollow { fill: var(--panel); }
+/* điểm đặc: viền sẫm để điểm vàng (pha A) vẫn nổi trên nền trắng; hình điểm phân biệt pha (db-ui.js lineShapes) */
+.trend-svg .tc-mark, .lg-mark .tc-mark { stroke: var(--chart-ink); stroke-width: 1.2; }
+.lg-mark { width: 14px; height: 14px; flex: none; overflow: visible; }
+.lg-mark .tc-hollow { fill: var(--panel); }
+.lg-mark .tc-hollow:not([stroke]) { stroke: var(--muted); }
 .trend-svg .tc-halo { stroke: var(--panel); }

@@ -41,6 +41,14 @@ toggle?.addEventListener('click', () => {
   const isOpen = nav?.classList.toggle('is-open') || false;
   if (backdrop) backdrop.hidden = !isOpen;
   toggle.setAttribute('aria-expanded', String(isOpen));
+  // mở ngăn điều hướng (điện thoại / máy tính bảng): tiêu điểm vào mục đang chọn để duyệt bằng bàn phím / trình đọc màn hình
+  if (isOpen) (nav?.querySelector<HTMLElement>('.nav-item.active, .nav-item') || nav)?.focus();
+});
+// Esc đóng ngăn điều hướng, trả tiêu điểm về nút mở
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !nav?.classList.contains('is-open') || document.querySelector('dialog[open]')) return;
+  closeNav();
+  toggle?.focus();
 });
 backdrop?.addEventListener('click', closeNav);
 document.addEventListener('click', event => {

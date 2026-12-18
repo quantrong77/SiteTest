@@ -31,7 +31,8 @@
   // Biểu tượng SVG (thay emoji: emoji hiển thị khác nhau theo máy, làm nút cao lệch)
   const MIC = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
   const STOP = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" class="fill"/></svg>';
-  const label = on => (on ? `${STOP}<span>Dừng đọc</span>` : `${MIC}<span>Đọc số</span>`);
+  // tên đọc được = chữ hiển thị + phần ẩn (WCAG 2.5.3: tên nút chứa chữ nhìn thấy)
+  const label = on => (on ? `${STOP}<span>Dừng đọc</span><span class="sr-only"> bằng giọng nói</span>` : `${MIC}<span>Đọc số</span><span class="sr-only"> bằng giọng nói</span>`);
   const heard = detail => { document.dispatchEvent(new CustomEvent('voice:heard', { detail })); showHeard(detail); };
 
   // ===== Phản hồi khi nhập bằng giọng nói (không cần nhìn màn hình) =====
@@ -156,7 +157,7 @@
     try { recognition.start(); } catch (_) {}
   }
   function buttonHTML() {
-    return `<span class="voice-controls"><button type="button" class="btn small${active ? ' primary' : ''}" data-voice aria-pressed="${active}" aria-label="Nhập số liệu bằng giọng nói">${label(active)}</button><label class="voice-cont"><input type="checkbox" data-voice-continuous> Liên tục</label>${readbackHTML()}<span class="voice-heard" data-voice-heard aria-live="polite"></span></span>`;
+    return `<span class="voice-controls"><button type="button" class="btn small${active ? ' primary' : ''}" data-voice aria-pressed="${active}" title="Nhập số liệu bằng giọng nói">${label(active)}</button><label class="voice-cont"><input type="checkbox" data-voice-continuous> Liên tục</label>${readbackHTML()}<span class="voice-heard" data-voice-heard aria-live="polite"></span></span>`;
   }
   const readbackHTML = () => `<label class="voice-cont" title="Máy đọc lại tên ô và số vừa nhập (micro tạm dừng khi máy nói)"><input type="checkbox" data-voice-readback ${readback ? 'checked' : ''}> Đọc lại</label>`;
   document.addEventListener('change', e => {
