@@ -83,6 +83,7 @@ button.home-tile:hover .home-ico { transform: scale(1.06); background: var(--pan
 .bs-table td { vertical-align: top; }
 .bs-table td:last-child .row-actions { flex-wrap: nowrap; }
 .bs-table select { min-width: 11em; }
+.bs-table input.bs-phase { width: 4.5em; }
 
 /* Thanh soát cạnh PDF: trạng thái lưu */
 .pdf-save-state { font-size: .85em; color: var(--muted); align-self: center; margin-right: 4px; white-space: nowrap; }

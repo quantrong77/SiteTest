@@ -10,23 +10,24 @@
     BUSHING_AC: 'Thử AC sứ', NOLOAD: 'Không tải', MOISTURE: 'Độ ẩm cách điện cứng', OLTC: 'OLTC', BCT_IR: 'TI chân sứ – cách điện',
     BCT_RATIO: 'TI chân sứ – tỷ số', BCT_DCR: 'TI chân sứ – R một chiều', BCT_EXC: 'TI chân sứ – đặc tính V-A', VECTOR: 'Tổ đấu dây', VISUAL: 'Kiểm tra bên ngoài', BCT: 'TI chân sứ',
   };
-  // màu đường không gắn pha (tránh vàng / xanh lá / đỏ của pha A, B, C)
-  const COLORS = ['#0d5aa7', '#7c3aed', '#0e7490', '#be185d', '#c2410c', '#475569'];
-  // màu pha: cùng mã với vạch màu đầu cột bảng nhập (--ph-a/b/c/n trong app.css)
-  const PH_FALLBACK = { A: '#e0b000', B: '#1e9e57', C: '#d23b2e', N: '#5b6b7a' };
+  // màu lấy từ token CSS (css/app/01-tokens.css): pha --ph-a/b/c/n (cùng vạch màu đầu cột bảng nhập),
+  // đường không gắn pha --series-1..6 (tránh vàng / xanh lá / đỏ của pha A, B, C)
+  const PHASES = ['A', 'B', 'C', 'N'], N_SERIES = 6;
+  function token(name) {
+    return typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : '';
+  }
   function phaseColor(ph) {
     const k = String(ph || '').trim().toUpperCase();
-    if (!PH_FALLBACK[k]) return '';
-    const v = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue(`--ph-${k.toLowerCase()}`).trim() : '';
-    return v || PH_FALLBACK[k];
+    return PHASES.includes(k) ? token(`--ph-${k.toLowerCase()}`) || 'currentColor' : '';
   }
+  const seriesColor = j => token(`--series-${j % N_SERIES + 1}`) || 'currentColor';
   // màu từng đường (máy · pha): theo pha nếu có, trùng pha / không pha → bảng màu phụ
   function lineColors(lines, names) {
     const used = new Set(), out = {};
     let j = 0;
     names.forEach(n => {
       const pc = phaseColor(lines[n][0] && lines[n][0].phase);
-      if (pc && !used.has(pc)) { out[n] = pc; used.add(pc); } else out[n] = COLORS[j++ % COLORS.length];
+      if (pc && !used.has(pc)) { out[n] = pc; used.add(pc); } else out[n] = seriesColor(j++);
     });
     return out;
   }
@@ -69,7 +70,7 @@
       const saved = st.db && st.db.sessionId;
       h += `<h3>Biên bản đang mở</h3><div class="callout">${esc(st.v['meta.serial'] || '—')} · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}
         — ${saved ? `đã lưu CSDL (id <code>${esc(st.db.sessionId.slice(0, 8))}</code>${st.db.savedAt ? ', ' + esc(new Date(st.db.savedAt).toLocaleString('vi-VN')) : ''})` : 'chưa lưu CSDL'}
-        <div class="hint-text" style="margin-top:8px">Gắn thiết bị vào ngăn lộ (áp dụng khi thiết bị chưa thuộc ngăn nào):</div><div id="bayPicker">${Catalog.bayPickerHTML()}</div>
+        <div class="hint-text gap-top">Gắn thiết bị vào ngăn lộ (áp dụng khi thiết bị chưa thuộc ngăn nào):</div><div id="bayPicker">${Catalog.bayPickerHTML()}</div>
         <div class="row-actions">
           <button class="btn primary" data-act="dbSave" ${DB.canEdit() ? '' : 'disabled'}>Lưu lên CSDL (bản nháp)</button>
           <button class="btn" data-act="dbSaveFinal" ${DB.canEdit() ? '' : 'disabled'}>Lưu & chốt (final)</button>
@@ -159,7 +160,7 @@
     h += groups.map(g => `<optgroup label="${esc(g)}">${choices.filter(e => e.where === g).map(e => opt(e.id, `${e.serial}${e.name ? ` — ${e.name}` : ''} (${e.n})${e.id === curEqId() ? ' · biên bản đang mở' : ''}`, e.id === sel)).join('')}</optgroup>`).join('');
     h += '</select></div>';
     h += `<div class="field wide"><label for="dbSessQ">Tìm nhanh</label><input id="dbSessQ" type="search" value="${esc(F.q)}" placeholder="Số chế tạo, tên thiết bị, ngày, số biên bản, lý do…" autocomplete="off"></div>`;
-    h += `</div>${F.sub || F.bay || sel || F.q ? '<div class="row-actions" style="margin-top:0"><button class="btn small" data-act="dbFilterClear">Bỏ lọc</button></div>' : ''}`;
+    h += `</div>${F.sub || F.bay || sel || F.q ? '<div class="row-actions flush-top"><button class="btn small" data-act="dbFilterClear">Bỏ lọc</button></div>' : ''}`;
     return h + `<div id="dbSessList">${sessionsListHTML()}</div>`;
   }
   function sessionsListHTML() {
@@ -167,14 +168,14 @@
     const filtered = !!(F.sub || F.bay || eqSelected() || F.q);
     let h = `<div class="hint-text">${filtered ? `Hiện ${shown.length}/${sessions.length} biên bản theo bộ lọc.` : `Hiện tất cả ${sessions.length} biên bản.`}</div>`;
     if (!shown.length) return h + '<div class="empty">Không có biên bản phù hợp bộ lọc.</div>';
-    h += '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>';
+    h += '<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>';
     shown.forEach(s => {
       const cur = App.state.db && App.state.db.sessionId === s.id;
       h += `<tr class="${s.n_fail ? 'st-fail' : ''}"><td class="num">${esc(s.test_date)}</td><td>${esc(Common.KIND_LABEL[s.kind] || s.kind)}</td>
         <td>${esc(s.serial_no)}${s.equipment_name ? `<div class="note">${esc(s.equipment_name)}</div>` : ''}${s.bay_code ? `<div class="note">${esc(s.substation_name || '')} · ${esc(s.bay_code)}</div>` : ''}</td>
         <td><span class="badge ${s.status === 'final' ? 'st-pass' : 'st-info'}">${s.status === 'final' ? 'Đã chốt' : 'Nháp'}</span>${cur ? ' <span class="badge st-missing">đang mở</span>' : ''}</td>
         <td class="num">${s.n_values}</td><td class="num">${s.n_fail || ''}</td><td>${s.source === 'factory_import' ? 'Test report' : s.source === 'manual' ? 'BBTN cũ' : 'Hiện trường'}</td>
-        <td><div class="row-actions" style="margin:0">
+        <td><div class="row-actions flush">
           ${s.has_form ? `<button class="btn small" data-act="dbOpen" data-id="${s.id}">Mở</button><button class="btn small" data-act="dbReviewPdf" data-id="${s.id}">Mở cùng PDF</button><button class="btn small" data-act="dbExport" data-id="${s.id}">Xuất BBTN .docx</button>` : ''}
           <button class="btn small" data-act="dbDocs" data-id="${s.id}">Tài liệu</button>
           <button class="btn small" data-act="dbTrendOf" data-eq="${s.equipment_id}">Xu hướng</button>
@@ -279,20 +280,20 @@
     const W = 920, H = 334, L = 64, R = 44, Tp = 14, B = 56;
     const sx = x => L + (x - x0) / (x1 - x0) * (W - L - R), sy = y => Tp + (1 - (y - y0) / (y1 - y0)) * (H - Tp - B);
     const unit = pts[0].unit || '';
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ xu hướng" style="width:100%;max-width:${W}px;height:auto;display:block">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ xu hướng" class="trend-svg">`;
     for (let i = 0; i <= 4; i++) {
       const y = y0 + (y1 - y0) * i / 4, py = sy(y);
-      svg += `<line x1="${L}" x2="${W - R}" y1="${py}" y2="${py}" stroke="#e7eaed"/><text x="${L - 8}" y="${py + 4}" text-anchor="end" font-size="11" fill="#5d6874">${esc(fmt(y))}</text>`;
+      svg += `<line x1="${L}" x2="${W - R}" y1="${py}" y2="${py}" class="tc-grid"/><text x="${L - 8}" y="${py + 4}" text-anchor="end" font-size="11" class="tc-ink">${esc(fmt(y))}</text>`;
     }
     // nhãn ngày: hai hàng so le khi các lần đo gần nhau; hết chỗ thì chỉ để vạch (rê chuột xem ngày)
     const lastX = [-Infinity, -Infinity], LBL = 66;
     [...new Set(pts.map(r => r.test_date))].sort().forEach(d => {
       const px = sx(t(d)), txt = esc(d.split('-').reverse().join('/'));
       const row = px - lastX[0] >= LBL ? 0 : px - lastX[1] >= LBL ? 1 : -1;
-      svg += `<line x1="${px}" x2="${px}" y1="${Tp}" y2="${H - B + (row === 1 ? 16 : 4)}" stroke="${row < 0 ? '#e2e6ea' : '#f0f2f4'}"><title>${txt}</title></line>`;
-      if (row >= 0) { lastX[row] = px; svg += `<text x="${px}" y="${H - B + 16 + row * 15}" text-anchor="middle" font-size="11" fill="#5d6874">${txt}</text>`; }
+      svg += `<line x1="${px}" x2="${px}" y1="${Tp}" y2="${H - B + (row === 1 ? 16 : 4)}" class="${row < 0 ? 'tc-gx' : 'tc-gx2'}"><title>${txt}</title></line>`;
+      if (row >= 0) { lastX[row] = px; svg += `<text x="${px}" y="${H - B + 16 + row * 15}" text-anchor="middle" font-size="11" class="tc-ink">${txt}</text>`; }
     });
-    svg += `<text x="12" y="${Tp + 4}" font-size="11" fill="#5d6874" transform="rotate(-90 12 ${Tp + 4})" text-anchor="end">${esc(unit)}</text>`;
+    svg += `<text x="12" y="${Tp + 4}" font-size="11" class="tc-ink" transform="rotate(-90 12 ${Tp + 4})" text-anchor="end">${esc(unit)}</text>`;
     // dự báo (tham khảo): dải khoảng dự báo 95% (OLS), đường Sen (khớp: liền mảnh; dự báo: nét đứt), ngưỡng QĐ 1901 (nét đứt đỏ), mốc khởi đầu sau sửa chữa
     const day = 86400e3, limLabels = [];
     names.forEach(n => {
@@ -311,11 +312,11 @@
       }
       // ngưỡng: một đường → đỏ; nhiều pha → màu của pha (nét chấm), nhãn giãn ra cho khỏi chồng
       if (names.length <= 3) (fc.limits || []).forEach(l => {
-        const lc = names.length > 1 ? col : '#b91c1c', ly = sy(Number(l.value));
-        svg += `<line x1="${L}" x2="${W - R}" y1="${ly}" y2="${ly}" stroke="${lc}" stroke-width="1.2" stroke-dasharray="3 3"><title>Ngưỡng QĐ 1901: ${esc(fmt(l.value))} ${esc(unit)} (${esc(n)})</title></line>`;
+        const lc = names.length > 1 ? col : '', ly = sy(Number(l.value));
+        svg += `<line x1="${L}" x2="${W - R}" y1="${ly}" y2="${ly}" ${lc ? `stroke="${lc}"` : 'class="tc-limit"'} stroke-width="1.2" stroke-dasharray="3 3"><title>Ngưỡng QĐ 1901: ${esc(fmt(l.value))} ${esc(unit)} (${esc(n)})</title></line>`;
         limLabels.push({ y: ly - 4, col: lc, text: `${l.pct > 0 ? '+' : ''}${fmt(l.pct, 0)}% khởi đầu${names.length > 1 ? ` (${tagOf(n)})` : ''}` });
       });
-      if (f.reset) svg += `<line x1="${sx(t(f.reset))}" x2="${sx(t(f.reset))}" y1="${Tp}" y2="${H - B}" stroke="#a16207" stroke-dasharray="4 3"><title>Giá trị khởi đầu sau sửa chữa ${esc(f.reset)}</title></line>`;
+      if (f.reset) svg += `<line x1="${sx(t(f.reset))}" x2="${sx(t(f.reset))}" y1="${Tp}" y2="${H - B}" class="tc-reset" stroke-dasharray="4 3"><title>Giá trị khởi đầu sau sửa chữa ${esc(f.reset)}</title></line>`;
     });
     names.forEach(n => {
       const col = colOf[n];
@@ -326,20 +327,20 @@
         // biên bản đang nhập: hình thoi viền đậm
         if (r.kind === 'CUR') {
           const cx = sx(t(r.test_date)), cy = sy(Number(r.value_cmp)), d = 7;
-          svg += `<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" fill="#fff" stroke="${col}" stroke-width="3"><title>${esc(n)} — ${esc(r.test_date)} (${CUR_LABEL}, chưa lưu CSDL)\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></polygon>`;
+          svg += `<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" class="tc-hollow" stroke="${col}" stroke-width="3"><title>${esc(n)} — ${esc(r.test_date)} (${CUR_LABEL}, chưa lưu CSDL)\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></polygon>`;
           return;
         }
-        svg += `<circle cx="${sx(t(r.test_date))}" cy="${sy(Number(r.value_cmp))}" r="${fat ? 5 : 4}" fill="${fat ? '#fff' : col}" stroke="${col}" stroke-width="2"><title>${esc(n)} — ${esc(r.test_date)} (${esc(Common.KIND_LABEL[r.kind] || r.kind)})\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></circle>`;
+        svg += `<circle cx="${sx(t(r.test_date))}" cy="${sy(Number(r.value_cmp))}" r="${fat ? 5 : 4}" ${fat ? 'class="tc-hollow"' : `fill="${col}"`} stroke="${col}" stroke-width="2"><title>${esc(n)} — ${esc(r.test_date)} (${esc(Common.KIND_LABEL[r.kind] || r.kind)})\n${esc(fmt(r.value_cmp))} ${esc(unit)}${r.change_pct !== null ? `\nThay đổi so với khởi đầu: ${esc(fmt(r.change_pct, 2))} %` : ''}</title></circle>`;
       });
     });
     spread(limLabels, 13, Tp + 10, H - B - 4).forEach(l => {
-      svg += `<text x="${W - R - 4}" y="${l.y}" text-anchor="end" font-size="10.5" font-weight="600" fill="${l.col}" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(l.text)}</text>`;
+      svg += `<text x="${W - R - 4}" y="${l.y}" text-anchor="end" font-size="10.5" font-weight="600" ${l.col ? `fill="${l.col}" class="tc-halo"` : 'class="tc-halo tc-limit-ink"'} stroke-width="3" paint-order="stroke">${esc(l.text)}</text>`;
     });
     svg += '</svg>';
     const hasFc = Object.values(fcs).some(f => f.fc.ok);
-    const legend = `<div class="legend">${names.map(n => `<span><i style="background:${colOf[n]}"></i>${esc(n)}</span>`).join('')}<span><i class="hollow"></i>Xuất xưởng (FAT)</span>${pts.some(r => r.kind === 'CUR') ? `<span><i class="diamond"></i>${CUR_LABEL}</span>` : ''}`
-      + (hasFc ? `<span>— — dự báo (độ dốc Sen) · vùng mờ: khoảng dự báo 95% · <span style="color:#b91c1c">- - ngưỡng QĐ 1901</span>${names.length > 1 ? ' (màu theo pha)' : ''}</span>` : '') + '</div>';
-    let tbl = '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày</th><th>Lần TN</th><th>Thiết bị / pha</th><th>Giá trị đo</th><th>Nhiệt độ</th><th>Giá trị so sánh</th><th>Khởi đầu</th><th>% thay đổi</th><th>Đánh giá lúc đo</th></tr></thead><tbody>';
+    const legend = `<div class="legend">${names.map(n => `<span><i class="swatch" style="--c:${colOf[n]}"></i>${esc(n)}</span>`).join('')}<span><i class="hollow"></i>Xuất xưởng (FAT)</span>${pts.some(r => r.kind === 'CUR') ? `<span><i class="diamond"></i>${CUR_LABEL}</span>` : ''}`
+      + (hasFc ? `<span>— — dự báo (độ dốc Sen) · vùng mờ: khoảng dự báo 95% · <span class="tc-limit-key">- - ngưỡng QĐ 1901</span>${names.length > 1 ? ' (màu theo pha)' : ''}</span>` : '') + '</div>';
+    let tbl = '<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày</th><th>Lần TN</th><th>Thiết bị / pha</th><th>Giá trị đo</th><th>Nhiệt độ</th><th>Giá trị so sánh</th><th>Khởi đầu</th><th>% thay đổi</th><th>Đánh giá lúc đo</th></tr></thead><tbody>';
     pts.slice().sort((a, b) => a.test_date.localeCompare(b.test_date) || a.serial_no.localeCompare(b.serial_no)).forEach(r => {
       tbl += `<tr${r.kind === 'CUR' ? ' class="tr-current"' : ''}><td class="num">${esc(r.test_date)}</td><td>${r.kind === 'CUR' ? `<b>${CUR_LABEL}</b>` : esc(Common.KIND_LABEL[r.kind] || r.kind)}</td><td>${esc(r.serial_no)}${r.phase ? ' · ' + esc(r.phase) : ''}</td>
         <td class="num">${esc(fmt(r.value))} ${esc(r.unit || '')}</td><td class="num">${r.temp_c !== null ? esc(fmt(r.temp_c, 1)) + ' °C' : ''}</td>
@@ -384,7 +385,7 @@
         + `<td class="num">${ols ? `${esc(fmt(ols.forecastValue))}${ols.interval ? ` <span class="muted">[${esc(fmt(ols.interval.lower))}; ${esc(fmt(ols.interval.upper))}]</span>` : ''}` : ''}</td>`
         + `<td>${cross}</td><td>${w ? `<span class="badge st-${w.status === 'exceeded' ? 'fail' : 'warn'}">${w.status === 'exceeded' ? 'Đã vượt ngưỡng' : `Dự báo chạm ngưỡng ${esc(vn(w.date))}`}</span>` : ''}</td></tr>`;
     }).join('');
-    return `<h3>Dự báo xu hướng ${T.fcYears} năm (tham khảo)</h3><div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Thiết bị / pha</th><th>Số lần đo</th><th>Xu hướng (Mann–Kendall)</th>`
+    return `<h3>Dự báo xu hướng ${T.fcYears} năm (tham khảo)</h3><div class="table-scroll"><table class="ftable"><thead><tr><th>Thiết bị / pha</th><th>Số lần đo</th><th>Xu hướng (Mann–Kendall)</th>`
       + `<th>Tốc độ Sen (${esc(unit)}/năm) [KTC 95%]</th><th>Dự báo sau ${T.fcYears} năm [khoảng 95%]</th><th>Chạm ngưỡng QĐ 1901</th><th>Cảnh báo</th></tr></thead><tbody>${rows}</tbody></table></div>`
       + '<div class="hint-text">Dự báo dùng các lần đo từ <b>mốc khởi đầu</b> (lần sau sửa chữa được lấy làm khởi đầu mới → xuất xưởng → sau lắp đặt → lần sớm nhất). '
       + 'Ngưỡng tính từ giá trị khởi đầu theo tiêu chí xu hướng QĐ 1901 (R60 giảm, tgδ tăng, C / R một chiều / P0 lệch). Chỉ cảnh báo khi xu hướng có ý nghĩa thống kê (p < 0,05) '
@@ -402,7 +403,7 @@
     });
     const top = Object.values(last).filter(r => Math.abs(r.change_pct) > 0).sort((a, b) => Math.abs(b.change_pct) - Math.abs(a.change_pct)).slice(0, 25);
     if (!top.length) return '';
-    let h = '<h3>Thay đổi lớn nhất so với giá trị khởi đầu (lần đo gần nhất)</h3><div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Chuỗi</th><th>Thiết bị / pha</th><th>Ngày</th><th>Giá trị</th><th>Khởi đầu</th><th>% thay đổi</th><th></th></tr></thead><tbody>';
+    let h = '<h3>Thay đổi lớn nhất so với giá trị khởi đầu (lần đo gần nhất)</h3><div class="table-scroll"><table class="ftable"><thead><tr><th>Chuỗi</th><th>Thiết bị / pha</th><th>Ngày</th><th>Giá trị</th><th>Khởi đầu</th><th>% thay đổi</th><th></th></tr></thead><tbody>';
     top.forEach(r => {
       h += `<tr><td>${esc(ITEM[r.item] || r.item)} · ${esc(r.param)}${r.config ? ' · ' + esc(r.config) : ''}${r.tap ? ' · nấc ' + esc(r.tap) : ''}</td><td>${esc(r.serial_no)}${r.phase ? ' · ' + esc(r.phase) : ''}</td>
         <td class="num">${esc(r.test_date)}</td><td class="num">${esc(fmt(r.value_cmp))}</td><td class="num">${esc(fmt(r.base_value))}</td><td class="num"><b>${esc(fmt(r.change_pct, 2))} %</b></td>

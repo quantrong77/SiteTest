@@ -23,6 +23,15 @@
 .raw table { border-collapse: collapse; font-size: var(--fs-xs); }
 .raw td { border: 1px solid var(--line-soft); padding: 3px 6px; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.row-actions.flush { margin: 0; }            /* nút trong ô bảng / thanh công cụ */
+.row-actions.flush-top { margin-top: 0; }
+.row-actions.end { justify-content: flex-end; } /* Hủy / Điền vào biểu mẫu cuối hộp thoại */
+.table-scroll { overflow-x: auto; }          /* bọc bảng rộng: cuộn ngang trong khung */
+.hint-text.gap-top { margin-top: 8px; }
+.hint-text.check-row { display: flex; gap: .5em; align-items: center; }
+.field.span-2 { grid-column: span 2; }
+.fill-w { width: 100%; }
+.bay-select { max-width: 220px; }   /* chọn trạm / ngăn khi nhập BBTN cũ */
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .sidenav { position: static; height: auto; display: flex; overflow-x: auto; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--line); }

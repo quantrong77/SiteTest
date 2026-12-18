@@ -30,6 +30,19 @@ table.ftable tr.st-warn td:first-child { box-shadow: inset 3px 0 var(--warn-line
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 14px; font-size: var(--fs-xs); color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.legend i.swatch { background: var(--c); }
+.legend .tc-limit-key { color: var(--chart-limit); }
 .legend i.hollow { background: var(--panel); border: 2px solid var(--muted); width: 10px; height: 10px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 code { font-family: var(--mono); font-size: var(--fs-xs); }
+/* biểu đồ xu hướng (db-ui chartHTML): màu cố định theo token, màu từng đường vẫn đặt bằng thuộc tính */
+.trend-svg { width: 100%; max-width: 920px; height: auto; display: block; }
+.trend-svg .tc-grid { stroke: var(--chart-grid); }
+.trend-svg .tc-gx { stroke: var(--chart-grid-x); }
+.trend-svg .tc-gx2 { stroke: var(--chart-grid-x2); }
+.trend-svg .tc-ink { fill: var(--chart-ink); }
+.trend-svg .tc-limit { stroke: var(--chart-limit); }
+.trend-svg .tc-limit-ink { fill: var(--chart-limit); }
+.trend-svg .tc-reset { stroke: var(--chart-reset); }
+.trend-svg .tc-hollow { fill: var(--panel); }
+.trend-svg .tc-halo { stroke: var(--panel); }

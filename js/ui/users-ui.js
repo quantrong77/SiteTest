@@ -23,7 +23,7 @@
       <td class="num">${when(u.created_at)}</td><td class="num">${when(u.last_sign_in_at)}</td>
       <td><span class="badge ${ROLE_BADGE[u.role] || 'st-info'}">${esc(u.role === 'none' ? (u.role_changed_at ? 'Đã thu hồi' : 'Chờ duyệt') : ROLE_LABEL[u.role] || u.role)}</span>
         ${u.role_changed_at ? `<div class="note">đổi ${when(u.role_changed_at)}</div>` : ''}</td>
-      <td><div class="row-actions" style="margin:0">${quick}
+      <td><div class="row-actions flush">${quick}
         <select data-usr-role="${esc(u.user_id)}" aria-label="Vai trò của ${esc(u.email || '')}" ${self ? 'disabled title="Không tự đổi quyền của chính mình"' : ''}>${opts}</select></div></td></tr>`;
   }
 
@@ -33,7 +33,7 @@
     const pending = pendingOf(users);
     const sorted = pending.concat(users.filter(u => !pending.includes(u)));
     return `${pending.length ? `<div class="callout warn"><b>${pending.length}</b> tài khoản mới đang chờ duyệt — chưa xem được số liệu cho tới khi được cấp quyền.</div>` : ''}
-      <div style="overflow-x:auto"><table class="ftable usr-table"><thead><tr><th>Người dùng</th><th>Đăng ký</th><th>Đăng nhập gần nhất</th><th>Vai trò</th><th>Cấp / đổi quyền</th></tr></thead>
+      <div class="table-scroll"><table class="ftable usr-table"><thead><tr><th>Người dùng</th><th>Đăng ký</th><th>Đăng nhập gần nhất</th><th>Vai trò</th><th>Cấp / đổi quyền</th></tr></thead>
       <tbody>${sorted.map(rowHTML).join('')}</tbody></table></div>`;
   }
 

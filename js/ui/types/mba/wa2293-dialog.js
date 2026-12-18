@@ -127,7 +127,7 @@
     h += '<div class="wa-opts">';
     if (needMid()) h += `<label>Nấc giữa của máy đo (vd 9) — tỷ số biến — ghi vào hàng <select data-wa="mid">${[['a', '9a'], ['b', '9b'], ['c', '9c'], ['all', 'cả 9a, 9b, 9c']].map(([k, t]) => `<option value="${k}" ${k === opt.mid ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
     h += `<label class="chk"><input type="checkbox" data-wa="overwrite" ${opt.overwrite ? 'checked' : ''}> Ghi đè ô đã có số liệu</label></div>`;
-    h += '<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-wa="cancel">Hủy</button><button class="btn primary" data-wa="apply">Điền vào biểu mẫu</button></div></div>';
+    h += '<div class="row-actions end"><button class="btn" data-wa="cancel">Hủy</button><button class="btn primary" data-wa="apply">Điền vào biểu mẫu</button></div></div>';
     $('#waPanel').innerHTML = h;
   }
 

@@ -42,6 +42,10 @@
   --info: #4b5966; --info-bg: #eceff2;
   /* màu pha theo quy ước Việt Nam */
   --ph-a: #e0b000; --ph-b: #1e9e57; --ph-c: #d23b2e; --ph-n: #5b6b7a;
+  /* biểu đồ xu hướng: đường không gắn pha, lưới, chữ trục, ngưỡng QĐ 1901, mốc khởi đầu sau sửa chữa */
+  --series-1: #0d5aa7; --series-2: #7c3aed; --series-3: #0e7490; --series-4: #be185d; --series-5: #c2410c; --series-6: #475569;
+  --chart-grid: #e7eaed; --chart-grid-x: #e2e6ea; --chart-grid-x2: #f0f2f4; --chart-ink: #5d6874;
+  --chart-limit: #b91c1c; --chart-reset: #a16207;
   --radius: var(--r-md);      /* tên cũ, giữ cho mã đang dùng */
 
   /* ---- Màu vai trò phụ (gom các mã màu viết cứng trước đây; không thêm màu mới) ---- */

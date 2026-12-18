@@ -140,7 +140,7 @@
       const bs = (c.bays || []).filter(b => b.substation_id === s.id);
       return bs.length ? `<optgroup label="${esc(s.name)}">${bs.map(b => `<option value="${esc(b.id)}" ${b.id === cur ? 'selected' : ''}>${esc(s.name)} · ${esc(b.code)}${b.name ? ` — ${esc(b.name)}` : ''}</option>`).join('')}</optgroup>` : '';
     }).join('');
-    return `<select data-impbay="${it.id}" aria-label="Trạm / ngăn của ${esc(it.file)}" style="max-width:220px"><option value="">— Chưa gắn ngăn —</option>${groups}</select>`
+    return `<select data-impbay="${it.id}" aria-label="Trạm / ngăn của ${esc(it.file)}" class="bay-select"><option value="">— Chưa gắn ngăn —</option>${groups}</select>`
       + (cur && it.baySuggested ? '<div class="note">gợi ý theo tên trạm / vị trí lắp đặt — kiểm tra</div>' : '')
       + (!cur ? '<div class="note">Lưu CSDL không gắn ngăn: chọn được sau ở bước ① (Thiết bị chưa gắn ngăn) hoặc mục XX</div>' : '');
   }
@@ -200,7 +200,7 @@
       const kind = v['meta.reason'] ? Common.kindOf(v['meta.reason']) : '';
       return `<tr><td>${esc(it.file)}</td><td>${format}</td><td>${esc(v['meta.serial'] || '—')}</td><td>${bayCell(it, A)}</td><td>${esc(v['meta.date'] || '—')}</td>`
         + `<td>${esc(v['meta.reason'] || '—')}${kind === 'SAT' ? ' <span class="badge st-pass" title="Lần sau lắp đặt: giá trị khởi đầu khi không có test report">khởi đầu</span>' : ''}</td><td>${esc(it.reportNo || st && st.imported && st.imported.reportNo || '—')}</td>
-        <td class="num">${Number(it.count) || 0}</td><td>${status}${warnings}${fxCell(it, A)}</td><td><div class="row-actions" style="margin:0">
+        <td class="num">${Number(it.count) || 0}</td><td>${status}${warnings}${fxCell(it, A)}</td><td><div class="row-actions flush">
         ${it.state && !it.error && !it.processing ? `<button class="btn small" data-act="impOpen" data-id="${it.id}">${it.format === 'pdf' ? 'Soát cạnh PDF' : 'Mở để soát'}</button>` : ''}
         ${it.state && !it.error && !it.processing && !it.reviewed ? `<button class="btn small" data-act="impReviewDone" data-id="${it.id}">Đã soát</button>` : ''}
         ${dupPending(it) && it.dup ? `<button class="btn small" data-act="impDupOver" data-id="${it.id}"${busy ? ' disabled' : ''} title="Ghi số liệu file này vào lần thí nghiệm đã có (thay số liệu cũ)">Ghi đè</button>` : ''}

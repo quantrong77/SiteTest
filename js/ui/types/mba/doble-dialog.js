@@ -55,7 +55,7 @@
     });
     const cl = files.flatMap(f => MbaDoble.clashes(f.items)).concat(clashAcross());
     if (cl.length) h += `<div class="callout" role="status"><b>Cùng một ô:</b> ${cl.slice(0, 6).map(([a, b]) => `TT ${esc(a.no)} và TT ${esc(b.no)}`).join('; ')}${cl.length > 6 ? '…' : ''} — điền lần chọn sau cùng. Bỏ chọn lần sau nếu muốn dùng lần trước, hoặc đổi ô đích.</div>`;
-    h += `<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-doble="cancel">Hủy</button><button class="btn primary" data-doble="apply">Điền vào biểu mẫu</button></div></div>`;
+    h += `<div class="row-actions end"><button class="btn" data-doble="cancel">Hủy</button><button class="btn primary" data-doble="apply">Điền vào biểu mẫu</button></div></div>`;
     const old = $('#doblePanel .ad-body'), top = old ? old.scrollTop : 0;
     $('#doblePanel').innerHTML = h;
     const body = $('#doblePanel .ad-body');

@@ -93,7 +93,7 @@
     const res = TiImportMrct.writes(cts, A.schema, A.state.v);
     if (res.clash.length) h += `<div class="callout warn mrct-clash" role="alert"><b>Trùng ô:</b> ${res.clash.map(esc).join('; ')}. Đổi pha, cuộn hoặc bỏ chọn một lõi.</div>`;
     if (pdfFiles.length) h += `<label class="chk"><input type="checkbox" data-timrct="attach" ${pdfFiles.attach !== false ? 'checked' : ''}> Đính kèm ${pdfFiles.length > 1 ? `${pdfFiles.length} báo cáo PDF` : 'báo cáo PDF'} làm phụ lục cuối BBTN (ảnh từng trang)</label>`;
-    h += '<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-timrct="cancel">Hủy</button><button class="btn primary" data-timrct="apply">Điền vào biểu mẫu</button></div></div>';
+    h += '<div class="row-actions end"><button class="btn" data-timrct="cancel">Hủy</button><button class="btn primary" data-timrct="apply">Điền vào biểu mẫu</button></div></div>';
     const old = $('#mrctPanel .ad-body'), top = old ? old.scrollTop : 0;
     $('#mrctPanel').innerHTML = h;
     const body = $('#mrctPanel .ad-body');

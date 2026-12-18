@@ -78,7 +78,7 @@
     }
     const list = H.sessions.filter(s => !H.filter || s.class_code === H.filter).slice(0, RECENT_MAX);
     if (!list.length) return `${h}<div class="empty">Chưa có biên bản nào.</div>`;
-    h += '<div style="overflow-x:auto"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại thiết bị</th><th>Thiết bị</th><th>Lần TN</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
+    h += '<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại thiết bị</th><th>Thiết bị</th><th>Lần TN</th><th>Trạng thái</th><th></th></tr></thead><tbody>';
     list.forEach(s => {
       const t = typeOfClass(s.class_code);
       const open = s.has_form && t && t.ready

@@ -1,6 +1,8 @@
 /* Gửi QLTN, nút Trước / Tiếp, dải hạng mục, sẵn sàng so sánh, đối chiếu, báo cáo hiện trường, người dùng. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
 
 /* Gửi sang QLTN: chọn hạng mục / ô cần điền */
+.hint-text.qltn-steps { margin: 0 0 8px 18px; }
+.qltn-groups { max-height: 45vh; overflow: auto; margin-top: 8px; }
 .qltn-grp { border-bottom: 1px solid var(--line); padding: 4px 0; }
 .qltn-grp > summary { cursor: pointer; padding: 4px 2px; }
 .qltn-grp > summary label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }

@@ -72,7 +72,7 @@
     });
     const dup = PH.filter(p => files.filter(f => f.phase === p).length > 1);
     if (dup.length) h += `<div class="callout warn">Có nhiều file cùng pha ${dup.join(', ')} — file sau sẽ ghi đè file trước.</div>`;
-    h += '<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-ticpc="cancel">Hủy</button><button class="btn primary" data-ticpc="apply">Điền vào biểu mẫu</button></div></div>';
+    h += '<div class="row-actions end"><button class="btn" data-ticpc="cancel">Hủy</button><button class="btn primary" data-ticpc="apply">Điền vào biểu mẫu</button></div></div>';
     $('#cpcPanel').innerHTML = h;
   }
 

@@ -62,6 +62,57 @@ CATALOG_STUB = """() => {
   if (window.Catalog && Catalog.reset) Catalog.reset();
 }"""
 
+# CSDL giả cho trang Biên bản đã lưu, Xu hướng, Người dùng (đăng nhập giả quyền Quản trị; số liệu giả)
+DB_STUB = """() => {
+  (""" + CATALOG_STUB + """)();
+  const now = x => Promise.resolve(x);
+  DB.listEquipment = () => now([{ id: 'e1', serial_no: 'FAKE-001', class_code: 'MBA', name: 'MBA giả', bay_code: 'AT1', substation_name: 'TBA 500kV Thử Nghiệm' },
+    { id: 'e1s', parent_id: 'e1', serial_no: 'SU-FAKE', class_code: 'SU', bay_code: 'AT1', substation_name: 'TBA 500kV Thử Nghiệm' }]);
+  DB.listSessions = () => now([
+    { id: 'x1', test_date: '2025-06-10', kind: 'PERIODIC', serial_no: 'FAKE-001', equipment_id: 'e1', equipment_name: 'MBA giả', bay_code: 'AT1', substation_name: 'TBA 500kV Thử Nghiệm', status: 'final', n_values: 412, n_fail: 2, source: 'field', has_form: true },
+    { id: 'x2', test_date: '2023-05-02', kind: 'SAT', serial_no: 'FAKE-001', equipment_id: 'e1', status: 'draft', n_values: 380, n_fail: 0, source: 'manual', has_form: false },
+    { id: 'x3', test_date: '2022-11-20', kind: 'FAT', serial_no: 'FAKE-001', equipment_id: 'e1', status: 'final', n_values: 120, n_fail: 0, source: 'factory_import', has_form: false }]);
+  DB.listUsers = () => now([
+    { id: 'u1', email: 'admin@example.test', full_name: 'Quản trị giả', role: 'admin', created_at: '2025-01-02T03:04:05Z' },
+    { id: 'u2', email: 'editor@example.test', full_name: 'Người nhập giả', role: 'editor', created_at: '2025-02-02T03:04:05Z' },
+    { id: 'u3', email: 'new@example.test', full_name: 'Chờ duyệt giả', role: 'none', created_at: '2025-03-02T03:04:05Z' }]);
+  const rows = [];
+  const base = { A: 152.1, B: 153.0, C: 154.2 }, dates = [['2019-03-01', 'FAT'], ['2020-01-15', 'SAT'], ['2022-04-10', 'PERIODIC'], ['2024-05-20', 'PERIODIC']];
+  ['A', 'B', 'C'].forEach((ph, k) => dates.forEach(([d, kind], i) => { const v = base[ph] * (1 + i * 0.004 + k * 0.001);
+    rows.push({ item: 'DCR', param: 'R', config: 'HV', tap: '1', serial_no: 'FAKE-001', phase: ph, test_date: d, kind, value: v, value_cmp: v, unit: 'mΩ',
+      temp_c: 75, base_value: base[ph], base_date: '2019-03-01', change_pct: i * 0.4, cmp_basis: '75C', session_id: 's' + i }); }));
+  [[ '2019-03-01', 'FAT', 9800 ], [ '2020-01-15', 'SAT', 9100 ], [ '2021-06-01', 'AFTER_REPAIR', 8800 ], [ '2023-04-11', 'PERIODIC', 8300 ], [ '2025-06-10', 'PERIODIC', 7900 ]].forEach(([d, kind, v], i) =>
+    rows.push({ item: 'IR', param: 'R60', config: 'HV-LV+E', tap: '', serial_no: 'FAKE-001', phase: '', test_date: d, kind, value: v, value_cmp: v, unit: 'MΩ', temp_c: 20,
+      base_value: 8800, base_date: '2021-06-01', baseline_reset: d === '2021-06-01', change_pct: (v / 8800 - 1) * 100, cmp_basis: '20C', session_id: 'i' + i }));
+  DB.trend = () => now(rows);
+}"""
+
+
+def trend(series):
+    def prep(pg):
+        pg.evaluate(DB_STUB)
+        go(pg, 'trend')
+        pg.wait_for_selector('#trChart svg', timeout=10000)
+        pg.select_option('#trSeries', series)
+        pg.wait_for_selector('#trChart svg', timeout=10000)
+        pg.wait_for_timeout(300)
+    return prep
+
+
+def db_list(pg):
+    pg.evaluate(DB_STUB)
+    go(pg, 'db')
+    pg.wait_for_selector('[data-act="dbOpen"]', timeout=10000)
+    pg.wait_for_timeout(300)
+
+
+def users(pg):
+    pg.evaluate(DB_STUB)
+    go(pg, 'users')
+    pg.wait_for_selector('.usr-table', timeout=10000)
+    pg.wait_for_timeout(300)
+
+
 FREEZE_CSS = """*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }
 html, body { scroll-behavior: auto !important; overflow-anchor: none !important; }
 .toasts { display: none !important; }"""
@@ -181,7 +232,8 @@ SCREENS = (
     + type_screens('MC', ['general'])
     + [('criteria', lambda pg: go(pg, 'criteria')), ('kconf', lambda pg: go(pg, 'kconf')),
        ('standards', lambda pg: go(pg, 'standards')), ('guidecfg', lambda pg: go(pg, 'guidecfg')),
-       ('db', lambda pg: go(pg, 'db')), ('help', help_dialog), ('nav-mobile', nav_open_mobile)]
+       ('db', lambda pg: go(pg, 'db')), ('help', help_dialog), ('nav-mobile', nav_open_mobile),
+       ('db-list', db_list), ('trend-3ph', trend('DCR|R|HV|1')), ('trend-1', trend('IR|R60|HV-LV+E|')), ('users', users)]
 )
 
 

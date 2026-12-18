@@ -234,7 +234,7 @@
     const nSent = list.filter(x => Q.statusOf(x, last.sent) === 'sent').length;
     $('#qltnPanel', dialog()).innerHTML = `<div class="ad-body cpc"><h2 id="qltnTitle">Gửi sang QLTN — ${list.length} ô có số liệu</h2>
       <p class="hint-text">Phiếu QLTN: <b>${esc(Q.title)}</b>.${list.skipped && list.skipped.length ? ` Không có ô trên phiếu: ${esc(list.skipped.join('; '))}.` : ''}</p>
-      <ol class="hint-text" style="margin:0 0 8px 18px">
+      <ol class="hint-text qltn-steps">
         <li>Lần đầu: kéo nút <a class="btn" data-qltn="bm" href="${esc(bookmarklet())}">Điền từ SiteTest</a> lên thanh dấu trang của Chrome (Ctrl+Shift+B để hiện thanh).</li>
         <li>Tích chọn hạng mục / ô cần điền bên dưới, bấm <b>Chép dữ liệu</b>.</li>
         <li>Trên QLTN, mở phiếu cần nhập (Thực hiện thí nghiệm), bấm dấu trang <b>Điền từ SiteTest</b>, dán (Ctrl+V) vào khung hiện ra.</li>
@@ -243,7 +243,7 @@
       <p class="hint-text">Nạp nhiều lần: app nhớ trên máy này các ô đã chép của biên bản. Lần sau mặc định chỉ chọn ô <b>chưa chép</b> hoặc <b>đã đổi giá trị</b>; ô đã chép đúng giá trị thì bỏ chọn (tích lại nếu muốn điền lại).</p>
       ${phaseHTML()}
       <div class="row-actions"><button class="btn" data-qltn="pickNew" title="Ô chưa chép hoặc đã đổi giá trị so với lần chép trước">Chọn ô chưa chép / đã đổi</button><button class="btn" data-qltn="pickAll">Chọn tất cả</button><button class="btn" data-qltn="pickNone">Bỏ chọn tất cả</button>${nSent || Object.keys(last.sent).length ? '<button class="btn" data-qltn="forget" title="Xóa ghi nhớ các ô đã chép của biên bản này (trên máy này)">Quên lần chép trước</button>' : ''}</div>
-      <div class="qltn-groups" style="max-height:45vh;overflow:auto;margin-top:8px">${last.groups.map(groupHTML).join('')}</div>
+      <div class="qltn-groups">${last.groups.map(groupHTML).join('')}</div>
       <div class="row-actions"><button class="btn primary" data-qltn="copy" ${nPick ? '' : 'disabled'}>Chép dữ liệu (${nPick} ô đã chọn)</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button>${state.att && state.att.oltc && Object.keys(state.att.oltc).length && App.exportOltcAppendix ? '<button class="btn" data-qltn="oltc" title="Tệp .docx riêng để đính kèm ở khung Tài liệu đính kèm trên phiếu QLTN">Xuất phụ lục chụp sóng</button>' : ''}</div>
       <p class="hint-text">Phụ lục chụp sóng OLTC: bấm <b>Xuất phụ lục chụp sóng</b> rồi tự đính kèm tệp trên phiếu QLTN (khung <b>Tài liệu đính kèm</b> → Chọn file → Tải lên).</p>
       <p class="hint-text">Dấu trang chỉ ghi giá trị vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu hay ký phiếu. “Đã chép” là đã chép vào bộ nhớ tạm, app không biết phiếu QLTN đã ghi hay chưa. ${esc(Q.note || '')}</p></div>`;

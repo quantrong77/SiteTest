@@ -212,8 +212,8 @@
     if (have.length) h += `<div class="hint-text">Ngăn đã có: ${have.map(e => `${esc(e.class_code)} ${esc(e.name || '')} (${esc(e.serial_no)}${e.phase ? ` · pha ${esc(e.phase)}` : ''})`).join('; ')}.</div>`;
     h += '<div class="grid-wrap"><table class="ftable bs-table"><thead><tr><th>Loại thiết bị</th>' + BS_COLS.map(([, t]) => `<th>${t}</th>`).join('') + '<th></th></tr></thead><tbody>';
     h += F.rows.map((r, i) => `<tr><td><select data-bs="${i}.class_code" aria-label="Loại thiết bị dòng ${i + 1}">${classOpts(r.class_code)}</select>${r.note ? `<div class="note">${esc(r.note)}</div>` : ''}</td>`
-      + BS_COLS.map(([k, t]) => `<td><input data-bs="${i}.${k}" value="${esc(r[k] || '')}" aria-label="${esc(t.replace(' *', ''))} dòng ${i + 1}" autocomplete="off"${k === 'phase' ? ' list="dl_bsPhase" style="width:4.5em"' : ''}></td>`).join('')
-      + `<td><div class="row-actions" style="margin:0">${r.phase ? '' : `<button type="button" class="btn small" data-cat="bsSplit" data-i="${i}" title="Tách thành 3 máy 1 pha A, B, C">×3 pha</button>`}`
+      + BS_COLS.map(([k, t]) => `<td><input data-bs="${i}.${k}" value="${esc(r[k] || '')}" aria-label="${esc(t.replace(' *', ''))} dòng ${i + 1}" autocomplete="off"${k === 'phase' ? ' list="dl_bsPhase" class="bs-phase"' : ''}></td>`).join('')
+      + `<td><div class="row-actions flush">${r.phase ? '' : `<button type="button" class="btn small" data-cat="bsSplit" data-i="${i}" title="Tách thành 3 máy 1 pha A, B, C">×3 pha</button>`}`
       + `<button type="button" class="btn small" data-cat="bsDel" data-i="${i}" aria-label="Bỏ dòng ${i + 1}">×</button></div></td></tr>`).join('');
     h += '</tbody></table></div><datalist id="dl_bsPhase"><option value="A"><option value="B"><option value="C"><option value="ABC"><option value="N"></datalist>';
     h += `<div class="row-actions"><button type="button" class="btn small" data-cat="bsAdd">+ Dòng</button></div>`

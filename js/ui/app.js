@@ -557,7 +557,7 @@
     h += '</div></div>';
     const none = kind === 'trend' ? 'Chưa có dòng xu hướng: cần lịch sử thí nghiệm của máy trong CSDL (bước 2) và số liệu đo lần này.' : 'Chưa có số liệu để đánh giá — nhập số liệu ở các bảng phía trên.';
     if (!shown.length) return h + `<div class="empty">${list.length ? 'Không có mục nào theo bộ lọc.' : none}</div></div>`;
-    h += `<div style="overflow-x:auto"><table class="ftable"><thead><tr>${secId === '*' ? '<th>Hạng mục</th>' : ''}<th>Nội dung</th><th>Vị trí / pha / nấc</th><th>Giá trị đo</th><th>Quy đổi</th><th>Tham chiếu</th><th>Độ lệch</th><th>Giới hạn</th><th>Đánh giá</th><th>Căn cứ</th><th>Ghi chú</th></tr></thead><tbody>`;
+    h += `<div class="table-scroll"><table class="ftable"><thead><tr>${secId === '*' ? '<th>Hạng mục</th>' : ''}<th>Nội dung</th><th>Vị trí / pha / nấc</th><th>Giá trị đo</th><th>Quy đổi</th><th>Tham chiếu</th><th>Độ lệch</th><th>Giới hạn</th><th>Đánh giá</th><th>Căn cứ</th><th>Ghi chú</th></tr></thead><tbody>`;
     shown.forEach(f => {
       h += `<tr class="st-${f.status}">${secId === '*' ? `<td>${esc(secTitle(f.sec))}</td>` : ''}<td class="f-item">${esc(f.item)}</td><td class="f-loc">${esc(f.loc || '')}</td><td class="num f-val">${lines(f.meas)}</td><td class="num f-val">${lines(f.conv)}</td><td class="f-ref">${lines(f.ref)}</td><td class="num">${esc(f.dev || '')}</td><td class="f-lim">${esc(f.limit || '')}</td><td><span class="badge st-${f.status}">${ST_TEXT[f.status]}</span></td><td class="f-basis">${esc(f.basis || '')}${QD.stdOf(f) ? `<div class="std-ref" title="Tiêu chuẩn QĐ 1901 dẫn chiếu (tra cứu; ngưỡng đánh giá vẫn theo QĐ 1901)">${esc(QD.stdOf(f))}</div>` : ''}</td><td class="note">${f.note ? `<div class="clamp" title="Bấm để xem đủ / thu gọn">${esc(f.note)}</div>` : ''}</td></tr>`;
     });
@@ -1197,7 +1197,7 @@
     if (!activePdfReview) return formHTML;
     return `<div class="pdf-review-shell" data-url="${esc(activePdfReview.url)}">
       <div class="pdf-review-toolbar"><div><strong>Đối chiếu BBTN PDF</strong><span class="pdf-review-fname">${esc(activePdfReview.fileName || 'Tài liệu PDF')}</span></div>
-        <div class="row-actions" id="pdfRevActs" style="margin:0">${pdfToolbarActs()}</div></div>
+        <div class="row-actions flush" id="pdfRevActs">${pdfToolbarActs()}</div></div>
       <div class="pdf-review-split"><section class="pdf-review-source" aria-label="Biên bản PDF gốc">
         <iframe title="Biên bản PDF gốc" src="${esc(activePdfReview.url)}"></iframe></section>
         <section class="pdf-review-form" aria-label="Biểu mẫu để soát và nhập số liệu">${formHTML}</section></div>

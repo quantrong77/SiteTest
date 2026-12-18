@@ -28,7 +28,7 @@
       <p class="ad-lead">App lấy <b>%PF đo</b> (Meas. %PF, không lấy %PF hiệu chỉnh của máy), <b>C (pF)</b> và sơ đồ đo (GAR / UST) của từng tầng tụ,
       xếp theo số trong tên tầng: C11 / C1-1 là tầng dưới cùng (thường đo chung khối C2, “C11+C2”), C12, C13… lên trên. Tên tầng trên máy ghi vào cột “Đối tượng đo”.</p>
       <div class="cpc-file-head"><b>${esc(m.file)}</b><span>${esc([m.equipment, m.location, m.date && `${m.date} ${m.time || ''}`, m.airT && `không khí ${m.airT} °C`, m.oilT && `dầu ${m.oilT} °C`, m.humidity && `độ ẩm ${m.humidity} %`].filter(Boolean).join(' · '))}</span></div>
-      <div class="fields"><div class="field" style="grid-column:span 2"><label for="tuDobleDiag">Sơ đồ đo tgδ</label><select id="tuDobleDiag" data-tudoble="diag" style="width:100%">
+      <div class="fields"><div class="field span-2"><label for="tuDobleDiag">Sơ đồ đo tgδ</label><select id="tuDobleDiag" data-tudoble="diag" class="fill-w">
       ${Object.entries(TuSchema.DIAGRAMS).map(([k, l]) => `<option value="${k}" ${+k === p.diag ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
     if (one && p.phases.length > 1) {
       h += `<div class="field"><label for="tuDoblePh">Biên bản một máy — lấy pha của file</label><select id="tuDoblePh" data-tudoble="ph">${p.phases.map(x => `<option ${x === (pick || p.phases[0]) ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
@@ -42,7 +42,7 @@
     });
     h += '</tbody></table>';
     if (p.notes.length) h += `<div class="callout warn" role="status">${p.notes.map(esc).join('<br>')}</div>`;
-    h += '<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-tudoble="cancel">Hủy</button><button class="btn primary" data-tudoble="apply">Điền vào biểu mẫu</button></div></div>';
+    h += '<div class="row-actions end"><button class="btn" data-tudoble="cancel">Hủy</button><button class="btn primary" data-tudoble="apply">Điền vào biểu mẫu</button></div></div>';
     $('#tuDoblePanel').innerHTML = h;
   }
 

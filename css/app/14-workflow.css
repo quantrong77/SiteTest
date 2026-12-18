@@ -5,7 +5,7 @@
 .wf-progress-t b { color: var(--ink); font-weight: 650; }
 .wf-progress .wf-fail { color: var(--fail); font-weight: 600; }
 .wf-meter { height: 4px; margin-top: 5px; border-radius: var(--r-xs); background: var(--line); overflow: hidden; }
-.wf-meter span { display: block; height: 100%; background: var(--live-strong); transition: width .4s ease-out; }
+.wf-meter span { display: block; width: var(--pct, 0%); height: 100%; background: var(--live-strong); transition: width .4s ease-out; }
 .nav-st { display: block; font-size: var(--fs-2xs); font-weight: 500; color: var(--faint); }
 .nav-st.st-doing { color: var(--accent); }
 .nav-st.st-entered { color: var(--info); }

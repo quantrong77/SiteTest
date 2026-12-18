@@ -51,7 +51,7 @@
       });
       h += '</tbody></table></section>';
     });
-    h += `<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-cpc="cancel">Hủy</button><button class="btn primary" data-cpc="apply">Điền vào biểu mẫu</button></div></div>`;
+    h += `<div class="row-actions end"><button class="btn" data-cpc="cancel">Hủy</button><button class="btn primary" data-cpc="apply">Điền vào biểu mẫu</button></div></div>`;
     $('#cpcPanel').innerHTML = h;
   }
 

@@ -111,7 +111,7 @@ td.flag-check input { background: var(--check-bg); border-color: var(--check-lin
 .np-tools .hint-text { margin: 0; max-width: 72ch; }
 .auth-dialog.np-dialog { width: min(1180px, calc(100vw - 32px)); }
 .np-wait { display: grid; grid-template-columns: minmax(0, 320px) 1fr; gap: 16px; align-items: start; }
-.np-wait img, .np-img img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+.np-wait img, .np-img img { width: 100%; height: auto; transform: rotate(var(--rot, 0deg)); border: 1px solid var(--line); border-radius: var(--r-md); }
 .np-wait progress { width: 100%; }
 .np-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; }
 .np-img { margin: 0; position: sticky; top: 0; }

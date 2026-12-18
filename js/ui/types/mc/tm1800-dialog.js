@@ -49,7 +49,7 @@
       <p class="ad-lead">File <b>${esc(arc.file)}</b>${arc.station ? ` · trạm “${esc(arc.station)}”` : ''} có ${arc.tests.length} lần thử. Chọn lần thử của máy cắt đang mở,
       rồi chọn lần ghi cho từng thao tác (mặc định lần ghi cuối có số). App điền thời gian đóng, cắt, tiếp xúc CO và ngừng tiếp xúc O–0,3 s–CO;
       độ không đồng thời tự tính. TM1800 không đo R tiếp xúc.</p>
-      <div class="fields"><div class="field" style="grid-column:span 2"><label>Lần thử</label><select data-mctm="test" aria-label="Lần thử" style="width:100%">${arc.tests.map((x, i) => `<option value="${i}" ${i === ti ? 'selected' : ''} ${x.recs.length ? '' : 'disabled'}>${esc([x.id || `Lần thử ${x.folder}`, x.serial && `SCT ${x.serial}`, x.bay, x.desc, x.date].filter(Boolean).join(' — '))} (${x.recs.length} lần ghi)</option>`).join('')}</select></div>`;
+      <div class="fields"><div class="field span-2"><label>Lần thử</label><select data-mctm="test" aria-label="Lần thử" class="fill-w">${arc.tests.map((x, i) => `<option value="${i}" ${i === ti ? 'selected' : ''} ${x.recs.length ? '' : 'disabled'}>${esc([x.id || `Lần thử ${x.folder}`, x.serial && `SCT ${x.serial}`, x.bay, x.desc, x.date].filter(Boolean).join(' — '))} (${x.recs.length} lần ghi)</option>`).join('')}</select></div>`;
     if (ch.length === 1) {
       h += `<div class="field"><label>Kênh ${ch[0]} của TM1800 ghi vào</label><select data-mctm="ph" aria-label="Pha đích">${PH.map(p => `<option value="${p}" ${p === chMap ? 'selected' : ''}>Pha ${p}</option>`).join('')}</select></div>`;
     }
@@ -73,9 +73,9 @@
         ${rec ? preview(rec, k) : '<td class="num muted" colspan="3">Không có lần ghi hợp lệ</td>'}<td class="num">${u || '—'}</td></tr>`;
     });
     h += '</tbody></table>';
-    h += `<label class="hint-text" style="display:flex;gap:.5em;align-items:center"><input type="checkbox" data-mctm="coil" ${coilR ? 'checked' : ''}>
+    h += `<label class="hint-text check-row"><input type="checkbox" data-mctm="coil" ${coilR ? 'checked' : ''}>
       Ghi cả R cuộn đóng / cắt do TM1800 tính từ U/I (khác phép đo bằng cầu một chiều — mặc định không ghi)</label>`;
-    h += '<div class="row-actions" style="justify-content:flex-end"><button class="btn" data-mctm="cancel">Hủy</button><button class="btn primary" data-mctm="apply">Điền vào biểu mẫu</button></div></div>';
+    h += '<div class="row-actions end"><button class="btn" data-mctm="cancel">Hủy</button><button class="btn primary" data-mctm="apply">Điền vào biểu mẫu</button></div></div>';
     $('#tmPanel').innerHTML = h;
   }
 
