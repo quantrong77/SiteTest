@@ -432,6 +432,32 @@
     return chk(await need().from('v_trend_delta').select('*').in('serial_no', ids).order('test_date').limit(20000));
   }
 
+  // Đọc hết theo trang (Supabase trả tối đa 1000 dòng mỗi lần); mk() dựng lại truy vấn có sắp xếp ổn định
+  async function pageAll(mk, size = 1000) {
+    const out = [];
+    for (let from = 0; ; from += size) {
+      const rows = chk(await mk().range(from, from + size - 1)) || [];
+      out.push(...rows);
+      if (rows.length < size) return out;
+    }
+  }
+  // Thống kê bất thường (js/ui/abnormal-ui.js): thiết bị, lần thí nghiệm hiện trường, dòng đánh giá Không đạt / Cần xem xét
+  // của các lần chưa bị thay thế. Chỉ đọc; RLS áp như các trang khác (tài khoản chờ duyệt không đọc được).
+  async function abnormalData() {
+    const c = need();
+    const [equipment, sessions, findings, classes] = await Promise.all([
+      pageAll(() => c.from('v_equipment').select('id, class_code, class_name, serial_no, name, substation_name, bay_code, parent_id, is_installed').order('id')),
+      pageAll(() => c.from('v_session_list').select('id, equipment_id, test_date, kind, status, report_no, reason, substation_name, bay_code, serial_no, equipment_name, class_code, day_seq, updated_at, has_form')
+        .neq('kind', 'FAT').neq('status', 'superseded').order('id')),
+      pageAll(() => c.from('test_findings')
+        .select('id, session_id, section, item, location, measured, converted, reference, deviation, limit_text, status, basis, note, test_sessions!inner(kind, status)')
+        .in('status', ['fail', 'warn']).neq('test_sessions.kind', 'FAT').neq('test_sessions.status', 'superseded').order('id')),
+      listClasses(),
+    ]);
+    findings.forEach(f => { delete f.test_sessions; });
+    return { equipment, sessions, findings, classes, loadedAt: new Date().toISOString() };
+  }
+
   // Người dùng (chỉ admin đọc hết / đổi quyền được — RLS app_users_admin_write); 'none' = chờ duyệt
   const ROLES = ['none', 'viewer', 'editor', 'admin'];
   async function listUsers() {
@@ -449,7 +475,7 @@
   window.DB = {
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',

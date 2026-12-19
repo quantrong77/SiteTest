@@ -11,6 +11,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | Bước | Trang | Dùng để | |
 |---|---|---|---|
 | Đầu thanh bên | `≡` [Danh mục thiết bị](#tram-ngan-thiet-bi) | Tra cứu Trạm – Ngăn – Thiết bị; thêm / sửa / xóa theo vai trò | [Mở →](#app:catalog) |
+| | `BT` [Thống kê bất thường](#bt-thong-ke-bat-thuong) | Thiết bị có hạng mục Không đạt / Cần xem xét; đếm theo loại; xuất Excel | [Mở →](#app:abnormal) |
 | Trang chính | `TN` [Thí nghiệm hiện trường](#tn-trang-chinh-thi-nghiem-hien-truong) | Chọn loại thiết bị, tiếp tục biên bản đang mở, biên bản gần đây | [Mở →](#app:home) |
 | **1 · Xuất xưởng** | `XX` [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Nạp test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | **2 · Lịch sử** | `LS` [Các lần thí nghiệm trước](#ls-cac-lan-thi-nghiem-truoc) | Xem các lần đo đã có trong CSDL | [Mở →](#app:history) |
@@ -860,6 +861,21 @@ Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script 
 | `shoot.py` | Danh sách 26 ảnh (`SHOTS`): trang, vùng chụp, cỡ khung |
 
 > **Lưu ý:** script chặn kết nối Supabase, không đọc / ghi CSDL thật. Không thay bằng số liệu, S/N, tên trạm thật. Thêm ảnh mới: thêm dòng vào `SHOTS` và chèn ảnh vào tài liệu này (test báo lỗi nếu ảnh không được dùng).
+
+## `BT` Thống kê bất thường
+
+[Mở trang →](#app:abnormal)
+
+Tổng hợp các thiết bị có hạng mục **Không đạt** hoặc **Cần xem xét** từ các biên bản hiện trường đã lưu CSDL. Cần đăng nhập (vai trò Chỉ xem trở lên).
+
+- **Bộ lọc:** Trạm · Loại thiết bị · Lần thí nghiệm (**Gần nhất của mỗi thiết bị** — tình trạng hiện tại; hoặc **Mọi lần**) · Mức (Không đạt + Cần xem xét / chỉ Không đạt) · Từ ngày – Đến ngày · **Chỉ biên bản đã chốt** · **Tìm nhanh** (gõ không dấu được, vd "ty so", "pha B").
+- **Số thiết bị theo loại** (MBA, KH, MC, TI, TU…): số thiết bị đang lắp trong danh mục, số đã thí nghiệm trong phạm vi lọc, số có hạng mục Không đạt, số chỉ Cần xem xét, số dòng bất thường. Bấm mã loại để chỉ xem loại đó (bấm lại để bỏ).
+- **Theo trạm:** số thiết bị bất thường của từng trạm.
+- **Chi tiết bất thường:** Trạm / ngăn · Thiết bị · Ngày TN (số BB, nhãn Nháp) · Pha · Hạng mục · Chi tiết (giá trị đo, quy đổi, tham chiếu, độ lệch, giới hạn, ghi chú) · Đánh giá. **Mở biên bản** để xem, sửa biên bản đó.
+- **Xuất Excel:** file `ThongKeBatThuong_<ngày>.xlsx` gồm 3 trang tính — Theo loại, Theo trạm, Chi tiết bất thường (có lọc cột) — theo đúng bộ lọc đang chọn, đủ mọi dòng.
+- **Tải lại số liệu** sau khi vừa lưu biên bản mới.
+
+> **Lưu ý:** trang chỉ gom kết quả đánh giá app đã ghi lúc lưu biên bản, không đánh giá lại. Bỏ qua số liệu xuất xưởng (FAT) và bản **Đã thay thế**. Biên bản chung 3 pha (một biên bản cho 3 máy một pha) tính cho máy chính; pha đọc từ cột vị trí. Sứ, OLTC, biến dòng chân sứ nằm trong biên bản của máy chính, không đếm riêng.
 
 ## `≡` Trạm – Ngăn – Thiết bị
 

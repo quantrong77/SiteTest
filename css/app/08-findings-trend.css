@@ -62,3 +62,17 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
 .lg-mark .tc-hollow { fill: var(--panel); }
 .lg-mark .tc-hollow:not([stroke]) { stroke: var(--muted); }
 .trend-svg .tc-halo { stroke: var(--panel); }
+
+/* Thống kê bất thường (js/ui/abnormal-ui.js) */
+.abn-page .abn-h { margin: 18px 0 6px; font-size: var(--fs-md, 1rem); }
+.abn-page .abn-q { grid-column: span 2; }
+table.ftable.abn-cls td.num, table.ftable.abn-cls th { white-space: nowrap; }
+table.ftable.abn-cls tfoot th, table.ftable.abn-cls tfoot td { border-top: 2px solid var(--line-strong); font-weight: 700; }
+.abn-page .abn-fail { color: var(--fail); }
+.abn-page .abn-warn { color: var(--warn); }
+.abn-page .abn-zero { color: var(--faint); }
+.abn-page details.abn-sub { margin: 10px 0 0; }
+.abn-page details.abn-sub > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+table.ftable.abn-detail td { vertical-align: top; }
+table.ftable.abn-detail td:nth-child(6) { min-width: 18rem; }
+table.ftable.abn-detail tr:not(.abn-cont) td { border-top: 2px solid var(--line); }
