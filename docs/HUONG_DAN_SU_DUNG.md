@@ -252,7 +252,10 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
 2. Kiểm tra S/N, ngày, **lý do**, cột **Trạm / ngăn** (app gợi ý).
    - S/N so **không phân biệt khoảng trắng** ("1234 567" ≡ "1234567"): các BBTN của một máy vào cùng thiết bị, dùng cách viết đã có trong CSDL.
    - Chọn ngăn cho một file: các file cùng máy trong lô theo cùng ngăn; file đã lưu nháp được gắn ngăn vào CSDL ngay.
-3. **Trùng** S/N + ngày: chọn **Ghi đè** hoặc **Lưu thành lần mới**.
+3. **Đã có trong CSDL** (cùng S/N và cùng số BB hoặc cùng ngày): app không tự lưu thêm bản.
+   - **Soát bản đã lưu cạnh PDF** / **Mở bản đã lưu**: mở đúng bản trong CSDL để xem, sửa.
+   - **Đọc lại & so sánh**: bảng các ô khác nhau giữa file và bản đã lưu. Mặc định chỉ tích các ô bản đã lưu đang trống; tích thêm ô muốn ghi đè → **Ghi N ô vào bản đã lưu**. Ô không tích giữ nguyên.
+   - **Lần khác / thay thế…**: lần thí nghiệm khác trong ngày (bắt buộc ghi lý do) hoặc thay thế bản cũ.
 4. PDF: **Soát cạnh PDF** → sửa ô sai ở khung bên phải → **Lưu** (hoặc **Ctrl+S**) bất cứ lúc nào; thanh soát báo **● Có chỉnh sửa chưa lưu** / **✓ Đã lưu CSDL lúc …**.
    - Chưa soát: **Lưu** = lưu nháp; soát xong bấm **Đã soát & lưu** (chốt). Đã soát hoặc mở từ trang CSDL (**Mở cùng PDF**): **Lưu** = ghi đè lần thí nghiệm đó.
    - Lưu luôn ghi đè lần đã tự lưu, không tạo lần mới. Sửa mà chưa lưu thì chỉ giữ trên máy — đừng mở file khác trước khi lưu.
@@ -805,7 +808,13 @@ Một dấu trang dùng được cho mọi loại thiết bị và mọi phiếu
 
 - **Đăng nhập** (email / Google). Tài khoản mới **Chờ duyệt** đến khi Quản trị cấp quyền.
 - **Lưu nháp** · **Lưu & chốt** · **Lưu thành biên bản mới**.
+  - Mỗi thiết bị chỉ có **một biên bản cho một số BB / một ngày**. Lưu lại cùng biên bản là cập nhật bản đó.
+  - Đã có biên bản cùng ngày hoặc cùng số BB → app hỏi: **Là cùng biên bản – cập nhật**, **Lần thí nghiệm khác trong ngày** (bắt buộc ghi lý do) hoặc **Thay thế bản cũ**.
+  - Bản đã chốt: app hỏi lại trước khi cập nhật (**Cập nhật bản đã chốt**).
+  - **Thay thế bản cũ**: bản cũ chuyển sang **Đã thay thế** — không bị xóa, không còn tính trong xu hướng.
+  - Báo “CSDL chưa cập nhật (thiếu hàm save_session…)”: Quản trị cần chạy migration `20261220000100_session_dedupe.sql`.
 - **Biên bản đã lưu**: Mở · Tài liệu · Xu hướng · Xuất BBTN · Xóa.
+  - Bản đã thay thế mặc định ẩn; tích **Hiện bản đã thay thế** để xem. Cột **Lần** hiện khi có thiết bị thí nghiệm nhiều lần trong ngày (kèm lý do).
   - Lọc: **Trạm** → **Ngăn lộ** → **Thiết bị** (chọn trạm thì danh sách ngăn, thiết bị chỉ còn của trạm đó); **Tìm nhanh** theo số chế tạo (bỏ qua khoảng trắng), tên, trạm, ngăn, ngày (2024-10-13 hoặc 13/10/2024), số biên bản, lý do — gõ không dấu được; **Bỏ lọc** để xem hết.
 
 | Vai trò | Được làm |

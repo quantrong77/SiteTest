@@ -21,6 +21,8 @@ table.ftable th {
 }
 table.ftable td { padding: 6px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 table.ftable td.num { font-family: var(--num); white-space: nowrap; }
+/* Biên bản đã lưu: bản đã thay thế (không tính xu hướng) */
+table.ftable tr.sess-sup td { color: var(--faint); }
 table.ftable td.note { color: var(--muted); font-size: var(--fs-xs); max-width: 320px; }
 table.ftable tr.st-fail td:first-child { box-shadow: inset 3px 0 var(--fail); }
 table.ftable tr.st-warn td:first-child { box-shadow: inset 3px 0 var(--warn-line); }

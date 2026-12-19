@@ -371,6 +371,17 @@ Xu hướng lưu giá trị đo và giá trị so sánh đã quy đổi khi có.
 `v_trend` và `v_trend_delta` là các view lịch sử trong migrations.
 Bucket tài liệu riêng tư được kiểm soát bằng policy.
 
+**Chống trùng biên bản hiện trường** (migration `20261220000100_session_dedupe.sql`):
+
+- Lưu biên bản hiện trường chỉ qua RPC `save_session` (`DB.saveField` → `Records.saveField`); không `insert` / `update` thẳng `test_sessions`. `writeSession` chỉ còn cho test report xuất xưởng (`kind = 'FAT'`, không áp chống trùng).
+- Mỗi thiết bị: một biên bản trên một số BB (`report_no_norm` = số BB viết hoa, bỏ khoảng trắng) và một biên bản trên một ngày (`day_seq = 1`). Hai chỉ mục duy nhất từng phần bỏ qua FAT và bản `superseded`.
+- Lưu lại cùng biên bản = cập nhật (không tạo bản mới). Bản đã chốt chỉ cập nhật khi người dùng xác nhận (`p_confirm_final`).
+- Lần thí nghiệm thứ hai trong ngày: `p_mode = 'same_day_new'` + lý do bắt buộc (`same_day_reason`), `day_seq` tăng dần.
+- Làm lại số liệu: `p_mode = 'supersede'` — bản cũ chuyển `status = 'superseded'`, `superseded_by` trỏ bản mới; không xóa. `v_trend` bỏ bản `superseded`.
+- RPC trả `{ ok:false, code }` với `CONFLICT_REPORT_NO`, `FINAL_EXISTS`, `NEED_REASON`, `SUPERSEDED`, `DUPLICATE`, `BAD_INPUT`; `js/domain/session-save.js` (`SessionSave.run`) hỏi người dùng qua `js/ui/save-conflict-ui.js` rồi gọi lại.
+- Truy vấn chỉ đọc liệt kê trùng: `supabase/queries/trung_bien_ban.sql` — migration dừng nếu còn trùng.
+- Kiểm thử SQL chạy trên PGlite (`test/pg-harness.js`, `test/session-dedupe-sql.test.js`).
+
 Mọi thay đổi schema cần migration mới có timestamp.
 Migration cần RLS và không sửa migration đã gộp.
 Chủ dự án tự chạy migration trên Supabase.

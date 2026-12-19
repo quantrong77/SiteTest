@@ -17,10 +17,12 @@
     return T.toRows.fieldRows(state, res, schema).rows.filter(r => r.value !== null).length;
   }
 
-  // Trùng: cùng số chế tạo + ngày thí nghiệm với file khác trong lô (dupList) hoặc với lần thí nghiệm đã có trong CSDL (dup).
-  // Chưa chọn cách xử lý (dupChoice: 'over' ghi đè lần đã có | 'new' lưu thành lần mới) thì không lưu — tránh lần thí nghiệm trùng làm sai xu hướng.
+  // Trùng: cùng số chế tạo + ngày thí nghiệm với file khác trong lô (dupList), hoặc file đã có trong CSDL (dup: bản hiệu lực
+  // cùng máy theo số BB chuẩn hóa, không có thì theo ngày — DB.findExisting). File đã có thì không tự lưu thêm bản:
+  // Soát mở BẢN ĐÃ LƯU (it.saved), "Đọc lại & so sánh" ghi các ô chọn vào bản đó, "Lần khác / thay thế…" hỏi lý do.
+  // Mọi lần lưu qua save_session (js/domain/session-save.js) — CSDL không tạo bản trùng.
   const dupKey = st => `${Common.serialKey(st.v['meta.serial'])}|${Common.isoDate(st.v['meta.date']) || ''}`;
-  const dupPending = it => !!(it && (it.dup || it.dupList) && !it.dupChoice);
+  const dupPending = it => !!(it && !it.saved && (it.dup || (it.dupList && !it.dupChoice)));
   function markListDups(A) {
     const seen = new Map();
     items.forEach(it => {
@@ -33,13 +35,15 @@
   }
   async function checkDbDup(it, A) {
     const st = activeState(it, A);
-    if (!window.DB || !DB.user || !DB.findSessions || it.dupChoice) return;
+    if (!window.DB || !DB.user || !DB.findExisting || it.saved) { if (it) it.dup = null; return; }
     try {
-      const rows = await DB.findSessions(String(st.v['meta.serial']).trim(), Common.isoDate(st.v['meta.date']));
-      const mine = (st.db && st.db.sessionId) || (it.saved && it.saved.id);
-      it.dup = rows.find(r => r.id !== mine) || null;
+      const r = await DB.findExisting(String(st.v['meta.serial']).trim(), reportNoOf(it, st), Common.isoDate(st.v['meta.date']));
+      const mine = st.db && st.db.sessionId;
+      it.dup = r && r.id !== mine ? r : null;
     } catch (e) { it.dup = null; }
   }
+  const reportNoOf = (it, st) => it.reportNo || (st && st.imported && st.imported.reportNo) || '';
+  const statusText = s => s === 'final' ? 'đã chốt' : s === 'superseded' ? 'đã thay thế' : 'nháp';
 
   // Số liệu xuất xưởng cho biên bản nhập: chỉ file có đúng số chế tạo; "Chưa có số liệu xuất xưởng" → không dùng.
   // Không lấy test report của máy khác (dù cùng chủng loại).
@@ -194,10 +198,11 @@
         : it.saving ? '<span class="badge st-info">Đang lưu bản nháp</span>'
         : it.error ? '<span class="badge st-fail">Lỗi đọc</span>'
         : it.saved ? `<span class="badge ${it.saved.status === 'final' ? 'st-pass' : 'st-info'}">${it.saved.status === 'final' ? 'Đã lưu · đã soát' : it.reviewed ? 'Đã soát · chờ cập nhật' : 'Đã lưu nháp · chờ soát'}</span>`
+        : it.dup ? `<span class="badge st-info">Đã có trong CSDL (${statusText(it.dup.status)})</span>`
           : it.reviewed ? '<span class="badge st-info">Đã soát</span>' : '<span class="badge st-warn">Cần soát</span>';
-      const dupNote = it.dupChoice ? '' : it.dup ? `Trùng: CSDL đã có lần thí nghiệm ${v['meta.serial']} ngày ${v['meta.date']}${it.dup.report_no ? ` (số ${it.dup.report_no})` : ''}`
-        + `${it.dup.status === 'final' ? ', đã chốt' : ''}${it.dup.source === 'factory_import' ? ', từ test report' : ''} — chọn Ghi đè hoặc Lưu thành lần mới.`
-        : it.dupList ? `Trùng số chế tạo và ngày với file ${it.dupList} trong lô — kiểm tra, hoặc Vẫn lưu.` : '';
+      const dupNote = it.saved ? '' : it.dup ? `Đã có trong CSDL (${statusText(it.dup.status)}): ${v['meta.serial']} ngày ${SessionSave.fmtDate(it.dup.test_date)}`
+        + `${it.dup.report_no ? `, số BB ${it.dup.report_no}` : ''} — không tự lưu thêm bản. Soát bản đã lưu, hoặc Đọc lại & so sánh để bổ sung ô từ file này.`
+        : it.dupList && !it.dupChoice ? `Trùng số chế tạo và ngày với file ${it.dupList} trong lô — kiểm tra, hoặc Vẫn lưu.` : '';
       const notes = [...(dupNote ? [dupNote] : []), ...(it.serialNote ? [it.serialNote] : []), ...(it.warnings || []), ...(it.saveNotice && !dupNote ? [it.saveNotice] : [])];
       const warnings = it.error ? `<div class="note">${esc(it.error)}</div>`
         : notes.length ? `<div class="note">${notes.map(esc).join('<br>')}</div>` : '';
@@ -206,10 +211,11 @@
       return `<tr><td>${esc(it.file)}</td><td>${format}</td><td>${esc(v['meta.serial'] || '—')}</td><td>${bayCell(it, A)}</td><td>${esc(v['meta.date'] || '—')}</td>`
         + `<td>${esc(v['meta.reason'] || '—')}${kind === 'SAT' ? ' <span class="badge st-pass" title="Lần sau lắp đặt: giá trị khởi đầu khi không có test report">khởi đầu</span>' : ''}</td><td>${esc(it.reportNo || st && st.imported && st.imported.reportNo || '—')}</td>
         <td class="num">${Number(it.count) || 0}</td><td class="imp-st">${status}${warnings}${fxCell(it, A)}</td><td><div class="row-actions flush">
-        ${it.state && !it.error && !it.processing ? `<button class="btn small" data-act="impOpen" data-id="${it.id}">${it.format === 'pdf' ? 'Soát cạnh PDF' : 'Mở để soát'}</button>` : ''}
-        ${it.state && !it.error && !it.processing && !it.reviewed ? `<button class="btn small" data-act="impReviewDone" data-id="${it.id}">Đã soát</button>` : ''}
-        ${dupPending(it) && it.dup ? `<button class="btn small" data-act="impDupOver" data-id="${it.id}"${busy ? ' disabled' : ''} title="Ghi số liệu file này vào lần thí nghiệm đã có (thay số liệu cũ)">Ghi đè</button>` : ''}
-        ${dupPending(it) ? `<button class="btn small" data-act="impDupNew" data-id="${it.id}"${busy ? ' disabled' : ''}>${it.dup ? 'Lưu thành lần mới' : 'Vẫn lưu'}</button>` : ''}
+        ${it.state && !it.error && !it.processing && it.dup && !it.saved ? `<button class="btn small primary" data-act="impOpenSaved" data-id="${it.id}"${busy ? ' disabled' : ''} title="Mở biên bản đã lưu trong CSDL${it.format === 'pdf' ? ' cạnh PDF này' : ''} — không đọc lại file">${it.format === 'pdf' ? 'Soát bản đã lưu cạnh PDF' : 'Mở bản đã lưu'}</button>` : ''}
+        ${it.state && !it.error && !it.processing && !(it.dup && !it.saved) ? `<button class="btn small" data-act="impOpen" data-id="${it.id}">${it.format === 'pdf' ? 'Soát cạnh PDF' : 'Mở để soát'}</button>` : ''}
+        ${it.state && !it.error && !it.processing && !it.reviewed && !(it.dup && !it.saved) ? `<button class="btn small" data-act="impReviewDone" data-id="${it.id}">Đã soát</button>` : ''}
+        ${!it.error && !it.processing && (it.dup || (it.saved && it.fresh)) ? `<button class="btn small" data-act="impCompare" data-id="${it.id}"${busy ? ' disabled' : ''} title="So số liệu đọc từ file này với bản đã lưu; chọn ô để ghi vào bản đã lưu (mặc định chỉ điền ô đang trống)">Đọc lại &amp; so sánh</button>` : ''}
+        ${dupPending(it) ? `<button class="btn small" data-act="impDupNew" data-id="${it.id}"${busy ? ' disabled' : ''} title="${it.dup ? 'Lưu file này thành lần thí nghiệm khác trong ngày (cần lý do) hoặc thay thế bản đã có' : 'Lưu dù trùng với file khác trong lô'}">${it.dup ? 'Lần khác / thay thế…' : 'Vẫn lưu'}</button>` : ''}
         ${canSaveDraft(it, A) ? `<button class="btn small" data-act="impSaveDraft" data-id="${it.id}"${busy ? ' disabled' : ''}>Lưu nháp</button>` : ''}
         ${canSave(it, A) ? `<button class="btn small primary" data-act="impSave" data-id="${it.id}"${busy ? ' disabled' : ''}>Lưu &amp; chốt</button>` : ''}
         ${delBtn(it, esc)}</div></td></tr>`;
@@ -297,8 +303,7 @@
     if (dupPending(it)) { it.saveNotice = 'Chưa tự lưu: trùng lần thí nghiệm đã có.'; return false; }
     it.saving = true; busy = true; A.render();
     try {
-      await save(it, A, 'draft');
-      return true;
+      return !!(await save(it, A, 'draft', { silent: true }));
     } catch (e) {
       it.saveNotice = 'Chưa lưu vào CSDL: ' + e.message;
       return false;
@@ -313,15 +318,30 @@
     return { state, schema, res: T.evaluate(state, fxFor(state, A), schema) };
   }
 
-  async function save(it, A, status) {
+  // o.silent: tự lưu hàng loạt — gặp bản đã có / bản đã chốt thì không hỏi, trả null kèm ghi chú
+  // o.asNew + o.existing: "Lần khác / thay thế…" — bắt buộc chọn lần khác trong ngày (lý do) hoặc thay thế bản đã có
+  async function save(it, A, status, o = {}) {
     const { state, schema, res } = evalOf(it, A);
     status = status || 'final';
     it.saveNotice = '';
-    const r = await Records.saveField(state, res, schema, status);
-    state.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString() };
+    const serial = String(state.v['meta.serial'] || '').trim();
+    const ask = o.silent ? SessionSave.silentAsk : SaveConflictUI.ask(serial);
+    if (window.DbUI && DbUI.lockSaveButtons) DbUI.lockSaveButtons(true);
+    let r;
+    try {
+      r = await SessionSave.run(opts => Records.saveField(state, res, schema, status, opts), ask,
+        { asNew: !!o.asNew, existing: o.existing || null, reportNo: reportNoOf(it, state) });
+    } finally { if (window.DbUI && DbUI.lockSaveButtons) DbUI.lockSaveButtons(false); }
+    if (!r) {
+      it.saveNotice = o.silent ? 'Chưa tự lưu: CSDL đã có biên bản cùng ngày / cùng số BB — chọn cách lưu.' : 'Chưa lưu (đã hủy).';
+      return null;
+    }
+    state.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
     it.state = JSON.parse(JSON.stringify(state));
     it.count = r.n;
-    it.saved = { id: r.id, status };
+    it.saved = { id: r.id, status: r.status };
+    it.dup = null;
+    if (r.action !== 'inserted') it.saveNotice = SaveConflictUI.doneText(r) + '.';
     noteEqBay(state, r.equipmentId);
     if (A.state.imported && A.state.imported.importId === it.id) A.persist();
     try {
@@ -332,6 +352,28 @@
       A.toast(`${it.file}: ${it.saveNotice}`, true);
     }
     return r;
+  }
+
+  // Gắn dòng file với bản đã lưu trong CSDL: biểu mẫu = bản đã lưu (state.db trỏ bản đó); kết quả đọc file giữ ở it.fresh để so sánh
+  function linkSaved(it, row, fresh) {
+    const st = JSON.parse(JSON.stringify(row.app_state));
+    st.db = { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at || null, status: row.status };
+    st.imported = Object.assign({}, st.imported, { importId: it.id, format: it.format, file: it.file, reportNo: reportNoOf(it, st) || row.report_no || '' });
+    if (!it.saved) it.fresh = fresh || it.state;
+    else if (fresh) it.fresh = fresh;
+    it.state = st;
+    it.saved = { id: row.id, status: row.status };
+    it.dup = null;
+    it.reviewed = !!st.imported.reviewed || row.status === 'final';
+    try { it.count = measuredCount(st); } catch (e) { /* giữ số cũ */ }
+  }
+  async function openItem(it, A, msg) {
+    const cur = A.state && A.state.v && Object.values(A.state.v).some(x => String(x ?? '').trim());
+    if (cur && A.state.imported?.importId !== it.id && !(await AppDialog.confirm('Biên bản đang mở sẽ được thay bằng biên bản nhập. Đã lưu dữ liệu đang làm chưa? Tiếp tục?', { ok: 'Mở biên bản nhập' }))) return;
+    const st = JSON.parse(JSON.stringify(activeState(it, A)));
+    if (it.format === 'pdf') A.openState(st, st.db || null, { blob: it.blob, fileName: it.file, returnTo: 'importReport' });
+    else A.openState(st, st.db || null);
+    A.toast(msg ? `${msg}: ${it.file}` : it.format === 'pdf' ? `Đã mở ${it.file} cạnh biểu mẫu — sửa dữ liệu ở khung bên phải` : `Đã mở ${it.file} để soát`);
   }
 
   async function action(act, b, A) {
@@ -356,12 +398,7 @@
       return;
     }
     if (act === 'impOpen' && it && !it.error) {
-      const cur = A.state && A.state.v && Object.values(A.state.v).some(x => String(x ?? '').trim());
-      if (cur && A.state.imported?.importId !== it.id && !(await AppDialog.confirm('Biên bản đang mở sẽ được thay bằng biên bản nhập. Đã lưu dữ liệu đang làm chưa? Tiếp tục?', { ok: 'Mở biên bản nhập' }))) return;
-      const st = JSON.parse(JSON.stringify(activeState(it, A)));
-      if (it.format === 'pdf') A.openState(st, st.db || null, { blob: it.blob, fileName: it.file, returnTo: 'importReport' });
-      else A.openState(st, st.db || null);
-      A.toast(it.format === 'pdf' ? `Đã mở ${it.file} cạnh biểu mẫu — sửa dữ liệu ở khung bên phải` : `Đã mở ${it.file} để soát`);
+      await openItem(it, A);
       return;
     }
     if (act === 'impReviewDone') {
@@ -381,8 +418,7 @@
         }
         busy = true; A.render();
         try {
-          await save(it, A, 'final');
-          A.toast(`Đã soát và cập nhật ${it.file}: ${it.count} dòng số liệu`);
+          if (await save(it, A, 'final')) A.toast(`Đã soát và cập nhật ${it.file}: ${it.count} dòng số liệu`);
         } catch (e) {
           it.saveNotice = 'Đã soát nhưng chưa cập nhật được CSDL: ' + e.message;
           A.toast(it.saveNotice, true);
@@ -397,8 +433,14 @@
       state.imported.reviewed = true;
       A.persist(); busy = true; A.render();
       try {
-        const r = await Records.saveField(state, A.res, A.schema, 'final');
-        state.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString() };
+        if (window.DbUI && DbUI.lockSaveButtons) DbUI.lockSaveButtons(true);
+        let r;
+        try {
+          r = await SaveConflictUI.save(opts => Records.saveField(state, A.res, A.schema, 'final', opts),
+            { serial: String(state.v['meta.serial'] || '').trim(), reportNo: state.imported.reportNo });
+        } finally { if (window.DbUI && DbUI.lockSaveButtons) DbUI.lockSaveButtons(false); }
+        if (!r) { state.imported.reviewed = false; A.persist(); A.toast('Chưa cập nhật CSDL (đã hủy).'); return; }
+        state.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
         A.persist();
         A.toast('Đã soát và cập nhật biên bản trong CSDL');
       } catch (e) {
@@ -407,17 +449,62 @@
       } finally { busy = false; A.render(); }
       return;
     }
-    if ((act === 'impDupOver' || act === 'impDupNew') && it) {
-      const st = activeState(it, A);
-      if (act === 'impDupOver') {
-        if (!it.dup) return;
-        st.db = { sessionId: it.dup.id, equipmentId: st.db && st.db.equipmentId, savedAt: null };
-        it.state.db = st.db;
+    if (act === 'impDupNew' && it) {
+      if (busy) return;
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', true); return; }
+      busy = true; it.saving = true; A.render();
+      try {
+        // đã có trong CSDL: lần khác trong ngày (lý do) hoặc thay thế; trùng trong lô: lưu bình thường (CSDL hỏi nếu đụng bản đã có)
+        const r = await save(it, A, 'draft', it.dup ? { asNew: true, existing: it.dup } : {});
+        if (r) { it.dupChoice = 'new'; A.toast(`${it.file}: ${SaveConflictUI.doneText(r)}`); }
+      } catch (e) { it.saveNotice = 'Chưa lưu vào CSDL: ' + e.message; A.toast(`${it.file}: ${e.message}`, true); }
+      finally { it.saving = false; busy = false; A.render(); }
+      return;
+    }
+    // Soát bản đã lưu: mở biểu mẫu từ CSDL (kèm PDF nếu là file PDF), không đọc lại file
+    if ((act === 'impOpenSaved' || (act === 'impOpen' && it && it.dup && !it.saved)) && it && !it.error) {
+      if (busy) return;
+      busy = true; A.render();
+      try {
+        const row = await DB.loadSession(it.dup.id);
+        if (!row.app_state) { A.toast('Bản đã lưu không có biểu mẫu (nhập từ dữ liệu cũ) — dùng Đọc lại & so sánh, hoặc mở ở trang Biên bản đã lưu.', true); return; }
+        linkSaved(it, row);
+      } catch (e) { A.toast(`${it.file}: không mở được bản đã lưu — ${e.message}`, true); return; }
+      finally { busy = false; A.render(); }
+      await openItem(it, A, 'Đã mở bản đã lưu trong CSDL');
+      return;
+    }
+    // Đọc lại & so sánh: số liệu đọc từ file ↔ bản đã lưu; ô chọn ghi vào bản đã lưu (cập nhật, không tạo bản mới)
+    if (act === 'impCompare' && it && !it.error) {
+      if (busy) return;
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', true); return; }
+      const id = (it.dup && !it.saved && it.dup.id) || (it.saved && it.saved.id);
+      const fresh = it.saved ? it.fresh : it.state;
+      if (!id || !fresh) { A.toast('Không có bản đã lưu hoặc kết quả đọc file để so sánh.', true); return; }
+      busy = true; A.render();
+      let row;
+      try { row = await DB.loadSession(id); } catch (e) { A.toast(`${it.file}: không tải được bản đã lưu — ${e.message}`, true); busy = false; A.render(); return; }
+      busy = false; A.render();
+      const base = row.app_state ? JSON.parse(JSON.stringify(row.app_state)) : JSON.parse(JSON.stringify(fresh));
+      if (!row.app_state) base.v = {};
+      const T = typeOf(base), schema = T.buildSchema(base.cfg);
+      const diffs = SessionSave.diffValues(base.v, fresh.v, schema);
+      if (!diffs.length) {
+        linkSaved(it, row, fresh);
+        A.toast(`${it.file}: số liệu đọc từ file không khác bản đã lưu — không cần cập nhật.`);
+        A.render();
+        return;
       }
-      it.dupChoice = act === 'impDupOver' ? 'over' : 'new';
-      it.saveNotice = '';
-      if (await autoSaveDraft(it, A)) A.toast(`${it.file}: ${it.dupChoice === 'over' ? 'đã ghi đè lần thí nghiệm đã có' : 'đã lưu thành lần thí nghiệm mới'} (nháp)`);
-      A.render();
+      const picked = await SaveConflictUI.compare(diffs, { file: it.file, status: row.status });
+      if (!picked) return;
+      base.v = SessionSave.mergeValues(base.v, fresh.v, picked);
+      linkSaved(it, Object.assign({}, row, { app_state: base }), fresh);
+      busy = true; it.saving = true; A.render();
+      try {
+        const r = await save(it, A, row.status === 'final' ? 'final' : 'draft');
+        if (r) A.toast(`${it.file}: đã ghi ${picked.length} ô vào bản đã lưu`);
+      } catch (e) { it.saveNotice = 'Chưa cập nhật được CSDL: ' + e.message; A.toast(`${it.file}: ${e.message}`, true); }
+      finally { it.saving = false; busy = false; A.render(); }
       return;
     }
     if (act === 'impSaveDraft' || act === 'impSaveDraftAll') {
@@ -427,7 +514,7 @@
       busy = true; A.render();
       let n = 0;
       for (const x of list) {
-        try { await save(x, A, 'draft'); n++; } catch (e) { x.saveNotice = 'Chưa lưu vào CSDL: ' + e.message; A.toast(`${x.file}: ${e.message}`, true); }
+        try { if (await save(x, A, 'draft')) n++; } catch (e) { x.saveNotice = 'Chưa lưu vào CSDL: ' + e.message; A.toast(`${x.file}: ${e.message}`, true); }
       }
       busy = false; A.render();
       A.toast(`Đã lưu nháp ${n}/${list.length} biên bản vào CSDL`);
@@ -440,7 +527,7 @@
       busy = true; A.render();
       let n = 0;
       for (const x of list) {
-        try { await save(x, A); n++; } catch (e) { A.toast(`${x.file}: ${e.message}`, true); }
+        try { if (await save(x, A)) n++; } catch (e) { A.toast(`${x.file}: ${e.message}`, true); }
       }
       busy = false; A.render();
       A.toast(`Đã lưu ${n}/${list.length} biên bản vào CSDL`);
@@ -470,7 +557,7 @@
       }
       saved.saving = true; busy = true; A.render();
       save(saved, A, saved.saved.status)
-        .then(() => { saved.saveNotice = 'Đã gắn thiết bị vào ngăn trong CSDL.'; })
+        .then(r => { if (r) saved.saveNotice = 'Đã gắn thiết bị vào ngăn trong CSDL.'; })
         .catch(err => { saved.saveNotice = 'Chưa gắn được ngăn: ' + err.message; A.toast(`${saved.file}: ${saved.saveNotice}`, true); })
         .finally(() => { saved.saving = false; busy = false; A.render(); });
     });

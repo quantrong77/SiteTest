@@ -133,21 +133,22 @@
     return EQ.pick === null ? cur : EQ.pick;
   }
   // Lọc theo trạm → ngăn lộ → thiết bị và ô tìm nhanh (số chế tạo, tên, trạm, ngăn, ngày, số biên bản, loại, lý do — gõ không dấu được)
-  const F = { sub: '', bay: '', q: '' };
+  // showSup: hiện cả bản đã thay thế (status 'superseded') — mặc định ẩn
+  const F = { sub: '', bay: '', q: '', showSup: false };
   const NO_BAY = '__none';
   const fold = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
   const bayKey = s => (s.bay_code ? `${s.substation_name || ''}|${s.bay_code}` : NO_BAY);
   const inLoc = s => (!F.sub || (s.substation_name || '') === F.sub) && (!F.bay || bayKey(s) === F.bay);
   function searchText(s) {
     return fold([s.serial_no, s.equipment_name, s.class_code, s.substation_name, s.bay_code, s.test_date, s.test_date && s.test_date.split('-').reverse().join('/'),
-      s.report_no, s.reason, Common.KIND_LABEL[s.kind] || s.kind, s.status === 'final' ? 'đã chốt' : 'nháp',
+      s.report_no, s.reason, s.same_day_reason, Common.KIND_LABEL[s.kind] || s.kind, s.status === 'final' ? 'đã chốt' : s.status === 'superseded' ? 'đã thay thế' : 'nháp',
       s.source === 'factory_import' ? 'test report' : s.source === 'manual' ? 'bbtn cũ' : 'hiện trường'].join(' '));
   }
   // khớp chuỗi, hoặc khớp khi bỏ khoảng trắng / dấu câu (số chế tạo "2086480010" ≡ "208 648 0010")
   const hasText = (src, w) => { const c = w.replace(/[^a-z0-9]+/g, ''); return src.includes(w) || (!!c && src.replace(/[^a-z0-9]+/g, '').includes(c)); };
   function shownSessions() {
     const sel = eqSelected(), q = fold(F.q).trim().replace(/\s+/g, ' ');
-    const base = (sessions || []).filter(s => inLoc(s) && (!sel || s.equipment_id === sel));
+    const base = (sessions || []).filter(s => inLoc(s) && (!sel || s.equipment_id === sel) && (F.showSup || s.status !== 'superseded'));
     if (!q) return base;
     // cả cụm từ khớp ở ít nhất một biên bản → chỉ lấy các biên bản khớp cụm ("tram thu b" không ra trạm A);
     // không thì từng từ đều phải có (thứ tự tùy ý)
@@ -183,20 +184,27 @@
     h += groups.map(g => `<optgroup label="${esc(g)}">${choices.filter(e => e.where === g).map(e => opt(e.id, `${e.serial}${e.name ? ` — ${e.name}` : ''} (${e.n})${e.id === curEqId() ? ' · biên bản đang mở' : ''}`, e.id === sel)).join('')}</optgroup>`).join('');
     h += '</select></div>';
     h += `<div class="field wide"><label for="dbSessQ">Tìm nhanh</label><input id="dbSessQ" type="search" value="${esc(F.q)}" placeholder="Số chế tạo, tên thiết bị, ngày, số biên bản, lý do…" autocomplete="off"></div>`;
+    const nSup = sessions.filter(s => s.status === 'superseded').length;
+    if (nSup) h += `<div class="field"><label class="chk"><input id="dbShowSup" type="checkbox"${F.showSup ? ' checked' : ''}> Hiện bản đã thay thế (${nSup})</label></div>`;
     h += `</div>${F.sub || F.bay || sel || F.q ? '<div class="row-actions flush-top"><button class="btn small" data-act="dbFilterClear">Bỏ lọc</button></div>' : ''}`;
     return h + `<div id="dbSessList">${sessionsListHTML()}</div>`;
   }
   function sessionsListHTML() {
     const shown = shownSessions();
     const filtered = !!(F.sub || F.bay || eqSelected() || F.q);
-    let h = `<div class="hint-text">${filtered ? `Hiện ${shown.length}/${sessions.length} biên bản theo bộ lọc.` : `Hiện tất cả ${sessions.length} biên bản.`}</div>`;
+    const total = sessions.filter(s => F.showSup || s.status !== 'superseded').length;
+    let h = `<div class="hint-text">${filtered ? `Hiện ${shown.length}/${total} biên bản theo bộ lọc.` : `Hiện tất cả ${total} biên bản.`}</div>`;
     if (!shown.length) return h + '<div class="empty">Không có biên bản phù hợp bộ lọc.</div>';
-    h += '<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày TN</th><th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>';
+    // cột "Lần": chỉ khi có lần thí nghiệm thứ 2+ trong ngày (kèm lý do)
+    const seqCol = shown.some(s => (s.day_seq || 1) > 1);
+    h += `<div class="table-scroll"><table class="ftable"><thead><tr><th>Ngày TN</th>${seqCol ? '<th>Lần</th>' : ''}<th>Loại</th><th>Thiết bị</th><th>Trạng thái</th><th>Số giá trị</th><th>Không đạt</th><th>Nguồn</th><th></th></tr></thead><tbody>`;
     shown.forEach(s => {
-      const cur = App.state.db && App.state.db.sessionId === s.id;
-      h += `<tr class="${s.n_fail ? 'st-fail' : ''}"><td class="num">${esc(s.test_date)}</td><td>${esc(Common.KIND_LABEL[s.kind] || s.kind)}</td>
+      const cur = App.state.db && App.state.db.sessionId === s.id, sup = s.status === 'superseded';
+      const stBadge = sup ? '<span class="badge st-missing">Đã thay thế</span>' : `<span class="badge ${s.status === 'final' ? 'st-pass' : 'st-info'}">${s.status === 'final' ? 'Đã chốt' : 'Nháp'}</span>`;
+      h += `<tr class="${s.n_fail && !sup ? 'st-fail' : ''}${sup ? ' sess-sup' : ''}"><td class="num">${esc(s.test_date)}${s.report_no ? `<div class="note">Số ${esc(s.report_no)}</div>` : ''}</td>`
+        + (seqCol ? `<td>${(s.day_seq || 1) > 1 ? `<b>${s.day_seq}</b>${s.same_day_reason ? `<div class="note">${esc(s.same_day_reason)}</div>` : ''}` : '1'}</td>` : '') + `<td>${esc(Common.KIND_LABEL[s.kind] || s.kind)}</td>
         <td>${esc(s.serial_no)}${s.equipment_name ? `<div class="note">${esc(s.equipment_name)}</div>` : ''}${s.bay_code ? `<div class="note">${esc(s.substation_name || '')} · ${esc(s.bay_code)}</div>` : ''}</td>
-        <td><span class="badge ${s.status === 'final' ? 'st-pass' : 'st-info'}">${s.status === 'final' ? 'Đã chốt' : 'Nháp'}</span>${cur ? ' <span class="badge st-missing">đang mở</span>' : ''}</td>
+        <td>${stBadge}${cur ? ' <span class="badge st-missing">đang mở</span>' : ''}${sup ? '<div class="note">Không tính trong xu hướng</div>' : ''}</td>
         <td class="num">${s.n_values}</td><td class="num">${s.n_fail || ''}</td><td>${s.source === 'factory_import' ? 'Test report' : s.source === 'manual' ? 'BBTN cũ' : 'Hiện trường'}</td>
         <td><div class="row-actions flush">
           ${s.has_form ? `<button class="btn small" data-act="dbOpen" data-id="${s.id}">Mở</button><button class="btn small" data-act="dbReviewPdf" data-id="${s.id}">Mở cùng PDF</button><button class="btn small" data-act="dbExport" data-id="${s.id}">Xuất BBTN .docx</button>` : ''}
@@ -490,6 +498,14 @@
     }
   }
 
+  // Chống bấm đúp: khóa mọi nút lưu biên bản (trang CSDL, thanh soát cạnh PDF) trong lúc chờ CSDL
+  function lockSaveButtons(on) {
+    document.querySelectorAll('[data-act^="dbSave"], [data-pdfsave], [data-act="impReviewDone"]').forEach(b => {
+      if (on) { if (!b.disabled) { b.disabled = true; b.dataset.saveLock = '1'; } }
+      else if (b.dataset.saveLock) { b.disabled = false; delete b.dataset.saveLock; }
+    });
+  }
+
   // ------------------------------------------------------------------ hành động
   async function action(act, btn) {
     if (act === 'dbFilterClear') { F.sub = ''; F.bay = ''; F.q = ''; EQ.pick = ''; EQ.forCur = curEqId(); redrawSessions(); return; }
@@ -519,16 +535,24 @@
       } else if (act === 'dbSignOut') {
         busy = false; await AuthUI.signOut(); return;
       } else if (act === 'dbSave' || act === 'dbSaveFinal' || act === 'dbSaveAsNew') {
-        const st = App.state;
-        if (act === 'dbSaveAsNew') st.db = null;
+        const st = App.state, asNew = act === 'dbSaveAsNew';
         App.recompute();
-        const r = await Records.saveField(st, App.res, App.schema, act === 'dbSaveFinal' ? 'final' : 'draft');
-        st.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString() };
+        const serial = String(st.v['meta.serial'] || '').trim(), date = Common.isoDate(st.v['meta.date']);
+        // Lưu thành biên bản mới: đã có bản cùng ngày → bắt buộc chọn lần khác trong ngày (có lý do) hoặc thay thế bản cũ
+        const existing = asNew && serial && date ? (await DB.findSessions(serial, date))[0] || null : null;
+        lockSaveButtons(true);
+        let r;
+        try {
+          r = await SaveConflictUI.save(opts => Records.saveField(st, App.res, App.schema, act === 'dbSaveFinal' ? 'final' : 'draft', opts),
+            { serial, asNew, existing, reportNo: st.imported && st.imported.reportNo });
+        } finally { lockSaveButtons(false); }
+        if (!r) { App.toast('Chưa lưu biên bản (đã hủy).'); busy = false; return; }
+        st.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
         // file đính kèm (báo cáo SFRA) lên Storage để mở biên bản trên máy khác vẫn có phụ lục
         try { await AppendixUI.afterDbSave(st); } catch (err) { App.toast('Đã lưu biên bản nhưng chưa lưu được file phụ lục SFRA: ' + err.message, true); }
         Catalog.reset();
         App.persist(); sessions = null; T.loadedFor = '';
-        App.toast(`Đã lưu biên bản lên CSDL: ${r.n} giá trị đo`);
+        App.toast(`${SaveConflictUI.doneText(r)}: ${r.n} giá trị đo`);
       } else if (act === 'dbImportFactory') {
         const FX = App.FXfile;
         if (!FX) throw new Error('Chưa nạp file số liệu xuất xưởng (.xlsx) — nạp ở mục 0');
@@ -596,6 +620,7 @@
     if (id === 'dbSubSel') { F.sub = e.target.value; F.bay = ''; EQ.pick = ''; EQ.forCur = curEqId(); redrawSessions(); }
     else if (id === 'dbBaySel') { F.bay = e.target.value; EQ.pick = ''; EQ.forCur = curEqId(); redrawSessions(); }
     else if (id === 'dbEqSel') { EQ.pick = e.target.value; EQ.forCur = curEqId(); redrawSessions(); }
+    else if (id === 'dbShowSup') { F.showSup = e.target.checked; redrawSessions(); }
   });
   // Tìm nhanh: lọc ngay khi gõ, chỉ vẽ lại bảng (giữ con trỏ trong ô tìm)
   document.addEventListener('input', e => {
@@ -625,5 +650,5 @@
     App.go('trend');
   }
 
-  window.DbUI = { renderDb, renderTrend, afterRender, action, reset, ITEM, openSeries };
+  window.DbUI = { renderDb, renderTrend, afterRender, action, reset, ITEM, openSeries, lockSaveButtons };
 })();

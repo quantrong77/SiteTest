@@ -219,6 +219,18 @@ button.acct.ghost { cursor: pointer; }
 .app-dlg-input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
 .app-dialog .btn.primary.danger, .app-dialog .btn.primary.danger:hover:not(:disabled) { background: var(--fail); border-color: var(--fail); color: var(--on-dark); }
 .auth-dialog button:disabled, .auth-dialog input:disabled { opacity: .6; cursor: progress; }
+/* hộp chọn cách lưu (AppDialog.choose): mỗi lựa chọn một nút cao, nhãn + dòng giải thích */
+.app-dlg-choices { display: grid; gap: 8px; margin: 0 0 14px; }
+.app-dlg-choice { display: grid; gap: 2px; justify-items: start; text-align: left; width: 100%; height: auto; padding: 9px 12px; white-space: normal; }
+.app-dlg-choice .adc-label { font-weight: 600; }
+.app-dlg-choice .adc-hint { font-size: var(--fs-xs); font-weight: 400; opacity: .85; line-height: 1.4; }
+.app-dlg-reason { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted); }
+.app-dlg-reason .app-dlg-input { margin: 0 0 12px; }
+/* Đọc lại PDF & so sánh (SaveConflictUI.compare) */
+.auth-dialog.app-dialog.cmp-dialog { width: min(860px, calc(100vw - 32px)); }
+.cmp-scroll { max-height: min(55vh, 520px); overflow: auto; margin: 10px 0 14px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); }
+.cmp-table td:first-child { width: 28px; }
+.app-dlg-err { margin: -6px 0 12px; padding: 6px 10px; border-radius: var(--r-lg); background: var(--fail-bg); color: var(--fail); font-size: var(--fs-sm); }
 
 @media (max-width: 900px) {
   .acct:not(.signin):not(.ghost) .acct-name { display: none; }

@@ -6,13 +6,13 @@
   const need = () => { if (!repo) throw new Error('Chưa gắn kho dữ liệu'); return repo; };
   const typeOf = state => EquipmentTypes.get(EquipmentTypes.codeOf(state));
 
-  // repo: { saveField(pack, state, status), importFactory(packs, fileName, fileBlob, bayId) }
+  // repo: { saveField(pack, state, status, opts), importFactory(packs, fileName, fileBlob, bayId) }
   function setRepo(r) { repo = r; }
 
-  // Biên bản hiện trường → dòng CSDL → lưu (nháp hoặc đã chốt)
-  async function saveField(state, res, schema, status) {
+  // Biên bản hiện trường → dòng CSDL → lưu (nháp hoặc đã chốt). opts: lựa chọn chống trùng (js/domain/session-save.js)
+  async function saveField(state, res, schema, status, opts) {
     const pack = typeOf(state).toRows.fieldRows(state, res, schema);
-    return need().saveField(pack, state, status);
+    return need().saveField(pack, state, status, opts || {});
   }
 
   // File Test report xuất xưởng → mỗi máy một lần thí nghiệm FAT

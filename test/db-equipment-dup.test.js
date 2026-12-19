@@ -45,12 +45,14 @@ function fakeSupabase(tables, opts = {}) {
     };
     return api;
   };
-  return { log, client: { from, rpc: async () => ({ data: 3, error: null }), auth: {} } };
+  // hàm save_session (migration 20261220000100): ghi lại tham số, trả kết quả lưu thành công
+  const rpc = async (fn, args) => { log.push(['rpc', fn, args]); return { data: { ok: true, id: 'ts-1', action: 'inserted', status: args.p_status, n: 3, day_seq: 1 }, error: null }; };
+  return { log, client: { from, rpc, auth: {} } };
 }
 
 function setup(tables, opts) {
   const fake = fakeSupabase(tables, opts);
-  const ctx = load(['js/domain/common.js', 'js/data/db.js'], { localStorage: { 'bbtn-mba.supabase': JSON.stringify({ url: 'https://demo.supabase.co', key: 'k' }) } });
+  const ctx = load(['js/domain/common.js', 'js/domain/session-save.js', 'js/data/db.js'], { localStorage: { 'bbtn-mba.supabase': JSON.stringify({ url: 'https://demo.supabase.co', key: 'k' }) } });
   ctx.document.dispatchEvent = () => {};
   ctx.CustomEvent = function () {};
   ctx.supabase = { createClient: () => fake.client };

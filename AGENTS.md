@@ -57,6 +57,7 @@ Repo là **công khai**.
 - **Không commit** văn bản tiêu chuẩn có bản quyền (IEC, IEEE, GB/T, DL/T…).
 - **Supabase:** chỉ dùng anon key trong app, không bao giờ dùng `service_role`.
 - Thay đổi CSDL: thêm file migration mới trong `supabase/migrations/` (tên `YYYYMMDDHHMMSS_mo_ta.sql`), có RLS. Không sửa migration đã gộp. Chủ dự án tự chạy migration trên Supabase, nên PR phải nhắc tên migration cần chạy.
+- Lưu biên bản hiện trường chỉ qua RPC `save_session` (`DB.saveField`), không ghi thẳng `test_sessions`; không tạo bản trùng (cùng thiết bị + số BB / ngày). Làm lại thì thay thế (`superseded`), không xóa. Test report xuất xưởng (`kind = 'FAT'`) giữ `writeSession`.
 
 ## Quy tắc nghiệp vụ không được tự đổi
 

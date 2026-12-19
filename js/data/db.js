@@ -178,11 +178,35 @@
     return { id, n, equipmentId: ids[pack.mainRef] };
   }
 
-  // pack: dòng số liệu của biên bản (mô-đun loại thiết bị dựng); state lưu kèm để mở lại biên bản
-  async function saveField(pack, state, status) {
+  // pack: dòng số liệu của biên bản (mô-đun loại thiết bị dựng); state lưu kèm để mở lại biên bản.
+  // Lưu qua hàm save_session (migration 20261220000100): một giao dịch, không tạo bản trùng — lưu lại thì cập nhật.
+  // opts: { sessionId (thay bản đang mở), newOnly (Lưu thành biên bản mới: không gửi bản đang mở), mode: 'auto'|'same_day_new'|'supersede',
+  //   sameDayReason, supersedeId, confirmFinal }. CSDL trả mã cần hỏi người dùng → ném SessionSave.SaveCodeError (err.code, err.info).
+  async function saveField(pack, state, status, opts = {}) {
+    if (!pack.session.test_date) throw new Error('Thiếu/không đọc được ngày thí nghiệm (dd/mm/yyyy)');
     const appState = JSON.parse(JSON.stringify(state));
     delete appState.db;
-    return writeSession(pack, state.db && state.db.sessionId, { app_state: appState, status: status || 'draft', bayId: state.cfg.bayId || null });
+    const ids = await ensureEquipment(pack.refs, state.cfg.bayId || null);
+    const equipmentId = ids[pack.mainRef];
+    const session = Object.assign({}, pack.session, { app_state: appState });
+    // biên bản lập trên app: luôn ghi baseline_reset (null = bỏ cờ "giá trị khởi đầu sau sửa chữa" đã lưu trước đó)
+    if (session.source === 'field_app' && !('baseline_reset' in session)) session.baseline_reset = null;
+    const rows = pack.rows.map(r => { const o = Object.assign({}, r, { equipment_id: ids[r.eq] }); delete o.eq; return o; });
+    const openId = opts.newOnly ? null : (opts.sessionId || (state.db && state.db.sessionId) || null);
+    const res = await need().rpc('save_session', {
+      p_equipment_id: equipmentId, p_session: session, p_measurements: rows, p_findings: pack.findings || [],
+      p_status: status || 'draft', p_session_id: openId, p_mode: opts.mode || 'auto',
+      p_same_day_reason: opts.sameDayReason || null, p_supersede_id: opts.supersedeId || null, p_confirm_final: !!opts.confirmFinal });
+    if (res.error && (res.error.code === 'PGRST202' || res.error.code === '42883' || /save_session/.test(res.error.message || '') && /find|exist/i.test(res.error.message || ''))) {
+      throw new Error('CSDL chưa cập nhật (thiếu hàm save_session — chạy migration 20261220000100_session_dedupe.sql). Chưa lưu được biên bản.');
+    }
+    const out = chk(res);
+    if (!out || !out.ok) throw new SessionSave.SaveCodeError(out);
+    // lần thí nghiệm chuyển sang thiết bị khác (sửa số chế tạo): tài liệu đính kèm của lần này đi theo
+    if (out.action === 'updated') {
+      try { chk(await need().from('documents').update({ equipment_id: equipmentId }).eq('session_id', out.id).neq('equipment_id', equipmentId)); } catch (e) { console.warn('Không chuyển được tài liệu sang thiết bị mới:', e); }
+    }
+    return { id: out.id, n: out.n, equipmentId, action: out.action, status: out.status, daySeq: out.day_seq, supersededId: out.superseded_id || null };
   }
 
   // packs: các lần thí nghiệm xuất xưởng (mỗi máy một lần) do mô-đun loại thiết bị dựng từ file Test report
@@ -327,14 +351,25 @@
   async function findSessions(serial, date) {
     const key = Common.serialKey(serial);
     if (!key) return [];
-    const rows = chk(await need().from('v_session_list').select('id, status, source, report_no, reason, kind, test_date, serial_no')
-      .ilike('serial_no', serialPattern(key)).eq('test_date', date).limit(20));
-    return rows.filter(r => Common.serialKey(r.serial_no) === key).slice(0, 10);
+    const rows = chk(await need().from('v_session_list').select('*')
+      .ilike('serial_no', serialPattern(key)).eq('test_date', date).neq('kind', 'FAT').limit(20));
+    return rows.filter(r => Common.serialKey(r.serial_no) === key && r.status !== 'superseded').slice(0, 10);
+  }
+  // Biên bản hiện trường đang hiệu lực của cùng máy: theo số BB chuẩn hóa trước, không có thì theo ngày (lần 1 trong ngày)
+  // (nhập BBTN cũ: file đã có trong CSDL → mở bản đã lưu, không lưu thêm bản)
+  async function findExisting(serial, reportNo, date) {
+    const key = Common.serialKey(serial);
+    if (!key) return null;
+    const no = SessionSave.normReportNo(reportNo);
+    const q = need().from('v_session_list').select('*').ilike('serial_no', serialPattern(key)).neq('kind', 'FAT').neq('status', 'superseded');
+    const rows = chk(await (no && date ? q.or(`report_no_norm.eq."${no.replace(/["\\]/g, '\\$&')}",test_date.eq.${date}`) : no ? q.eq('report_no_norm', no) : q.eq('test_date', date)).limit(40))
+      .filter(r => Common.serialKey(r.serial_no) === key);
+    return (no && rows.find(r => r.report_no_norm === no)) || rows.find(r => date && r.test_date === date && (r.day_seq || 1) === 1) || null;
   }
   // BBTN gần nhất (có biểu mẫu) của thiết bị — nguồn thông số khi CSDL / test report thiếu
   async function latestForm(equipmentId) {
     const r = chk(await need().from('test_sessions').select('id, test_date, app_state').eq('equipment_id', equipmentId)
-      .not('app_state', 'is', null).order('test_date', { ascending: false }).limit(1));
+      .not('app_state', 'is', null).neq('status', 'superseded').order('test_date', { ascending: false }).limit(1));
     return r.length ? { id: r[0].id, date: r[0].test_date, v: (r[0].app_state && r[0].app_state.v) || {}, cfg: (r[0].app_state && r[0].app_state.cfg) || null } : null;
   }
   const listDocs = async sessionId => chk(await need().from('documents').select('*').eq('session_id', sessionId).order('created_at'));
@@ -412,7 +447,7 @@
   }
 
   window.DB = {
-    connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, uploadDoc, downloadDoc,
+    connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
     latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
