@@ -3,6 +3,14 @@
 // Số liệu giả, số chế tạo / số BB giả. Kịch bản theo docs/hieu_chinh_trung.md mục D.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+
+// PGlite là gói dev: chưa `npm ci` thì bỏ qua (các test khác chạy không cần cài gói). CI chạy `npm ci` trước `npm test`.
+let hasPglite = true;
+try { require.resolve('@electric-sql/pglite'); } catch { hasPglite = false; }
+if (!hasPglite) {
+  test('save_session trên Postgres (PGlite)', { skip: 'chưa cài @electric-sql/pglite — chạy npm ci' }, () => {});
+  return;
+}
 const { createDb, runMigration, addUser, asUser } = require('./pg-harness');
 
 const MIG = '20261220000100_session_dedupe.sql';

@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      # cần gói dev cho kiểm thử SQL (PGlite)
+      - run: npm ci
       - run: npm test
 
   # Build và deploy tách 2 job (mẫu chuẩn của GitHub Pages): deploy-pages chạy cùng job với upload-pages-artifact
