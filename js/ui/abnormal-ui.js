@@ -101,12 +101,15 @@
       const label = `${x.cls} ${x.serial} ${S().vnDate(x.date)}`;
       const sess = sameSess ? '' : `${esc(S().vnDate(x.date))}${x.reportNo ? `<div class="note">${esc(x.reportNo)}</div>` : ''}${x.sessStatus === 'draft' ? ' <span class="badge st-missing">Nháp</span>' : ''}
         ${x.hasForm ? `<div><button class="btn small" data-act="sessOpen" data-id="${esc(x.sessionId)}" data-label="${esc(label)}">Mở biên bản</button></div>` : ''}`;
+      // Đề xuất hướng xử lý: kiến nghị / kết luận của biên bản, chỉ ở dòng đầu mỗi biên bản
+      const rec = sameSess ? '' : (x.recommend ? `<div class="abn-rec">${esc(x.recommend)}</div>` : '<span class="note">Biên bản chưa ghi kiến nghị</span>')
+        + (!sameSess && x.conclusion ? `<details class="abn-concl"><summary>Kết luận biên bản</summary><div class="note">${esc(x.conclusion)}</div></details>` : '');
       return `<tr class="${sameEq ? 'abn-cont' : ''}"><td>${where}</td><td>${eq}</td><td class="num">${sess}</td><td class="num">${esc(x.phase || '—')}</td>
-        <td>${esc(x.sectionTitle)}<div class="note">${esc(x.item)}</div></td><td>${esc(x.detail)}${x.loc ? `<div class="note">${esc(x.loc)}</div>` : ''}</td><td>${st(x.status)}</td></tr>`;
+        <td>${esc(x.sectionTitle)}<div class="note">${esc(x.item)}</div></td><td>${esc(x.detail)}${x.loc ? `<div class="note">${esc(x.loc)}</div>` : ''}</td><td>${st(x.status)}</td><td>${rec}</td></tr>`;
     }).join('');
     const more = r.rows.length > shown
       ? `<div class="row-actions"><button class="btn small" data-act="abnMore">Hiện thêm (${Math.min(PAGE, r.rows.length - shown)} / còn ${r.rows.length - shown} dòng)</button><span class="note">File Excel luôn có đủ ${r.rows.length} dòng.</span></div>` : '';
-    return `${head}<div class="table-scroll"><table class="ftable abn-detail"><thead><tr><th>Trạm / ngăn</th><th>Thiết bị</th><th>Ngày TN</th><th>Pha</th><th>Hạng mục</th><th>Chi tiết bất thường</th><th>Đánh giá</th></tr></thead>
+    return `${head}<div class="table-scroll"><table class="ftable abn-detail"><thead><tr><th>Trạm / ngăn</th><th>Thiết bị</th><th>Ngày TN</th><th>Pha</th><th>Hạng mục</th><th>Chi tiết bất thường</th><th>Đánh giá</th><th>Đề xuất hướng xử lý</th></tr></thead>
       <tbody>${body}</tbody></table></div>${more}`;
   }
 
@@ -129,7 +132,7 @@
     };
     add(sh.summary, 'Theo loại', [10, 34, 12, 16, 16, 16, 16]);
     add(sh.bySub, 'Theo trạm', [34, 20, 16, 18], 0);
-    add(sh.detail, 'Chi tiết bất thường', [6, 24, 14, 8, 16, 24, 11, 14, 18, 10, 6, 34, 40, 34, 60, 12, 26], 0);
+    add(sh.detail, 'Chi tiết bất thường', [6, 24, 14, 8, 16, 24, 11, 14, 18, 10, 6, 34, 40, 34, 60, 12, 26, 50, 50], 0);
     const name = `ThongKeBatThuong_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.xlsx`;
     XLSX.writeFile(wb, name);
     App.toast(`Đã xuất ${name} (${r.rows.length} dòng bất thường)`);

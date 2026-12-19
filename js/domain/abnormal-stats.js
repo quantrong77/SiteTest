@@ -86,13 +86,15 @@
         date: str(s.test_date), reportNo: str(s.report_no), reason: str(s.reason), sessStatus: s.status,
         phase: phaseOf(f.location), section: str(f.section), sectionTitle: title(cls, f.section),
         item: str(f.item), loc: str(f.location), detail: detailOf(f), status: f.status, basis: str(f.basis),
+        // Đề xuất hướng xử lý: lấy nguyên văn từ biên bản (kỹ sư ghi), app không tự đề xuất
+        recommend: str(s.recommend), conclusion: str(s.conclusion),
       };
     });
     if (str(o.q)) {
       // cả cụm như ô tìm của trang Biên bản đã lưu ("ty so" khớp "tỷ số", không khớp từng chữ rời rạc)
       const q = fold(o.q).replace(/\s+/g, ' ');
       rows = rows.filter(r => fold([r.sub, r.bay, r.cls, r.clsName, r.serial, r.name, r.date, vnDate(r.date), r.reportNo, r.phase,
-        r.sectionTitle, r.item, r.loc, r.detail, ST_TEXT[r.status]].join(' | ')).replace(/\s+/g, ' ').includes(q));
+        r.sectionTitle, r.item, r.loc, r.detail, ST_TEXT[r.status], r.recommend].join(' | ')).replace(/\s+/g, ' ').includes(q));
     }
     const cmp = (a, b) => a.sub.localeCompare(b.sub, 'vi') || a.bay.localeCompare(b.bay, 'vi') || a.cls.localeCompare(b.cls)
       || a.serial.localeCompare(b.serial, 'vi') || b.date.localeCompare(a.date) || (a.status === b.status ? 0 : a.status === 'fail' ? -1 : 1)
@@ -158,9 +160,9 @@
       r.byClass.map(c => [c.code, c.name, c.total, c.tested, c.fail, c.warn, c.findings]),
       [['', 'Tổng', r.totals.total, r.totals.tested, r.totals.fail, r.totals.warn, r.totals.findings]]);
     const bySub = [['Trạm', 'Số thiết bị bất thường', 'Dòng Không đạt', 'Dòng Cần xem xét']].concat(r.bySub.map(s => [s.sub, s.equipment, s.fail, s.warn]));
-    const detail = [['STT', 'Trạm', 'Ngăn lộ', 'Loại', 'Số chế tạo', 'Tên thiết bị', 'Ngày TN', 'Số BB', 'Lý do TN', 'Biên bản', 'Pha', 'Hạng mục', 'Nội dung', 'Vị trí', 'Chi tiết bất thường', 'Đánh giá', 'Căn cứ']]
+    const detail = [['STT', 'Trạm', 'Ngăn lộ', 'Loại', 'Số chế tạo', 'Tên thiết bị', 'Ngày TN', 'Số BB', 'Lý do TN', 'Biên bản', 'Pha', 'Hạng mục', 'Nội dung', 'Vị trí', 'Chi tiết bất thường', 'Đánh giá', 'Căn cứ', 'Đề xuất hướng xử lý (kiến nghị trong biên bản)', 'Kết luận biên bản']]
       .concat(r.rows.map((x, i) => [i + 1, x.sub, x.bay, x.cls, x.serial, x.name, vnDate(x.date), x.reportNo, x.reason, SESS_TEXT[x.sessStatus] || x.sessStatus,
-        x.phase, x.sectionTitle, x.item, x.loc, x.detail, ST_TEXT[x.status] || x.status, x.basis]));
+        x.phase, x.sectionTitle, x.item, x.loc, x.detail, ST_TEXT[x.status] || x.status, x.basis, x.recommend, x.conclusion]));
     return { summary, bySub, detail };
   }
 

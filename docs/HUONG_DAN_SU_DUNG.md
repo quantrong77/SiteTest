@@ -871,8 +871,9 @@ Tổng hợp các thiết bị có hạng mục **Không đạt** hoặc **Cần
 - **Bộ lọc:** Trạm · Loại thiết bị · Lần thí nghiệm (**Gần nhất của mỗi thiết bị** — tình trạng hiện tại; hoặc **Mọi lần**) · Mức (Không đạt + Cần xem xét / chỉ Không đạt) · Từ ngày – Đến ngày · **Chỉ biên bản đã chốt** · **Tìm nhanh** (gõ không dấu được, vd "ty so", "pha B").
 - **Số thiết bị theo loại** (MBA, KH, MC, TI, TU…): số thiết bị đang lắp trong danh mục, số đã thí nghiệm trong phạm vi lọc, số có hạng mục Không đạt, số chỉ Cần xem xét, số dòng bất thường. Bấm mã loại để chỉ xem loại đó (bấm lại để bỏ).
 - **Theo trạm:** số thiết bị bất thường của từng trạm.
-- **Chi tiết bất thường:** Trạm / ngăn · Thiết bị · Ngày TN (số BB, nhãn Nháp) · Pha · Hạng mục · Chi tiết (giá trị đo, quy đổi, tham chiếu, độ lệch, giới hạn, ghi chú) · Đánh giá. **Mở biên bản** để xem, sửa biên bản đó.
-- **Xuất Excel:** file `ThongKeBatThuong_<ngày>.xlsx` gồm 3 trang tính — Theo loại, Theo trạm, Chi tiết bất thường (có lọc cột) — theo đúng bộ lọc đang chọn, đủ mọi dòng.
+- **Chi tiết bất thường:** Trạm / ngăn · Thiết bị · Ngày TN (số BB, nhãn Nháp) · Pha · Hạng mục · Chi tiết (giá trị đo, quy đổi, tham chiếu, độ lệch, giới hạn, ghi chú) · Đánh giá · **Đề xuất hướng xử lý**. **Mở biên bản** để xem, sửa biên bản đó.
+  - **Đề xuất hướng xử lý** lấy nguyên văn **Kiến nghị** kỹ sư ghi ở trang `BC` Báo cáo hiện trường (mục Kết luận và kiến nghị) của biên bản đó; bấm **Kết luận biên bản** để xem kết luận. Biên bản chưa ghi kiến nghị thì báo “Biên bản chưa ghi kiến nghị” — app không tự đề xuất. Muốn có đề xuất: mở biên bản, ghi Kiến nghị, lưu lại, rồi **Tải lại số liệu**.
+- **Xuất Excel:** file `ThongKeBatThuong_<ngày>.xlsx` gồm 3 trang tính — Theo loại, Theo trạm, Chi tiết bất thường (có lọc cột, thêm cột Đề xuất hướng xử lý và Kết luận biên bản) — theo đúng bộ lọc đang chọn, đủ mọi dòng.
 - **Tải lại số liệu** sau khi vừa lưu biên bản mới.
 
 > **Lưu ý:** trang chỉ gom kết quả đánh giá app đã ghi lúc lưu biên bản, không đánh giá lại. Bỏ qua số liệu xuất xưởng (FAT) và bản **Đã thay thế**. Biên bản chung 3 pha (một biên bản cho 3 máy một pha) tính cho máy chính; pha đọc từ cột vị trí. Sứ, OLTC, biến dòng chân sứ nằm trong biên bản của máy chính, không đếm riêng.

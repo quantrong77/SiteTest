@@ -454,6 +454,11 @@
         .in('status', ['fail', 'warn']).neq('test_sessions.kind', 'FAT').neq('test_sessions.status', 'superseded').order('id')),
       listClasses(),
     ]);
+    // Kết luận (cột conclusion) và Kiến nghị kỹ sư ghi trong báo cáo hiện trường (app_state.v["site.recommend"]) — cột Đề xuất hướng xử lý
+    const notes = await pageAll(() => c.from('test_sessions').select('id, conclusion, recommend:app_state->v->>"site.recommend"')
+      .neq('kind', 'FAT').neq('status', 'superseded').order('id'));
+    const byId = new Map(notes.map(n => [n.id, n]));
+    sessions.forEach(s => { const n = byId.get(s.id); s.conclusion = n ? n.conclusion : null; s.recommend = n ? n.recommend : null; });
     findings.forEach(f => { delete f.test_sessions; });
     return { equipment, sessions, findings, classes, loadedAt: new Date().toISOString() };
   }

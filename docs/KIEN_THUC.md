@@ -382,7 +382,7 @@ Bucket tài liệu riêng tư được kiểm soát bằng policy.
 - Truy vấn chỉ đọc liệt kê trùng: `supabase/queries/trung_bien_ban.sql` — migration dừng nếu còn trùng.
 - Kiểm thử SQL chạy trên PGlite (`test/pg-harness.js`, `test/session-dedupe-sql.test.js`).
 
-**Thống kê bất thường** (trang `abnormal`, `js/ui/abnormal-ui.js`): `DB.abnormalData()` đọc theo trang 1000 dòng `v_equipment`, `v_session_list` (bỏ FAT, `superseded`), `test_findings` mức `fail` / `warn` (lọc lần thí nghiệm qua `test_sessions!inner`), `equipment_classes`.
+**Thống kê bất thường** (trang `abnormal`, `js/ui/abnormal-ui.js`): `DB.abnormalData()` đọc theo trang 1000 dòng `v_equipment`, `v_session_list` (bỏ FAT, `superseded`), `test_findings` mức `fail` / `warn` (lọc lần thí nghiệm qua `test_sessions!inner`), `equipment_classes`; cột Đề xuất hướng xử lý = `app_state->v->>"site.recommend"` (Kiến nghị ở Báo cáo hiện trường, PostgREST cần ngoặc kép vì khóa có dấu chấm) và `conclusion` của biên bản — nguyên văn, app không tự đề xuất.
 `AbnormalStats.build` (`js/domain/abnormal-stats.js`, thuần) lọc lần thí nghiệm, đọc pha từ `location` (`phaseOf`), đếm theo loại / trạm; `AbnormalStats.sheets` dựng 3 bảng Excel. Không đánh giá lại — chỉ gom dòng đánh giá đã lưu. Không cần migration.
 
 Mọi thay đổi schema cần migration mới có timestamp.

@@ -26,7 +26,7 @@ function data() {
     sessions: [
       ss('a1', 'm1', '2025-05-01', { substation_name: 'Trạm X', class_code: 'MBA' }),
       ss('a2', 'm1', '2026-05-01', { substation_name: 'Trạm X', class_code: 'MBA', status: 'draft' }),
-      ss('b1', 'm2', '2026-03-01', { substation_name: 'Trạm Y', class_code: 'MBA' }),
+      ss('b1', 'm2', '2026-03-01', { substation_name: 'Trạm Y', class_code: 'MBA', recommend: 'Đo lại tỷ số sau khi kiểm tra OLTC', conclusion: 'Không đạt mục 8' }),
       ss('c1s', 'c1', '2026-04-01', { substation_name: 'Trạm X', class_code: 'MC' }),
       ss('f1', 'k1', '2026-01-01', { substation_name: 'Trạm X', class_code: 'KH', kind: 'FAT' }),
       ss('x1', 'c2', '2026-04-02', { substation_name: 'Trạm Y', class_code: 'MC', status: 'superseded' }),
@@ -83,7 +83,7 @@ test('build: mọi lần, chỉ Không đạt, chỉ bản đã chốt, trạm, 
   assert.deepEqual(rows({ sub: 'Trạm Y' }), ['b1', 'b1']);
   assert.deepEqual(rows({ cls: 'MC' }), ['c1s']);
   assert.deepEqual(rows({ scope: 'all', from: '2026-01-01', to: '2026-03-31' }), ['b1', 'b1']);
-  assert.deepEqual(rows({ q: 'ty so' }), ['b1'], 'tìm không dấu');
+  assert.deepEqual(rows({ q: 'do lech ty so' }), ['b1'], 'tìm không dấu');
   assert.deepEqual(rows({ q: 'tram y' }), ['b1', 'b1']);
   const r = A.build(data(), { sub: 'Trạm Y' });
   assert.deepEqual(plain(r.byClass.map(c => [c.code, c.total])), [['MBA', 1], ['MC', 1]], 'đếm theo trạm đã chọn');
@@ -117,4 +117,18 @@ test('sheets: 3 bảng cho Excel', () => {
   assert.deepEqual(plain(sh.detail[1].slice(0, 7)), [1, 'Trạm X', 'B1', 'MC', 'SN-c1', '', '01/04/2026']);
   assert.equal(sh.detail[1][15], 'Không đạt');
   assert.deepEqual(plain(sh.bySub[0]), ['Trạm', 'Số thiết bị bất thường', 'Dòng Không đạt', 'Dòng Cần xem xét']);
+});
+
+test('đề xuất hướng xử lý: lấy nguyên văn kiến nghị, kết luận của biên bản; chưa ghi thì trống', () => {
+  const { AbnormalStats: A } = load(DOMAIN);
+  const r = A.build(data(), {});
+  const m2 = r.rows.filter(x => x.serial === 'SN-m2');
+  assert.deepEqual(plain(m2.map(x => [x.recommend, x.conclusion])), [['Đo lại tỷ số sau khi kiểm tra OLTC', 'Không đạt mục 8'], ['Đo lại tỷ số sau khi kiểm tra OLTC', 'Không đạt mục 8']]);
+  assert.equal(r.rows.find(x => x.serial === 'SN-c1').recommend, '');
+  assert.deepEqual(plain(A.build(data(), { q: 'kiem tra oltc' }).rows.map(x => x.serial)), ['SN-m2', 'SN-m2'], 'tìm được theo kiến nghị');
+  const sh = A.sheets(r);
+  const head = sh.detail[0];
+  assert.deepEqual(plain(head.slice(-2)), ['Đề xuất hướng xử lý (kiến nghị trong biên bản)', 'Kết luận biên bản']);
+  const row = sh.detail.find(x => x[4] === 'SN-m2');
+  assert.deepEqual(plain(row.slice(-2)), ['Đo lại tỷ số sau khi kiểm tra OLTC', 'Không đạt mục 8']);
 });

@@ -76,3 +76,7 @@ table.ftable.abn-cls tfoot th, table.ftable.abn-cls tfoot td { border-top: 2px s
 table.ftable.abn-detail td { vertical-align: top; }
 table.ftable.abn-detail td:nth-child(6) { min-width: 18rem; }
 table.ftable.abn-detail tr:not(.abn-cont) td { border-top: 2px solid var(--line); }
+table.ftable.abn-detail td:nth-child(8) { min-width: 16rem; }
+.abn-page .abn-rec { white-space: pre-line; }
+.abn-page details.abn-concl > summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); margin-top: 4px; }
+.abn-page details.abn-concl .note { white-space: pre-line; }
