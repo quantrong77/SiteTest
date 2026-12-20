@@ -9,6 +9,80 @@
 
   const kb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
   const when = iso => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleString('vi-VN'); };
+  // Cầu nối app DGA (js/domain/dga-bridge.js): cửa sổ DGA đang mở, origin của DGA, biên bản nhận kết quả, ghi chú trạng thái
+  const bridge = { popup: null, origin: '', state: null, A: null, note: '', busy: false, listening: false };
+
+  // Bảng kết quả DGA gửi kèm file (chỉ để xem; file .docx mới là phụ lục được nối)
+  function dgaResultHTML(x, esc) {
+    const d = x.dga || {};
+    const extra = [d.status && `Trạng thái: ${d.status}`, d.standard && `Tiêu chuẩn: ${d.standard}`, d.diagnosis && `Chẩn đoán tỷ số khí: ${d.diagnosis}`,
+      d.duval && `Tam giác Duval: ${d.duval}`, d.priorDate && `So với lần lấy mẫu ${DgaBridge.vnDate(d.priorDate)}`].filter(Boolean);
+    const hasRate = (d.sections || []).some(s => s.rows.some(r => r.rate));
+    const table = s => `<table class="ftable appx-dga-table"><caption>${esc(s.title)}</caption><thead><tr><th>Hạng mục</th><th>Đơn vị</th><th>Kết quả</th><th>Tiêu chuẩn</th>${hasRate ? '<th>Tốc độ</th>' : ''}<th>Đánh giá</th></tr></thead><tbody>${
+      s.rows.map(r => `<tr><td>${esc(r.item)}</td><td>${esc(r.unit)}</td><td>${esc(r.value)}</td><td>${esc(r.limit)}</td>${hasRate ? `<td>${esc(r.rate)}</td>` : ''}<td>${esc(r.verdict)}</td></tr>`).join('')}</tbody></table>`;
+    return `<details class="appx-dga"><summary>Kết quả từ app DGA: ${esc(d.kindLabel || x.name)}${d.thietBi ? ` · ${esc(d.thietBi)}` : ''}${d.phases && d.phases.length ? ` · pha ${esc(d.phases.join(', '))}` : ''} · ${esc(x.sampleDate || '')} · <b>${esc(d.overall || '—')}</b></summary>
+      ${extra.length ? `<ul class="appx-dga-meta">${extra.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <div class="ftable-wrap">${(d.sections || []).map(table).join('')}</div>
+      ${d.recommendations && d.recommendations.length ? `<p><b>Khuyến cáo:</b></p><ul>${d.recommendations.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</details>`;
+  }
+
+  function bridgeSay(text) {
+    bridge.note = text;
+    const el = document.querySelector('[data-oil-bridge-status]');
+    if (el) el.textContent = text;
+  }
+
+  // Địa chỉ app DGA. Chỉ khi chạy thử trên máy (localhost) mới cho đổi qua localStorage 'sitetest.dgaUrl'.
+  function dgaBridgeUrl() {
+    let base = Appendix.DGA_URL;
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+      base = LocalStore.get('sitetest.dgaUrl') || base;
+    }
+    const u = new URL(base, location.href);
+    u.searchParams.set('bridge', 'sitetest');
+    return u;
+  }
+
+  function openDgaBridge(A) {
+    const u = dgaBridgeUrl();
+    bridge.origin = u.origin; bridge.state = A.state; bridge.A = A;
+    if (!bridge.listening) { window.addEventListener('message', onBridgeMessage); bridge.listening = true; }
+    // Không dùng noopener: DGA cần window.opener để gửi kết quả về.
+    bridge.popup = window.open(u.href, 'sitetest-dga-bridge');
+    if (!bridge.popup) return A.toast('Trình duyệt chặn cửa sổ app DGA. Cho phép cửa sổ bật lên với trang này rồi bấm lại.', true);
+    try { bridge.popup.focus(); } catch (_) { /* bỏ qua */ }
+    bridgeSay('Đã mở app DGA. Đăng nhập, chọn biên bản rồi bấm “Gửi sang SiteTest” ở cửa sổ đó.');
+  }
+
+  async function onBridgeMessage(e) {
+    if (!DgaBridge.accepts(e, bridge.popup, bridge.origin)) return;
+    const A = bridge.A, st = A.state;
+    if (DgaBridge.isReady(e.data)) {
+      bridge.popup.postMessage(DgaBridge.hello({ tram: st.v['meta.project'], thietBi: st.v['meta.site'] }), bridge.origin);
+      bridgeSay('App DGA đã sẵn sàng. Chọn biên bản rồi bấm “Gửi sang SiteTest”.');
+      return;
+    }
+    const res = DgaBridge.parseResult(e.data);
+    if (!res || bridge.busy) return;
+    if (st !== bridge.state) {
+      bridgeSay('Biên bản đang mở đã đổi từ lúc mở app DGA. Bấm “Lấy từ app DGA” lại để gửi vào biên bản này.');
+      return A.toast('Không nhận kết quả DGA: biên bản đang mở đã đổi.', true);
+    }
+    bridge.busy = true;
+    try {
+      let added = 0;
+      for (const r of res.reports) {
+        if (await addOilDoc(r.file.name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', r.file.bytes, A,
+          (sum, id) => DgaBridge.toOilItem(r, sum, id))) added++;
+      }
+      if (bridge.popup && !bridge.popup.closed) bridge.popup.postMessage(DgaBridge.ack(added), bridge.origin);
+      A.persist(); A.render();
+      const msg = `Đã nhận ${added} biên bản từ app DGA${res.rejected ? `; bỏ ${res.rejected} biên bản không có file hợp lệ` : ''}.`;
+      bridgeSay(msg); A.toast(msg, !added);
+    } finally {
+      bridge.busy = false;
+    }
+  }
   // phụ lục PDF (PdfAppendixUI) lưu đuôi .pdf, báo cáo Word .docx
   const storagePath = (st, id, type) => `${st.v['meta.serial'] || 'MBA'}/${st.db.sessionId}/appendix/${id}.${/pdf/i.test(type || '') ? 'pdf' : 'docx'}`;
   const attached = st => [st.att && st.att.fra, st.att && st.att.scDoc, st.att && st.att.bctFile, ...((st.att && st.att.oil && st.att.oil.items) || []),
@@ -59,6 +133,7 @@
   function render(A) {
     const st = A.state, esc = A.esc, att = st.att || {}, fra = att.fra, oils = att.oil && att.oil.items || [], osc = att.oltc || {};
     const labels = Object.fromEntries(Appendix.list(st).map(a => [a.kind, a.label]));
+    const bridgeNote = bridge.note;
     const oilLabels = Object.fromEntries(Appendix.list(st).filter(a => a.kind === 'oil').map(a => [a.id, a.label]));
     const phases = Object.keys(osc).sort();
     let h = '<div class="panel-head"><span class="secno">PL</span><h2>Phụ lục BBTN</h2><span class="en">Appendices</span></div>';
@@ -86,10 +161,11 @@
     h += '</section>';
     const serials = [...new Set([st.v['meta.serial'], ...Object.values(st.cfg.ps || {})].filter(Boolean))].join(' / ');
     h += `<section class="appx-card" id="appx-oil"><div class="appx-head"><h3>Dầu MBA — DGA và lý hóa dầu</h3></div>
-      <ol class="appx-steps"><li><div><b>Mở app DGA.</b> Chọn thiết bị theo số chế tạo, nhập và đánh giá kết quả, sau đó xuất BBTN .docx.</div>
-        <div class="row-actions"><a class="btn primary" href="${Appendix.dgaLink(st.v['meta.serial'])}" target="_blank" rel="noopener">Mở app DGA</a><button class="btn" data-act="appxOilCopy">Chép số chế tạo</button></div></li>
-        <li><div><b>Nạp BBTN dầu.</b> Có thể chọn nhiều file DGA và lý hóa dầu; các file được nối nguyên văn thành phụ lục riêng.</div><button class="btn${oils.length ? '' : ' primary'}" data-act="appxOilLoad">Nạp BBTN dầu (.docx)…</button></li></ol>
-      ${oils.length ? `<div class="ftable-wrap"><table class="ftable"><thead><tr><th>Tên file</th><th>Loại</th><th>Số chế tạo</th><th>Ngày lấy mẫu</th><th>Kết luận</th><th>Nối vào BBTN</th><th>Phụ lục</th><th></th></tr></thead><tbody>${oils.map(x => `<tr><td><span data-oilfile="${esc(x.id)}" class="badge st-none">Đang kiểm tra file…</span><br>${esc(x.name)}</td><td>${x.kind === 'dga' ? 'DGA' : x.kind === 'oil' ? 'Lý hóa dầu' : 'Không nhận dạng'}</td><td>${esc(x.serial || '—')}</td><td>${esc(x.sampleDate || '—')}</td><td>${esc((x.conclusion || []).join(' ') || '—')}</td><td><input type="checkbox" aria-label="Nối ${esc(x.name)} vào BBTN" data-oil-use="${esc(x.id)}" ${x.use !== false ? 'checked' : ''}></td><td>${oilLabels[x.id] ? `<span class="badge st-pass">${oilLabels[x.id]}</span>` : '—'}</td><td><button class="btn small danger" data-act="appxOilDel" data-id="${esc(x.id)}">Bỏ</button></td></tr>`).join('')}</tbody></table></div>` : '<p>Chưa nạp BBTN dầu.</p>'}</section>`;
+      <ol class="appx-steps"><li><div><b>Lấy kết quả từ app DGA.</b> App DGA mở ở cửa sổ mới. Đăng nhập, chọn trạm, thiết bị, pha và biên bản rồi bấm “Gửi sang SiteTest”. Bảng kết quả và file BBTN .docx được đưa thẳng vào đây.</div>
+        <div class="row-actions"><button class="btn${oils.length ? '' : ' primary'}" data-act="appxOilBridge">Lấy từ app DGA</button><button class="btn" data-act="appxOilCopy">Chép số chế tạo</button></div>
+        <p class="appx-bridge-status" data-oil-bridge-status role="status" aria-live="polite">${esc(bridgeNote)}</p></li>
+        <li><div><b>Hoặc nạp file BBTN dầu đã xuất.</b> Có thể chọn nhiều file DGA và lý hóa dầu; các file được nối nguyên văn thành phụ lục riêng. Muốn tự xuất file: <a href="${Appendix.dgaLink(st.v['meta.serial'])}" target="_blank" rel="noopener">mở app DGA</a>.</div><button class="btn" data-act="appxOilLoad">Nạp BBTN dầu (.docx)…</button></li></ol>
+      ${oils.length ? `<div class="ftable-wrap"><table class="ftable"><thead><tr><th>Tên file</th><th>Loại</th><th>Số chế tạo</th><th>Ngày lấy mẫu</th><th>Kết luận</th><th>Nối vào BBTN</th><th>Phụ lục</th><th></th></tr></thead><tbody>${oils.map(x => `<tr><td><span data-oilfile="${esc(x.id)}" class="badge st-none">Đang kiểm tra file…</span><br>${esc(x.name)}</td><td>${x.kind === 'dga' ? 'DGA' : x.kind === 'oil' ? 'Lý hóa dầu' : 'Không nhận dạng'}</td><td>${esc(x.serial || '—')}</td><td>${esc(x.sampleDate || '—')}</td><td>${esc((x.conclusion || []).join(' ') || '—')}</td><td><input type="checkbox" aria-label="Nối ${esc(x.name)} vào BBTN" data-oil-use="${esc(x.id)}" ${x.use !== false ? 'checked' : ''}></td><td>${oilLabels[x.id] ? `<span class="badge st-pass">${oilLabels[x.id]}</span>` : '—'}</td><td><button class="btn small danger" data-act="appxOilDel" data-id="${esc(x.id)}">Bỏ</button></td></tr>`).join('')}</tbody></table></div>${oils.filter(x => x.dga).map(x => dgaResultHTML(x, esc)).join('')}` : '<p>Chưa nạp BBTN dầu.</p>'}</section>`;
     const dfr = att.dfr && att.dfr.items || [];
     h += `<section class="appx-card"><div class="appx-head"><h3>Đáp ứng tần số điện môi sứ đầu vào (DFR)</h3>${labels.dfr ? `<span class="badge st-pass">${labels.dfr}</span>` : '<span class="badge st-none">Chưa có</span>'}</div>
       <p>Nạp file DIRANA: CSV hoặc Excel xuất từ Primary Test Manager (mỗi sứ một sheet “SU 500”, “SU 220”, “SU TT”, “SU 35.1”…, pha theo tên job / tên file, vd “Bushing_Pha B.xlsx”); chỉ trình bày số liệu đo, không đánh giá đạt/không đạt.</p><div class="row-actions"><button class="btn" data-act="dfrFiles">Nạp file .csv / .xlsx…</button><button class="btn" data-act="dfrFolder">Nạp cả thư mục…</button>${dfr.length ? '<button class="btn small danger" data-act="dfrClear">Bỏ phụ lục DFR</button>' : ''}</div>
@@ -330,19 +406,27 @@
   }
 
   async function loadOil(files, A) {
-    const state = A.state, serials = [state.v['meta.serial'], ...Object.values(state.cfg.ps || {})];
-    state.att = state.att || {}; state.att.oil = state.att.oil || { items: [] };
     for (const f of files) {
-      let bytes = await f.arrayBuffer(), doc;
-      try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${f.name}: không phải file Word .docx`, true); continue; }
-      const sum = Appendix.oilSummary(doc.lines());
-      if (!sum.kind && !(await AppDialog.confirm(`${f.name} không giống BBTN dầu xuất từ app DGA. Vẫn dùng file này làm phụ lục?`, { ok: 'Vẫn dùng file', cancel: 'Bỏ qua file này' }))) continue;
-      if (sum.serial && !Appendix.serialMatch(sum.serial, serials) && !(await AppDialog.confirm(`Số chế tạo trong file (${sum.serial}) không khớp số chế tạo của biên bản (${serials.filter(Boolean).join(' / ') || 'chưa khai báo'}). Vẫn nạp file?`, { ok: 'Vẫn dùng file', cancel: 'Bỏ qua file này' }))) continue;
-      const id = `oil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-      await FileStore.put(id, { name: f.name, type: f.type, bytes });
-      state.att.oil.items.push({ id, name: f.name, size: f.size, importedAt: new Date().toISOString(), ...sum, use: true });
+      await addOilDoc(f.name, f.type, await f.arrayBuffer(), A,
+        (sum, id) => ({ id, name: f.name, size: f.size, importedAt: new Date().toISOString(), ...sum, use: true }));
     }
     A.persist(); A.render();
+  }
+
+  // Kiểm tra 1 file BBTN dầu (đúng .docx, giống BBTN dầu, khớp số chế tạo) rồi cất vào kho file và att.oil.items.
+  // makeItem(sum, id) dựng mục Phụ lục. Trả true nếu đã thêm.
+  async function addOilDoc(name, type, bytes, A, makeItem) {
+    const state = A.state, serials = [state.v['meta.serial'], ...Object.values(state.cfg.ps || {})];
+    state.att = state.att || {}; state.att.oil = state.att.oil || { items: [] };
+    let doc;
+    try { doc = await DocxTemplate.load(bytes); } catch (_) { A.toast(`${name}: không phải file Word .docx`, true); return false; }
+    const sum = Appendix.oilSummary(doc.lines());
+    if (!sum.kind && !(await AppDialog.confirm(`${name} không giống BBTN dầu xuất từ app DGA. Vẫn dùng file này làm phụ lục?`, { ok: 'Vẫn dùng file', cancel: 'Bỏ qua file này' }))) return false;
+    if (sum.serial && !Appendix.serialMatch(sum.serial, serials) && !(await AppDialog.confirm(`Số chế tạo trong file (${sum.serial}) không khớp số chế tạo của biên bản (${serials.filter(Boolean).join(' / ') || 'chưa khai báo'}). Vẫn nạp file?`, { ok: 'Vẫn dùng file', cancel: 'Bỏ qua file này' }))) return false;
+    const id = `oil-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    await FileStore.put(id, { name, type, bytes });
+    state.att.oil.items.push(makeItem(sum, id));
+    return true;
   }
 
   async function loadFile(f, A) {
@@ -385,6 +469,7 @@
     }
     if (act === 'appxLoadFra') $('#fileFra').click();
     if (act === 'appxOilLoad') $('#fileOil').click();
+    if (act === 'appxOilBridge') openDgaBridge(A);
     if (act === 'appxScDocLoad') $('#fileScDoc').click();
     if (act === 'appxScXlsLoad') $('#fileScXls').click();
     if (act === 'appxScXlsDel' && st.att && st.att.scXls) {

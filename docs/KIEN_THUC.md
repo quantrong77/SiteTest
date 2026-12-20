@@ -347,6 +347,7 @@ Nên kiểm tra DOCX dựng từ template thử nghiệm hoặc E2E khi có tài
 | XLSX sứ Hitachi | `js/domain/bushing-hitachi.js` | Đọc bảng tra và test report theo S/N |
 | DOCX cũ | `js/domain/types/mba/import-report.js` | Nhận dạng và đọc BBTN cũ |
 | OCR nameplate | `js/domain/types/mba/nameplate.js` | Phân tích kết quả chữ OCR |
+| Cầu nối app DGA (postMessage) | `js/domain/dga-bridge.js`, `js/ui/appendix-ui.js` | Nhận bảng kết quả và BBTN dầu .docx từ app DGA (`?bridge=sitetest`) |
 
 Các tên file, phiên bản máy và bố cục cụ thể có thể khác theo nhà sản xuất.
 Mã chỉ hỗ trợ các dạng đã có parser và test.

@@ -796,10 +796,15 @@ Một dấu trang dùng được cho mọi loại thiết bị và mọi phiếu
 |---|---|
 | Chụp sóng OLTC | Mục 9 |
 | SFRA | **Mở SFRA Analyzer** → **Nạp báo cáo SFRA (.docx)…** |
-| Dầu MBA | **Mở app DGA** → **Nạp BBTN dầu (.docx)…** → **Nối vào BBTN** |
+| Dầu MBA | **Lấy từ app DGA** → đăng nhập DGA, chọn trạm, thiết bị, pha, biên bản → **Gửi sang SiteTest**. Hoặc **Nạp BBTN dầu (.docx)…** với file đã xuất. Bỏ chọn **Nối vào BBTN** nếu không muốn nối file |
 | Ngắn mạch | Mục 12 |
 | DFR cuộn dây | Mục 10 |
 | DFR sứ | **Nạp file .csv / .xlsx…** (DIRANA) |
+
+**Lấy từ app DGA** mở app DGA ở cửa sổ mới. App DGA tự chọn sẵn trạm và thiết bị theo mục 0 nếu tên khớp.
+Có thể gửi cùng lúc BBTN khí hòa tan, BBTN lý hóa dầu MBA (thùng chính và OLTC) và BBTN dầu TI/TU.
+Mỗi file .docx vào bảng như khi nạp tay. Bảng kết quả DGA nằm trong mục **Kết quả từ app DGA** bên dưới, chỉ để xem.
+Nếu trình duyệt chặn cửa sổ bật lên, cho phép rồi bấm lại.
 
 ## `DB` Cơ sở dữ liệu (CSDL)
 

@@ -26,6 +26,7 @@ export default [
   'js/domain/records.js',
   'js/domain/session-save.js',
   'js/domain/abnormal-stats.js',
+  'js/domain/dga-bridge.js',
   'js/domain/factory-tree.js',
   'js/domain/equipment-specs.js',
   'js/domain/oltc-wave.js',

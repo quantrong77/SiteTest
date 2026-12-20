@@ -80,3 +80,12 @@ table.ftable.abn-detail td:nth-child(8) { min-width: 16rem; }
 .abn-page .abn-rec { white-space: pre-line; }
 .abn-page details.abn-concl > summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); margin-top: 4px; }
 .abn-page details.abn-concl .note { white-space: pre-line; }
+
+/* Phụ lục — kết quả nhận từ app DGA (js/ui/appendix-ui.js, js/domain/dga-bridge.js) */
+.appx-bridge-status { margin: 6px 0 0; font-size: .92em; min-height: 1.3em; }
+.appx-bridge-status:empty { display: none; }
+.appx-dga { margin-top: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.appx-dga > summary { cursor: pointer; padding: 4px 0; }
+.appx-dga-meta { margin: 6px 0; padding-left: 18px; }
+.appx-dga-table { margin-top: 8px; }
+.appx-dga-table caption { text-align: left; font-weight: 600; padding: 4px 0; }
