@@ -238,10 +238,12 @@ Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưn
 | Danh sách phiếu | **+ Tạo phiếu mới**; lọc **Đang nhập** / **Tất cả**, tìm theo trạm, thiết bị. Phiếu còn ô chưa gửi có nhãn vàng |
 | Tạo phiếu mới | Trạm → Ngăn → Thiết bị theo DM_THIETBI (cột Ngăn có từ bản chép danh mục 21/12/2026; danh mục cũ không có thì bỏ bước Ngăn): gõ vài chữ để tìm nhanh (không dấu cũng được, thiết bị tìm được cả theo số chế tạo), chạm để chọn, Enter lấy kết quả đầu; mẫu phiếu tự chọn theo danh mục, chu kỳ, ngày (mặc định hôm nay), người thí nghiệm. Tạo xong mở luôn phiếu để nhập |
 | Phiếu | Khung nhận diện (thiết bị, trạm, số chế tạo, mẫu, chu kỳ, ngày) và tiến độ; các mục kèm công tắc **Thực hiện**; **Nhập tiếp ô còn trống**; **Trạng thái**, **Báo xong hiện trường** |
-| Nhập từng ô | Tên mục › bảng › hàng; dải ô cùng hàng (Pha A, B, C…) để thấy số vừa nhập và chạm chuyển ô; một ô nhập lớn; **◀ Trước**, **Hoàn tác**, **Tiếp ▶** (Enter) |
+| Nhập bảng | Hạng mục dạng bảng (cách điện, điện trở một chiều, tiếp xúc, thời gian thao tác…) hiện **cả bảng**: mọi pha / hàng cùng lúc, chạm ô nào nhập ô đó, Enter sang ô kế bên. Bảng nhiều cột thì vuốt ngang (cột tên hàng đứng yên). Cột tên hàng hiện Đánh giá nhanh của hàng. **◀ Trước** / **Tiếp ▶** chuyển sang bảng hoặc ô khác |
+| Nhập ô lẻ | Ô ngoài bảng (nhiệt độ, kết quả kiểm tra…): một ô nhập lớn, ô lựa chọn là các nút bấm |
 
+- **Chọn nhanh điện áp đo cách điện**: chạm ô Điện áp đo trong bảng điện trở cách điện (CSV, DCL, MC, kháng, MBA) → thanh dưới màn hình có **2500 V** / **5000 V**, điền ô đó và các ô trống cùng cột (hàng lõi từ / gông từ MBA không gợi ý). Ô điện áp đo cuộn thứ cấp TU, TI có **500 V** / **1000 V**. Vẫn gõ được số khác.
 - Ô số bật bàn phím số; gõ dấu chấm thập phân được lưu thành dấu phẩy. Cần gõ chữ (`> 10000`, `/`) thì bấm **Gõ chữ**.
-- Số lệch từ 5 lần trở lên so với các pha khác cùng hàng: form báo và nút đổi thành **Vẫn lưu** — kiểm tra dấu phẩy, đơn vị rồi bấm lại.
+- Số lệch từ 5 lần trở lên so với các pha khác cùng hàng: ô chuyển đỏ, số **chưa gửi** cho tới khi bấm **Vẫn lưu** (hoặc **Sửa**); còn ô đỏ thì chưa sang bảng khác được. Ô lẻ: nút đổi thành **Vẫn lưu**.
 - Góc trên báo **Đã lưu ✓** / **Đang lưu…** / **Chưa gửi n ô** (mất sóng: số giữ trong máy, tự gửi khi có mạng hoặc khi mở lại phiếu đó).
 - Người khác vừa sửa cùng ô: form không ghi đè mà hỏi **Giữ số trên phiếu** hay **Ghi số của tôi**.
 - Tạo phiếu ở hiện trường thay cho bước 1–3 khi văn phòng chưa tạo. Thiết bị đã có phiếu chưa lấy vào app thì form hỏi **Mở phiếu đã có** hay **Vẫn tạo phiếu mới**: cùng lần thí nghiệm thì mở phiếu đã có. Thiết bị chưa có trong danh mục: bấm **Thiết bị không có trong danh mục**, gõ tên, chọn mẫu, và nhập số chế tạo trên phiếu để app khớp đúng thiết bị.

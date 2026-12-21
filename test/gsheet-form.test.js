@@ -239,3 +239,31 @@ test('DM_THIETBI trên Google Sheet cùng cột với danh mục app chép sang 
   assert.strictEqual(head[g.DM_BAY], 'Ngăn');
   assert.strictEqual(head[g.DM_EQID], 'Mã thiết bị (CSDL)');
 });
+
+test('form: ô của cùng một bảng mang chung mã bảng (gid) để hiện cả bảng, các pha cùng lúc', () => {
+  const g = loadGs();
+  g.SPEC.templates.forEach(t => {
+    const m = J(g.formModel(t, valuesOf(g, t)));
+    const grids = {};
+    m.cells.forEach(c => {
+      if ('col' in c) { assert.ok(Number.isInteger(c.gid), `${t.id} ${c.k} thiếu gid`); (grids[c.gid] = grids[c.gid] || new Set()).add(c.grid + '|' + c.sec); }
+      else assert.strictEqual(c.gid, undefined);
+    });
+    Object.values(grids).forEach(s => assert.strictEqual(s.size, 1, `${t.id}: một gid chỉ thuộc một bảng`));
+  });
+});
+
+test('form: chọn nhanh điện áp đo cách điện — cao thế 2500/5000 V, cuộn thứ cấp TU/TI 500/1000 V', () => {
+  const g = loadGs();
+  const quick = id => J(g.formModel(g.templateById(id), valuesOf(g, g.templateById(id)))).cells.filter(c => c.quick);
+  ['CSV_ZNO', 'DCL', 'MC_SF6_2', 'KH_3P', 'KK_KI', 'MBA_110'].forEach(id => {
+    const q = quick(id);
+    assert.ok(q.length, id + ' có ô chọn nhanh');
+    q.forEach(c => { assert.deepStrictEqual(c.quick.vals, ['2500', '5000'], id + ' ' + c.k); assert.strictEqual(c.colKey, 'u'); });
+  });
+  const mba = J(g.formModel(g.templateById('MBA_110'), valuesOf(g, g.templateById('MBA_110')))).cells;
+  assert.ok(mba.filter(c => /^ir\.meas\./.test(c.k) && c.colKey === 'u' && /Lõi từ|Gông từ/.test(c.row)).every(c => !c.quick), 'hàng lõi từ / gông từ không gợi ý cao thế');
+  ['TU_CVT', 'TU_IND', 'TI_OIL'].forEach(id => assert.deepStrictEqual(quick(id).map(c => [c.k, c.quick.vals]), [['ir.u', ['500', '1000']]], id));
+  // các ô kV (tgδ, thử AC) không có gợi ý V
+  assert.ok(quick('MBA_110').every(c => /^ir\./.test(c.k)));
+});

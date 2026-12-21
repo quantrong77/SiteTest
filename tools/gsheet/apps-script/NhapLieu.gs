@@ -63,6 +63,22 @@ function formInfo(values) {
   return o;
 }
 
+// Gợi ý chọn nhanh trên form (chỉ gợi ý: vẫn gõ được số khác; app và Spec.gs không đổi)
+//   cách điện cao thế: cột Điện áp đo (V) của bảng điện trở cách điện (trừ hàng lõi từ / gông từ MBA)
+//   cuộn thứ cấp TU / TI: ô Điện áp đo cuộn thứ cấp (V DC)
+var FORM_QUICK = [
+  { grid: /^(csv|dcl|mc|kh|kk)\.ir$|^ir(\.[A-C])?\.meas$/, col: 'u', skipRow: /lõi từ|gông từ|core|clamp/i, vals: ['2500', '5000'], unit: 'V' },
+  { field: /^ir\.u$/, vals: ['500', '1000'], unit: 'V' },
+];
+function formQuick(gridId, colKey, rowLabel, fieldKey) {
+  for (var k = 0; k < FORM_QUICK.length; k++) {
+    var q = FORM_QUICK[k];
+    if (fieldKey != null ? q.field && q.field.test(fieldKey)
+      : q.grid && q.grid.test(gridId) && q.col === colKey && !(q.skipRow && q.skipRow.test(rowLabel))) return { vals: q.vals, unit: q.unit };
+  }
+  return null;
+}
+
 // Cột A..J của tab phiếu → mô hình form: mục, ô nhập (theo thứ tự trên phiếu), đánh giá nhanh, tiến độ
 function formModel(t, values) {
   var ix = formSpecIndex(t);
@@ -79,7 +95,7 @@ function formModel(t, values) {
     }
     if (!sec) return;
     if (a === '#P') { group = formText(v[1]); grid = null; return; }
-    if (a.indexOf('#G|') === 0) { var g = a.split('|'); grid = { id: g[1], keys: (g[2] || '').split(','), title: formText(v[1]) }; return; }
+    if (a.indexOf('#G|') === 0) { var g = a.split('|'); grid = { id: g[1], keys: (g[2] || '').split(','), title: formText(v[1]), n: r }; return; }
     if (a.indexOf('#H|') === 0) { heads = v.slice(C0 - 1, C0 - 1 + NV).map(formText); return; }
     var add = function (c) {
       c.id = c.key + '|' + c.i; c.sec = sections.length - 1; c.group = group; c.val = formText(v[C0 - 1 + c.i]);
@@ -87,7 +103,7 @@ function formModel(t, values) {
     };
     if (a.indexOf('#F|') === 0) {
       var f = ix.fields[a.slice(3)], kind = fieldKind(f);
-      add({ key: a, i: 0, k: a.slice(3), label: formText(v[1]), kind: kind, opts: kind === 'opt' ? optLabels(f[3]) : null });
+      add({ key: a, i: 0, k: a.slice(3), label: formText(v[1]), kind: kind, opts: kind === 'opt' ? optLabels(f[3]) : null, quick: formQuick(null, null, null, a.slice(3)) });
       return;
     }
     if (a.indexOf('#R|') === 0 && grid) {
@@ -97,8 +113,8 @@ function formModel(t, values) {
         if (mask.charAt(i) !== '1') continue;
         var o = G[5] && G[5][i] ? optLabels(G[5][i]) : null;
         var kind2 = o ? 'opt' : (textRow || types.charAt(i) === 't') ? 'text' : 'num';
-        add({ key: a, i: i, k: p[1] + '.' + p[2] + '.' + (grid.keys[i] || i), grid: grid.title, row: formText(v[1]), col: heads[i] || '',
-          colKey: grid.keys[i] || '', kind: kind2, opts: o });
+        add({ key: a, i: i, k: p[1] + '.' + p[2] + '.' + (grid.keys[i] || i), gid: grid.n, grid: grid.title, row: formText(v[1]), col: heads[i] || '',
+          colKey: grid.keys[i] || '', kind: kind2, opts: o, quick: kind2 !== 'opt' ? formQuick(p[1], grid.keys[i] || '', formText(v[1])) : null });
       }
     }
   });
