@@ -293,6 +293,13 @@
       DCL_RC_I_MIN: 100,     // dòng đo R tiếp xúc mạch chính ≥100 A DC
       DCL_AUX_R_A: 50,       // R tiếp xúc tiếp điểm phụ loại 2–10 A ≤50 Ω
       DCL_AUX_R_B: 1,        // … loại 200 mA ≤1 Ω
+      // Kháng lõi không khí (kháng khô) — Điều 16 (sau Bảng 27): kết quả theo NSX; R một chiều quy về 20 °C (hoặc nhiệt độ NSX
+      // đo xuất xưởng) theo R0 = Rm × (T0 + Tk) / (Tm + Tk); trở kháng lệch so với định mức trong −0/+10 % hoặc ±5 % (theo NSX)
+      KK_Z_TOL_UP: 10,     // phạm vi −0/+10 %: giới hạn trên
+      KK_Z_TOL_SYM: 5,     // phạm vi ±5 %
+      KK_DCR_T0: 20,       // nhiệt độ quy đổi R một chiều (°C)
+      KK_TK_CU: 234.5,     // Tk dây quấn đồng (°C)
+      KK_TK_AL: 225,       // Tk dây quấn nhôm (°C)
       // Chống sét van không khe hở — Điều 15 (sau Bảng 26)
       CSV_IR_MAIN_MIN: 1000, // R cách điện phần chính (Mêgômmet ≥2500 V) ≥1000 MΩ
       CSV_IR_BASE_MIN: 2,    // R cách điện phần đế (Mêgômmet 1000 V) ≥2 MΩ
@@ -380,6 +387,11 @@
       DCL_RC_I_MIN: { type: 'DCL', sec: 'rc', label: 'Dòng điện một chiều tối thiểu khi đo R tiếp xúc mạch chính', unit: 'A', source: 'Điều 13' },
       DCL_AUX_R_A: { type: 'DCL', sec: 'aux', label: 'R tiếp xúc tiếp điểm phụ tối đa — loại dòng định mức 2–10 A', unit: 'Ω', source: 'Điều 13' },
       DCL_AUX_R_B: { type: 'DCL', sec: 'aux', label: 'R tiếp xúc tiếp điểm phụ tối đa — loại dòng định mức 200 mA', unit: 'Ω', source: 'Điều 13' },
+      KK_Z_TOL_UP: { type: 'KK', sec: 'imp', label: 'Trở kháng — sai lệch tối đa so với định mức, phạm vi −0/+10 % (theo NSX)', unit: '%', source: 'Điều 16' },
+      KK_Z_TOL_SYM: { type: 'KK', sec: 'imp', label: 'Trở kháng — sai lệch tối đa so với định mức, phạm vi ±5 % (theo NSX)', unit: '%', source: 'Điều 16' },
+      KK_DCR_T0: { type: 'KK', sec: 'dcr', label: 'Nhiệt độ quy đổi điện trở một chiều (khi không dùng nhiệt độ NSX đo xuất xưởng)', unit: '°C', source: 'Điều 16' },
+      KK_TK_CU: { type: 'KK', sec: 'dcr', label: 'Hằng số Tk quy đổi nhiệt độ — dây quấn đồng', unit: '°C', source: 'Điều 16' },
+      KK_TK_AL: { type: 'KK', sec: 'dcr', label: 'Hằng số Tk quy đổi nhiệt độ — dây quấn nhôm', unit: '°C', source: 'Điều 16' },
       CSV_IR_MAIN_MIN: { type: 'CSV', sec: 'ir', label: 'R cách điện phần chính tối thiểu (Mêgômmet ≥2500 V)', unit: 'MΩ', source: 'Điều 15' },
       CSV_IR_BASE_MIN: { type: 'CSV', sec: 'ir', label: 'R cách điện phần đế tối thiểu (Mêgômmet 1000 V)', unit: 'MΩ', source: 'Điều 15' },
       CSV_LEAK_OK: { type: 'CSV', sec: 'leak', label: 'Dòng rò tổng Irò — vận hành bình thường tối đa (khi NSX không quy định)', unit: 'mA', source: 'Điều 15' },

@@ -96,6 +96,9 @@
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
     const phaseHead = PH.map(ph => `Pha ${ph}\n(Phase ${ph})`);
+    // đề mục cột theo lưới: nhãn người dùng sửa trên bảng nhập (Report.lbl), chưa sửa → mặc định song ngữ của mẫu
+    const headOf = (g, ph) => Report.lbl(g.cols.find(c => c.k === ph), `Pha ${ph}\n(Phase ${ph})`);
+    const phHead = g => PH.map(ph => headOf(g, ph));
     const anyRow = (g, r, cols) => (cols || g.cols).some(c => has(`${g.id}.${r.k}.${c.k || c}`));
     const blocks = {};
     const NOT_DONE = [p('Không thực hiện.', { italic: true })];
@@ -111,11 +114,11 @@
       const OP_EN = { man: 'Thao tác đóng mở bằng tay 3 lần\n(03 manual operating cycles)', rem: 'Thao tác đóng mở từ xa 3 lần\n(03 remote operating cycles)',
         lock: 'Kiểm tra liên động giữa lưỡi chính của DCL với lưỡi của dao tiếp địa\n(Interlocking test)', auxw: 'Kiểm tra sự hoạt động của các tiếp điểm phụ\n(Inspection of auxiliary contacts)' };
       const rows = [];
-      op.rows.filter(r => anyRow(op, r)).forEach((r, i) => rows.push([String(i + 1), { t: OP_EN[r.k] || r.label, span: 2, left: true }, { skip: true }]
+      op.rows.filter(r => anyRow(op, r)).forEach((r, i) => rows.push([String(i + 1), { t: Report.lbl(r, OP_EN[r.k] || r.label), span: 2, left: true }, { skip: true }]
         .concat(PH.map(ph => cell(`dcl.op.${r.k}.${ph}`)))));
       tm.rows.filter(r => anyRow(tm, r)).forEach(r => rows.push([String(rows.filter(x => !/^Kiểm tra thời gian/.test(x[1])).length + 1), 'Kiểm tra thời gian thao tác (s)\n(Operating time)',
-        r.k === 'close' ? 'Đóng (Close)' : 'Mở (Open)'].concat(PH.map(ph => cell(`dcl.time.${r.k}.${ph}`)))));
-      if (rows.length) blocks.op = [table(['STT', 'Hạng mục\n(Test items)', ''].concat(phaseHead), rows, [700, 3500, 1300, 1300, 1300, 1300], { left: [1], mergeHead: [[1, 2]] })];
+        Report.lbl(r, r.k === 'close' ? 'Đóng (Close)' : 'Mở (Open)')].concat(PH.map(ph => cell(`dcl.time.${r.k}.${ph}`)))));
+      if (rows.length) blocks.op = [table(['STT', 'Hạng mục\n(Test items)', ''].concat(phHead(op)), rows, [700, 3500, 1300, 1300, 1300, 1300], { left: [1], mergeHead: [[1, 2]] })];
     }
 
     // 3. Cách điện
@@ -125,11 +128,11 @@
       const LBL = { main: 'Phần dẫn điện sơ cấp – Đất\n(Main circuit - earth)', ctrl: 'Mạch điều khiển\n(Control circuit)' };
       const rows = ir.rows.filter(r => PH.some(ph => has(`dcl.ir.${r.k}.${ph}`))).map(r => {
         const u = out(txt(`dcl.ir.${r.k}.u`) || r.u);
-        if (schema.drives === '1' && r.ctrl) return [LBL[r.k], u, { t: cell(`dcl.ir.${r.k}.A`), span: 3 }, { skip: true }, { skip: true }];
-        return [LBL[r.k], u].concat(PH.map(ph => cell(`dcl.ir.${r.k}.${ph}`)));
+        if (schema.drives === '1' && r.ctrl) return [Report.lbl(r, LBL[r.k]), u, { t: cell(`dcl.ir.${r.k}.A`), span: 3 }, { skip: true }, { skip: true }];
+        return [Report.lbl(r, LBL[r.k]), u].concat(PH.map(ph => cell(`dcl.ir.${r.k}.${ph}`)));
       });
       blocks.ir = [p(drivesLine(schema), { keepNext: true })].concat(has('ir.t') ? [p(`Đo ở nhiệt độ: t = ${out(txt('ir.t'))} oC.`, { keepNext: true })] : [],
-        table(['Đối tượng đo\n(Test object)', 'Điện áp đo (VDC)\n(Test voltage)'].concat(phaseHead), rows, [3000, 1500, 1600, 1600, 1600], { left: [0] }));
+        table(['Đối tượng đo\n(Test object)', Report.lbl(ir.cols.find(c => c.k === 'u'), 'Điện áp đo (VDC)\n(Test voltage)')].concat(phHead(ir)), rows, [3000, 1500, 1600, 1600, 1600], { left: [0] }));
     }
 
     // 4. Điện trở tiếp xúc
@@ -138,7 +141,7 @@
     else {
       const RC_LBL = { i: 'Dòng đo (A DC)\n(Injected current)', main: 'Tiếp điểm chính (µΩ)\n(Main contact)', es1: 'Dao tiếp địa 1 (µΩ)\n(Earthing switch 1)', es2: 'Dao tiếp địa 2 (µΩ)\n(Earthing switch 2)' };
       const rs = rc.rows.filter(r => PH.some(ph => has(`dcl.rc.${r.k}.${ph}`)));
-      if (rs.some(r => r.k !== 'i')) blocks.rc = [table(['Đối tượng đo\n(Test object)'].concat(phaseHead), rs.map(r => [RC_LBL[r.k] || r.label].concat(PH.map(ph => cell(`dcl.rc.${r.k}.${ph}`)))),
+      if (rs.some(r => r.k !== 'i')) blocks.rc = [table(['Đối tượng đo\n(Test object)'].concat(phHead(rc)), rs.map(r => [Report.lbl(r, RC_LBL[r.k] || r.label)].concat(PH.map(ph => cell(`dcl.rc.${r.k}.${ph}`)))),
         [3600, 1900, 1900, 1900], { left: [0] })];
     }
 
@@ -150,8 +153,9 @@
         const MOT_LBL = { ir: 'Điện trở cách điện cuộn dây ở 1000V DC (MΩ)\n(Insulation resistance)', r: 'Điện trở một chiều cuộn dây (Ω)\n(Winding resistance)' };
         const dc = mot.cols.filter(c => c.k !== 'note');
         const one = dc.length === 1;
-        blocks.motor = [p(drivesLine(schema), { keepNext: true }), table(['Đối tượng đo\n(Test object)'].concat(one ? ['Bộ truyền động chung\n(Common drive)'] : phaseHead, ['Ghi chú\n(Remark)']),
-          mot.rows.filter(r => anyRow(mot, r)).map(r => [MOT_LBL[r.k]].concat(dc.map(c => cell(`dcl.motor.${r.k}.${c.k}`)), [txt(`dcl.motor.${r.k}.note`)])),
+        blocks.motor = [p(drivesLine(schema), { keepNext: true }), table(['Đối tượng đo\n(Test object)'].concat(one ? [Report.lbl(dc[0], 'Bộ truyền động chung\n(Common drive)')] : phHead(mot),
+          [Report.lbl(mot.cols.find(c => c.k === 'note'), 'Ghi chú\n(Remark)')]),
+          mot.rows.filter(r => anyRow(mot, r)).map(r => [Report.lbl(r, MOT_LBL[r.k])].concat(dc.map(c => cell(`dcl.motor.${r.k}.${c.k}`)), [txt(`dcl.motor.${r.k}.note`)])),
           one ? [4200, 2800, 2200] : [3400, 1500, 1500, 1500, 1300], { left: [0] })];
       }
     }
@@ -169,7 +173,8 @@
     else {
       const filled = aux.rows.filter(r => has(`dcl.aux.${r.k}.r`) || has(`dcl.aux.${r.k}.clamp`));
       if (filled.length) {
-        const head = ['Hàng kẹp\n(Clamps)', 'Tiếp điểm\n(Contact)', 'Điện trở (Ω)\n(Resistance)'];
+        const AUX_H = { clamp: 'Hàng kẹp\n(Clamps)', ab: 'Tiếp điểm\n(Contact)', r: 'Điện trở (Ω)\n(Resistance)' };
+        const head = ['clamp', 'ab', 'r'].map(k => Report.lbl(aux.cols.find(c => c.k === k), AUX_H[k]));
         const tbl = rs => table(head, rs.map(r => [txt(`dcl.aux.${r.k}.clamp`), txt(`dcl.aux.${r.k}.ab`), cell(`dcl.aux.${r.k}.r`)]), [3600, 2000, 3600]);
         const list = [p(drivesLine(schema).replace(/:$/, '.'), { keepNext: true })];
         if (txt('aux.type')) list.push(p(`Loại tiếp điểm phụ: ${txt('aux.type')}.`, { keepNext: true }));

@@ -10,7 +10,7 @@ const h = require('./harness.js');
 
 const plain = x => JSON.parse(JSON.stringify(x)); // giá trị từ ngữ cảnh vm → mảng / đối tượng của Node để so sánh
 
-const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV, ['js/data/field-sheet-xlsx.js']));
+const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV, h.KK, ['js/data/field-sheet-xlsx.js']));
 const FS = ctx.FieldSheet;
 const GS = (() => {
   const dir = path.join(h.ROOT, 'tools', 'gsheet', 'apps-script');

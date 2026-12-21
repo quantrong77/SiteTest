@@ -117,6 +117,8 @@
     // bảng 3 pha giữ đủ cột A, B, C như mẫu (TU 1 pha: cột B, C để trống)
     const COLS = ['A', 'B', 'C'];
     const phaseHead = COLS.map(ph => `Pha ${ph}\n(Phase ${ph})`);
+    // đề mục cột / nhãn hàng người dùng sửa trên bảng nhập (Report.lbl); chưa sửa → chữ mặc định của mẫu
+    const phHead = g => COLS.map((ph, i) => Report.lbl(g && g.cols.find(c => c.k === ph), phaseHead[i]));
     const byPhase = f => COLS.map(ph => (PH.includes(ph) ? f(ph) : ''));
     const tempLine = (k, label) => (has(k) ? [p(`Đo ở nhiệt độ: t = ${out(txt(k))} oC.`, { keepNext: true })] : (miss.push(`${label}: chưa nhập nhiệt độ đo`), []));
     const nW = schema.windings;
@@ -132,7 +134,7 @@
     const ir = grid('tu.ir');
     if (skipped('ir')) blocks.ir = NOT_DONE;
     else if (anyIn(ir)) {
-      blocks.ir = [windingsLine].concat(tempLine('ir.t', 'Cách điện'), table(['Cuộn dây\n(Windings)'].concat(phaseHead),
+      blocks.ir = [windingsLine].concat(tempLine('ir.t', 'Cách điện'), table(['Cuộn dây\n(Windings)'].concat(phHead(ir)),
         ir.rows.map(r => [r.label].concat(byPhase(ph => cell(`tu.ir.${r.k}.${ph}`)))), [4042, 2000, 2000, 2000], { left: [0] }));
     }
 
@@ -140,8 +142,8 @@
     const dcr = grid('tu.dcr');
     if (skipped('dcr')) blocks.dcr = NOT_DONE;
     else if (anyIn(dcr)) {
-      blocks.dcr = [windingsLine].concat(tempLine('dcr.t', 'R một chiều'), table(['Cuộn dây\n(Windings)'].concat(phaseHead),
-        dcr.rows.map(r => [r.primary ? `Sơ cấp (Primary): ${r.label.replace(/^Sơ cấp:\s*/, '')}` : `Thứ cấp ${r.w} (${ORD[r.w - 1]} Secondary): ${TuSchema.termOf(cfg, r.w)}`].concat(byPhase(ph => cell(`tu.dcr.${r.k}.${ph}`)))),
+      blocks.dcr = [windingsLine].concat(tempLine('dcr.t', 'R một chiều'), table(['Cuộn dây\n(Windings)'].concat(phHead(dcr)),
+        dcr.rows.map(r => [Report.edited(r) ? r.label : r.primary ? `Sơ cấp (Primary): ${r.label.replace(/^Sơ cấp:\s*/, '')}` : `Thứ cấp ${r.w} (${ORD[r.w - 1]} Secondary): ${TuSchema.termOf(cfg, r.w)}`].concat(byPhase(ph => cell(`tu.dcr.${r.k}.${ph}`)))),
         [4042, 2000, 2000, 2000], { left: [0] }));
     }
 

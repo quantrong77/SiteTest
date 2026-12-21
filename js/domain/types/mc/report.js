@@ -108,6 +108,10 @@
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
     const phaseHead = ['A', 'B', 'C'].map(ph => `Pha ${ph}\n(Phase ${ph})`);
+    // Nhãn người dùng sửa trên bảng nhập (Report.lbl) thay chữ mặc định của mẫu; chưa sửa → giữ nguyên chữ mẫu
+    const colOf = (g, k) => g && g.cols.find(c => c.k === k);
+    const phHead = g => ['A', 'B', 'C'].map((ph, i) => Report.lbl(colOf(g, ph), phaseHead[i]));
+    const rowOf = (g, k) => g && g.rows.find(r => r.k === k);
     // Ô gộp nhiều giá trị trong một ô pha: "A1:28,2 A2:27" (bỏ phần trống); một giá trị → giữ nguyên
     const multi = (pairs, sep = ' ') => {
       const got = pairs.filter(([, x]) => x !== '');
@@ -131,7 +135,7 @@
           const w = r.k === 'close' ? ['đóng', 'closing'] : ['cắt', 'opening'];
           return `Thao tác ${w[0]} bằng điện ở điện áp ${u ? `${out(u)}%` : '…'}UĐK (03 electrical ${w[1]} cycles at ${u ? `${out(u)}%` : '…'} of control voltage)`;
         };
-        list.push(table(['STT', 'Hạng mục (Test items)', 'Đánh giá\n(Estimate)'], op.rows.map((r, i) => [String(i + 1), label(r), cell(`mc.op.${r.k}.eval`)]), [700, 6800, 1800], { left: [1] }));
+        list.push(table(['STT', 'Hạng mục (Test items)', 'Đánh giá\n(Estimate)'], op.rows.map((r, i) => [String(i + 1), Report.lbl(r, label(r)), cell(`mc.op.${r.k}.eval`)]), [700, 6800, 1800], { left: [1] }));
       }
       if (list.length) blocks.visual = list;
     }
@@ -143,24 +147,24 @@
       const rows = [];
       const uOf = r => out(txt(`mc.ir.${r.k}.u`) || r.u);
       const opens = ir.rows.filter(r => /^open/.test(r.k));
-      rows.push(['Phần dẫn điện sơ cấp – Đất\n(Main circuit – Earth)', uOf(ir.rows[0])].concat(PH.map(ph => cell(`mc.ir.main.${ph}`))));
+      rows.push([Report.lbl(rowOf(ir, 'main'), 'Phần dẫn điện sơ cấp – Đất\n(Main circuit – Earth)'), uOf(ir.rows[0])].concat(PH.map(ph => cell(`mc.ir.main.${ph}`))));
       rows.push(['Giữa các tiếp điểm khi MC cắt\n(Between open contacts)', uOf(opens[0])].concat(PH.map(ph => multi(opens.map(r => [`${ph}${r.b}`, cell(`mc.ir.${r.k}.${ph}`)])))));
-      rows.push(['Mạch điều khiển\n(Control circuit)', uOf(ir.rows.find(r => r.k === 'ctrl'))].concat(PH.map(ph => cell(`mc.ir.ctrl.${ph}`))));
+      rows.push([Report.lbl(rowOf(ir, 'ctrl'), 'Mạch điều khiển\n(Control circuit)'), uOf(ir.rows.find(r => r.k === 'ctrl'))].concat(PH.map(ph => cell(`mc.ir.ctrl.${ph}`))));
       const COIL_EN = { close: 'Cuộn đóng (Close coil)', trip1: 'Cuộn cắt 1 (Trip coil 1)', trip2: 'Cuộn cắt 2 (Trip coil 2)' };
       [...new Set(ir.rows.filter(r => r.coil).map(r => r.coil))].forEach(coil => {
         const rs = ir.rows.filter(r => r.coil === coil);
         rows.push([COIL_EN[coil], uOf(rs[0])].concat(PH.map(ph => multi(rs.map(r => [`${ph}${r.pole}`, cell(`mc.ir.${r.k}.${ph}`)])))));
       });
-      rows.push(['Động cơ tích năng (Motor)', uOf(ir.rows.find(r => r.k === 'motor'))].concat(PH.map(ph => cell(`mc.ir.motor.${ph}`))));
+      rows.push([Report.lbl(rowOf(ir, 'motor'), 'Động cơ tích năng (Motor)'), uOf(ir.rows.find(r => r.k === 'motor'))].concat(PH.map(ph => cell(`mc.ir.motor.${ph}`))));
       blocks.ir = [p(breaksLine(schema), { keepNext: true }), p(drivesLine(schema), { keepNext: true })]
         .concat(has('ir.t') ? [p(`Đo ở nhiệt độ: t = ${out(txt('ir.t'))} oC.`, { keepNext: true })] : [],
-          table(['Sơ đồ đo\n(Test diagram)', 'Điện áp đo (VDC)\n(Test voltage)'].concat(phaseHead), rows, [3000, 1400, 1650, 1650, 1650], { left: [0] }));
+          table(['Sơ đồ đo\n(Test diagram)', 'Điện áp đo (VDC)\n(Test voltage)'].concat(phHead(ir)), rows, [3000, 1400, 1650, 1650, 1650], { left: [0] }));
     }
 
     // 3–4. Cuộn đóng/cắt, động cơ: theo bộ truyền động (1 bộ: một cột chung)
     const byDrive = (g, labelOf) => {
       const one = g.cols.length === 1;
-      const head = ['Đối tượng đo\n(Test object)'].concat(one ? ['Bộ truyền động chung\n(Common drive)'] : phaseHead);
+      const head = ['Đối tượng đo\n(Test object)'].concat(one ? [Report.lbl(g.cols[0], 'Bộ truyền động chung\n(Common drive)')] : phHead(g));
       const groups = [...new Set(g.rows.map(r => r.coil || r.k))];
       const rows = groups.map(gk => {
         const rs = g.rows.filter(r => (r.coil || r.k) === gk);
@@ -173,13 +177,13 @@
     if (skipped('coil')) blocks.coil = NOT_DONE;
     else if (anyKey(coil.rows.flatMap(r => coil.cols.map(c => `mc.coil.${r.k}.${c.k}`)))) {
       blocks.coil = [p(drivesLine(schema), { keepNext: true })].concat(has('coil.t') ? [p(`Đo ở nhiệt độ: t = ${out(txt('coil.t'))} oC.`, { keepNext: true })] : [],
-        byDrive(coil, r => COIL_LBL[r.coil]));
+        byDrive(coil, r => Report.lbl(r, COIL_LBL[r.coil])));
     }
     const mot = grid('mc.motor');
     const MOT_LBL = { r: 'Điện trở 1 chiều (DC resistance) (Ω)', i: 'Dòng tích năng (Charging current) (A)', t: 'Thời gian tích năng (Charging time) (s)' };
     if (skipped('motor')) blocks.motor = NOT_DONE;
     else if (anyKey(mot.rows.flatMap(r => mot.cols.map(c => `mc.motor.${r.k}.${c.k}`)))) {
-      const t = byDrive(mot, r => MOT_LBL[r.k]);
+      const t = byDrive(mot, r => Report.lbl(r, MOT_LBL[r.k]));
       t.head[0] = 'Hạng mục\n(Test items)';
       blocks.motor = [p(drivesLine(schema), { keepNext: true }), t];
     }
@@ -195,19 +199,19 @@
         co: 'Thời gian tiếp xúc trong chu trình CO (CO time) (ms)', dead: 'Thời gian ngừng tiếp xúc trong chu trình O-0,3s-CO (Dead time) (ms)',
       };
       const sep = schema.breaks > 2 ? '\n' : ' ';
-      const rows = tg.cols.map(c => [{ t: T_LBL[c.k], span: 2, left: true }, { skip: true }]
+      const rows = tg.cols.map(c => [{ t: Report.lbl(c, T_LBL[c.k]), span: 2, left: true }, { skip: true }]
         .concat(PH.map(ph => multi(tg.rows.filter(r => r.ph === ph).map(r => [r.k, cell(`mc.t.${r.k}.${c.k}`)]), sep))));
       const S_LBL = { o1: schema.trips === 2 ? 'Cuộn cắt 1 (Open coil 1)' : 'Cắt (Open)', o2: 'Cuộn cắt 2 (Open coil 2)', c: 'Đóng (Close coil)', pir: 'Điện trở đóng trước (PIR)' };
       const sIn = grid('mc.syncp');
       if (sIn) sIn.rows.forEach(r => {
         const xs = PH.map(ph => cellOrCalc(`mc.syncp.${r.k}.${ph}`));
-        if (xs.some(Boolean)) rows.push(['Độ không đồng thời trong 1 pha (Diff. time in phase) (ms)', S_LBL[r.k]].concat(xs));
+        if (xs.some(Boolean)) rows.push(['Độ không đồng thời trong 1 pha (Diff. time in phase) (ms)', Report.lbl(r, S_LBL[r.k])].concat(xs));
       });
       grid('mc.synca').rows.forEach(r => {
         const x = cellOrCalc(`mc.synca.${r.k}.v`);
-        if (x) rows.push(['Độ không đồng thời giữa các pha (Diff. time between phases) (ms)', S_LBL[r.k], { t: x, span: 3 }, { skip: true }, { skip: true }]);
+        if (x) rows.push(['Độ không đồng thời giữa các pha (Diff. time between phases) (ms)', Report.lbl(r, S_LBL[r.k]), { t: x, span: 3 }, { skip: true }, { skip: true }]);
       });
-      blocks.timing = [p(breaksLine(schema), { keepNext: true }), table(['Hạng mục\n(Test items)', ''].concat(phaseHead), rows, [2700, 1700, 1600, 1600, 1600],
+      blocks.timing = [p(breaksLine(schema), { keepNext: true }), table(['Hạng mục\n(Test items)', ''].concat(phHead(sIn)), rows, [2700, 1700, 1600, 1600, 1600],
         { left: [0], mergeHead: [[0, 2]] })];
     }
 
@@ -227,7 +231,7 @@
       lv1: 'Tiếp điểm áp lực khí cấp 1 (Contact gas pressure level 1) (bar)', lv2: 'Tiếp điểm áp lực khí cấp 2 (Contact gas pressure level 2) (bar)' };
     if (skipped('sf6')) blocks.sf6 = NOT_DONE;
     else if (sf6.rows.some(r => PH.some(ph => has(`mc.sf6.${r.k}.${ph}`)))) {
-      blocks.sf6 = [table(['Pha\n(Phase)', 'A', 'B', 'C'], sf6.rows.map(r => [SF_LBL[r.k]].concat(PH.map(ph => cell(`mc.sf6.${r.k}.${ph}`)))), [4300, 1650, 1650, 1650], { left: [0] })];
+      blocks.sf6 = [table(['Pha\n(Phase)'].concat(PH.map(ph => Report.lbl(colOf(sf6, ph), ph))), sf6.rows.map(r => [Report.lbl(r, SF_LBL[r.k])].concat(PH.map(ph => cell(`mc.sf6.${r.k}.${ph}`)))), [4300, 1650, 1650, 1650], { left: [0] })];
     }
 
     // 8. Tụ phân áp
@@ -235,7 +239,7 @@
     if (capG) {
       if (skipped('cap')) blocks.cap = NOT_DONE;
       else if (capG.rows.some(r => PH.some(ph => has(`mc.cap.${r.k}.${ph}`)))) {
-        blocks.cap = [table(['Tụ\n(Capacitance)'].concat(phaseHead), capG.rows.map(r => [`${r.b} (pF)`].concat(PH.map(ph => cell(`mc.cap.${r.k}.${ph}`)))), [2600, 2200, 2200, 2200])];
+        blocks.cap = [table(['Tụ\n(Capacitance)'].concat(phHead(capG)), capG.rows.map(r => [Report.lbl(r, `${r.b} (pF)`)].concat(PH.map(ph => cell(`mc.cap.${r.k}.${ph}`)))), [2600, 2200, 2200, 2200])];
       }
     }
 
@@ -255,7 +259,7 @@
       if (skipped('hyd')) blocks.hyd = NOT_DONE;
       else if (hyd.rows.some(r => hyd.cols.some(c => has(`mc.hyd.${r.k}.${c.k}`)))) {
         const one = hyd.cols.length === 1;
-        blocks.hyd = [table(['Pha\n(Phase)'].concat(one ? ['Bộ truyền động chung'] : ['A', 'B', 'C']),
+        blocks.hyd = [table(['Pha\n(Phase)'].concat(one ? [Report.lbl(hyd.cols[0], 'Bộ truyền động chung')] : PH.map(ph => Report.lbl(colOf(hyd, ph), ph))),
           hyd.rows.map(r => [r.label].concat(hyd.cols.map(c => cell(`mc.hyd.${r.k}.${c.k}`)))), one ? [5600, 3600] : [4300, 1650, 1650, 1650], { left: [0] })];
       }
     }

@@ -95,10 +95,12 @@
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
     const phaseHead = PH.map(ph => `Pha ${ph}\n(Phase ${ph})`);
+    // đề mục cột / nhãn hàng: chữ người dùng sửa trên bảng nhập (Report.lbl), chưa sửa → mặc định song ngữ của mẫu
+    const phHead = g => PH.map((ph, i) => Report.lbl(g.cols.find(c => c.k === ph), phaseHead[i]));
     const rowHas = (g, r) => g.cols.some(c => has(`${g.id}.${r.k}.${c.k}`));
     const phaseTable = (g, labelOf, first = 'Hạng mục\n(Test items)') => {
       const rs = g.rows.filter(r => PH.some(ph => has(`${g.id}.${r.k}.${ph}`)));
-      return rs.length ? table([first].concat(phaseHead), rs.map(r => [labelOf(r)].concat(PH.map(ph => cell(`${g.id}.${r.k}.${ph}`)))), [3900, 1800, 1800, 1800], { left: [0] }) : null;
+      return rs.length ? table([first].concat(phHead(g)), rs.map(r => [Report.lbl(r, labelOf(r))].concat(PH.map(ph => cell(`${g.id}.${r.k}.${ph}`)))), [3900, 1800, 1800, 1800], { left: [0] }) : null;
     };
     const blocks = {};
     const NOT_DONE = [p('Không thực hiện.', { italic: true })];
@@ -120,7 +122,7 @@
       const rs = ir.rows.filter(r => PH.some(ph => has(`csv.ir.${r.k}.${ph}`)));
       if (rs.length) {
         const rowOf = r => [r.label].concat(PH.map(ph => cell(`csv.ir.${r.k}.${ph}`)), [`Đo ở ${out(txt(`csv.ir.${r.k}.u`) || r.u)} VDC`]);
-        const head = ['Phần tử\n(Elements)'].concat(phaseHead, ['Ghi chú\n(Remarks)']);
+        const head = ['Phần tử\n(Elements)'].concat(phHead(ir), ['Ghi chú\n(Remarks)']);
         const W = [2900, 1500, 1500, 1500, 1900];
         const all = rs.filter(r => r.k === 'all'), each = rs.filter(r => r.k !== 'all');
         const list = has('ir.t') ? [p(`Đo ở nhiệt độ: t = ${out(txt('ir.t'))} oC.`, { keepNext: true })] : [];
@@ -169,7 +171,8 @@
     else {
       const rs = loss.rows.filter(r => rowHas(loss, r));
       if (rs.length) {
-        blocks.loss = [table(['Pha\n(Phase)', 'Phần tử\n(Elements)', 'I (µA)', 'P (mW)', 'C (pF)', 'Điện áp đo\n(kVAC)\n(Test voltage)', 'Sơ đồ đo'],
+        const LH = { i: 'I (µA)', p: 'P (mW)', c: 'C (pF)', u: 'Điện áp đo\n(kVAC)\n(Test voltage)', mode: 'Sơ đồ đo' };
+        blocks.loss = [table(['Pha\n(Phase)', 'Phần tử\n(Elements)'].concat(['i', 'p', 'c', 'u', 'mode'].map(k => Report.lbl(loss.cols.find(c => c.k === k), LH[k]))),
           rs.map(r => [r.ph, String(r.e)].concat(['i', 'p', 'c', 'u', 'mode'].map(c => cell(`csv.loss.${r.k}.${c}`)))), [1100, 1300, 1400, 1400, 1400, 1500, 1200])];
       }
     }

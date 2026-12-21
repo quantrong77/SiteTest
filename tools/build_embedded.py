@@ -40,6 +40,8 @@ TEMPLATES = {
     # Dao cách ly, chống sét van (bản trống của BBTN mẫu của đơn vị, tạo ngoài repo, Template/DCL, Template/CSV)
     "DCL": ROOT / "Template" / "DCL" / "BBTN_DCL.docx",
     "CSV": ROOT / "Template" / "CSV" / "BBTN_CSV.docx",
+    # Kháng điện khô — kháng trung tính, kháng hạn dòng (bản trống của BBTN mẫu của đơn vị, tạo ngoài repo, Template/KK)
+    "KK": ROOT / "Template" / "KK" / "BBTN_KK.docx",
 }
 FACTORY = ROOT / "ThinghiemHientruongMBA" / "Bao_Cao_Thu_Nghiem_3_MBA_500kV_Di_Linh-v4.xlsx"
 # Test report sứ RIP Hitachi + bảng hệ số quy đổi (sheet TestReport, TraCuu)

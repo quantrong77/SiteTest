@@ -45,7 +45,7 @@
 
   EquipmentTypes.register({
     code: 'CSV', label: 'Chống sét van', classCode: 'CSV',
-    features: {},
+    features: { importReport: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'zno', label: 'Chống sét van không khe hở', qd1901: 'Điều 15 Bảng 26 mục II' }],
     cycleMatrix,
@@ -62,6 +62,9 @@
       fill: (tpl, o) => CsvReport.fill(tpl, o), check: tpl => CsvReport.check(tpl),
       filePrefix: 'CSV', defaultReason: 'Định kỳ 3 năm', templateLabel: 'chống sét van', minTables: 1, stdTables: 1,
     },
+    // Nhập BBTN cũ (.docx / PDF): csv/import-report.js
+    importReport: (tpl, fileName) => CsvImportReport.read(tpl, fileName),
+    importPdfReport: (pages, fileName, opts) => CsvImportReport.readPdf(pages, fileName, opts),
     references,
   });
 })();

@@ -543,7 +543,10 @@ Template: `MC_SF6_220kV` (1 chỗ cắt), `MC_SF6_500kV_2 buong cat`, `..._co tu
 - DCL ✅ (`js/domain/types/dcl/`, 21/12/2026): 7 mục theo BBTN mẫu của đơn vị. Có thao tác, liên động, tiếp điểm phụ, thời gian thao tác; IR sơ cấp và mạch điều khiển; R tiếp xúc (dòng đo, mạch chính, dao tiếp địa 1–2); động cơ; cao áp (Bảng 23, chỉ ≤35 kV); R tiếp điểm phụ (1 bảng hoặc theo pha). Cấu hình: 1 / 3 bộ truyền động, số dao tiếp địa, động cơ. Ma trận chu kỳ theo Bảng 22 (PDF gốc trang 39–40).
 - CSV ✅ (`js/domain/types/csv/`, 21/12/2026): 6 mục theo BBTN mẫu của đơn vị. Có bên ngoài và nhiệt độ 3 pha; IR cả bộ, từng phần tử, phần đế; dòng rò tổng, đồng hồ, thành phần điện trở, sóng hài bậc 3; Uref tại Iref; bộ đếm sét; tổn hao công suất (theo mẫu đơn vị, ghi nhận). Cấu hình: 1–4 phần tử mỗi pha. Ma trận theo Bảng 26 mục II (PDF gốc trang 43). Chưa có: CSV có khe hở (mục I).
 - Mẫu BBTN trống tạo ngoài repo (`Template/DCL`, `Template/CSV`) từ BBTN của đơn vị, đã xóa số liệu và tên người.
-- Chưa có: nhập BBTN cũ, gửi QLTN cho DCL, CSV.
+- Nhập BBTN cũ DCL, CSV ✅ (21/12/2026): .docx và PDF (`dcl/import-report.js`, `csv/import-report.js`, phần chung `js/domain/blocks/import-common.js`).
+- BBTN xuất dùng đề mục cột / nhãn hàng đã sửa trên bảng nhập ✅ cho DCL, CSV, KH, MC, TU, TI, KK (`Report.lbl`; chưa sửa thì giữ chữ của mẫu).
+- Chưa có: gửi QLTN cho DCL, CSV, KK (cần tên ô phiếu trên QLTN).
+- Kháng khô KK ✅ phần chính (`js/domain/types/kk/`, 21/12/2026, nhánh `claude/khang-kho`): kháng trung tính (cột tầng T1, T1+T2, … 1–6 tầng) và kháng hạn dòng (pha A, B, C), QĐ 1901 Điều 16 Bảng 27. 4 mục: bên ngoài; IR phần chính (theo NSX); R một chiều quy về 20 °C (hoặc nhiệt độ NSX) theo Tk 234,5 / 225, so giá trị NSX; trở kháng −0/+10 % hoặc ±5 % so với định mức, điện cảm ghi nhận. Đề mục cột / nhãn hàng sửa được, BBTN xuất dùng nhãn đã sửa. Nhập BBTN cũ .docx (bảng trong text box) và PDF. Phiếu hiện trường KK_KI, KK_KT. Mẫu trống `Template/KK` (ngoài repo). Chưa có: gửi QLTN (cần tên ô phiếu kháng khô trên QLTN).
 - Các loại khác làm theo quy trình 2.3.
 
 ### Rủi ro và cách xử lý

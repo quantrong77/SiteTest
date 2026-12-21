@@ -26,7 +26,7 @@ test('Spec.gs khớp biểu mẫu hiện tại của app (đổi biểu mẫu th
 
 test('khóa ô trong mẫu phiếu là khóa số liệu của app, không trùng, không chứa ký tự ngăn cách', () => {
   const g = loadGs();
-  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV));
+  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV, h.KK));
   g.SPEC.templates.filter(t => !t.manual).forEach(t => {
     const T = ctx.EquipmentTypes.get(t.type);
     const schema = T.buildSchema(T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg)));
@@ -52,7 +52,9 @@ test('khóa ô trong mẫu phiếu là khóa số liệu của app, không trùn
       });
       assert.ok(r.v.length === g.C0 + g.NV, `${t.id}: hàng sai số cột`);
     });
-    assert.ok(seen.size > 50, `${t.id}: quá ít ô (${seen.size})`);
+    // kháng khô: 4 hạng mục, vài cột đo → phiếu nhỏ hơn hẳn các loại khác
+    const min = t.type === 'KK' ? 25 : 50;
+    assert.ok(seen.size > min, `${t.id}: quá ít ô (${seen.size})`);
   });
 });
 

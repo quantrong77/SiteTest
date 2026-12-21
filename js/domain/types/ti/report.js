@@ -102,6 +102,9 @@
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
     const phaseHead = PH.map(ph => `Pha ${ph}\n(Phase ${ph})`);
+    // đề mục cột / nhãn hàng người dùng sửa trên bảng nhập (Report.lbl); chưa sửa → chữ mặc định của mẫu
+    const colOf = (g, k) => g && g.cols.find(c => c.k === k);
+    const phHead = g => PH.map((ph, i) => Report.lbl(colOf(g, ph), phaseHead[i]));
     const blocks = {};
     const NOT_DONE = [p('Không thực hiện.', { italic: true })];
     const term = r => `${r.w}S1-${r.w}S${r.s}`;
@@ -115,7 +118,7 @@
     if (skipped('ir')) blocks.ir = NOT_DONE;
     else if (anyIn(ir)) {
       blocks.ir = (has('ir.u') ? [p(`Điện áp đo cuộn thứ cấp: ${out(txt('ir.u'))} V DC`)] : [])
-        .concat(table(['Cuộn dây\n(Winding)'].concat(phaseHead), ir.rows.map(r => [r.label].concat(PH.map(ph => cell(`ti.ir.${r.k}.${ph}`)))),
+        .concat(table(['Cuộn dây\n(Winding)'].concat(phHead(ir)), ir.rows.map(r => [r.label].concat(PH.map(ph => cell(`ti.ir.${r.k}.${ph}`)))),
           [4042, 2000, 2000, 2000], { left: [0] }));
     }
 
@@ -129,7 +132,7 @@
         const dflt = g.cols.find(c => c.k === 'd').placeholder;
         list.push(p(`Sơ đồ ${i + 1}:`, { keepNext: true }), table(
           ['Pha\n(Phase)', 'Điện áp đo (kV)\n(Test voltage)', 'Tgδ (%)\n(%DF)', 'Điện dung (pF)\n(Capacitance)', 'Sơ đồ đo\n(Test diagram)'],
-          g.rows.filter(r => g.cols.some(c => has(`${gid}.${r.k}.${c.k}`))).map(r => [r.k].concat(['u', 'tgd', 'c'].map(c => cell(`${gid}.${r.k}.${c}`)), txt(`${gid}.${r.k}.d`) || dflt)),
+          g.rows.filter(r => g.cols.some(c => has(`${gid}.${r.k}.${c.k}`))).map(r => [Report.lbl(r, r.k)].concat(['u', 'tgd', 'c'].map(c => cell(`${gid}.${r.k}.${c}`)), txt(`${gid}.${r.k}.d`) || dflt)),
           [1205, 2209, 2209, 2209, 2209]));
       });
       if (list.length) blocks.tgd = list;
@@ -144,7 +147,7 @@
         if (!g || !anyIn(g)) return;
         const knee = anyIn(g, g.cols.filter(c => c.k === 'p4'));
         const cols = g.cols.filter(c => knee || c.k !== 'p4');
-        const head = ['Cuộn dây – đại lượng'].concat(cols.map(c => (c.k === 'p4' ? 'Điểm khuỷu' : `Điểm ${c.k.slice(1)}`)));
+        const head = ['Cuộn dây – đại lượng'].concat(cols.map(c => Report.lbl(c, c.k === 'p4' ? 'Điểm khuỷu' : `Điểm ${c.k.slice(1)}`)));
         const w0 = 2842, wi = Math.floor(7200 / cols.length);
         list.push(p(`+ Pha ${ph}`, { keepNext: true }), table(head, g.rows.map(r => [r.label].concat(cols.map(c => cell(`${g.id}.${r.k}.${c.k}`)))),
           [w0].concat(cols.map(() => wi)), { left: [0] }));
@@ -165,7 +168,7 @@
         }));
       });
       blocks.ratio = [table(
-        ['Cuộn dây\n(Winding)', 'Đầu phân dòng\n(Terminal)', 'Pha A (Phase A)', '', 'Pha B (Phase B)', '', 'Pha C (Phase C)', ''],
+        ['Cuộn dây\n(Winding)', 'Đầu phân dòng\n(Terminal)'].concat(PH.flatMap(ph => [Report.lbl(colOf(ratio, ph), `Pha ${ph} (Phase ${ph})`), ''])),
         rows, [982, 1441, 1304, 1236, 1304, 1236, 1304, 1236],
         { head2: ['', ''].concat(PH.flatMap(() => ['Tỷ số đo\n(Meas. value)', 'Sai số (%)\n(Ratio error)'])), mergeHead: [[2, 2], [4, 2], [6, 2]] })];
     }
@@ -185,7 +188,7 @@
         const digits = Math.max(3, (txt(k).split(/[.,]/)[1] || '').length);
         return out((m * (235 + 75) / (235 + tD)).toFixed(digits));
       };
-      blocks.dcr = [table(['Cuộn dây\n(Winding)', 'Đầu phân dòng\n(Terminal)'].concat(phaseHead),
+      blocks.dcr = [table(['Cuộn dây\n(Winding)', 'Đầu phân dòng\n(Terminal)'].concat(phHead(dcr)),
         dcr.rows.map(r => { const first = r.w !== lastW; lastW = r.w; return [first ? String(r.w) : '', term(r)].concat(PH.map(ph => at75(`ti.dcr.${r.k}.${ph}`))); }),
         [2009, 2009, 2009, 2009, 2009])];
     }
@@ -195,7 +198,7 @@
     if (skipped('hv')) blocks.hv = NOT_DONE;
     else if (anyIn(hv)) {
       blocks.hv = [table(['Pha\n(Phase)', 'Điện áp thử (kV)\n(Test voltage)', 'Thời gian (s)\n(Duration)', 'Kết quả\n(Result)'],
-        hv.rows.filter(r => hv.cols.some(c => has(`hv.meas.${r.k}.${c.k}`))).map(r => [r.k, cell(`hv.meas.${r.k}.u`), cell(`hv.meas.${r.k}.t`), txt(`hv.meas.${r.k}.res`)]),
+        hv.rows.filter(r => hv.cols.some(c => has(`hv.meas.${r.k}.${c.k}`))).map(r => [Report.lbl(r, r.k), cell(`hv.meas.${r.k}.u`), cell(`hv.meas.${r.k}.t`), txt(`hv.meas.${r.k}.res`)]),
         [1600, 2814, 2814, 2814])];
     }
 

@@ -30,6 +30,9 @@
     // Dao cách ly: bộ truyền động theo mẫu (fixCfg); phiếu có sẵn 2 dao tiếp địa và động cơ (không có thì để trống, bỏ tích)
     { id: 'DCL', type: 'DCL', label: 'Dao cách ly 3 pha 3 bộ truyền động', fixCfg: ['drives'], cfg: { drives: '3', es: 2, motor: '1' } },
     { id: 'DCL_1', type: 'DCL', label: 'Dao cách ly 3 pha 1 bộ truyền động', fixCfg: ['drives'], cfg: { drives: '1', es: 2, motor: '1' } },
+    // Kháng điện khô: kết cấu theo mẫu (fixCfg) — kháng hạn dòng cột pha A, B, C; kháng trung tính cột tầng T1, T1+T2, T1+T2+T3
+    { id: 'KK_KI', type: 'KK', label: 'Kháng khô — kháng hạn dòng (pha A, B, C)', fixCfg: ['variant'], cfg: { variant: 'ki' } },
+    { id: 'KK_KT', type: 'KK', label: 'Kháng khô — kháng trung tính 3 tầng', fixCfg: ['variant', 'taps'], cfg: { variant: 'kt', taps: 3 } },
   ];
   const MANUAL_TYPES = TEMPLATES.filter(t => t.manual).map(t => t.type);
   // Lần thí nghiệm trên phiếu (QĐ 1901) và các lần làm đủ mọi hạng mục
@@ -163,6 +166,8 @@
     elems: ['Số phần tử mỗi pha', v => String(v)],
     es: ['Số dao tiếp địa', v => String(v || 0)],
     motor: ['Truyền động động cơ', v => (v ? 'có' : 'không')],
+    variant: ['Kết cấu', v => ({ ki: 'kháng hạn dòng (pha A, B, C)', kt: 'kháng trung tính (nhiều tầng)' })[v] || String(v)],
+    taps: ['Số tầng', v => String(v)],
   };
   // [khóa, giá trị] → { label, cur, val } để hiện trên hộp thoại
   const cfgText = (k, cur, val) => {
@@ -230,6 +235,8 @@
       if (n === 2) return 'MC_SF6_2';
       return 'MC_SF6';
     }
+    // Kháng khô: kháng trung tính (tên KT…, hoặc đã lưu kết cấu 'kt') → mẫu nhiều tầng; còn lại kháng hạn dòng
+    if (type === 'KK') return (e && e.rated && e.rated.kind === 'kt') || /^\s*KT|trung\s*t[ií]nh/i.test(String((e && e.name) || '')) ? 'KK_KT' : 'KK_KI';
     return { KH: 'KH_3P', MC: 'MC_SF6', TU: 'TU_CVT', TI: 'TI_OIL', CSV: 'CSV_ZNO', DCL: 'DCL' }[type] || '';
   }
 
@@ -244,7 +251,8 @@
   // Trạm | Thiết bị | Mẫu phiếu | Hãng sản xuất | Kiểu loại | Số chế tạo | Năm sản xuất | Ghi chú | Mã thiết bị (CSDL)
   // classOf: mã loại CSDL → loại thiết bị của app (vd 'MBA'); chỉ lấy thiết bị chính đang lắp của loại có mẫu phiếu
   // Thiết bị tạo trước (số chế tạo tạm TAM-…, Common.isTempSerial): cột Số chế tạo để trống (không đưa số tạm vào phiếu).
-  // Kháng tổ 3 máy một pha cùng ngăn, cùng tên: một hàng cho cả tổ (mẫu kháng 3 pha), mã CSDL của máy pha đầu tiên.
+  // Kháng tổ 3 máy một pha cùng ngăn, cùng tên (kháng dầu, kháng khô hạn dòng): một hàng cho cả tổ (mẫu 3 pha), mã CSDL của
+  // máy pha đầu tiên.
   const isTemp = sn => /^TAM-/i.test(String(sn == null ? '' : sn).trim());
   const phaseOf = e => (/^[ABC]$/i.test(String(e.phase || '').trim()) ? String(e.phase).trim().toUpperCase() : '');
   const unPhase = name => String(name || '').replace(/[\s(–-]*pha\s*[ABC]\s*\)?\s*$/i, '').trim();
@@ -258,7 +266,7 @@
       const tid = type && templateForEquipment(type, e);
       const t = tid && templateById(tid);
       if (!t) return;
-      const bank = type === 'KH' && !!phaseOf(e) && !!e.bay_code;
+      const bank = (type === 'KH' || type === 'KK') && !!phaseOf(e) && !!e.bay_code;
       if (bank) {
         const k = `${e.substation_name}|${e.bay_code}|${fold(unPhase(e.name))}`;
         if (banks.has(k)) return;

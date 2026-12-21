@@ -92,5 +92,10 @@
 
   // Chữ gốc của một ô trường (chưa lọc số), vd "28; 30; 31" ở dòng nhiệt độ đo
   const readFieldText = (tpl, f) => (f && f.doc ? tpl.readField(f.doc.re ? looseDoc(f.doc) : f.doc) : null);
-  window.Report = { readDefaults, readValues, readFieldText, prepare, decimal, performed, isSkipped };
+  // Nhãn hàng / đề mục cột khi in BBTN (loại có editLabels): người dùng đã sửa nhãn trên bảng nhập → in đúng chữ đã sửa;
+  // chưa sửa → in nhãn mặc định của mẫu BBTN (thường song ngữ). x: hàng hoặc cột của lưới (có defLabel sau lớp nhãn sửa được).
+  const edited = x => !!x && x.defLabel !== undefined && String(x.label ?? '') !== String(x.defLabel);
+  const lbl = (x, def) => (edited(x) ? x.label : def !== undefined && def !== null ? def : (x && x.label) || '');
+
+  window.Report = { readDefaults, readValues, readFieldText, prepare, decimal, performed, isSkipped, edited, lbl };
 })();

@@ -47,7 +47,7 @@
 
   EquipmentTypes.register({
     code: 'DCL', label: 'Dao cách ly, dao tiếp địa', classCode: 'DCL',
-    features: {},
+    features: { importReport: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'std', label: 'Dao cách ly, dao tiếp địa', qd1901: 'Điều 13 Bảng 22' }],
     cycleMatrix,
@@ -64,6 +64,9 @@
       fill: (tpl, o) => DclReport.fill(tpl, o), check: tpl => DclReport.check(tpl),
       filePrefix: 'DCL', defaultReason: 'Định kỳ 3 năm', templateLabel: 'dao cách ly', minTables: 1, stdTables: 1,
     },
+    // Nhập BBTN cũ (.docx / PDF): dcl/import-report.js
+    importReport: (tpl, fileName) => DclImportReport.read(tpl, fileName),
+    importPdfReport: (pages, fileName, opts) => DclImportReport.readPdf(pages, fileName, opts),
     references,
   });
 })();

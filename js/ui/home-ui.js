@@ -49,6 +49,8 @@
     DCL: '<path d="M20 2v10M15 12h10M20 30L11 15M20 30v8"/><circle cx="20" cy="30" r="1.6"/>',
     // Chống sét van: thân điện trở, mũi tên phóng điện, nối đất
     CSV: '<path d="M20 2v6"/><rect x="14" y="8" width="12" height="18" rx="1"/><path d="M20 12v9M17 18l3 3 3-3M20 26v6M13 32h14M16 35h8M19 38h2"/>',
+    // Kháng khô (lõi không khí): cuộn dây xoắn trên dây đứng, không có lõi
+    KK: '<path d="M20 2v7M20 31v7"/><path d="M20 9c6 0 6 5.5 0 5.5s-6 5.5 0 5.5 6 5.5 0 5.5-6 5.5 0 5.5"/>',
   };
   const DEFAULT_ICON = '<path d="M22 3L9 22h10l-2 15 14-20H21z"/>'; // tia sét
   const iconOf = code => `<svg class="home-ico" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[code] || DEFAULT_ICON}</svg>`;

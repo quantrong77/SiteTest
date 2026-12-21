@@ -204,3 +204,19 @@ test('CSV: dòng CSDL, xuất BBTN theo mẫu đơn vị (bảng phần tử, t�
   const loss = blocksOf(log, /^Đo tổn hao/)[0];
   assert.equal(loss.rows[0].join('|'), 'A|1|110|91|35,24|10|UST');
 });
+
+test('CSV, DCL: nhãn hàng / đề mục cột sửa trên bảng nhập được dùng khi xuất BBTN', () => {
+  const v = { 'csv.ir.e1.A': '25000', 'csv.loss.A1.p': '91' };
+  const cfg = { hdr: { 'csv.ir.A': 'Pha A sửa', 'csv.loss.p': 'P sửa (mW)' }, rowLbl: { 'csv.ir.e1': 'Tầng 1 sửa' } };
+  const { T, state, schema, res } = setup('CSV', v, cfg);
+  const { tpl, log } = fakeTpl('BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM CHỐNG SÉT VAN', ['Kiểm tra bên ngoài (Visual inspection):', 'Đo điện trở cách điện (Measurement of insulation resistance), (MΩ):',
+    'Đo dòng rò tổng ở điện áp vận hành (Measurement of total leak current at continuous operating voltage):', 'Đo điện áp AC/DC tại dòng điện tham chiếu (Measurement of AC/DC voltage at reference current):',
+    'Kiểm tra thiết bị đếm sét và đồng hồ đo dòng rò (Counter and earth leakage device check):', 'Đo tổn hao công suất (Measurement of power loss):']);
+  T.report.fill(tpl, { state, res: res(), schema });
+  const ir = blocksOf(log, /^Đo điện trở cách điện/);
+  const t = ir[ir.length - 1];
+  assert.equal(t.head[1], 'Pha A sửa');
+  assert.match(t.head[2], /^Pha B\n/); // cột chưa sửa giữ chữ mẫu
+  assert.equal(t.rows[0][0], 'Tầng 1 sửa');
+  assert.equal(blocksOf(log, /^Đo tổn hao/)[0].head[3], 'P sửa (mW)');
+});

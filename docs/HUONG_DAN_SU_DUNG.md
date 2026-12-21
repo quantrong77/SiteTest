@@ -712,7 +712,9 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm máy cắt SF
 
 Biên bản dao cách ly, dao tiếp địa, đánh giá theo QĐ 1901 Điều 13 (Bảng 22, Bảng 23). Một BBTN cho một bộ 3 pha: số chế tạo chung, hoặc ghi riêng từng pha. Trên trang chính bấm ô **Dao cách ly, dao tiếp địa**.
 
-- **Chưa có với dao cách ly:** nhập BBTN cũ, gửi QLTN, số liệu xuất xưởng.
+- **Chưa có với dao cách ly:** gửi QLTN, số liệu xuất xưởng.
+- **Nhập BBTN cũ** (`NB`): nhận .docx và PDF theo mẫu dao cách ly của đơn vị hoặc BBTN do app xuất. App tự nhận số bộ truyền động, số dao tiếp địa, có động cơ hay không và số dòng tiếp điểm phụ.
+- Đề mục cột và nhãn hàng sửa trên bảng nhập được dùng khi xuất BBTN.
 
 ### DCL · Khởi tạo (mục 0)
 
@@ -742,7 +744,9 @@ Bước ④ **Mẫu & cấu hình**:
 
 Biên bản chống sét van không khe hở (oxit kim loại), đánh giá theo QĐ 1901 Điều 15 (Bảng 26 mục II). Một BBTN cho một bộ 3 pha, số chế tạo riêng từng pha. Trên trang chính bấm ô **Chống sét van**.
 
-- **Chưa có:** CSV có khe hở (Bảng 26 mục I), nhập BBTN cũ, gửi QLTN.
+- **Chưa có:** CSV có khe hở (Bảng 26 mục I), gửi QLTN.
+- **Nhập BBTN cũ** (`NB`): nhận .docx và PDF theo mẫu chống sét van của đơn vị hoặc BBTN do app xuất. App tự nhận số phần tử mỗi pha. PDF: dòng định mức và điện áp làm việc liên tục có nhãn xuống dòng nên có thể phải nhập tay.
+- Đề mục cột và nhãn hàng sửa trên bảng nhập được dùng khi xuất BBTN.
 
 ### CSV · Khởi tạo (mục 0)
 
@@ -761,6 +765,33 @@ Biên bản chống sét van không khe hở (oxit kim loại), đánh giá theo
 | 4. Điện áp tại dòng tham chiếu | Nhập Uref tối thiểu của NSX thì so; không có thì ghi nhận |
 | 5. Bộ đếm sét, đồng hồ dòng rò | Số đếm trước / sau khi thử; chọn Đạt / Không đạt theo pha |
 | 6. Tổn hao công suất | Theo mẫu của đơn vị (không có trong Bảng 26): I, P, C, điện áp đo, sơ đồ đo theo pha × phần tử; ghi nhận và so giữa các pha |
+
+## `KK` Kháng điện khô
+
+Biên bản kháng lõi không khí — kháng trung tính và kháng hạn dòng — đánh giá theo QĐ 1901 Điều 16 (Bảng 27). Trên trang chính bấm ô **Kháng điện khô**.
+
+- **Chưa có:** gửi số liệu sang QLTN.
+
+### KK · Khởi tạo (mục 0)
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 “BIÊN BẢN THÍ NGHIỆM KHÁNG KHÔ” và 4 đề mục) |
+| **Loại kháng** | Kháng hạn dòng: cột Pha A, B, C, mỗi pha một số chế tạo. Kháng trung tính: cột T1, T1+T2, T1+T2+T3… là các tầng của kháng (đo tích lũy) |
+| **Số tầng** | Kháng trung tính: 1–6 tầng |
+
+Đề mục cột (T1, Pha A…) và nhãn hàng sửa trực tiếp trên bảng khi nhập số liệu. Sửa ở một bảng thì các bảng khác của biên bản đổi theo. BBTN xuất ra dùng đúng nhãn đã sửa; để trống ô để dùng lại nhãn gốc.
+
+### KK · Các hạng mục
+
+| Mục | Đánh giá |
+|---|---|
+| 1. Kiểm tra bên ngoài | Chọn Đạt / Không đạt |
+| 2. Điện trở cách điện | Theo NSX: nhập R tối thiểu của NSX thì so; không có thì ghi nhận |
+| 3. Điện trở một chiều | App quy đổi về 20 °C (hoặc nhiệt độ NSX đo xuất xưởng): R0 = Rm × (T0 + Tk) / (Tm + Tk), Tk 234,5 (đồng) / 225 (nhôm). Nhập giá trị NSX thì tính % lệch; có lệch cho phép của NSX thì đạt / không đạt |
+| 4. Trở kháng | Lệch so với định mức trong −0/+10 % hoặc ±5 % (chọn theo NSX). Kháng trung tính: định mức ở thông tin chung áp cho cột cuối; tầng khác nhập định mức riêng nếu có. Điện cảm: ghi nhận |
+
+Nhập BBTN cũ: nhận .docx và PDF theo mẫu kháng khô của đơn vị. PDF không có nhiệt độ đo (nằm dưới khung bảng) nên phải nhập tay.
 
 ## `ĐC` Bảng đối chiếu
 

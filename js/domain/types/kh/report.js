@@ -100,6 +100,9 @@
     const NOT_DONE = [p('Không thực hiện.', { italic: true })];
     const blocks = {};
     const byCol = f => COLS4.map(c => (mine(c) ? f(c) : ''));
+    // đề mục cột / nhãn hàng người dùng sửa trên bảng nhập (cfg.hdr, cfg.rowLbl); chưa sửa → chữ mặc định của mẫu
+    const H = (hk, def) => ((cfg && cfg.hdr) || {})[hk] || def;
+    const RL = (lk, def) => ((cfg && cfg.rowLbl) || {})[lk] || def;
 
     // 1. Kiểm tra bên ngoài
     if (skipped('visual')) blocks.visual = NOT_DONE;
@@ -107,9 +110,9 @@
 
     // 2. Cách điện cuộn dây (+ lõi từ, gông từ) và bảng quy đổi về 20 °C
     const irCols = ['r15', 'r60', 'r600', 'kht', 'pi', 'u'];
-    const irHead = ['Đối tượng đo\n(Tested terminals)', "R''15", "R''60", "R''600", 'Kht', 'PI', 'Điện áp đo (V)\n(DC Voltage)'];
+    const irHead = ['Đối tượng đo\n(Tested terminals)'].concat([["R''15", 'r15'], ["R''60", 'r60'], ["R''600", 'r600'], ['Kht', 'kht'], ['PI', 'pi'], ['Điện áp đo (V)\n(DC Voltage)', 'u']].map(([d, k]) => H(`kh.ir.${k}`, d)));
     const irW = [2800, 1100, 1100, 1100, 1000, 1000, 1500];
-    const obj = KhSchema.objText(cfg);
+    const obj = RL('kh.ir.w', KhSchema.objText(cfg));
     const coreG = Common.findGrid(schema, 'kh.core');
     const irIn = irCols.some(c => has(`kh.ir.w.${c}`)) || (coreG && coreG.rows.some(r => has(`kh.core.${r.k}.r60`)));
     if (skipped('ir')) blocks.ir = NOT_DONE;
@@ -126,7 +129,7 @@
 
     // 3. Sứ đầu vào
     const bIn = COLS4.some(c => ['tgd1', 'c1', 'tgd2', 'c2', 'type', 'serial'].some(r => has(`kh.b.${r}.${c}`)));
-    const bHead = ['Pha\n(Phase)', ''].concat(COLS4, ['Điện áp đo (kV)\n(Test voltage)', 'Sơ đồ đo\n(Diagram)']);
+    const bHead = ['Pha\n(Phase)', ''].concat(COLS4.map(c => H(`kh.b.${c}`, c)), ['Điện áp đo (kV)\n(Test voltage)', 'Sơ đồ đo\n(Diagram)']);
     const bW = [1900, 900, 1350, 1350, 1350, 1350, 1100, 1000];
     const UD = KhSchema.UD;
     const ud = (r, c) => txt(`kh.b.${r}.${c}`) || ((UD[r] || [])[c === 'u' ? 0 : 1] || '/');
@@ -147,9 +150,9 @@
     }
 
     // 4. tgδ cuộn dây
-    const wHead = ['Đối tượng đo\n(Tested terminals)', 'tgδ (%)\n(%DF)', 'C (pF)\n(Capacitance)', 'Điện áp đo (kV)\n(Test voltage)', 'Sơ đồ đo\n(Diagram)'];
+    const wHead = ['Đối tượng đo\n(Tested terminals)'].concat([['tgδ (%)\n(%DF)', 'tgd'], ['C (pF)\n(Capacitance)', 'c'], ['Điện áp đo (kV)\n(Test voltage)', 'u'], ['Sơ đồ đo\n(Diagram)', 'd']].map(([d, k]) => H(`kh.wtgd.${k}`, d)));
     const wW = [3000, 1600, 1800, 1700, 1500];
-    const objW = txt('wtgd.obj') || obj;
+    const objW = txt('wtgd.obj') || RL('kh.wtgd.w', obj);
     if (skipped('wtgd')) blocks.wtgd = NOT_DONE;
     else if (has('kh.wtgd.w.tgd') || has('kh.wtgd.w.c')) {
       const list = tempLine('wtgd.t', 'tgδ cuộn dây').concat(table(wHead, [[objW, cell('kh.wtgd.w.tgd'), cell('kh.wtgd.w.c'), txt('kh.wtgd.w.u') || '10', txt('kh.wtgd.w.d') || 'GND']], wW, { left: [0] }));
@@ -162,8 +165,8 @@
     const PH3 = KhSchema.PH3;
     if (skipped('dcr')) blocks.dcr = NOT_DONE;
     else if (PH3.some(ph => has(`kh.dcr.m.${ph}`))) {
-      blocks.dcr = tempLine('dcr.t', 'R một chiều').concat(table(['Đối tượng đo\n(Tested terminals)'].concat(PH3.flatMap(ph => [`${ph}N`, `∆R${ph}N\n(%)`]), ['∆R(A,B,C)\n(%)']),
-        [['Điện trở 1 chiều\n(DC resistance)'].concat(PH3.flatMap(ph => [cell(`kh.dcr.m.${ph}`), cellOrCalc(`kh.dcr.m.d${ph}`)]), [cellOrCalc('kh.dcr.m.dabc')])],
+      blocks.dcr = tempLine('dcr.t', 'R một chiều').concat(table(['Đối tượng đo\n(Tested terminals)'].concat(PH3.flatMap(ph => [H(`kh.dcr.${ph}`, `${ph}N`), H(`kh.dcr.d${ph}`, `∆R${ph}N\n(%)`)]), [H('kh.dcr.dabc', '∆R(A,B,C)\n(%)')]),
+        [[RL('kh.dcr.m', 'Điện trở 1 chiều\n(DC resistance)')].concat(PH3.flatMap(ph => [cell(`kh.dcr.m.${ph}`), cellOrCalc(`kh.dcr.m.d${ph}`)]), [cellOrCalc('kh.dcr.m.dabc')])],
         [2200, 1100, 900, 1100, 900, 1100, 900, 1300], { left: [0] }));
     }
 
@@ -171,7 +174,7 @@
     if (skipped('imp')) blocks.imp = NOT_DONE;
     else if (PH3.some(ph => has(`kh.imp.z.${ph}`) || calcOf(`kh.imp.z.${ph}`))) {
       // trở kháng đo trực tiếp, hoặc tính từ điện cảm L đo được
-      blocks.imp = [table(['Đối tượng đo\n(Tested terminals)'].concat(PH3.map(ph => `${ph}N`)), [['Trở kháng (Ω)\n(Impedance)'].concat(PH3.map(ph => cellOrCalc(`kh.imp.z.${ph}`)))],
+      blocks.imp = [table(['Đối tượng đo\n(Tested terminals)'].concat(PH3.map(ph => H(`kh.imp.${ph}`, `${ph}N`))), [[RL('kh.imp.z', 'Trở kháng (Ω)\n(Impedance)')].concat(PH3.map(ph => cellOrCalc(`kh.imp.z.${ph}`)))],
         [3000, 2200, 2200, 2200], { left: [0] })];
     }
 
@@ -184,7 +187,7 @@
     else {
       const n = schema.cores;
       const list = [];
-      const colHead = ['Pha A\n(Phase A)', 'Pha B\n(Phase B)', 'Pha C\n(Phase C)', 'Pha N\n(Neutral)'];
+      const colHead = ['Pha A\n(Phase A)', 'Pha B\n(Phase B)', 'Pha C\n(Phase C)', 'Pha N\n(Neutral)'].map((d, i) => H(`bct.${COLS4[i]}`, d));
       const sub = t => p(t, { bold: true, keepNext: true });
       if (has('bct.visual')) list.push(sub('Kiểm tra bên ngoài (General inspection):'), p(txt('bct.visual')));
       const irG = Common.findGrid(schema, 'bct.ir');

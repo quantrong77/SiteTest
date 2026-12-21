@@ -56,7 +56,7 @@ function sectionRows(sec) {
 }
 
 function buildSpec() {
-  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV));
+  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV, h.KK));
   const ET = ctx.EquipmentTypes;
   const { TEMPLATES, CYCLES } = ctx.FieldSheet;
   const templates = TEMPLATES.map(t => {
