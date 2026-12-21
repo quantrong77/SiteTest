@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const h = require('../../test/harness.js');
+const { MANUAL } = require('./manual-templates.cjs');
 
 const OUT = path.join(__dirname, 'apps-script', 'Spec.gs');
 
@@ -59,6 +60,11 @@ function buildSpec() {
   const ET = ctx.EquipmentTypes;
   const { TEMPLATES, CYCLES } = ctx.FieldSheet;
   const templates = TEMPLATES.map(t => {
+    if (t.manual) { // mẫu chỉ có trên sheet (app chưa có biểu mẫu): lấy từ manual-templates.cjs
+      const m = MANUAL.find(x => x.id === t.id);
+      if (!m) throw new Error(`Thiếu mẫu ${t.id} trong manual-templates.cjs`);
+      return Object.assign({}, m, { label: t.label });
+    }
     const T = ET.get(t.type);
     const cfg = T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg));
     const schema = T.buildSchema(cfg);

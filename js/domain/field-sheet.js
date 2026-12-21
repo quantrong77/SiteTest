@@ -15,7 +15,11 @@
     { id: 'TU_CVT', type: 'TU', label: 'TU kiểu tụ (CVT)', cfg: { variant: 'cvt' } },
     { id: 'TU_IND', type: 'TU', label: 'TU kiểu cuộn dây (cảm ứng)', cfg: { variant: 'ind' } },
     { id: 'TI_OIL', type: 'TI', label: 'TI cách điện dầu ≥110 kV', cfg: { variant: 'oil110' } },
+    // app chưa có biểu mẫu BBTN: phiếu chỉ để nhập hiện trường và đánh giá nhanh trên sheet (tools/gsheet/manual-templates.cjs)
+    { id: 'CSV_ZNO', type: 'CSV', label: 'Chống sét van không khe hở (bộ 3 pha)', manual: true },
+    { id: 'DCL', type: 'DCL', label: 'Dao cách ly, dao tiếp địa (3 pha)', manual: true },
   ];
+  const MANUAL_TYPES = TEMPLATES.filter(t => t.manual).map(t => t.type);
   // Lần thí nghiệm trên phiếu (QĐ 1901) và các lần làm đủ mọi hạng mục
   const CYCLES = [
     ['SAT', 'Sau lắp đặt'], ['Y1', '1 năm sau lắp đặt'], ['P1', 'Định kỳ 1 năm'], ['P3', 'Định kỳ 3 năm'], ['P6', 'Định kỳ 6 năm'],
@@ -26,6 +30,7 @@
   const strip = s => String(s == null ? '' : s).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
   const fold = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
   const templateById = id => TEMPLATES.find(t => t.id === id) || null;
+  const isManual = id => !!(templateById(id) || {}).manual;
   const isOn = x => x === true || String(x).toUpperCase() === 'TRUE';
 
   // Giá trị một ô của file .xlsx → chữ như người dùng gõ trong app (số dùng dấu thập phân của biên bản)
@@ -162,7 +167,7 @@
   // Mẫu phiếu ứng với thiết bị trong danh mục (CSDL): MBA một pha → MBA_1P, còn lại MBA_110; TU mặc định kiểu tụ
   function templateForEquipment(type, e) {
     if (type === 'MBA') return /^[ABC]$/i.test(String(e.phase || '').trim()) ? 'MBA_1P' : 'MBA_110';
-    return { KH: 'KH_3P', MC: 'MC_SF6', TU: 'TU_CVT', TI: 'TI_OIL' }[type] || '';
+    return { KH: 'KH_3P', MC: 'MC_SF6', TU: 'TU_CVT', TI: 'TI_OIL', CSV: 'CSV_ZNO', DCL: 'DCL' }[type] || '';
   }
 
   // Danh mục thiết bị (v_equipment) → hàng dán vào DM_THIETBI:
@@ -172,7 +177,7 @@
     const rows = [];
     (eqs || []).forEach(e => {
       if (e.parent_id || e.is_installed === false || e.status === 'retired') return;
-      const type = classOf(e.class_code);
+      const type = classOf(e.class_code) || (MANUAL_TYPES.includes(e.class_code) ? e.class_code : '');
       const tid = type && templateForEquipment(type, e);
       const t = tid && templateById(tid);
       if (!t) return;
@@ -185,5 +190,5 @@
   }
   const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];
 
-  window.FieldSheet = { TEMPLATES, CYCLES, CATALOG_HEAD, templateById, readSheet, plan, changes, match, catalogRows, templateForEquipment, cellText };
+  window.FieldSheet = { TEMPLATES, CYCLES, CATALOG_HEAD, templateById, isManual, readSheet, plan, changes, match, catalogRows, templateForEquipment, cellText };
 })();

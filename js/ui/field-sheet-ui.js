@@ -69,7 +69,10 @@
       + `<p class="ad-lead">File <b>${esc(fileName)}</b> có ${list.length} phiếu. Chọn phiếu của thiết bị đang lập biên bản; app xếp phiếu khớp nhất lên đầu `
       + '(theo mã thiết bị, số chế tạo, trạm, ngày).</p>'
       + `<div class="fields"><div class="field span-2"><label for="fsPick">Phiếu</label><select id="fsPick" data-fsheet="sel" class="fill-w">${list.map((y, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(optionText(y))}</option>`).join('')}</select></div></div>`;
-    if (!x.typeOk) {
+    if (!x.typeOk && FieldSheet.isManual(s.template)) {
+      h += `<div class="callout warn">Phiếu “${esc(s.label)}” là mẫu chỉ có trên Google Sheet: app chưa có biên bản ${esc(typeName(s.type))}. `
+        + 'Dùng phiếu trên sheet (đã có cột Đánh giá nhanh) để lập BBTN.</div>';
+    } else if (!x.typeOk) {
       h += `<div class="callout bad">Phiếu theo mẫu “${esc(s.label)}” (${esc(typeName(s.type))}), còn biên bản đang mở là ${esc(typeName(EquipmentTypes.codeOf(st)))}. `
         + 'Chọn phiếu khác, hoặc mở / lập biên bản đúng loại thiết bị rồi nhập lại.</div>';
     } else if (x.other) {
@@ -149,7 +152,7 @@
     let eqs;
     try { eqs = await DB.listEquipment(); } catch (err) { app.toast('Không tải được danh mục thiết bị: ' + err.message, true); return; }
     const rows = FieldSheet.catalogRows(eqs, c => classOf[c] || '');
-    if (!rows.length) { app.toast('Danh mục chưa có thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, MC, TU, TI).', true); return; }
+    if (!rows.length) { app.toast('Danh mục chưa có thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, MC, TU, TI, CSV, DCL).', true); return; }
     const tsv = rows.map(r => r.map(c => String(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
     try {
       await navigator.clipboard.writeText(tsv);

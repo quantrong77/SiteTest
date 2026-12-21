@@ -27,7 +27,7 @@ test('Spec.gs khớp biểu mẫu hiện tại của app (đổi biểu mẫu th
 test('khóa ô trong mẫu phiếu là khóa số liệu của app, không trùng, không chứa ký tự ngăn cách', () => {
   const g = loadGs();
   const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC));
-  g.SPEC.templates.forEach(t => {
+  g.SPEC.templates.filter(t => !t.manual).forEach(t => {
     const T = ctx.EquipmentTypes.get(t.type);
     const schema = T.buildSchema(T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg)));
     const appKeys = new Set();
@@ -211,4 +211,87 @@ test('luồng trên bảng tính giả: cài đặt, chọn trạm / thiết b�
   edit(3, 2, 'TBA Giả');
   edit(9, 2, true);
   assert.match(String(home.getRange(10, 2).getValue()), /Thiếu: Thiết bị/);
+});
+
+test('mẫu CSV, DCL (chỉ trên sheet): đủ mục theo Điều 15, 13; khóa không trùng; có quy tắc đánh giá nhanh', () => {
+  const g = loadGs();
+  const csv = g.templateById('CSV_ZNO'), dcl = g.templateById('DCL');
+  assert.ok(csv.manual && dcl.manual);
+  ['vis', 'ir', 'leak', 'ref', 'counter', 'res', 'thermal'].forEach(id => assert.ok(csv.sections.some(s => s.id === id), 'CSV ' + id));
+  ['vis', 'op', 'ir', 'rc', 'aux', 'hv'].forEach(id => assert.ok(dcl.sections.some(s => s.id === id), 'DCL ' + id));
+  [csv, dcl].forEach(t => {
+    const seen = new Set();
+    g.layoutRows(t).forEach(r => {
+      const a = r.v[0];
+      if (!a.startsWith('#F|') && !a.startsWith('#R|')) return;
+      const k = a.startsWith('#F|') ? a : a.split('|').slice(0, 3).join('|');
+      assert.ok(!seen.has(k), `${t.id}: trùng ${k}`); seen.add(k);
+    });
+    assert.ok(t.head.some(f => f[1] === 'meta.reason'), 'có Lý do thí nghiệm để điền theo chu kỳ');
+  });
+  assert.strictEqual(g.sectionInCycle(csv, 'leak', 'P1'), true, 'không có ma trận chu kỳ: mọi mục hiện');
+});
+
+test('đánh giá nhanh: ngưỡng IR, dòng rò CSV, lệch R tiếp xúc, nhiệt độ, Đạt/Không đạt, giới hạn NSX', () => {
+  const g = loadGs();
+  const L = ['Pha A', 'Pha B', 'Pha C'];
+  const ev = (rule, vals, ref, fields = {}, fopts = {}) => g.evalRule(rule, vals, L, ref, fields, fopts);
+  assert.strictEqual(g.parseNum('1,25'), 1.25);
+  assert.strictEqual(g.parseNum('1.500'), 1500);
+  assert.strictEqual(g.parseNum('> 10000'), 10000);
+  assert.strictEqual(ev({ min: 1000, unit: 'MΩ' }, ['', '', '']), null, 'chưa nhập: để trống');
+  assert.strictEqual(ev({ min: 1000, unit: 'MΩ' }, ['5000', '>10000', '2500']).status, 'pass');
+  const ir = ev({ min: 1000, unit: 'MΩ' }, ['5000', '800', '2500']);
+  assert.strictEqual(ir.status, 'fail'); assert.match(ir.text, /Pha B 800 < 1000 MΩ/);
+  // Irò: ≤2 mA bình thường; ≤1,3 × Irò* cũng bình thường; 2–2,8 cảnh báo; >2,8 tách khỏi vận hành
+  assert.strictEqual(ev({ leak: [2, 2.8], ref: 'i0' }, ['1,2', '1,5', '1,9'], ['', '', '']).status, 'pass');
+  assert.strictEqual(ev({ leak: [2, 2.8], ref: 'i0' }, ['2,4', '1', '1'], ['2', '', '']).status, 'pass');
+  assert.strictEqual(ev({ leak: [2, 2.8], ref: 'i0' }, ['2,4', '1', '1'], ['', '', '']).status, 'warn');
+  const lk = ev({ leak: [2, 2.8], ref: 'i0' }, ['3,1', '2,4', '1'], ['', '', '']);
+  assert.strictEqual(lk.status, 'fail'); assert.match(lk.text, /Pha C|Pha A 3,1 mA > 2,8/);
+  // R tiếp xúc: (Rmax − Rmin)/Rmin ≤ 50 %; giới hạn NSX nếu có
+  assert.strictEqual(ev({ spreadMin: 50, maxField: 'x' }, ['100', '120', '140']).status, 'pass');
+  assert.strictEqual(ev({ spreadMin: 50, maxField: 'x' }, ['100', '120', '160']).status, 'fail');
+  assert.strictEqual(ev({ spreadMin: 50, maxField: 'x' }, ['100', '120', '140'], null, { x: '130' }).status, 'fail');
+  assert.strictEqual(ev({ maxField: 'x' }, ['100', '', '']).status, 'info', 'không có giới hạn NSX: không kết luận');
+  assert.strictEqual(ev({ range: 10, unit: '°C' }, ['30', '31', '42']).status, 'fail');
+  assert.strictEqual(ev({ times: 4, ref: 'r0' }, ['500', '90', ''], ['100', '', '']).status, 'fail');
+  assert.strictEqual(ev({ ok: 'Đạt' }, ['Đạt', 'Không đạt', 'Đạt']).status, 'fail');
+  assert.strictEqual(ev({ ok: 'Đạt' }, ['Đạt', 'Đạt', '']).status, 'pass');
+  const opts = { t: ['Dòng định mức 2–10 A', 'Dòng định mức 200 mA'] };
+  assert.strictEqual(ev({ maxOpt: 't', limits: [50, 1], unit: 'Ω' }, ['3', '', ''], null, { t: 'Dòng định mức 2–10 A' }, opts).status, 'pass');
+  assert.strictEqual(ev({ maxOpt: 't', limits: [50, 1], unit: 'Ω' }, ['3', '', ''], null, { t: 'Dòng định mức 200 mA' }, opts).status, 'fail');
+  assert.strictEqual(ev({ maxOpt: 't', limits: [50, 1], unit: 'Ω' }, ['3', '', ''], null, {}, opts).status, 'info');
+});
+
+test('luồng CSV trên bảng tính giả: nhập dòng rò → cột Đánh giá nhanh; mục bỏ tích không đánh giá', () => {
+  const f = fakeSheets();
+  const g = loadGs({ SpreadsheetApp: f.SpreadsheetApp, Utilities: f.Utilities });
+  g.caiDat();
+  const csv = g.templateById('CSV_ZNO');
+  f.ss.getSheetByName('DM_THIETBI').getRange(3, 1, 1, 9).setValues([['TBA Giả', 'CS 171', csv.label, 'Hãng Giả', 'K-1', 'SN-CS-1', '2021', '', 'eq-gia-cs']]);
+  const home = f.ss.getSheetByName('HOME');
+  const edit = (r, c, v) => { home.getRange(r, c).setValue(v); g.onEdit({ range: home.getRange(r, c) }); };
+  edit(3, 2, 'TBA Giả'); edit(4, 2, 'CS 171');
+  assert.strictEqual(home.getRange(5, 2).getValue(), csv.label);
+  home.getRange(6, 2).setValue('Định kỳ 1 năm'); home.getRange(7, 2).setValue(new Date(2026, 11, 21));
+  edit(9, 2, true);
+  const ph = f.ss.getSheetByName('TBA Giả_CS 171_2026-12-21');
+  const vals = ph.getRange(1, 1, ph.getLastRow(), 10).getValues();
+  const rowOf = k => vals.findIndex(v => String(v[0]).startsWith(k)) + 1;
+  assert.strictEqual(vals[rowOf('#F|meta.reason') - 1][2], 'Định kỳ 1 năm');
+  const ri = rowOf('#R|csv.leak|i|');
+  ph.getRange(ri, 3, 1, 3).setValues([['1,1', '2,5', '1,0']]);
+  g.onEdit({ range: ph.getRange(ri, 4) });
+  assert.match(String(ph.getRange(ri, g.EV).getValue()), /^Cảnh báo: Pha B 2,5 mA/);
+  const rm = rowOf('#R|csv.ir|main|');
+  ph.getRange(rm, 3, 1, 3).setValues([['20000', '15000', '900']]);
+  g.onEdit({ range: ph.getRange(rm, 5) });
+  assert.match(String(ph.getRange(rm, g.EV).getValue()), /^Không đạt: Pha C 900 < 1000 MΩ/);
+  // bỏ tích mục dòng rò: xóa đánh giá của mục đó
+  const sec = rowOf('#S|leak');
+  ph.getRange(sec, 3).setValue(false);
+  g.onEdit({ range: ph.getRange(sec, 3) });
+  assert.strictEqual(ph.getRange(ri, g.EV).getValue(), '');
+  assert.match(String(ph.getRange(rm, g.EV).getValue()), /^Không đạt/);
 });

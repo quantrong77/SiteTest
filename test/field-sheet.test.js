@@ -165,3 +165,16 @@ test('đọc file .xlsx: lấy tab phiếu, bỏ tab mẫu MAU_ và tab khác', 
   assert.strictEqual(got[0].sheet.values['meta.serial'], 'SN-GIA-7');
   assert.strictEqual(got[0].sheet.type, 'TU');
 });
+
+test('danh mục cho phiếu: CSV, DCL dùng mẫu chỉ có trên sheet; app báo mẫu không nhập được vào biên bản', () => {
+
+  const rows = FS.catalogRows([
+    { id: 'eq-cs', class_code: 'CSV', substation_name: 'TBA Giả', bay_code: '171', name: 'CS 171', serial_no: 'SN-CS' },
+    { id: 'eq-dcl', class_code: 'DCL', substation_name: 'TBA Giả', bay_code: '171', name: '171-1', serial_no: 'SN-DCL' },
+  ], () => '');
+  assert.deepStrictEqual(plain(rows.map(r => [r[1], r[2]])), [['171-1', 'Dao cách ly, dao tiếp địa (3 pha)'], ['CS 171', 'Chống sét van không khe hở (bộ 3 pha)']]);
+  assert.strictEqual(FS.isManual('CSV_ZNO'), true);
+  assert.strictEqual(FS.isManual('MBA_1P'), false);
+  const sheet = FS.readSheet([['#T|DCL|1'], ['#F|meta.serial', '', 'SN-DCL']]);
+  assert.strictEqual(sheet.type, 'DCL');
+});

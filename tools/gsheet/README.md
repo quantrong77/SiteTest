@@ -59,9 +59,31 @@ Nên tạo phiếu khi còn có mạng. Khi mất mạng thì vẫn nhập đư�
 - Nhập xong thì đổi **Trạng thái** ở đầu phiếu thành **Xong hiện trường**.
 - Khi nơi đo hay mất sóng: trên app Google Sheets của điện thoại hoặc máy tính bảng, mở menu ⋮ của file → bật **Khả dụng khi không có mạng**. Số nhập lúc mất mạng sẽ tự đồng bộ khi có mạng lại.
 
+## Mẫu Chống sét van, Dao cách ly và cột Đánh giá nhanh
+
+Hai mẫu **Chống sét van không khe hở (bộ 3 pha)** (QĐ 1901 Điều 15, Bảng 26 mục II) và **Dao cách ly, dao tiếp địa (3 pha)** (Điều 13, Bảng 22) chỉ có trên Google Sheet, vì app chưa có biên bản cho hai loại này. Phiếu dùng để nhập ở hiện trường và lập BBTN từ phiếu; app chưa nhập được.
+
+Bảng QĐ 1901 đang có không tách rõ từng cột chu kỳ cho hai loại này, nên phiếu hiện **mọi mục**. Mục nào không làm thì bỏ tích **Thực hiện**.
+
+Ở hai mẫu này, cột **Đánh giá nhanh** (cột L) tự ghi Đạt / Cảnh báo / Không đạt ngay khi nhập số. Cột chỉ dùng ngưỡng ghi rõ trong QĐ 1901:
+
+| Hạng mục | Ngưỡng |
+|---|---|
+| IR phần chính CSV; IR phần sơ cấp DCL | ≥ 1000 MΩ |
+| IR đế CSV; IR mạch điều khiển DCL | ≥ 2 MΩ |
+| Dòng rò tổng CSV Irò | ≤ 2 mA hoặc ≤ 1,3 × Irò*: bình thường; 2–2,8 mA: cảnh báo; > 2,8 mA: không đạt (kèm việc phải làm) |
+| Dòng rò thành phần điện trở CSV | ≤ 4 lần giá trị khởi đầu |
+| Nhiệt độ 3 pha CSV | chênh ≤ 10 °C |
+| R tiếp xúc mạch chính DCL | lệch giữa các pha (Rmax − Rmin)/Rmin ≤ 50 %; ≤ giới hạn NSX nếu nhập |
+| R tiếp xúc dao tiếp địa DCL | chỉ so giới hạn NSX nếu nhập |
+| R tiếp điểm phụ DCL | ≤ 50 Ω (loại 2–10 A) hoặc ≤ 1 Ω (loại 200 mA) |
+| Kiểm tra bên ngoài, thao tác, liên động, cao áp | chọn Đạt / Không đạt |
+
+Đây là đánh giá nhanh tại hiện trường. Kết luận của BBTN vẫn phải xét tổng thể theo Điều 3: hướng dẫn NSX, số liệu xuất xưởng, các lần trước.
+
 ## Lấy số liệu (văn phòng)
 
-- Xem danh sách ở HOME để biết tiến độ và trạng thái từng phiếu. Nếu có người nhập lúc mất mạng, chọn menu **Phiếu hiện trường → Cập nhật tiến độ mọi phiếu** để tính lại.
+- Xem danh sách ở HOME để biết tiến độ và trạng thái từng phiếu. Nếu có người nhập lúc mất mạng, chọn menu **Phiếu hiện trường → Cập nhật tiến độ và đánh giá nhanh mọi phiếu** để tính lại.
 - **Nhập vào Site Test Report:**
   1. Ở Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**.
   2. Trên app, mở hoặc lập BBTN của thiết bị. Ở bước **③ Lần thí nghiệm** bấm **Nhập từ phiếu hiện trường (.xlsx)…** rồi chọn file vừa tải.
@@ -77,10 +99,10 @@ Trên app, ở trang **Danh mục thiết bị**, bấm **Chép danh mục cho p
 
 Mở tab DM_THIETBI, chọn ô **A2** rồi dán (Ctrl+V). Mỗi dòng có cột **Mã thiết bị (CSDL)**. Phiếu tạo từ dòng đó mang mã này, nên khi nhập vào app thì khớp đúng thiết bị.
 
-App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu. Với MBA, máy có pha A, B hoặc C dùng mẫu 1 pha; các máy còn lại dùng mẫu 3 pha 110–220 kV. Mẫu chép sang chỉ là gợi ý, sửa lại được ở cột **Mẫu phiếu**.
+App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, MC, TU, TI, CSV, DCL). Với MBA, máy có pha A, B hoặc C dùng mẫu 1 pha; các máy còn lại dùng mẫu 3 pha 110–220 kV. Mẫu chép sang chỉ là gợi ý, sửa lại được ở cột **Mẫu phiếu**.
 
 ## Khi app thay đổi biểu mẫu
 
-Người phát triển chạy `node tools/gsheet/build-spec.cjs` để sinh lại `Spec.gs`. Test `test/gsheet.test.js` sẽ báo nếu quên.
+Người phát triển chạy `node tools/gsheet/build-spec.cjs` để sinh lại `Spec.gs`. Mẫu CSV, DCL viết tay trong `tools/gsheet/manual-templates.cjs`. Test `test/gsheet.test.js` sẽ báo nếu quên.
 
 Sau đó, ở file Google Sheet: dán lại `Spec.gs` (và `Code.gs` nếu có đổi), rồi chọn menu **Phiếu hiện trường → Cài đặt / dựng lại mẫu**. Bước này chỉ dựng lại các tab MAU_…; HOME, DM_THIETBI và các tab phiếu đã nhập giữ nguyên.

@@ -12,7 +12,10 @@ var MAU = 'MAU_';
 var NV = 8;            // số cột giá trị (C…J)
 var C0 = 3;            // cột giá trị đầu tiên (C)
 var NCOL = C0 + NV;    // cột Ghi chú (K)
-var COLOR = { input: '#fff4c2', na: '#e3e3e3', sec: '#1f4e79', secText: '#ffffff', grid: '#dbe7f3', head: '#eef3f8', info: '#f4f4f4' };
+var EV = NCOL + 1;     // cột Đánh giá nhanh (L): tự tính theo quy tắc của mẫu (SPEC, phần tử thứ 6 của hàng bảng)
+var COLOR = { input: '#fff4c2', na: '#e3e3e3', sec: '#1f4e79', secText: '#ffffff', grid: '#dbe7f3', head: '#eef3f8', info: '#f4f4f4',
+  pass: '#d9f2d9', warn: '#ffe9a8', fail: '#f6c7c7' };
+var EV_WORD = { pass: 'Đạt', warn: 'Cảnh báo', fail: 'Không đạt', info: '' };
 var REASON = { REP: 'Sau sửa chữa/đại tu', ABN: 'Đột xuất' }; // chu kỳ → chữ "Lý do thí nghiệm" của app (còn lại trùng tên chu kỳ)
 var STATUS = ['Đang nhập', 'Xong hiện trường', 'Đã lấy vào app'];
 var INFO = [['id', 'Mã phiếu'], ['tram', 'Trạm'], ['thietbi', 'Thiết bị'], ['mau', 'Mẫu phiếu'], ['chuky', 'Chu kỳ'],
@@ -75,8 +78,9 @@ function layoutRows(t) {
         var hr = row('#H|' + r[1], '', 'gridHead');
         r[4].forEach(function (lbl, i) { hr.v[C0 - 1 + i] = lbl; });
         hr.colOpts = r[5].map(function (o) { return o ? optLabels(o) : null; });
+        hr.evalHead = s.rows.some(function (x) { return x[0] === 'R' && x[1] === r[1] && x[5]; });
       } else if (r[0] === 'R') {
-        var gr = row('#R|' + r[1] + '|' + r[2] + '|' + r[4], r[3], 'gridRow', { mask: r[4] });
+        var gr = row('#R|' + r[1] + '|' + r[2] + '|' + r[4], r[3], 'gridRow', { mask: r[4], rule: r[5] || null });
         for (var j = out.length - 1; j >= 0; j--) if (out[j].kind === 'gridHead') { gr.colOpts = out[j].colOpts; break; }
       }
     });
@@ -104,6 +108,129 @@ function progressOf(values) {
   return { n: n, f: f, text: f + '/' + n + (n ? ' (' + Math.round(f * 100 / n) + '%)' : '') };
 }
 
+// ---------- Đánh giá nhanh (chỉ ngưỡng QĐ 1901 ghi trong quy tắc của mẫu; không thay biên bản) ----------
+
+// Chữ nhập trên phiếu → số: "1,25" / "1.500" / "> 10000" ; không phải số → NaN
+function parseNum(x) {
+  if (typeof x === 'number') return isFinite(x) ? x : NaN;
+  var t = String(x == null ? '' : x).replace(/\s/g, '').replace(/^[<>≤≥]=?/, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+  t = t.replace(',', '.');
+  return /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(t) ? Number(t) : NaN;
+}
+function fmtNum(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+function foldText(x) { return String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim(); }
+
+// Một hàng bảng: vals (chữ theo cột), labels (tên cột), ref (hàng tham chiếu cùng bảng), fields (ô một giá trị), fopts (lựa chọn của ô)
+// → { status: 'pass'|'warn'|'fail'|'info', text } ; hàng chưa nhập → null
+function evalRule(rule, vals, labels, ref, fields, fopts) {
+  var idx = [];
+  vals.forEach(function (v, i) { if (String(v == null ? '' : v).trim() !== '') idx.push(i); });
+  if (!rule || !idx.length) return null;
+  var checks = [];
+  var add = function (status, text) { checks.push({ status: status, text: text }); };
+  var n = function (i) { return parseNum(vals[i]); };
+  var bad = idx.filter(function (i) { return rule.ok === undefined && isNaN(n(i)); });
+  if (bad.length) add('info', 'không đọc được số ở ' + bad.map(function (i) { return labels[i]; }).join(', '));
+  var good = idx.filter(function (i) { return !isNaN(n(i)); });
+  var u = rule.unit ? ' ' + rule.unit : '';
+  if (rule.ok !== undefined) {
+    var ng = idx.filter(function (i) { var f = foldText(vals[i]); return f.indexOf('khong') === 0 || f.indexOf('hong') === 0; });
+    if (ng.length) add('fail', 'không đạt ở ' + ng.map(function (i) { return labels[i]; }).join(', '));
+    else add('pass', 'kiểm tra đạt');
+  }
+  var limit = function (lim, isMin, what) {
+    var out = good.filter(function (i) { return isMin ? n(i) < lim : n(i) > lim; });
+    if (out.length) add('fail', out.map(function (i) { return labels[i] + ' ' + fmtNum(n(i)); }).join(', ') + (isMin ? ' < ' : ' > ') + fmtNum(lim) + u + (what || ''));
+    else if (good.length) add('pass', (isMin ? '≥ ' : '≤ ') + fmtNum(lim) + u + (what || ''));
+  };
+  if (rule.min !== undefined) limit(rule.min, true);
+  if (rule.max !== undefined) limit(rule.max, false);
+  if (rule.maxField) {
+    var lf = parseNum(fields[rule.maxField]);
+    if (!isNaN(lf)) limit(lf, false, ' (NSX)');
+    else if (!rule.spreadMin) add('info', 'chưa nhập giới hạn NSX');
+  }
+  if (rule.maxOpt) {
+    var k = (fopts[rule.maxOpt] || []).indexOf(String(fields[rule.maxOpt] || '').trim());
+    if (k >= 0 && rule.limits[k] !== undefined) limit(rule.limits[k], false);
+    else add('info', 'chọn loại ở ô phía trên để đánh giá');
+  }
+  if (rule.spreadMin !== undefined && good.length >= 2) {
+    var xs = good.map(n), mn = Math.min.apply(null, xs), mx = Math.max.apply(null, xs);
+    var sp = mn > 0 ? (mx - mn) / mn * 100 : NaN;
+    if (!isNaN(sp)) add(sp <= rule.spreadMin ? 'pass' : 'fail', 'lệch giữa các pha ' + fmtNum(sp) + ' %' + (sp <= rule.spreadMin ? ' ≤ ' : ' > ') + rule.spreadMin + ' %');
+  }
+  if (rule.range !== undefined && good.length >= 2) {
+    var ys = good.map(n), d = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+    add(d <= rule.range ? 'pass' : 'fail', 'chênh giữa các pha ' + fmtNum(d) + u + (d <= rule.range ? ' ≤ ' : ' > ') + rule.range + u
+      + (d <= rule.range ? '' : ': tách khỏi vận hành pha nóng nhất'));
+  }
+  if (rule.leak) {
+    var a = rule.leak[0], b = rule.leak[1], warn = [], fail = [];
+    good.forEach(function (i) {
+      var r0 = parseNum((ref || [])[i]);
+      if (n(i) <= a || (!isNaN(r0) && n(i) <= 1.3 * r0)) return;
+      (n(i) <= b ? warn : fail).push(labels[i] + ' ' + fmtNum(n(i)) + ' mA');
+    });
+    if (fail.length) add('fail', fail.join(', ') + ' > ' + fmtNum(b) + ' mA: soi phát nhiệt, đo thành phần điện trở, tách CSV ra đo cách điện');
+    if (warn.length) add('warn', warn.join(', ') + ' trong ' + fmtNum(a) + '–' + fmtNum(b) + ' mA: soi phát nhiệt, đo thành phần điện trở, đưa vào danh mục cảnh báo');
+    if (!fail.length && !warn.length && good.length) add('pass', 'Irò ≤ ' + fmtNum(a) + ' mA hoặc ≤ 1,3 × Irò*');
+  }
+  if (rule.times) {
+    var over = [], noRef = [];
+    good.forEach(function (i) {
+      var r1 = parseNum((ref || [])[i]);
+      if (isNaN(r1)) noRef.push(labels[i]); else if (n(i) > rule.times * r1) over.push(labels[i] + ' ' + fmtNum(n(i) / r1) + ' lần');
+    });
+    if (over.length) add('fail', over.join(', ') + ' > ' + rule.times + ' lần giá trị khởi đầu');
+    else if (noRef.length < good.length) add('pass', '≤ ' + rule.times + ' lần giá trị khởi đầu');
+    if (noRef.length) add('info', 'chưa có giá trị khởi đầu ' + noRef.join(', '));
+  }
+  if (!checks.length) return null;
+  var rank = { info: 0, pass: 1, warn: 2, fail: 3 };
+  var worst = checks.reduce(function (w, c) { return rank[c.status] > rank[w] ? c.status : w; }, 'info');
+  var shown = worst === 'pass' ? checks : checks.filter(function (c) { return c.status !== 'pass'; });
+  var text = shown.map(function (c) { return c.text; }).join('; ');
+  return { status: worst, text: (EV_WORD[worst] ? EV_WORD[worst] + ': ' : '') + text };
+}
+
+function templateHasRules(t) {
+  return t.sections.some(function (s) { return s.rows.some(function (r) { return r[0] === 'R' && r[5]; }); });
+}
+
+// Cột A..J của phiếu → kết quả đánh giá theo từng hàng (null: không đánh giá / chưa nhập / mục bỏ tích)
+function sheetEval(t, values) {
+  var rules = {}, labels = {}, fopts = {};
+  var walkF = function (f) { if (Array.isArray(f[3])) fopts[f[1]] = optLabels(f[3]); };
+  t.head.forEach(walkF);
+  t.sections.forEach(function (s) {
+    s.rows.forEach(function (r) {
+      if (r[0] === 'F') walkF(r);
+      if (r[0] === 'G') labels[r[1]] = r[4];
+      if (r[0] === 'R' && r[5]) rules[r[1] + '|' + r[2]] = r[5];
+    });
+  });
+  var fields = {}, rowVals = {};
+  values.forEach(function (v) {
+    var a = String(v[0] || '');
+    if (a.indexOf('#F|') === 0) fields[a.slice(3)] = v[C0 - 1];
+    if (a.indexOf('#R|') === 0) {
+      var p = a.split('|');
+      rowVals[p[1] + '|' + p[2]] = p[3].split('').map(function (m, i) { return m === '1' ? v[C0 - 1 + i] : ''; });
+    }
+  });
+  var on = true;
+  return values.map(function (v) {
+    var a = String(v[0] || '');
+    if (a.indexOf('#S|') === 0) { on = a === '#S|head' || a === '#S|tail' || v[C0 - 1] === true; return null; }
+    if (!on || a.indexOf('#R|') !== 0) return null;
+    var p = a.split('|'), rule = rules[p[1] + '|' + p[2]];
+    if (!rule) return null;
+    return evalRule(rule, rowVals[p[1] + '|' + p[2]], labels[p[1]] || [], rule.ref ? rowVals[p[1] + '|' + rule.ref] : null, fields, fopts);
+  });
+}
+
 // Tên tab phiếu: bỏ ký tự Google Sheet không cho phép, thêm -2, -3… khi trùng
 function sheetName(tram, thietbi, ymd, exists) {
   var base = (String(tram).trim() + '_' + String(thietbi).trim() + '_' + ymd).replace(/[\[\]\*\?\/\\:']/g, '-').replace(/\s+/g, ' ').slice(0, 90);
@@ -125,7 +252,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Phiếu hiện trường')
     .addItem('Cài đặt / dựng lại mẫu', 'caiDat')
     .addItem('Tạo phiếu theo lựa chọn ở HOME', 'taoPhieu')
-    .addItem('Cập nhật tiến độ mọi phiếu', 'capNhatTienDo')
+    .addItem('Cập nhật tiến độ và đánh giá nhanh mọi phiếu', 'capNhatTienDo')
     .addToUi();
 }
 
@@ -183,7 +310,8 @@ function buildTemplate(ss, t) {
   var rows = layoutRows(t);
   var n = rows.length;
   if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
-  if (sh.getMaxColumns() < NCOL) sh.insertColumnsAfter(sh.getMaxColumns(), NCOL - sh.getMaxColumns());
+  var ncol = templateHasRules(t) ? EV : NCOL;
+  if (sh.getMaxColumns() < ncol) sh.insertColumnsAfter(sh.getMaxColumns(), ncol - sh.getMaxColumns());
   var all = sh.getRange(1, 1, n, NCOL);
   var cb = SpreadsheetApp.newDataValidation().requireCheckbox().build();
   var bg = [], fw = [], fc = [], nf = [], dv = [];
@@ -221,9 +349,15 @@ function buildTemplate(ss, t) {
   });
   sh.getRange(1, NCOL).setValue('Ghi chú');
   sh.setColumnWidth(2, 210); sh.setColumnWidths(C0, NV, 92); sh.setColumnWidth(NCOL, 160);
+  if (ncol === EV) {
+    sh.getRange(1, EV).setValue('Đánh giá nhanh').setFontWeight('bold');
+    rows.forEach(function (r, k) { if (r.evalHead) sh.getRange(k + 1, EV).setValue('Đánh giá nhanh').setFontWeight('bold').setBackground(COLOR.head); });
+    sh.setColumnWidth(EV, 260);
+    sh.getRange(1, EV, n, 1).setWrap(true);
+  }
   sh.hideColumns(1);
   sh.setFrozenRows(1); sh.setFrozenColumns(2);
-  if (sh.getMaxColumns() > NCOL) sh.deleteColumns(NCOL + 1, sh.getMaxColumns() - NCOL);
+  if (sh.getMaxColumns() > ncol) sh.deleteColumns(ncol + 1, sh.getMaxColumns() - ncol);
   sh.hideSheet();
   return sh;
 }
@@ -277,6 +411,7 @@ function onEdit(e) {
   var key = String(sh.getRange(row, 1).getValue());
   if (col === C0 && key.indexOf('#S|') === 0 && key !== '#S|head' && key !== '#S|tail') showSection(sh, row, e.range.getValue() === true);
   updateProgress(ss, sh);
+  if (col >= C0 && col < NCOL) writeEval(sh);
 }
 
 function showSection(sh, row, on) {
@@ -284,6 +419,24 @@ function showSection(sh, row, on) {
   var span = sectionSpan(keys, row);
   if (span[1] < span[0]) return;
   if (on) sh.showRows(span[0], span[1] - span[0] + 1); else sh.hideRows(span[0], span[1] - span[0] + 1);
+}
+
+// Ghi cột Đánh giá nhanh của một phiếu (mẫu có quy tắc); không đụng ô số liệu
+function writeEval(sh) {
+  var t = templateById(String(sh.getRange(1, 1).getValue()).split('|')[1]);
+  if (!t || !templateHasRules(t)) return;
+  var n = sh.getLastRow();
+  var values = sh.getRange(1, 1, n, C0 - 1 + NV).getValues();
+  var res = sheetEval(t, values);
+  var heads = sh.getRange(1, EV, n, 1).getValues();
+  var out = [], bg = [];
+  res.forEach(function (r, i) {
+    var a = String(values[i][0] || '');
+    var keep = i === 0 || a.indexOf('#H|') === 0; // ô tiêu đề cột
+    out.push([keep ? heads[i][0] : (r ? r.text : '')]);
+    bg.push([keep ? (i > 0 && heads[i][0] ? COLOR.head : null) : (r && COLOR[r.status] ? COLOR[r.status] : null)]);
+  });
+  sh.getRange(1, EV, n, 1).setValues(out).setBackgrounds(bg);
 }
 
 function infoRow(values, k) {
@@ -363,12 +516,12 @@ function capNhatTienDo() {
   var ss = SpreadsheetApp.getActive();
   ss.getSheets().forEach(function (sh) {
     if (sh.getName().indexOf(MAU) === 0) return;
-    if (String(sh.getRange(1, 1).getValue()).indexOf('#T|') === 0) updateProgress(ss, sh);
+    if (String(sh.getRange(1, 1).getValue()).indexOf('#T|') === 0) { updateProgress(ss, sh); writeEval(sh); }
   });
 }
 
 // Node (test): xuất hàm thuần; trên Apps Script không có `module`
 if (typeof module !== 'undefined') {
   module.exports = { layoutRows: layoutRows, progressOf: progressOf, sheetName: sheetName, sectionSpan: sectionSpan, sectionInCycle: sectionInCycle,
-    cycleCode: cycleCode, templateById: templateById, NV: NV, C0: C0 };
+    cycleCode: cycleCode, templateById: templateById, parseNum: parseNum, evalRule: evalRule, sheetEval: sheetEval, NV: NV, C0: C0, EV: EV };
 }
