@@ -268,6 +268,7 @@ function caiDat() {
   ss.setSpreadsheetTimeZone('Asia/Ho_Chi_Minh');
   var dm = ss.getSheetByName(DM) || buildDm(ss);
   dm.getRange(1, 1, 1, DM_COLS.length).setValues([DM_COLS]).setFontWeight('bold').setBackground(COLOR.grid);
+  setDmRule(dm);
   var home = ss.getSheetByName(HOME) || buildHome(ss);
   SPEC.templates.forEach(function (t) { buildTemplate(ss, t); });
   refreshHomeLists(ss, home, dm);
@@ -281,8 +282,14 @@ function buildDm(ss) {
   sh.getRange(2, 1, 1, 3).setValues([['TBA Mẫu', 'AT1', SPEC.templates[0].label]]);
   sh.setFrozenRows(1);
   sh.setColumnWidths(1, DM_COLS.length, 150);
-  sh.getRange(2, 3, 500, 1).setDataValidation(listRule(SPEC.templates.map(function (t) { return t.label; })));
+  setDmRule(sh);
   return sh;
+}
+
+// Danh sách chọn cột Mẫu phiếu của DM_THIETBI: làm lại mỗi lần cài đặt để có mẫu mới (Spec.gs cập nhật)
+function setDmRule(dm) {
+  var n = Math.max(500, dm.getLastRow() + 200);
+  dm.getRange(2, 3, n, 1).setDataValidation(listRule(SPEC.templates.map(function (t) { return t.label; })));
 }
 
 function buildHome(ss) {
