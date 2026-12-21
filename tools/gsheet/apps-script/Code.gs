@@ -25,8 +25,9 @@ var INFO = [['id', 'Mã phiếu'], ['tram', 'Trạm'], ['thietbi', 'Thiết bị
 var H = { tram: 3, thietbi: 4, mau: 5, chuky: 6, ngay: 7, nguoi: 8, tao: 9, msg: 10, listHead: 12 };
 var LIST_COLS = ['Mã phiếu', 'Trạm', 'Thiết bị', 'Mẫu phiếu', 'Chu kỳ', 'Ngày TN', 'Người TN', 'Tiến độ', 'Trạng thái', 'Cập nhật'];
 // Cột của DM_THIETBI: giống FieldSheet.CATALOG_HEAD của app (nút "Danh mục cho phiếu hiện trường" chép đúng thứ tự này)
-var DM_COLS = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];
+var DM_COLS = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)', 'Ngăn'];
 var DM_EQID = 8; // cột (từ 0) mã thiết bị trong CSDL: phiếu mang mã này để app khớp đúng thiết bị
+var DM_BAY = 9;  // cột (từ 0) ngăn lộ: cột cuối để DM_THIETBI dán trước đây không lệch; trống → form bỏ bước chọn ngăn
 var DM_META = { 3: 'meta.manuf', 4: 'meta.type', 5: 'meta.serial', 6: 'meta.year' }; // cột DM (từ 0) → ô phần đầu phiếu
 
 // ---------- Hàm thuần (test chạy trong Node) ----------
@@ -485,24 +486,41 @@ function updateProgress(ss, sh) {
 
 function taoPhieu() {
   var ss = SpreadsheetApp.getActive();
-  var home = ss.getSheetByName(HOME), dm = ss.getSheetByName(DM);
-  if (!home || !dm) { SpreadsheetApp.getActive().toast('Chưa cài đặt: chạy menu Phiếu hiện trường → Cài đặt.'); return null; }
+  var home = ss.getSheetByName(HOME);
+  if (!home || !ss.getSheetByName(DM)) { SpreadsheetApp.getActive().toast('Chưa cài đặt: chạy menu Phiếu hiện trường → Cài đặt.'); return null; }
   var v = home.getRange(H.tram, 2, H.nguoi - H.tram + 1, 1).getValues().map(function (r) { return r[0]; });
-  var tram = String(v[0]).trim(), tb = String(v[1]).trim(), mau = String(v[2]).trim(), chuky = String(v[3]).trim(), ngay = v[4], nguoi = String(v[5]).trim();
+  try {
+    var sh = createPhieu(ss, { tram: v[0], thietbi: v[1], mau: v[2], chuky: v[3], ngay: v[4], nguoi: v[5] });
+    say(home, 'Đã tạo phiếu ' + sh.getName() + ' — bấm link ở danh sách bên dưới để mở.', false);
+    return sh;
+  } catch (e) {
+    say(home, e.message, true);
+    return null;
+  }
+}
+
+// Tạo phiếu từ tab mẫu (HOME trên máy tính và form điện thoại cùng dùng). Lỗi nhập → Error có lời nhắn cho người dùng.
+// o: { tram, thietbi, mau (nhãn mẫu), chuky (nhãn hoặc mã), ngay (Date), nguoi }
+function createPhieu(ss, o) {
+  var home = ss.getSheetByName(HOME), dm = ss.getSheetByName(DM);
+  if (!home || !dm) throw new Error('Chưa cài đặt: chủ file chạy menu Phiếu hiện trường → Cài đặt.');
+  var tram = String(o.tram || '').trim(), tb = String(o.thietbi || '').trim(), mau = String(o.mau || '').trim();
+  var chuky = String(o.chuky || '').trim(), ngay = o.ngay, nguoi = String(o.nguoi || '').trim();
   var miss = [];
   if (!tram) miss.push('Trạm'); if (!tb) miss.push('Thiết bị'); if (!mau) miss.push('Mẫu phiếu'); if (!chuky) miss.push('Chu kỳ');
-  if (!(ngay instanceof Date)) miss.push('Ngày thí nghiệm');
-  if (miss.length) { say(home, 'Thiếu: ' + miss.join(', ') + '.', true); return null; }
+  if (!(ngay instanceof Date) || isNaN(ngay.getTime())) miss.push('Ngày thí nghiệm');
+  if (miss.length) throw new Error('Thiếu: ' + miss.join(', ') + '.');
+  var code = cycleCode(chuky);
+  if (!code) throw new Error('Chu kỳ “' + chuky + '” không có trong danh sách.');
   var t = templateByLabel(mau);
   var src = t && ss.getSheetByName(MAU + t.id);
-  if (!src) { say(home, 'Không có mẫu “' + mau + '”. Chạy menu Phiếu hiện trường → Cài đặt.', true); return null; }
+  if (!src) throw new Error('Không có mẫu “' + mau + '”. Chạy menu Phiếu hiện trường → Cài đặt.');
   var tz = ss.getSpreadsheetTimeZone();
   var name = sheetName(tram, tb, Utilities.formatDate(ngay, tz, 'yyyy-MM-dd'), function (x) { return !!ss.getSheetByName(x); });
   var sh = src.copyTo(ss).setName(name);
   sh.showSheet();
   var values = sh.getRange(1, 1, sh.getLastRow(), C0 - 1 + NV).getValues();
   var put = function (r, x) { if (r) sh.getRange(r, C0).setValue(x); };
-  var code = cycleCode(chuky);
   put(infoRow(values, 'id'), name); put(infoRow(values, 'tram'), tram); put(infoRow(values, 'thietbi'), tb);
   put(infoRow(values, 'chuky'), cycleLabel(code)); put(infoRow(values, 'ngay'), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'));
   put(infoRow(values, 'nguoi'), nguoi);
@@ -525,14 +543,19 @@ function taoPhieu() {
   home.getRange(at, 2, 1, 6).setValues([[tram, tb, mau, cycleLabel(code), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'), nguoi]]);
   home.getRange(at, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(name).setLinkUrl('#gid=' + sh.getSheetId()).build());
   updateProgress(ss, sh);
-  say(home, 'Đã tạo phiếu ' + name + ' — bấm link ở danh sách bên dưới để mở.', false);
   return sh;
+}
+
+// Trang tính biểu đồ (OBJECT) không có ô: getRange báo lỗi, nên bỏ qua
+function isGridSheet(sh) {
+  if (!sh.getType || typeof SpreadsheetApp === 'undefined' || !SpreadsheetApp.SheetType) return true;
+  return sh.getType() === SpreadsheetApp.SheetType.GRID;
 }
 
 function capNhatTienDo() {
   var ss = SpreadsheetApp.getActive();
   ss.getSheets().forEach(function (sh) {
-    if (sh.getName().indexOf(MAU) === 0) return;
+    if (sh.getName().indexOf(MAU) === 0 || !isGridSheet(sh)) return;
     if (String(sh.getRange(1, 1).getValue()).indexOf('#T|') === 0) { updateProgress(ss, sh); writeEval(sh); }
   });
 }

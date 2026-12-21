@@ -92,7 +92,7 @@ test('apiOpen / apiSave trên bảng tính giả: ghi đúng tab phiếu, tiến
   function makeSheet(name, values) {
     const cells = values.map(r => r.slice());
     const sh = chain({
-      getName: () => name, getLastRow: () => cells.length, getParent: () => ss,
+      getName: () => name, getType: () => 'GRID', getLastRow: () => cells.length, getParent: () => ss,
       getRange: (r, c, nr = 1, nc = 1) => { const rg = chain({
         getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((cells[r - 1 + i] || [])[c - 1 + j] ?? ''))),
         getValue: () => ((cells[r - 1] || [])[c - 1] ?? ''),
@@ -106,7 +106,7 @@ test('apiOpen / apiSave trên bảng tính giả: ghi đúng tab phiếu, tiến
   }
   const ss = chain({ getSheetByName: n => sheets.find(s => s.getName() === n) || null, getSheets: () => sheets.slice(), getName: () => 'Phiếu giả' });
   const g = loadGs({
-    SpreadsheetApp: { getActive: () => ss, flush: () => {} },
+    SpreadsheetApp: { getActive: () => ss, flush: () => {}, SheetType: { GRID: 'GRID', OBJECT: 'OBJECT' } },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   });
   const t = g.templateById('DCL');
@@ -116,6 +116,9 @@ test('apiOpen / apiSave trên bảng tính giả: ghi đúng tab phiếu, tiến
   const s1 = makeSheet('TBA Giả_DCL 171-1_2026-12-21', v1);
   const s2 = makeSheet('TBA Giả_DCL 172-1_2026-12-21', v2);
   makeSheet('MAU_DCL', valuesOf(g, t));
+  // Trang tính biểu đồ: getRange báo lỗi như Apps Script
+  sheets.push(chain({ getName: () => 'Biểu đồ', getType: () => 'OBJECT', getLastRow: () => 40,
+    getRange: () => { throw new Error('Hành động này không được hỗ trợ cho trang tính OBJECT.'); } }));
 
   const list = J(g.apiList()).list;
   assert.deepStrictEqual(list.map(x => x.thietbi), ['DCL 171-1', 'DCL 172-1'], 'không liệt kê tab mẫu');
@@ -129,5 +132,110 @@ test('apiOpen / apiSave trên bảng tính giả: ghi đúng tab phiếu, tiến
   assert.strictEqual(s2._cells[row][g.C0 - 1 + c.i], '', 'phiếu cùng mẫu của thiết bị khác không bị ghi');
   assert.match(r.progress, /^1\//);
   assert.throws(() => g.apiOpen('MAU_DCL'), /Không thấy phiếu/);
+  assert.throws(() => g.apiOpen('Biểu đồ'), /Không thấy phiếu/);
   assert.throws(() => g.apiSave('Không có', []), /Không thấy phiếu/);
+});
+
+test('tạo phiếu ở hiện trường: danh mục trạm → thiết bị, phiếu trùng, ngày', () => {
+  const g = loadGs();
+  const rows = [
+    ['TBA Giả 1', 'DCL 171-1', 'Dao cách ly — 1 bộ truyền động', '', '', 'SCT-GIA-1', '', '', 'eq-gia-1', ' 171 '],
+    ['TBA Giả 1', 'DCL 171-1', '', '', '', '', '', '', ''],
+    ['TBA Giả 1', 'MC 171', 'Mẫu không có', '', '', '', '', '', ''],
+    ['TBA Giả 2', 'CSV 172', '', '', '', '', '', '', ''],
+    ['', 'Thiếu trạm', '', '', '', '', '', '', ''],
+  ];
+  const tpl = g.SPEC.templates.find(t => /^Dao cách ly/.test(t.label)) || g.SPEC.templates[0];
+  rows[0][2] = tpl.label;
+  const c = J(g.formCatalog(rows, g.SPEC.templates, g.SPEC.cycles));
+  assert.deepStrictEqual(c.trams.map(t => [t.tram, t.devices.map(d => d.tb)]), [['TBA Giả 1', ['DCL 171-1', 'MC 171']], ['TBA Giả 2', ['CSV 172']]]);
+  assert.deepStrictEqual(c.trams[0].devices[0], { tb: 'DCL 171-1', mau: tpl.label, serial: 'SCT-GIA-1', eqid: 'eq-gia-1', bay: '171' });
+  assert.strictEqual(c.trams[0].devices[1].bay, '', 'danh mục cũ chưa có cột Ngăn → ngăn trống');
+  assert.strictEqual(c.trams[0].devices[1].mau, '', 'mẫu lạ trong danh mục không được chọn sẵn');
+  assert.strictEqual(c.cycles.length, g.SPEC.cycles.length);
+
+  const list = [
+    { name: 'a', tram: 'TBA Giả 1', thietbi: 'DCL 171-1', trangthai: 'Đang nhập' },
+    { name: 'b', tram: 'TBA Giả 1', thietbi: 'DCL 171-1', trangthai: 'Đã lấy vào app' },
+    { name: 'c', tram: 'TBA Giả 1', thietbi: 'MC 171', trangthai: 'Xong hiện trường' },
+  ];
+  assert.deepStrictEqual(g.formDupes(list, ' tba giả 1', 'DCL 171-1 ').map(x => x.name), ['a']);
+  assert.deepStrictEqual(g.formDupes(list, 'TBA Giả 2', 'DCL 171-1'), []);
+
+  const d = g.formDate('2026-12-21');
+  assert.deepStrictEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2026, 11, 21]);
+  assert.strictEqual(g.formDate('2026-02-30'), null);
+  assert.strictEqual(g.formDate('21/12/2026'), null);
+});
+
+test('apiCreate trên bảng tính giả: tạo tab từ mẫu, điền thông tin; hỏi khi thiết bị đã có phiếu đang mở', () => {
+  const chain = o => new Proxy(o, { get: (x, k) => (k in x ? x[k] : () => chain(x)) });
+  const sheets = [];
+  function makeSheet(name, values) {
+    const cells = values.map(r => r.slice());
+    const sh = chain({
+      getName: () => name, setName: n => { name = n; return sh; }, getType: () => 'GRID', getLastRow: () => cells.length, getSheetId: () => 1,
+      copyTo: () => makeSheet(name + ' (bản sao)', cells),
+      getRange: (r, c, nr = 1, nc = 1) => { const get = () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((cells[r - 1 + i] || [])[c - 1 + j] ?? '')));
+        const rg = chain({
+          getValues: get, getDisplayValues: get, getValue: () => ((cells[r - 1] || [])[c - 1] ?? ''),
+          setValue: v => { (cells[r - 1] = cells[r - 1] || [])[c - 1] = v; return rg; },
+          setValues: v => { v.forEach((row, i) => row.forEach((x, j) => { (cells[r - 1 + i] = cells[r - 1 + i] || [])[c - 1 + j] = x; })); return rg; },
+        }); return rg; },
+      _cells: cells,
+    });
+    sheets.push(sh);
+    return sh;
+  }
+  const ss = chain({ getSheetByName: n => sheets.find(s => s.getName() === n) || null, getSheets: () => sheets.slice(), getName: () => 'Phiếu giả',
+    getSpreadsheetTimeZone: () => 'Asia/Ho_Chi_Minh' });
+  const pad = n => String(n).padStart(2, '0');
+  const g = loadGs({
+    SpreadsheetApp: { getActive: () => ss, flush: () => {}, SheetType: { GRID: 'GRID' }, newRichTextValue: () => chain({}) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    Utilities: { formatDate: (d, tz, f) => f.replace('yyyy', d.getFullYear()).replace('MM', pad(d.getMonth() + 1)).replace('dd', pad(d.getDate())) },
+  });
+  const t = g.templateById('DCL');
+  makeSheet('HOME', Array.from({ length: 12 }, () => ['']));
+  makeSheet('DM_THIETBI', [g.DM_COLS || ['Trạm'], ['TBA Giả', 'DCL 171-1', t.label, 'Hãng giả', '', 'SCT-GIA-1', '', '', 'eq-gia-1']]);
+  makeSheet('MAU_DCL', valuesOf(g, t));
+
+  const info = J(g.apiNewInfo());
+  assert.deepStrictEqual(info.trams.map(x => x.tram), ['TBA Giả']);
+  assert.match(info.today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.throws(() => g.apiCreate({ tram: 'TBA Giả', thietbi: 'DCL 171-1', mau: t.label, chuky: g.SPEC.cycles[0][1], ngay: '2026-13-01' }), /Ngày/);
+  assert.throws(() => g.apiCreate({ tram: 'TBA Giả', thietbi: '', mau: t.label, chuky: g.SPEC.cycles[0][1], ngay: '2026-12-21' }), /Thiếu: Thiết bị/);
+
+  const o = { tram: 'TBA Giả', thietbi: 'DCL 171-1', mau: t.label, chuky: g.SPEC.cycles[0][1], ngay: '2026-12-21', nguoi: 'Người Giả' };
+  const r = J(g.apiCreate(o));
+  assert.strictEqual(r.name, 'TBA Giả_DCL 171-1_2026-12-21');
+  const m = J(g.apiOpen(r.name));
+  assert.deepStrictEqual([m.info.tram, m.info.thietbi, m.info.ngay, m.info.nguoi], ['TBA Giả', 'DCL 171-1', '21/12/2026', 'Người Giả']);
+  assert.strictEqual(m.cells.find(c => c.k === 'meta.serial').val, 'SCT-GIA-1', 'số chế tạo lấy từ danh mục');
+  const sh = sheets.find(s => s.getName() === r.name);
+  assert.strictEqual(sh._cells.find(v => v[0] === '#I|eqid')[g.C0 - 1], 'eq-gia-1', 'phiếu mang mã thiết bị để app khớp');
+  assert.strictEqual(sheets.find(s => s.getName() === 'MAU_DCL')._cells.find(v => v[0] === '#I|tram')[g.C0 - 1], '', 'tab mẫu không bị ghi');
+
+  const dup = J(g.apiCreate(o));
+  assert.deepStrictEqual(dup.dupes.map(x => x.name), [r.name], 'đã có phiếu đang mở → hỏi, không tạo');
+  const r2 = J(g.apiCreate(Object.assign({ force: true }, o)));
+  assert.strictEqual(r2.name, r.name + '-2');
+});
+
+test('Apps Script: tệp HTML của form có thật và không trùng tên tệp .gs (Apps Script báo trùng tên)', () => {
+  const src = fs.readFileSync(path.join(DIR, 'NhapLieu.gs'), 'utf8');
+  const name = (/createHtmlOutputFromFile\('([^']+)'\)/.exec(src) || [])[1];
+  assert.ok(name && fs.existsSync(path.join(DIR, name + '.html')), 'doGet trỏ tới ' + name + '.html');
+  const gs = fs.readdirSync(DIR).filter(f => f.endsWith('.gs')).map(f => f.slice(0, -3));
+  const html = fs.readdirSync(DIR).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+  html.forEach(h => assert.ok(!gs.includes(h), h + '.html trùng tên ' + h + '.gs'));
+});
+
+test('DM_THIETBI trên Google Sheet cùng cột với danh mục app chép sang (Ngăn ở cột cuối)', () => {
+  const g = loadGs();
+  const src = fs.readFileSync(path.join(h.ROOT, 'js', 'domain', 'field-sheet.js'), 'utf8');
+  const head = JSON.parse((/const CATALOG_HEAD = (\[[^\]]*\])/.exec(src) || [])[1].replace(/'/g, '"'));
+  assert.deepStrictEqual(J(g.DM_COLS), head);
+  assert.strictEqual(head[g.DM_BAY], 'Ngăn');
+  assert.strictEqual(head[g.DM_EQID], 'Mã thiết bị (CSDL)');
 });

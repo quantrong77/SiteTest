@@ -151,6 +151,8 @@ test('danh mục cho DM_THIETBI: thiết bị chính đang lắp, đúng mẫu p
   ]);
   assert.strictEqual(rows[1][6], '2020');
   assert.strictEqual(FS.CATALOG_HEAD.length, rows[0].length);
+  assert.strictEqual(rows[0][9], '171', 'cột Ngăn (cuối) mang mã ngăn');
+  assert.strictEqual(FS.CATALOG_HEAD[9], 'Ngăn');
 });
 
 test('đọc file .xlsx: lấy tab phiếu, bỏ tab mẫu MAU_ và tab khác', () => {

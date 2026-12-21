@@ -248,7 +248,8 @@
   }
 
   // Danh mục thiết bị (v_equipment) → hàng dán vào DM_THIETBI:
-  // Trạm | Thiết bị | Mẫu phiếu | Hãng sản xuất | Kiểu loại | Số chế tạo | Năm sản xuất | Ghi chú | Mã thiết bị (CSDL)
+  // Trạm | Thiết bị | Mẫu phiếu | Hãng sản xuất | Kiểu loại | Số chế tạo | Năm sản xuất | Ghi chú | Mã thiết bị (CSDL) | Ngăn
+  // (Ngăn ở cột cuối: DM_THIETBI dán trước đây không bị lệch cột; form điện thoại chọn Trạm → Ngăn → Thiết bị)
   // classOf: mã loại CSDL → loại thiết bị của app (vd 'MBA'); chỉ lấy thiết bị chính đang lắp của loại có mẫu phiếu
   // Thiết bị tạo trước (số chế tạo tạm TAM-…, Common.isTempSerial): cột Số chế tạo để trống (không đưa số tạm vào phiếu).
   // Kháng tổ 3 máy một pha cùng ngăn, cùng tên (kháng dầu, kháng khô hạn dòng): một hàng cho cả tổ (mẫu 3 pha), mã CSDL của
@@ -280,7 +281,7 @@
       const serial = isTemp(e.serial_no) ? '' : String(e.serial_no || '');
       const note = [noteFor(tid, e), isTemp(e.serial_no) ? 'Chưa có số chế tạo' : ''].filter(Boolean).join('; ');
       rows.push([String(e.substation_name || '').trim(), dev || serial || String(e.id || ''), t.label, e.manufacturer || '', e.model || '', serial,
-        e.year_made == null ? '' : String(e.year_made), note, e.id || '']);
+        e.year_made == null ? '' : String(e.year_made), note, e.id || '', bay]);
     });
     // tên trùng trong cùng trạm (HOME gộp tên trùng) → thêm số chế tạo; chưa có số chế tạo → đánh số thứ tự
     const count = () => { const m = {}; rows.forEach(r => { const k = `${r[0]}|${r[1]}`; m[k] = (m[k] || 0) + 1; }); return m; };
@@ -291,7 +292,7 @@
     rows.forEach(r => { const k = `${r[0]}|${r[1]}`; if (seen[k] > 1) { nth[k] = (nth[k] || 0) + 1; r[1] = `${r[1]} (${nth[k]})`; } });
     return rows.sort((a, b) => a[0].localeCompare(b[0], 'vi') || a[1].localeCompare(b[1], 'vi', { numeric: true }));
   }
-  const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];
+  const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)', 'Ngăn'];
 
   window.FieldSheet = { TEMPLATES, CYCLES, CATALOG_HEAD, templateById, isManual, cfgPatch, cfgText, readSheet, plan, changes, match, catalogRows, templateForEquipment, cellText };
 })();

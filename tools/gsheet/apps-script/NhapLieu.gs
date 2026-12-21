@@ -1,4 +1,4 @@
-// Form nhập phiếu hiện trường trên điện thoại (Web App của Apps Script, trang NhapLieu.html).
+// Form nhập phiếu hiện trường trên điện thoại (Web App của Apps Script, trang FormNhapLieu.html; Apps Script không cho tệp HTML trùng tên tệp .gs).
 // Ứng dụng Google Sheets trên điện thoại không chạy menu / sidebar của Apps Script, nên form là một trang web riêng:
 // mở bằng trình duyệt điện thoại, đọc và ghi vào đúng tab phiếu của file này.
 // Triển khai: Apps Script → Triển khai → Tùy chọn triển khai mới → Ứng dụng web;
@@ -153,12 +153,44 @@ function formApply(values, edits) {
   return out;
 }
 
+// Danh mục cho màn hình Tạo phiếu: trạm → thiết bị (mẫu, số chế tạo từ DM_THIETBI), mẫu và chu kỳ hợp lệ
+function formCatalog(rows, templates, cycles) {
+  var labels = templates.map(function (t) { return t.label; }), by = {}, order = [];
+  (rows || []).forEach(function (r) {
+    var tram = String(formText(r[0])).trim(), tb = String(formText(r[1])).trim();
+    if (!tram || !tb) return;
+    if (!by[tram]) { by[tram] = []; order.push(tram); }
+    if (by[tram].some(function (d) { return d.tb === tb; })) return;
+    var mau = String(formText(r[2])).trim();
+    by[tram].push({ tb: tb, mau: labels.indexOf(mau) >= 0 ? mau : '', serial: formText(r[5]), eqid: formText(r[DM_EQID]), bay: String(formText(r[DM_BAY] == null ? '' : r[DM_BAY])).trim() });
+  });
+  return {
+    trams: order.map(function (t) { return { tram: t, devices: by[t] }; }),
+    templates: labels,
+    cycles: cycles.map(function (c) { return c[1]; }),
+  };
+}
+
+// Phiếu chưa lấy vào app của cùng trạm + thiết bị: hỏi trước khi tạo thêm (tránh hai phiếu cho một lần thí nghiệm)
+function formDupes(list, tram, tb) {
+  var f = function (s) { return String(formText(s)).replace(/\s+/g, ' ').trim().toLowerCase(); };
+  return (list || []).filter(function (x) { return f(x.tram) === f(tram) && f(x.thietbi) === f(tb) && x.trangthai !== STATUS[2]; });
+}
+
+// 'yyyy-mm-dd' → Date (giữa trưa: đổi múi giờ không lùi sang ngày trước)
+function formDate(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(formText(s));
+  if (!m) return null;
+  var d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+}
+
 function isFormSheet(name, a1) { return name.indexOf(MAU) !== 0 && String(a1 || '').indexOf('#T|') === 0; }
 
 // ---------- Google Sheet ----------
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('NhapLieu')
+  return HtmlService.createHtmlOutputFromFile('FormNhapLieu')
     .setTitle('Nhập phiếu hiện trường')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
@@ -179,7 +211,7 @@ function formRememberBook(ss) {
 
 function formSheet(ss, name) {
   var sh = ss.getSheetByName(String(name || ''));
-  if (!sh || !isFormSheet(sh.getName(), sh.getRange(1, 1).getValue())) throw new Error('Không thấy phiếu “' + name + '” (đã đổi tên hoặc xóa?). Tải lại danh sách.');
+  if (!sh || !isGridSheet(sh) || !isFormSheet(sh.getName(), sh.getRange(1, 1).getValue())) throw new Error('Không thấy phiếu “' + name + '” (đã đổi tên hoặc xóa?). Tải lại danh sách.');
   return sh;
 }
 
@@ -190,7 +222,7 @@ function apiList() {
   var ss = formBook(), out = [];
   ss.getSheets().forEach(function (sh) {
     var name = sh.getName();
-    if (name.indexOf(MAU) === 0 || name === HOME) return;
+    if (name.indexOf(MAU) === 0 || name === HOME || !isGridSheet(sh)) return;
     var n = Math.min(sh.getLastRow(), INFO.length + 2);
     if (n < 2) return;
     var top = sh.getRange(1, 1, n, C0).getValues();
@@ -233,6 +265,36 @@ function apiSave(name, edits) {
   }
 }
 
+// Màn hình Tạo phiếu: danh mục trạm / thiết bị, mẫu, chu kỳ, ngày hôm nay theo múi giờ của file
+function apiNewInfo() {
+  var ss = formBook(), dm = ss.getSheetByName(DM);
+  if (!ss.getSheetByName(HOME) || !dm) throw new Error('Chưa cài đặt: chủ file chạy menu Phiếu hiện trường → Cài đặt.');
+  var c = formCatalog(dmRows(dm), SPEC.templates, SPEC.cycles);
+  c.today = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  return c;
+}
+
+// Tạo phiếu ở hiện trường. Chưa `force` mà thiết bị đã có phiếu đang mở → trả { dupes } để người dùng chọn
+function apiCreate(o) {
+  o = o || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = formBook();
+    if (!o.force) {
+      var d = formDupes(apiList().list, o.tram, o.thietbi);
+      if (d.length) return { dupes: d };
+    }
+    var ngay = formDate(o.ngay);
+    if (!ngay) throw new Error('Ngày thí nghiệm không hợp lệ.');
+    var sh = createPhieu(ss, { tram: o.tram, thietbi: o.thietbi, mau: o.mau, chuky: o.chuky, ngay: ngay, nguoi: o.nguoi });
+    SpreadsheetApp.flush();
+    return { name: sh.getName() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // Menu trên máy tính: hiện link form để mở trên điện thoại
 function moFormDienThoai() {
   var url = '';
@@ -246,5 +308,5 @@ function moFormDienThoai() {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { formModel: formModel, formApply: formApply, formNorm: formNorm, formInfo: formInfo };
+  module.exports = { formModel: formModel, formApply: formApply, formNorm: formNorm, formInfo: formInfo, formCatalog: formCatalog, formDupes: formDupes, formDate: formDate };
 }

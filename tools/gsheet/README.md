@@ -22,7 +22,7 @@ Sau khi cài đặt, bảng tính có các tab sau.
 | Tab | Dùng để |
 |---|---|
 | HOME | Chọn trạm, thiết bị, chu kỳ rồi tạo phiếu; xem danh sách phiếu và tiến độ |
-| DM_THIETBI | Danh mục thiết bị do văn phòng nhập: Trạm, Thiết bị, Mẫu phiếu, Hãng, Kiểu loại, Số chế tạo, Năm sản xuất |
+| DM_THIETBI | Danh mục thiết bị do văn phòng nhập: Trạm, Thiết bị, Mẫu phiếu, Hãng, Kiểu loại, Số chế tạo, Năm sản xuất, Ghi chú, Mã thiết bị (CSDL), **Ngăn** (cột cuối, J) |
 | MAU_… | Mẫu trống, đang ẩn. Không sửa các tab này |
 | Tab phiếu | Mỗi lần thí nghiệm một thiết bị là một tab, tên dạng `Trạm_Thiết bị_năm-tháng-ngày` |
 
@@ -49,12 +49,13 @@ Lưu đồ công việc và hướng dẫn cho người dùng: mục **`PH` Phi�
 - Mỗi lần ghi gửi kèm số cũ: ô đã bị người khác sửa thì **không ghi đè**, form hỏi giữ số nào.
 - Ô số bật bàn phím số; gõ `1.25` lưu thành `1,25`. Số lệch ≥ 5 lần so với các pha khác cùng hàng phải bấm **Vẫn lưu** mới đi tiếp.
 - Mất sóng: ô đã nhập giữ trong máy (gắn với đúng phiếu), tự gửi khi có mạng hoặc khi mở lại phiếu đó.
+- **Tạo phiếu ngay ở hiện trường** (nút **+ Tạo phiếu mới**): gõ để tìm nhanh Trạm → Ngăn → Thiết bị trong DM_THIETBI (trạm chưa có cột Ngăn thì bỏ bước Ngăn), không dấu hoặc theo số chế tạo (mẫu phiếu, số chế tạo, mã thiết bị tự lấy theo danh mục), chu kỳ, ngày, người thí nghiệm. Thiết bị đã có phiếu chưa lấy vào app thì form hỏi **Mở phiếu đã có** / **Vẫn tạo phiếu mới**. Thiết bị chưa có trong danh mục: gõ tên, chọn mẫu (phiếu không có mã thiết bị, app khớp theo số chế tạo). Phiếu tạo từ form cũng hiện trong danh sách ở HOME.
 - Có **Hoàn tác**, hỏi lại khi bỏ tích mục đã có số, cảnh báo khi phiếu đã "Đã lấy vào app".
 - Tiến độ và cột Đánh giá nhanh cập nhật sau mỗi lần ghi (như khi nhập trên Sheet).
 
 **Cài đặt (chủ file, một lần, trên máy tính):**
 1. Trong Apps Script bấm **+ → Tập lệnh**, đặt tên `NhapLieu`, dán [apps-script/NhapLieu.gs](apps-script/NhapLieu.gs).
-2. Bấm **+ → HTML**, đặt tên `NhapLieu`, dán [apps-script/NhapLieu.html](apps-script/NhapLieu.html). Dán lại cả `Code.gs`, `Spec.gs` bản mới. Bấm **Lưu**.
+2. Bấm **+ → HTML**, đặt tên `FormNhapLieu` (không đặt `NhapLieu`: Apps Script không cho tệp HTML trùng tên tệp tập lệnh), dán [apps-script/FormNhapLieu.html](apps-script/FormNhapLieu.html). Dán lại cả `Code.gs`, `Spec.gs` bản mới. Bấm **Lưu**.
 3. Chạy lại menu **Phiếu hiện trường → Cài đặt / dựng lại mẫu** (ghi ID file cho form).
 4. **Triển khai → Tùy chọn triển khai mới →** chọn loại **Ứng dụng web**:
    - *Thực thi với tư cách*: **Người dùng truy cập ứng dụng web** (mỗi người dùng quyền của chính mình);
@@ -153,7 +154,7 @@ Mẫu **Chống sét van** (QĐ 1901 Điều 15, Bảng 26 mục II) và **Dao c
 
 Trên app, ở trang **Danh mục thiết bị**, bấm **Chép danh mục cho phiếu hiện trường**. Nút này cần đăng nhập CSDL.
 
-Mở tab DM_THIETBI, chọn ô **A2** rồi dán (Ctrl+V). Mỗi dòng có cột **Mã thiết bị (CSDL)**. Phiếu tạo từ dòng đó mang mã này, nên khi nhập vào app thì khớp đúng thiết bị.
+Mở tab DM_THIETBI, chọn ô **A2** rồi dán (Ctrl+V). Mỗi dòng có cột **Mã thiết bị (CSDL)** và **Ngăn** (cột J, để form điện thoại chọn Trạm → Ngăn → Thiết bị; danh mục dán trước đây chưa có cột này thì dán lại và chạy Cài đặt để có tiêu đề cột). Phiếu tạo từ dòng đó mang mã này, nên khi nhập vào app thì khớp đúng thiết bị.
 
 App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, KK, MC, TU, TI, CSV, DCL). Với MBA, máy có pha A, B hoặc C dùng mẫu 1 pha; các máy còn lại dùng mẫu 3 pha 110–220 kV. Mẫu chép sang chỉ là gợi ý, sửa lại được ở cột **Mẫu phiếu**.
 

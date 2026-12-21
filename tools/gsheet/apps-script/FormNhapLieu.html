@@ -22,6 +22,7 @@
   .top h1 { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top .back { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; min-width: 44px; min-height: 44px; font-size: 20px; }
   .save { font-size: 13px; padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.16); white-space: nowrap; }
+  .save:empty { display: none; }
   .save.pending { background: var(--warn-bg); color: var(--warn); }
   .save.err { background: var(--fail-bg); color: var(--fail); }
   main { padding: 12px; padding-bottom: 120px; max-width: 720px; margin: 0 auto; }
@@ -84,6 +85,17 @@
   .sheet { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 520px; }
   .sheet h2 { margin: 0 0 8px; font-size: 18px; }
   .sheet .acts { display: grid; gap: 8px; margin-top: 14px; }
+  .card .search { margin-bottom: 12px; }
+  .card .chip { margin-bottom: 4px; }
+  .new-btn { margin-bottom: 12px; }
+  .picked { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 6px 6px 14px; margin-bottom: 12px; border: 2px solid var(--brand-2);
+    border-radius: var(--r); background: var(--brand-tint); }
+  .picked b { flex: 1; min-width: 0; overflow-wrap: anywhere; } .picked .muted { display: block; font-weight: 400; }
+  .picked button { border: 1px solid var(--line); background: #fff; border-radius: 10px; min-height: 40px; padding: 0 12px; }
+  .hits { display: grid; gap: 6px; margin: -6px 0 12px; }
+  .hit { text-align: left; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow-wrap: anywhere; }
+  .hit .muted { display: block; font-size: 13px; }
+  .hit mark { background: var(--cell); color: inherit; padding: 0; }
   .empty { text-align: center; color: var(--ink-2); padding: 30px 10px; }
   @media (prefers-reduced-motion: no-preference) { .bar i { transition: width .3s; } }
 </style>
@@ -123,7 +135,7 @@
   function setSave() {
     var el = $('save'), n = pendingCount();
     el.className = 'save' + (n ? ' pending' : '') + (S.saveErr ? ' err' : '');
-    el.textContent = S.view === 'list' ? '' : S.saveErr ? 'Chưa gửi ' + n + ' ô' : S.sending ? 'Đang lưu…' : n ? 'Chờ gửi ' + n + ' ô' : 'Đã lưu ✓';
+    el.textContent = S.view === 'list' || S.view === 'new' ? '' : S.saveErr ? 'Chưa gửi ' + n + ' ô' : S.sending ? 'Đang lưu…' : n ? 'Chờ gửi ' + n + ' ô' : 'Đã lưu ✓';
   }
   // Hàng chờ gửi luôn gắn với TÊN PHIẾU: hai phiếu cùng mẫu có cùng khóa ô, gửi nhầm phiếu là ghi sai thiết bị
   function storeFor(name, pending) {
@@ -216,6 +228,7 @@
     $('dock').hidden = S.view !== 'entry';
     if (S.view === 'list') return renderList();
     if (S.view === 'form') return renderForm();
+    if (S.view === 'new') return renderNew();
     return renderEntry();
   }
 
@@ -227,11 +240,12 @@
       if (S.filter === 'open' && x.trangthai !== 'Đang nhập') return false;
       return !q || fold(x.tram + ' ' + x.thietbi + ' ' + x.name + ' ' + x.tpl).indexOf(q) >= 0;
     });
-    var h = '<input class="search" id="q" type="search" placeholder="Tìm trạm, thiết bị…" value="' + esc(S.q) + '" aria-label="Tìm phiếu">'
+    var h = '<button class="primary new-btn" type="button" data-act="new">+ Tạo phiếu mới</button>'
+      + '<input class="search" id="q" type="search" placeholder="Tìm trạm, thiết bị…" value="' + esc(S.q) + '" aria-label="Tìm phiếu">'
       + '<div class="chips"><button class="chip" type="button" data-f="open" aria-pressed="' + (S.filter === 'open') + '">Đang nhập</button>'
       + '<button class="chip" type="button" data-f="all" aria-pressed="' + (S.filter === 'all') + '">Tất cả (' + S.list.length + ')</button>'
       + '<button class="chip" type="button" data-f="reload">Tải lại</button></div>';
-    if (!rows.length) h += '<p class="empty">' + (S.list.length ? 'Không có phiếu khớp.' : 'Chưa có phiếu. Văn phòng tạo phiếu ở tab HOME của Google Sheet.') + '</p>';
+    if (!rows.length) h += '<p class="empty">' + (S.list.length ? 'Không có phiếu khớp.' : 'Chưa có phiếu. Bấm Tạo phiếu mới, hoặc văn phòng tạo ở tab HOME của Google Sheet.') + '</p>';
     rows.forEach(function (x) {
       h += '<button class="item" type="button" data-open="' + esc(x.name) + '"><b>' + esc(x.thietbi) + '</b> <span class="muted">· ' + esc(x.tram) + '</span>'
         + '<div class="muted">' + esc(x.tpl) + '</div><div class="muted">' + esc(x.chuky) + ' · ' + esc(x.ngay) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</div>'
@@ -396,6 +410,140 @@
     ]);
   }
 
+  // ---------- tạo phiếu ở hiện trường ----------
+  function newForm() {
+    S.view = 'new'; S.cat = null; render();
+    call('apiNewInfo').then(function (c) {
+      var last = {};
+      try { last = JSON.parse(localStorage.getItem(KEY + 'new') || '{}') || {}; } catch (e) { last = {}; }
+      S.cat = c;
+      S.nw = { tram: '', bay: '', tb: '', mau: '', chuky: '', ngay: c.today, nguoi: last.nguoi || '', other: !c.trams.length };
+      if (last.tram && c.trams.some(function (t) { return t.tram === last.tram; })) S.nw.tram = last.tram;
+      if (S.view === 'new') render();
+    }, function (e) {
+      if (S.view !== 'new') return;
+      $('main').innerHTML = '<div class="banner err">' + esc(offline(e)) + '</div><button class="ghost" type="button" data-act="new">Thử lại</button>';
+    });
+  }
+  function offline(e) { return navigator.onLine === false ? 'Không có mạng: chưa làm được. Thử lại khi có sóng.' : errText(e); }
+  function devicesOf(tram) { var t = S.cat.trams.filter(function (x) { return x.tram === tram; })[0]; return t ? t.devices : []; }
+  function deviceOf() { var n = S.nw; return n.other ? null : devicesOf(n.tram).filter(function (d) { return d.tb === n.tb; })[0] || null; }
+  function renderNew() {
+    $('title').textContent = 'Tạo phiếu mới';
+    if (!S.cat) { $('main').innerHTML = '<p class="empty">Đang tải danh mục thiết bị…</p>'; return; }
+    var n = S.nw, c = S.cat, d = deviceOf();
+    var opt = function (v, label, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+    var h = '<div class="card">';
+    if (!n.other) {
+      h += pickField('tram', 'Trạm', n.tram, '', 'Gõ tên trạm, không dấu cũng được');
+      if (n.tram && hasBays(n.tram)) h += pickField('bay', 'Ngăn', n.bay, '', 'Gõ mã hoặc tên ngăn, vd 171');
+      if (n.tram && (n.bay || !hasBays(n.tram))) h += pickField('tb', 'Thiết bị', n.tb, d && d.serial ? 'Số chế tạo ' + d.serial : '', 'Gõ tên thiết bị hoặc số chế tạo');
+      h += '<button class="chip" type="button" data-act="other">Thiết bị không có trong danh mục</button>';
+    } else {
+      h += '<label class="lbl" for="nTram">Trạm</label><input class="search" id="nTram" data-nw="tram" list="nTrams" autocomplete="off" value="' + esc(n.tram) + '">'
+        + '<datalist id="nTrams">' + c.trams.map(function (t) { return '<option value="' + esc(t.tram) + '">'; }).join('') + '</datalist>';
+      h += '<label class="lbl" for="nTb">Thiết bị (tên vận hành)</label><input class="search" id="nTb" data-nw="tb" autocomplete="off" value="' + esc(n.tb) + '">';
+      h += '<p class="note info">Thiết bị ngoài danh mục: phiếu không có mã thiết bị, app khớp theo số chế tạo. Nhớ nhập số chế tạo ở mục thông tin thiết bị của phiếu.</p>';
+      if (c.trams.length) h += '<button class="chip" type="button" data-act="other">Chọn từ danh mục</button>';
+    }
+    h += '</div><div class="card">';
+    h += '<label class="lbl" for="nMau">Mẫu phiếu' + (d && d.mau ? ' <span class="muted">(theo danh mục)</span>' : '') + '</label><select class="search" id="nMau" data-nw="mau">'
+      + opt('', 'Chọn mẫu…', !n.mau) + c.templates.map(function (t) { return opt(t, t, t === n.mau); }).join('') + '</select>';
+    h += '<label class="lbl" for="nCk">Chu kỳ thí nghiệm</label><select class="search" id="nCk" data-nw="chuky">'
+      + opt('', 'Chọn chu kỳ…', !n.chuky) + c.cycles.map(function (t) { return opt(t, t, t === n.chuky); }).join('') + '</select>';
+    h += '<label class="lbl" for="nNgay">Ngày thí nghiệm</label><input class="search" id="nNgay" type="date" data-nw="ngay" value="' + esc(n.ngay) + '">';
+    h += '<label class="lbl" for="nNguoi">Người thí nghiệm</label><input class="search" id="nNguoi" data-nw="nguoi" autocomplete="name" value="' + esc(n.nguoi) + '">';
+    h += '</div><button class="primary" type="button" data-act="create"' + (S.creating ? ' disabled' : '') + '>' + (S.creating ? 'Đang tạo phiếu…' : 'Tạo phiếu và nhập') + '</button>';
+    $('main').innerHTML = h;
+  }
+  // Ô tìm nhanh trạm / thiết bị: gõ một phần tên (không dấu cũng được), chạm để chọn; chỉ chọn được mục có trong danh mục
+  function fold(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); }
+  function pickField(k, label, val, sub, ph) {
+    if (val) return '<span class="lbl">' + label + '</span><div class="picked"><b>' + esc(val) + (sub ? '<span class="muted">' + esc(sub) + '</span>' : '') + '</b>'
+      + '<button type="button" data-repick="' + k + '" aria-label="Đổi ' + label.toLowerCase() + '">Đổi</button></div>';
+    return '<label class="lbl" for="q_' + k + '">' + label + '</label><input class="search" id="q_' + k + '" type="search" data-q="' + k + '" autocomplete="off"'
+      + ' enterkeyhint="done" placeholder="' + esc(ph) + '" value="' + esc(S.nw['q_' + k] || '') + '"><div class="hits" id="hits_' + k + '">' + hitsHTML(k) + '</div>';
+  }
+  // Ngăn của thiết bị; danh mục dán trước khi có cột Ngăn → trạm không có ngăn nào → bỏ bước chọn ngăn
+  var NO_BAY = '(Chưa gắn ngăn)';
+  function bayOf(x) { return x.bay || NO_BAY; }
+  function hasBays(tram) { return devicesOf(tram).some(function (x) { return !!x.bay; }); }
+  function baysOf(tram) {
+    var by = {}, order = [];
+    devicesOf(tram).forEach(function (x) { var b = bayOf(x); if (!by[b]) { by[b] = []; order.push(b); } by[b].push(x.tb); });
+    order.sort(function (a, b) { return (a === NO_BAY) - (b === NO_BAY) || a.localeCompare(b, 'vi', { numeric: true }); });
+    return order.map(function (b) { var l = by[b]; return { v: b, sub: l.slice(0, 3).join(', ') + (l.length > 3 ? '… (' + l.length + ' thiết bị)' : '') }; });
+  }
+  function devicesIn() {
+    var n = S.nw, all = devicesOf(n.tram);
+    return hasBays(n.tram) ? all.filter(function (x) { return bayOf(x) === n.bay; }) : all;
+  }
+  function candidates(k) {
+    if (k === 'bay') return baysOf(S.nw.tram);
+    return k === 'tram' ? S.cat.trams.map(function (t) { return { v: t.tram, sub: t.devices.length + ' thiết bị' }; })
+      : devicesIn().map(function (x) { return { v: x.tb, sub: x.serial ? 'Số chế tạo ' + x.serial : '', also: x.serial }; });
+  }
+  function matches(k) {
+    var words = fold(S.nw['q_' + k] || '').split(/\s+/).filter(Boolean);
+    var all = candidates(k).filter(function (x) { var f = fold(x.v + ' ' + (x.also || '')); return words.every(function (w) { return f.indexOf(w) >= 0; }); });
+    if (words.length) all.sort(function (a, b) { return (fold(a.v).indexOf(words[0]) === 0 ? 0 : 1) - (fold(b.v).indexOf(words[0]) === 0 ? 0 : 1); });
+    return all;
+  }
+  function hitsHTML(k) {
+    var all = matches(k), MAX = 8, q = S.nw['q_' + k] || '';
+    if (!all.length) return '<p class="muted">' + (q ? 'Không thấy “' + esc(q) + '” trong danh mục.' : 'Danh mục trống.') + '</p>';
+    var mark = function (s) {
+      var w = fold(q).split(/\s+/).filter(Boolean)[0], i = w ? fold(s).indexOf(w) : -1;
+      return i < 0 ? esc(s) : esc(s.slice(0, i)) + '<mark>' + esc(s.slice(i, i + w.length)) + '</mark>' + esc(s.slice(i + w.length));
+    };
+    return all.slice(0, MAX).map(function (x) {
+      return '<button class="hit" type="button" data-pick-' + k + '="' + esc(x.v) + '">' + mark(x.v) + (x.sub ? '<span class="muted">' + esc(x.sub) + '</span>' : '') + '</button>';
+    }).join('') + (all.length > MAX ? '<p class="muted">Còn ' + (all.length - MAX) + ' mục, gõ thêm để lọc.</p>' : '');
+  }
+  function choose(k, v) {
+    S.nw['q_' + k] = '';
+    setNw(k, v, true);
+    var next = $(k === 'tram' ? 'q_bay' : k === 'bay' ? 'q_tb' : 'nCk') || $(k === 'tram' ? 'q_tb' : 'nCk');
+    if (next) next.focus();
+  }
+
+  function setNw(k, v, rerender) {
+    var n = S.nw; n[k] = v;
+    if (n.other || !rerender) return;
+    if (k === 'tram') { n.bay = ''; n.tb = ''; }
+    if (k === 'bay') n.tb = '';
+    if (k === 'tb') { var d = deviceOf(); if (d && d.mau) n.mau = d.mau; }
+    if (k === 'tram' || k === 'bay' || k === 'tb') renderNew();
+  }
+  function create(force) {
+    var n = S.nw, miss = [];
+    [['tram', 'Trạm'], ['tb', 'Thiết bị'], ['mau', 'Mẫu phiếu'], ['chuky', 'Chu kỳ'], ['ngay', 'Ngày thí nghiệm']].forEach(function (x) {
+      if (!String(n[x[0]] || '').trim()) miss.push(x[1]);
+    });
+    if (miss.length) { window.scrollTo(0, 0); return say('Thiếu: ' + miss.join(', ') + '.', true); }
+    S.creating = true; renderNew();
+    var o = { tram: n.tram.trim(), thietbi: n.tb.trim(), mau: n.mau, chuky: n.chuky, ngay: n.ngay, nguoi: n.nguoi.trim(), force: !!force };
+    call('apiCreate', [o]).then(function (r) {
+      S.creating = false;
+      if (r.dupes) {
+        renderNew();
+        var ds = r.dupes.slice().sort(function (a, b) { return b.ngay.split('/').reverse().join('').localeCompare(a.ngay.split('/').reverse().join('')); });
+        return modal('Thiết bị này đã có phiếu đang mở', '<p>' + esc(o.thietbi) + ' · ' + esc(o.tram) + ':</p><ul>' + ds.map(function (x) {
+          return '<li>' + esc(x.chuky) + ', ngày ' + esc(x.ngay) + ' — ' + esc(x.trangthai) + ' ' + esc(x.tiendo) + '</li>';
+        }).join('') + '</ul><p>Cùng lần thí nghiệm thì nhập tiếp phiếu đã có, không tạo phiếu thứ hai.</p>', [
+          ['Mở phiếu đã có', function () { openForm(ds[0].name); }],
+          ['Vẫn tạo phiếu mới', function () { create(true); }],
+          ['Quay lại', null],
+        ]);
+      }
+      try { localStorage.setItem(KEY + 'new', JSON.stringify({ tram: n.other ? '' : o.tram, nguoi: o.nguoi })); } catch (e) { /* không sao */ }
+      openForm(r.name);
+      setTimeout(function () { say('Đã tạo phiếu ' + r.name + '.'); }, 0);
+    }, function (e) {
+      S.creating = false; renderNew(); window.scrollTo(0, 0); say(offline(e), true);
+    });
+  }
+
   // ---------- mở phiếu ----------
   function loadList() {
     $('main').innerHTML = '<p class="empty">Đang tải danh sách phiếu…</p>';
@@ -445,6 +593,13 @@
     var a = t.dataset.act;
     if (a === 'resume') return resume();
     if (a === 'unlock') { S.unlocked = true; return render(); }
+    if (t.dataset.pickTram !== undefined) return choose('tram', t.dataset.pickTram);
+    if (t.dataset.pickBay !== undefined) return choose('bay', t.dataset.pickBay);
+    if (t.dataset.pickTb !== undefined) return choose('tb', t.dataset.pickTb);
+    if (t.dataset.repick) { var rk = t.dataset.repick; S.nw[rk] = ''; if (rk === 'tram') S.nw.bay = ''; if (rk !== 'tb') S.nw.tb = ''; renderNew(); var qi = $('q_' + rk); if (qi) qi.focus(); return; }
+    if (a === 'new') return newForm();
+    if (a === 'create') return create(false);
+    if (a === 'other') { S.nw.other = !S.nw.other; if (!S.nw.other) { if (!devicesOf(S.nw.tram).length) S.nw.tram = ''; S.nw.bay = ''; S.nw.tb = ''; } return renderNew(); }
     if (a === 'abc') { var v = $('v').value; S.abc = !S.abc; renderEntry(); $('v').value = v; return; }
     if (a === 'done') {
       var p = pct(S.m.progress);
@@ -458,10 +613,20 @@
     if (t.id === 'back') {
       if (S.view === 'entry') { if (!commit()) return; S.view = 'form'; flush(); return render(); }
       if (S.view === 'form') { flush(); S.view = 'list'; return loadList(); }
+      if (S.view === 'new') { S.view = 'list'; return render(); }
     }
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (t.dataset && t.dataset.tog !== undefined) toggle(+t.dataset.tog, t.checked);
+    if (t.dataset && t.dataset.nw && S.nw) setNw(t.dataset.nw, t.value, true);
+  });
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.dataset && t.dataset.q && S.nw) { S.nw['q_' + t.dataset.q] = t.value; $('hits_' + t.dataset.q).innerHTML = hitsHTML(t.dataset.q); return; } if (t.dataset && t.dataset.nw && S.nw) setNw(t.dataset.nw, t.value, false);
+  });
+  document.addEventListener('keydown', function (ev) {
+    var t = ev.target; if (ev.key !== 'Enter' || !t.dataset || !t.dataset.q || !S.nw) return;
+    ev.preventDefault(); var m = matches(t.dataset.q); if (m.length) choose(t.dataset.q, m[0].v);
   });
   window.addEventListener('beforeunload', function (ev) { if (pendingCount()) { store(); ev.preventDefault(); ev.returnValue = ''; } });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { store(); flush(); } });

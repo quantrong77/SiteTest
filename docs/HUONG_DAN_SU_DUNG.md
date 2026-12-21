@@ -235,7 +235,8 @@ Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưn
 
 | Màn hình | Làm gì |
 |---|---|
-| Danh sách phiếu | Lọc **Đang nhập** / **Tất cả**, tìm theo trạm, thiết bị. Phiếu còn ô chưa gửi có nhãn vàng |
+| Danh sách phiếu | **+ Tạo phiếu mới**; lọc **Đang nhập** / **Tất cả**, tìm theo trạm, thiết bị. Phiếu còn ô chưa gửi có nhãn vàng |
+| Tạo phiếu mới | Trạm → Ngăn → Thiết bị theo DM_THIETBI (cột Ngăn có từ bản chép danh mục 21/12/2026; danh mục cũ không có thì bỏ bước Ngăn): gõ vài chữ để tìm nhanh (không dấu cũng được, thiết bị tìm được cả theo số chế tạo), chạm để chọn, Enter lấy kết quả đầu; mẫu phiếu tự chọn theo danh mục, chu kỳ, ngày (mặc định hôm nay), người thí nghiệm. Tạo xong mở luôn phiếu để nhập |
 | Phiếu | Khung nhận diện (thiết bị, trạm, số chế tạo, mẫu, chu kỳ, ngày) và tiến độ; các mục kèm công tắc **Thực hiện**; **Nhập tiếp ô còn trống**; **Trạng thái**, **Báo xong hiện trường** |
 | Nhập từng ô | Tên mục › bảng › hàng; dải ô cùng hàng (Pha A, B, C…) để thấy số vừa nhập và chạm chuyển ô; một ô nhập lớn; **◀ Trước**, **Hoàn tác**, **Tiếp ▶** (Enter) |
 
@@ -243,6 +244,7 @@ Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưn
 - Số lệch từ 5 lần trở lên so với các pha khác cùng hàng: form báo và nút đổi thành **Vẫn lưu** — kiểm tra dấu phẩy, đơn vị rồi bấm lại.
 - Góc trên báo **Đã lưu ✓** / **Đang lưu…** / **Chưa gửi n ô** (mất sóng: số giữ trong máy, tự gửi khi có mạng hoặc khi mở lại phiếu đó).
 - Người khác vừa sửa cùng ô: form không ghi đè mà hỏi **Giữ số trên phiếu** hay **Ghi số của tôi**.
+- Tạo phiếu ở hiện trường thay cho bước 1–3 khi văn phòng chưa tạo. Thiết bị đã có phiếu chưa lấy vào app thì form hỏi **Mở phiếu đã có** hay **Vẫn tạo phiếu mới**: cùng lần thí nghiệm thì mở phiếu đã có. Thiết bị chưa có trong danh mục: bấm **Thiết bị không có trong danh mục**, gõ tên, chọn mẫu, và nhập số chế tạo trên phiếu để app khớp đúng thiết bị.
 - Bỏ tích mục đã có số: form hỏi lại. Phiếu đã "Đã lấy vào app": form cảnh báo, phải bấm **Vẫn sửa**.
 - Dòng **Đánh giá nhanh** (CSV, DCL) tính theo số đã lưu của cả hàng.
 
