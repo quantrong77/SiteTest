@@ -252,10 +252,17 @@
       const t = tid && templateById(tid);
       if (!t) return;
       const bay = String(e.bay_code || '').trim(), name = String(e.name || '').trim();
-      const dev = name ? (bay && !fold(name).includes(fold(bay)) ? `${bay} ${name}` : name) : [bay, /^[ABC]$/i.test(String(e.phase || '').trim()) ? `pha ${e.phase}` : ''].filter(Boolean).join(' ');
+      const ph = /^[ABC]$/i.test(String(e.phase || '').trim()) ? String(e.phase).trim().toUpperCase() : '';
+      // máy một pha: tên chưa ghi pha → thêm "pha X" để HOME phân biệt từng máy
+      const phTxt = ph && !new RegExp(`pha\\s*${ph.toLowerCase()}\\b`).test(fold(name)) ? `pha ${ph}` : '';
+      const dev = name ? [bay && !fold(name).includes(fold(bay)) ? bay : '', name, phTxt].filter(Boolean).join(' ') : [bay, phTxt].filter(Boolean).join(' ');
       rows.push([String(e.substation_name || '').trim(), dev || String(e.serial_no || ''), t.label, e.manufacturer || '', e.model || '', e.serial_no || '',
         e.year_made == null ? '' : String(e.year_made), noteFor(tid, e), e.id || '']);
     });
+    // tên trùng trong cùng trạm (HOME gộp tên trùng) → thêm số chế tạo
+    const seen = {};
+    rows.forEach(r => { const k = `${r[0]}|${r[1]}`; seen[k] = (seen[k] || 0) + 1; });
+    rows.forEach(r => { if (seen[`${r[0]}|${r[1]}`] > 1 && r[5]) r[1] = `${r[1]} (${r[5]})`; });
     return rows.sort((a, b) => a[0].localeCompare(b[0], 'vi') || a[1].localeCompare(b[1], 'vi', { numeric: true }));
   }
   const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];

@@ -223,3 +223,10 @@ test('danh mục cho phiếu: MC chọn mẫu theo số chỗ cắt đã lưu; M
     'MC 171': ['Máy cắt SF6 ≥110 kV', ''], 'MC 175': ['Máy cắt SF6 ≥110 kV', ''],
   });
 });
+
+test('danh mục cho phiếu: máy một pha cùng tên được thêm pha; còn trùng trong trạm thì thêm số chế tạo', () => {
+  const ti = (id, phase, serial) => ({ id, class_code: 'TI', substation_name: 'TBA Giả', bay_code: 'TD9', name: 'TI TD9', phase, serial_no: serial });
+  const rows = FS.catalogRows([ti('t1', 'A', 'SN-1'), ti('t2', 'B', 'SN-2'), ti('t3', 'A', 'SN-3'),
+    { id: 'm1', class_code: 'MBA', substation_name: 'TBA Giả', bay_code: 'AT9', name: 'Máy biến áp AT9 (Pha C)', phase: 'C', serial_no: 'SN-4' }], c => c);
+  assert.deepStrictEqual(plain(rows.map(r => r[1])), ['Máy biến áp AT9 (Pha C)', 'TI TD9 pha A (SN-1)', 'TI TD9 pha A (SN-3)', 'TI TD9 pha B']);
+});
