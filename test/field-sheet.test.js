@@ -178,3 +178,28 @@ test('danh mục cho phiếu: CSV, DCL dùng mẫu chỉ có trên sheet; app b�
   const sheet = FS.readSheet([['#T|DCL|1'], ['#F|meta.serial', '', 'SN-DCL']]);
   assert.strictEqual(sheet.type, 'DCL');
 });
+
+test('MC nhiều chỗ cắt: phiếu 2 / 4 chỗ cắt đổi cấu hình biên bản theo phiếu rồi điền đủ ô (PIR, tụ phân áp, thủy lực)', () => {
+  const fill = { 'mc.t.A2.rc': '45', 'mc.t.C2.pir': '8,2', 'mc.cap.c2.B': '1600', 'mc.hyd.loss.A': '0,3', 'meta.mech': 'Thủy lực, 3 pha riêng' };
+  const sheet = FS.readSheet(sheetAoa('MC_SF6_2', fill));
+  const st = stateOf('MC'); // biên bản đang 1 chỗ cắt, lò xo, không PIR, không tụ
+  const patch = plain(FS.cfgPatch(sheet, st.cfg));
+  assert.deepStrictEqual(Object.fromEntries(patch), { breaks: 2, pir: '1', gradCap: '1', mech: 'hydraulic' });
+  // không đổi cấu hình: các ô chỗ cắt 2, PIR, tụ, áp lực không có trong biểu mẫu → bỏ qua
+  assert.ok(FS.plan(st.schema, st, sheet).unknown.includes('mc.t.A2.rc'));
+  // đổi theo phiếu: biểu mẫu nhận đủ, changes ghi cấu hình trước
+  const T = ctx.EquipmentTypes.get('MC');
+  const schema = T.buildSchema(T.normalizeCfg(Object.assign({}, st.cfg, Object.fromEntries(patch))));
+  const p = FS.plan(schema, st, sheet);
+  p.cfgPatch = patch;
+  assert.deepStrictEqual(plain(p.unknown), []);
+  const ch = FS.changes(p, new Set(), false);
+  assert.strictEqual(ch.v['mc.t.C2.pir'], '8,2');
+  assert.deepStrictEqual(plain(ch.cfg).slice(0, 4), patch);
+  assert.deepStrictEqual(plain(FS.cfgText('breaks', 1, 2)), { label: 'Số chỗ cắt mỗi pha', cur: '1', val: '2' });
+  // biên bản đã đúng cấu hình: không đổi gì; không tắt tùy chọn đang bật khi phiếu để trống
+  const st2 = stateOf('MC', { breaks: 4, drives: '3x2', pir: '1', gradCap: '1', mech: 'pneumatic' });
+  assert.deepStrictEqual(plain(FS.cfgPatch(FS.readSheet(sheetAoa('MC_SF6_4H', { 'mc.t.A4.rc': '50' })), st2.cfg)), []);
+  // mẫu 1 chỗ cắt cũ: không tự đổi cấu hình
+  assert.deepStrictEqual(plain(FS.cfgPatch(FS.readSheet(sheetAoa('MC_SF6', { 'mc.t.A1.rc': '40' })), st2.cfg)), []);
+});

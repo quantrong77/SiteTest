@@ -299,3 +299,16 @@ test('luồng CSV trên bảng tính giả: nhập dòng rò → cột Đánh gi
   assert.strictEqual(ph.getRange(ri, g.EV).getValue(), '');
   assert.match(String(ph.getRange(rm, g.EV).getValue()), /^Không đạt/);
 });
+
+test('mẫu MC 2 / 4 chỗ cắt: bảng thời gian tách từng chỗ cắt, có cột PIR, mục tụ phân áp, áp lực; hai trụ tách cuộn theo trụ', () => {
+  const g = loadGs();
+  const rowsOf = (id, grid) => g.templateById(id).sections.flatMap(s => s.rows).filter(r => r[0] === 'R' && r[1] === grid).map(r => r[2]);
+  assert.deepStrictEqual([...rowsOf('MC_SF6_2', 'mc.t')], ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+  assert.strictEqual(rowsOf('MC_SF6_4', 'mc.t').length, 12);
+  ['cap', 'hyd'].forEach(id => assert.ok(g.templateById('MC_SF6_4').sections.some(s => s.id === id), id));
+  const tcols = g.templateById('MC_SF6_2').sections.flatMap(s => s.rows).find(r => r[0] === 'G' && r[1] === 'mc.t')[3];
+  assert.ok(tcols.includes('pir') && tcols.includes('o2'), 'cột PIR và cắt cuộn 2');
+  assert.ok(rowsOf('MC_SF6_4H', 'mc.coil').includes('trip2_p2'));
+  assert.strictEqual(g.sectionInCycle(g.templateById('MC_SF6_4'), 'cap', 'P3'), true);
+  assert.strictEqual(g.sectionInCycle(g.templateById('MC_SF6_4'), 'hyd', 'P6'), false);
+});

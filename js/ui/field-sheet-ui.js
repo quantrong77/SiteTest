@@ -51,7 +51,16 @@
   function select(i) {
     sel = i;
     const st = A.state;
-    P = FieldSheet.plan(A.schema, { v: st.v, cfg: st.cfg, type: EquipmentTypes.codeOf(st) }, list[sel].sheet);
+    const x = list[sel], type = EquipmentTypes.codeOf(st);
+    // phiếu MC nhiều chỗ cắt: đối chiếu với biểu mẫu theo cấu hình của phiếu (số chỗ cắt, PIR, tụ phân áp…)
+    const patch = x.typeOk ? FieldSheet.cfgPatch(x.sheet, st.cfg) : [];
+    let schema = A.schema;
+    if (patch.length) {
+      const T = EquipmentTypes.get(type);
+      schema = T.buildSchema(T.normalizeCfg(Object.assign({}, st.cfg, Object.fromEntries(patch))));
+    }
+    P = FieldSheet.plan(schema, { v: st.v, cfg: st.cfg, type }, x.sheet);
+    P.cfgPatch = patch;
     take = new Set(); markSkip = true;
     render();
   }
@@ -90,7 +99,14 @@
 
   function planHTML() {
     const c = P.counts;
-    let h = `<p><b>${c.new}</b> ô mới sẽ điền · <b>${c.same}</b> ô trùng số (bỏ qua) · <b>${c.diff}</b> ô khác số với biên bản</p>`;
+    let h = '';
+    if (P.cfgPatch && P.cfgPatch.length) {
+      const cfg = A.state.cfg || {};
+      h += '<div class="callout warn">Cấu hình biên bản sẽ đổi theo phiếu: '
+        + P.cfgPatch.map(([k, v]) => { const t = FieldSheet.cfgText(k, cfg[k], v); return `${esc(t.label)} <b>${esc(t.cur)} → ${esc(t.val)}</b>`; }).join('; ')
+        + '.</div>';
+    }
+    h += `<p><b>${c.new}</b> ô mới sẽ điền · <b>${c.same}</b> ô trùng số (bỏ qua) · <b>${c.diff}</b> ô khác số với biên bản</p>`;
     if (!P.rows.length) h += '<div class="callout warn">Phiếu chưa có số liệu nào ở các hạng mục đang thực hiện.</div>';
     const diff = P.rows.filter(r => r.kind === 'diff');
     if (diff.length) {

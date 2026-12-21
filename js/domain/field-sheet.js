@@ -12,6 +12,14 @@
     { id: 'MBA_110', type: 'MBA', label: 'MBA 3 pha 110–220 kV', cfg: { template: '110' } },
     { id: 'KH_3P', type: 'KH', label: 'Kháng điện dầu 3 pha', cfg: { unit: '' } },
     { id: 'MC_SF6', type: 'MC', label: 'Máy cắt SF6 ≥110 kV', cfg: { variant: 'sf6' } },
+    // MC nhiều chỗ cắt: phiếu có sẵn cột PIR, mục tụ phân áp, mục áp lực thủy lực / khí nén (máy không có thì để trống, bỏ tích).
+    // Khi nhập vào app: số chỗ cắt, bộ truyền động lấy theo mẫu (fixCfg); PIR, tụ phân áp, kiểu truyền động theo số liệu (cfgPatch)
+    { id: 'MC_SF6_2', type: 'MC', label: 'Máy cắt SF6 2 chỗ cắt/pha', fixCfg: ['breaks', 'drives'],
+      cfg: { variant: 'sf6', breaks: 2, drives: '3', pir: '1', gradCap: '1', mech: 'hydraulic' } },
+    { id: 'MC_SF6_4', type: 'MC', label: 'Máy cắt SF6 4 chỗ cắt/pha', fixCfg: ['breaks', 'drives'],
+      cfg: { variant: 'sf6', breaks: 4, drives: '3', pir: '1', gradCap: '1', mech: 'hydraulic' } },
+    { id: 'MC_SF6_4H', type: 'MC', label: 'Máy cắt SF6 4 chỗ cắt/pha, hai trụ truyền động mỗi pha', fixCfg: ['breaks', 'drives'],
+      cfg: { variant: 'sf6', breaks: 4, drives: '3x2', pir: '1', gradCap: '1', mech: 'hydraulic' } },
     { id: 'TU_CVT', type: 'TU', label: 'TU kiểu tụ (CVT)', cfg: { variant: 'cvt' } },
     { id: 'TU_IND', type: 'TU', label: 'TU kiểu cuộn dây (cảm ứng)', cfg: { variant: 'ind' } },
     { id: 'TI_OIL', type: 'TI', label: 'TI cách điện dầu ≥110 kV', cfg: { variant: 'oil110' } },
@@ -115,6 +123,39 @@
     return hit === undefined ? text : Array.isArray(hit) ? String(hit[0]) : String(hit);
   }
 
+  // Cấu hình biên bản cần đổi để nhận đủ số liệu của phiếu (mẫu có fixCfg, hiện là MC nhiều chỗ cắt) → [[khóa cfg, giá trị]].
+  // Số chỗ cắt, bộ truyền động: theo mẫu. PIR, tụ phân áp: bật khi phiếu có số. Kiểu truyền động: theo ô "Kiểu truyền động"
+  // trên phiếu; không ghi mà có số áp lực thì thủy lực. Không bao giờ tắt tùy chọn biên bản đang bật.
+  const MC_MECH = [['khi nen', 'pneumatic'], ['thuy luc', 'hydraulic'], ['lo xo', 'spring']];
+  function cfgPatch(sheet, cfg) {
+    const t = templateById(sheet.template);
+    if (!t || !t.fixCfg) return [];
+    const c = cfg || {}, want = /** @type {Record<string, any>} */ ({});
+    t.fixCfg.forEach(k => { want[k] = t.cfg[k]; });
+    if (t.type === 'MC') {
+      const keys = Object.keys(sheet.values);
+      if (keys.some(k => /^mc\.t\.[^.]+\.pir$/.test(k))) want.pir = '1';
+      if (keys.some(k => k.startsWith('mc.cap.') || k.startsWith('cap.'))) want.gradCap = '1';
+      const m = fold(sheet.values['meta.mech']);
+      const hit = MC_MECH.find(([w]) => m.includes(w));
+      if (hit) want.mech = hit[1];
+      else if (keys.some(k => k.startsWith('mc.hyd.')) && (c.mech || 'spring') === 'spring') want.mech = 'hydraulic';
+    }
+    return Object.keys(want).filter(k => String(c[k] == null ? '' : c[k]) !== String(want[k])).map(k => [k, want[k]]);
+  }
+  const CFG_TEXT = {
+    breaks: ['Số chỗ cắt mỗi pha', v => String(v)],
+    drives: ['Bộ truyền động', v => ({ 1: '3 pha 1 bộ', 3: '3 pha 3 bộ', '3x2': '3 bộ, hai trụ mỗi pha' })[v] || String(v)],
+    pir: ['Điện trở đóng trước (PIR)', v => (v ? 'có' : 'không')],
+    gradCap: ['Tụ phân áp', v => (v ? 'có' : 'không')],
+    mech: ['Kiểu truyền động', v => ({ spring: 'lò xo', hydraulic: 'thủy lực', pneumatic: 'khí nén' })[v] || String(v)],
+  };
+  // [khóa, giá trị] → { label, cur, val } để hiện trên hộp thoại
+  const cfgText = (k, cur, val) => {
+    const x = CFG_TEXT[k] || [k, v => String(v)];
+    return { label: x[0], cur: cur == null || cur === '' ? x[1]('') : x[1](cur), val: x[1](val) };
+  };
+
   // Bảng đối chiếu phiếu ↔ biên bản. state: { v, cfg, type }.
   // → { rows: [{ key, label, sec, cur, val, kind: 'new' | 'same' | 'diff', cfg }], unknown, skipSecs, typeOk, counts }
   function plan(schema, state, sheet) {
@@ -140,8 +181,9 @@
 
   // Thay đổi sẽ ghi: ô mới luôn điền; ô khác số chỉ khi người dùng chọn lấy theo phiếu (take: Set khóa); ô trùng bỏ qua
   // → { v: { khóa: chữ }, cfg: [[đường dẫn, giá trị]], skip: [mục] }
+  // p.cfgPatch (nếu có, từ cfgPatch) luôn ghi: biểu mẫu phải đúng cấu hình của phiếu thì các ô mới nhận được số
   function changes(p, take, markSkip) {
-    const out = { v: /** @type {Record<string,string>} */ ({}), cfg: /** @type {Array<[string,string]>} */ ([]), skip: markSkip ? p.skipSecs.slice() : [] };
+    const out = { v: /** @type {Record<string,string>} */ ({}), cfg: /** @type {Array<[string,any]>} */ ((p.cfgPatch || []).slice()), skip: markSkip ? p.skipSecs.slice() : [] };
     p.rows.forEach(r => {
       if (r.kind === 'same' || (r.kind === 'diff' && !(take && take.has(r.key)))) return;
       if (r.cfg) out.cfg.push([r.cfg, r.val]); else out.v[r.key] = r.val;
@@ -190,5 +232,5 @@
   }
   const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];
 
-  window.FieldSheet = { TEMPLATES, CYCLES, CATALOG_HEAD, templateById, isManual, readSheet, plan, changes, match, catalogRows, templateForEquipment, cellText };
+  window.FieldSheet = { TEMPLATES, CYCLES, CATALOG_HEAD, templateById, isManual, cfgPatch, cfgText, readSheet, plan, changes, match, catalogRows, templateForEquipment, cellText };
 })();

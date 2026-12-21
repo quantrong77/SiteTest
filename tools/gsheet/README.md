@@ -59,6 +59,26 @@ Nên tạo phiếu khi còn có mạng. Khi mất mạng thì vẫn nhập đư�
 - Nhập xong thì đổi **Trạng thái** ở đầu phiếu thành **Xong hiện trường**.
 - Khi nơi đo hay mất sóng: trên app Google Sheets của điện thoại hoặc máy tính bảng, mở menu ⋮ của file → bật **Khả dụng khi không có mạng**. Số nhập lúc mất mạng sẽ tự đồng bộ khi có mạng lại.
 
+## Máy cắt nhiều chỗ cắt
+
+Ngoài mẫu **Máy cắt SF6 ≥110 kV** (1 chỗ cắt/pha) có thêm ba mẫu:
+- **Máy cắt SF6 2 chỗ cắt/pha**
+- **Máy cắt SF6 4 chỗ cắt/pha**
+- **Máy cắt SF6 4 chỗ cắt/pha, hai trụ truyền động mỗi pha**: cuộn đóng, cuộn cắt đo riêng từng trụ.
+
+Bảng thời gian và R tiếp xúc tách từng chỗ cắt (A1, A2…). Ba mẫu này đều có sẵn cột thời gian điện trở đóng trước (PIR), mục tụ phân áp và mục áp lực thủy lực / khí nén. Máy không có PIR thì để trống cột đó; máy không có tụ phân áp hoặc dùng lò xo thì bỏ tích **Thực hiện** ở mục tương ứng.
+
+Ô **Kiểu truyền động** ở đầu phiếu nên ghi rõ "Lò xo", "Thủy lực" hoặc "Khí nén".
+
+Khi nhập phiếu vào app, app tự đổi cấu hình biên bản theo phiếu và báo trước khi điền:
+- số chỗ cắt và bộ truyền động lấy theo mẫu phiếu;
+- PIR và tụ phân áp được bật khi phiếu có số;
+- kiểu truyền động lấy theo ô Kiểu truyền động.
+
+App không tắt tùy chọn biên bản đang bật.
+
+Nút chép danh mục của app luôn gợi ý mẫu 1 chỗ cắt. Máy cắt nhiều chỗ cắt thì sửa lại cột **Mẫu phiếu** ở DM_THIETBI.
+
 ## Mẫu Chống sét van, Dao cách ly và cột Đánh giá nhanh
 
 Hai mẫu **Chống sét van không khe hở (bộ 3 pha)** (QĐ 1901 Điều 15, Bảng 26 mục II) và **Dao cách ly, dao tiếp địa (3 pha)** (Điều 13, Bảng 22) chỉ có trên Google Sheet, vì app chưa có biên bản cho hai loại này. Phiếu dùng để nhập ở hiện trường và lập BBTN từ phiếu; app chưa nhập được.
