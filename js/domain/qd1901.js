@@ -286,6 +286,21 @@
       MC_SF6_PUR_OPER: 97, // > 97 % — MC đã qua vận hành
       MC_SO2_NEW: 2,       // SO2 < 2 ppmv — MC mới
       MC_SO2_OPER: 12,     // SO2 < 12 ppmv — MC đã qua vận hành
+      // Dao cách ly, dao tiếp địa — Điều 13 (sau Bảng 22)
+      DCL_IR_MAIN_MIN: 1000, // R cách điện phần dẫn điện sơ cấp – đất, giữa các cực (Mêgômmet ≥2500 V) ≥1000 MΩ
+      DCL_IR_CTRL_MIN: 2,    // R cách điện mạch điều khiển – đất (Mêgômmet 500 V) ≥2 MΩ
+      DCL_RC_PHASE: 50,      // R tiếp xúc mạch chính giữa các pha lệch ≤50 % (khi NSX không quy định)
+      DCL_RC_I_MIN: 100,     // dòng đo R tiếp xúc mạch chính ≥100 A DC
+      DCL_AUX_R_A: 50,       // R tiếp xúc tiếp điểm phụ loại 2–10 A ≤50 Ω
+      DCL_AUX_R_B: 1,        // … loại 200 mA ≤1 Ω
+      // Chống sét van không khe hở — Điều 15 (sau Bảng 26)
+      CSV_IR_MAIN_MIN: 1000, // R cách điện phần chính (Mêgômmet ≥2500 V) ≥1000 MΩ
+      CSV_IR_BASE_MIN: 2,    // R cách điện phần đế (Mêgômmet 1000 V) ≥2 MΩ
+      CSV_LEAK_OK: 2,        // Irò ≤2 mA (hoặc ≤1,3 × Irò*): vận hành bình thường
+      CSV_LEAK_REF_X: 1.3,   // hệ số so với Irò* ngay sau đóng điện lần đầu
+      CSV_LEAK_WARN: 2.8,    // 2 < Irò ≤2,8 mA: cảnh báo; >2,8 mA: tách khỏi vận hành đo cách điện
+      CSV_IR_RES_X: 4,       // dòng rò thành phần điện trở ≤4 lần giá trị khởi đầu
+      CSV_TEMP_SPREAD: 10,   // nhiệt độ 3 pha cùng ngăn lộ lệch ≤10 °C
     },
     // Mô tả từng ngưỡng cho trang Bộ tiêu chí (Admin chỉnh theo đơn vị; giá trị trong LIMITS luôn là giá trị gốc QĐ 1901)
     LIMIT_INFO: {
@@ -359,6 +374,19 @@
       MC_SF6_PUR_OPER: { type: 'MC', sec: 'sf6', label: 'Độ tinh khiết khí SF6 tối thiểu — MC đã qua vận hành', unit: '%', source: 'Điều 12' },
       MC_SO2_NEW: { type: 'MC', sec: 'sf6', label: 'Nồng độ SO2 tối đa — MC mới', unit: 'ppmv', source: 'Điều 12' },
       MC_SO2_OPER: { type: 'MC', sec: 'sf6', label: 'Nồng độ SO2 tối đa — MC đã qua vận hành', unit: 'ppmv', source: 'Điều 12' },
+      DCL_IR_MAIN_MIN: { type: 'DCL', sec: 'ir', label: 'R cách điện phần dẫn điện sơ cấp – đất, giữa các cực tối thiểu (Mêgômmet ≥2500 V)', unit: 'MΩ', source: 'Điều 13' },
+      DCL_IR_CTRL_MIN: { type: 'DCL', sec: 'ir', label: 'R cách điện mạch điều khiển – đất tối thiểu (500 V)', unit: 'MΩ', source: 'Điều 13' },
+      DCL_RC_PHASE: { type: 'DCL', sec: 'rc', label: 'R tiếp xúc mạch chính — lệch giữa các pha tối đa (khi NSX không quy định)', unit: '%', source: 'Điều 13' },
+      DCL_RC_I_MIN: { type: 'DCL', sec: 'rc', label: 'Dòng điện một chiều tối thiểu khi đo R tiếp xúc mạch chính', unit: 'A', source: 'Điều 13' },
+      DCL_AUX_R_A: { type: 'DCL', sec: 'aux', label: 'R tiếp xúc tiếp điểm phụ tối đa — loại dòng định mức 2–10 A', unit: 'Ω', source: 'Điều 13' },
+      DCL_AUX_R_B: { type: 'DCL', sec: 'aux', label: 'R tiếp xúc tiếp điểm phụ tối đa — loại dòng định mức 200 mA', unit: 'Ω', source: 'Điều 13' },
+      CSV_IR_MAIN_MIN: { type: 'CSV', sec: 'ir', label: 'R cách điện phần chính tối thiểu (Mêgômmet ≥2500 V)', unit: 'MΩ', source: 'Điều 15' },
+      CSV_IR_BASE_MIN: { type: 'CSV', sec: 'ir', label: 'R cách điện phần đế tối thiểu (Mêgômmet 1000 V)', unit: 'MΩ', source: 'Điều 15' },
+      CSV_LEAK_OK: { type: 'CSV', sec: 'leak', label: 'Dòng rò tổng Irò — vận hành bình thường tối đa (khi NSX không quy định)', unit: 'mA', source: 'Điều 15' },
+      CSV_LEAK_REF_X: { type: 'CSV', sec: 'leak', label: 'Dòng rò tổng — hệ số tối đa so với Irò* ngay sau đóng điện lần đầu', unit: 'lần', source: 'Điều 15' },
+      CSV_LEAK_WARN: { type: 'CSV', sec: 'leak', label: 'Dòng rò tổng — ngưỡng cảnh báo trên (vượt: tách CSV khỏi vận hành)', unit: 'mA', source: 'Điều 15' },
+      CSV_IR_RES_X: { type: 'CSV', sec: 'leak', label: 'Dòng rò thành phần điện trở — tối đa so với giá trị khởi đầu', unit: 'lần', source: 'Điều 15' },
+      CSV_TEMP_SPREAD: { type: 'CSV', sec: 'visual', label: 'Nhiệt độ 3 pha CSV cùng ngăn lộ — chênh lệch tối đa', unit: '°C', source: 'Điều 15' },
     },
     REF: {
       visual: 'Điều 9 Bảng 1',

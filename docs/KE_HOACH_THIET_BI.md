@@ -539,9 +539,11 @@ Template: `MC_SF6_220kV` (1 chỗ cắt), `MC_SF6_500kV_2 buong cat`, `..._co tu
 | 4.6 | Nhập file TM1800 (.arc) ✅ |
 | 4.7 | Test 4 cấu hình mẫu, Hướng dẫn, mở ô MC |
 
-### GĐ 5–6. DCL, CSV và các loại khác ⬜
-- DCL: IR, R tiếp xúc mạch chính và dao tiếp địa, tiếp điểm phụ, thao tác, liên động, cao áp (≤35 kV).
-- CSV: IR phần chính và đế, dòng rò tổng và thành phần điện trở, nhiệt độ 3 pha, bộ đếm sét.
+### GĐ 5–6. DCL, CSV ✅ và các loại khác ⬜
+- DCL ✅ (`js/domain/types/dcl/`, 21/12/2026): 7 mục theo BBTN mẫu của đơn vị. Có thao tác, liên động, tiếp điểm phụ, thời gian thao tác; IR sơ cấp và mạch điều khiển; R tiếp xúc (dòng đo, mạch chính, dao tiếp địa 1–2); động cơ; cao áp (Bảng 23, chỉ ≤35 kV); R tiếp điểm phụ (1 bảng hoặc theo pha). Cấu hình: 1 / 3 bộ truyền động, số dao tiếp địa, động cơ. Ma trận chu kỳ theo Bảng 22 (PDF gốc trang 39–40).
+- CSV ✅ (`js/domain/types/csv/`, 21/12/2026): 6 mục theo BBTN mẫu của đơn vị. Có bên ngoài và nhiệt độ 3 pha; IR cả bộ, từng phần tử, phần đế; dòng rò tổng, đồng hồ, thành phần điện trở, sóng hài bậc 3; Uref tại Iref; bộ đếm sét; tổn hao công suất (theo mẫu đơn vị, ghi nhận). Cấu hình: 1–4 phần tử mỗi pha. Ma trận theo Bảng 26 mục II (PDF gốc trang 43). Chưa có: CSV có khe hở (mục I).
+- Mẫu BBTN trống tạo ngoài repo (`Template/DCL`, `Template/CSV`) từ BBTN của đơn vị, đã xóa số liệu và tên người.
+- Chưa có: nhập BBTN cũ, gửi QLTN cho DCL, CSV.
 - Các loại khác làm theo quy trình 2.3.
 
 ### Rủi ro và cách xử lý

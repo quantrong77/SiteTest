@@ -7,7 +7,6 @@
 const fs = require('fs');
 const path = require('path');
 const h = require('../../test/harness.js');
-const { MANUAL } = require('./manual-templates.cjs');
 
 const OUT = path.join(__dirname, 'apps-script', 'Spec.gs');
 
@@ -36,7 +35,8 @@ function gridRows(g) {
   const out = [['G', g.id, strip(g.title), cols.map(c => c.k), cols.map(c => strip(c.label || c.defLabel || c.k)), cols.map(c => opts(c.options))]];
   rows.forEach(r => {
     const mask = cols.map(c => (g.skip && g.skip(r.k, c.k) ? '0' : '1')).join('');
-    if (mask.includes('1')) out.push(['R', g.id, r.k, strip(r.label || r.defLabel || r.k), mask]);
+    // sheetRule: quy tắc đánh giá nhanh của phiếu (cột L), khai báo ở hàng bảng của biểu mẫu app (chỉ ngưỡng QĐ 1901)
+    if (mask.includes('1')) out.push(['R', g.id, r.k, strip(r.label || r.defLabel || r.k), mask].concat(r.sheetRule ? [r.sheetRule] : []));
   });
   return out.length > 1 ? out : [];
 }
@@ -56,15 +56,10 @@ function sectionRows(sec) {
 }
 
 function buildSpec() {
-  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC));
+  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV));
   const ET = ctx.EquipmentTypes;
   const { TEMPLATES, CYCLES } = ctx.FieldSheet;
   const templates = TEMPLATES.map(t => {
-    if (t.manual) { // mẫu chỉ có trên sheet (app chưa có biểu mẫu): lấy từ manual-templates.cjs
-      const m = MANUAL.find(x => x.id === t.id);
-      if (!m) throw new Error(`Thiếu mẫu ${t.id} trong manual-templates.cjs`);
-      return Object.assign({}, m, { label: t.label });
-    }
     const T = ET.get(t.type);
     const cfg = T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg));
     const schema = T.buildSchema(cfg);

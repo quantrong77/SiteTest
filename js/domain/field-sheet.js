@@ -23,9 +23,13 @@
     { id: 'TU_CVT', type: 'TU', label: 'TU kiểu tụ (CVT)', cfg: { variant: 'cvt' } },
     { id: 'TU_IND', type: 'TU', label: 'TU kiểu cuộn dây (cảm ứng)', cfg: { variant: 'ind' } },
     { id: 'TI_OIL', type: 'TI', label: 'TI cách điện dầu ≥110 kV', cfg: { variant: 'oil110' } },
-    // app chưa có biểu mẫu BBTN: phiếu chỉ để nhập hiện trường và đánh giá nhanh trên sheet (tools/gsheet/manual-templates.cjs)
-    { id: 'CSV_ZNO', type: 'CSV', label: 'Chống sét van không khe hở (bộ 3 pha)', manual: true },
-    { id: 'DCL', type: 'DCL', label: 'Dao cách ly, dao tiếp địa (3 pha)', manual: true },
+    // Chống sét van: số phần tử mỗi pha theo mẫu (fixCfg); mẫu thường dùng 2 phần tử (CSV 220 kV)
+    { id: 'CSV_ZNO', type: 'CSV', label: 'Chống sét van không khe hở, 2 phần tử/pha', fixCfg: ['elems'], cfg: { elems: 2 } },
+    { id: 'CSV_ZNO_1', type: 'CSV', label: 'Chống sét van không khe hở, 1 phần tử/pha', fixCfg: ['elems'], cfg: { elems: 1 } },
+    { id: 'CSV_ZNO_4', type: 'CSV', label: 'Chống sét van không khe hở, 4 phần tử/pha', fixCfg: ['elems'], cfg: { elems: 4 } },
+    // Dao cách ly: bộ truyền động theo mẫu (fixCfg); phiếu có sẵn 2 dao tiếp địa và động cơ (không có thì để trống, bỏ tích)
+    { id: 'DCL', type: 'DCL', label: 'Dao cách ly 3 pha 3 bộ truyền động', fixCfg: ['drives'], cfg: { drives: '3', es: 2, motor: '1' } },
+    { id: 'DCL_1', type: 'DCL', label: 'Dao cách ly 3 pha 1 bộ truyền động', fixCfg: ['drives'], cfg: { drives: '1', es: 2, motor: '1' } },
   ];
   const MANUAL_TYPES = TEMPLATES.filter(t => t.manual).map(t => t.type);
   // Lần thí nghiệm trên phiếu (QĐ 1901) và các lần làm đủ mọi hạng mục
@@ -123,7 +127,7 @@
     return hit === undefined ? text : Array.isArray(hit) ? String(hit[0]) : String(hit);
   }
 
-  // Cấu hình biên bản cần đổi để nhận đủ số liệu của phiếu (mẫu có fixCfg, hiện là MC nhiều chỗ cắt) → [[khóa cfg, giá trị]].
+  // Cấu hình biên bản cần đổi để nhận đủ số liệu của phiếu (mẫu có fixCfg: MC nhiều chỗ cắt, CSV, DCL) → [[khóa cfg, giá trị]].
   // Số chỗ cắt, bộ truyền động: theo mẫu. PIR, tụ phân áp: bật khi phiếu có số. Kiểu truyền động: theo ô "Kiểu truyền động"
   // trên phiếu; không ghi mà có số áp lực thì thủy lực. Không bao giờ tắt tùy chọn biên bản đang bật.
   const MC_MECH = [['khi nen', 'pneumatic'], ['thuy luc', 'hydraulic'], ['lo xo', 'spring']];
@@ -141,6 +145,13 @@
       if (hit) want.mech = hit[1];
       else if (keys.some(k => k.startsWith('mc.hyd.')) && (c.mech || 'spring') === 'spring') want.mech = 'hydraulic';
     }
+    if (t.type === 'DCL') {
+      // dao tiếp địa: theo số hàng có số liệu (không giảm số dao biên bản đang có); động cơ: bật khi phiếu có số
+      const keys = Object.keys(sheet.values);
+      const es = keys.some(k => /^dcl\.rc\.es2\./.test(k)) ? 2 : keys.some(k => /^dcl\.rc\.es1\./.test(k)) ? 1 : 0;
+      if (es > (+c.es || 0)) want.es = es;
+      if (keys.some(k => k.startsWith('dcl.motor.')) && !c.motor) want.motor = '1';
+    }
     return Object.keys(want).filter(k => String(c[k] == null ? '' : c[k]) !== String(want[k])).map(k => [k, want[k]]);
   }
   const CFG_TEXT = {
@@ -149,6 +160,9 @@
     pir: ['Điện trở đóng trước (PIR)', v => (v ? 'có' : 'không')],
     gradCap: ['Tụ phân áp', v => (v ? 'có' : 'không')],
     mech: ['Kiểu truyền động', v => ({ spring: 'lò xo', hydraulic: 'thủy lực', pneumatic: 'khí nén' })[v] || String(v)],
+    elems: ['Số phần tử mỗi pha', v => String(v)],
+    es: ['Số dao tiếp địa', v => String(v || 0)],
+    motor: ['Truyền động động cơ', v => (v ? 'có' : 'không')],
   };
   // [khóa, giá trị] → { label, cur, val } để hiện trên hộp thoại
   const cfgText = (k, cur, val) => {

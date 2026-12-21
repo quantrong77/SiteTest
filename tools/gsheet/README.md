@@ -33,9 +33,9 @@ Các mẫu đang có:
 - Kháng điện dầu;
 - Máy cắt SF6;
 - TU kiểu tụ, TU kiểu cuộn dây;
-- TI cách điện dầu.
-
-Chống sét van và dao cách ly sẽ có khi app có biểu mẫu cho hai loại này.
+- TI cách điện dầu;
+- Chống sét van không khe hở 1, 2 hoặc 4 phần tử/pha;
+- Dao cách ly 3 pha 1 hoặc 3 bộ truyền động.
 
 ## Tạo phiếu (văn phòng, trước khi đi hiện trường)
 
@@ -81,9 +81,13 @@ Nút chép danh mục của app luôn gợi ý mẫu 1 chỗ cắt. Máy cắt n
 
 ## Mẫu Chống sét van, Dao cách ly và cột Đánh giá nhanh
 
-Hai mẫu **Chống sét van không khe hở (bộ 3 pha)** (QĐ 1901 Điều 15, Bảng 26 mục II) và **Dao cách ly, dao tiếp địa (3 pha)** (Điều 13, Bảng 22) chỉ có trên Google Sheet, vì app chưa có biên bản cho hai loại này. Phiếu dùng để nhập ở hiện trường và lập BBTN từ phiếu; app chưa nhập được.
+Mẫu **Chống sét van** (QĐ 1901 Điều 15, Bảng 26 mục II) và **Dao cách ly** (Điều 13, Bảng 22) sinh từ biểu mẫu của app, theo đúng mục của BBTN mẫu của đơn vị. Phiếu nhập vào app được như các loại khác.
 
-Bảng QĐ 1901 đang có không tách rõ từng cột chu kỳ cho hai loại này, nên phiếu hiện **mọi mục**. Mục nào không làm thì bỏ tích **Thực hiện**.
+- **Chống sét van:** 3 mẫu theo số phần tử mỗi pha (1, 2, 4). Mục 6 *Đo tổn hao công suất* theo mẫu của đơn vị, không có trong Bảng 26, nên không tự hiện theo chu kỳ.
+- **Dao cách ly:** 2 mẫu theo số bộ truyền động (1 bộ, 3 bộ). Phiếu có sẵn 2 dao tiếp địa và mục động cơ; máy không có thì để trống hoặc bỏ tích **Thực hiện**.
+- **Chu kỳ:** theo cột của Bảng 22, 26 trong bản PDF gốc. Ví dụ định kỳ 1 năm của CSV chỉ có mục dòng rò; cao áp DCL chỉ có ở lần sau lắp đặt.
+- Khi nhập vào app, biên bản tự đổi cấu hình theo phiếu: số phần tử của CSV; bộ truyền động, số dao tiếp địa, động cơ của DCL.
+- Phiếu CSV, DCL tạo bằng mẫu cũ (trước bản này) có khóa ô khác. App không nhận các ô đó. Tạo lại phiếu bằng mẫu mới.
 
 Ở hai mẫu này, cột **Đánh giá nhanh** (cột L) tự ghi Đạt / Cảnh báo / Không đạt ngay khi nhập số. Cột chỉ dùng ngưỡng ghi rõ trong QĐ 1901:
 
@@ -96,6 +100,7 @@ Bảng QĐ 1901 đang có không tách rõ từng cột chu kỳ cho hai loại 
 | Nhiệt độ 3 pha CSV | chênh ≤ 10 °C |
 | R tiếp xúc mạch chính DCL | lệch giữa các pha (Rmax − Rmin)/Rmin ≤ 50 %; ≤ giới hạn NSX nếu nhập |
 | R tiếp xúc dao tiếp địa DCL | chỉ so giới hạn NSX nếu nhập |
+| Bộ đếm sét, đồng hồ dòng rò CSV | chọn Đạt / Không đạt |
 | R tiếp điểm phụ DCL | ≤ 50 Ω (loại 2–10 A) hoặc ≤ 1 Ω (loại 200 mA) |
 | Kiểm tra bên ngoài, thao tác, liên động, cao áp | chọn Đạt / Không đạt |
 
@@ -123,6 +128,6 @@ App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu
 
 ## Khi app thay đổi biểu mẫu
 
-Người phát triển chạy `node tools/gsheet/build-spec.cjs` để sinh lại `Spec.gs`. Mẫu CSV, DCL viết tay trong `tools/gsheet/manual-templates.cjs`. Test `test/gsheet.test.js` sẽ báo nếu quên.
+Người phát triển chạy `node tools/gsheet/build-spec.cjs` để sinh lại `Spec.gs`. Quy tắc đánh giá nhanh khai báo ở hàng bảng của biểu mẫu app (`sheetRule`, vd `js/domain/types/csv/schema.js`); `cols` giới hạn quy tắc vào một số cột. Test `test/gsheet.test.js` sẽ báo nếu quên.
 
 Sau đó, ở file Google Sheet: dán lại `Spec.gs` (và `Code.gs` nếu có đổi), rồi chọn menu **Phiếu hiện trường → Cài đặt / dựng lại mẫu**. Bước này chỉ dựng lại các tab MAU_…; HOME, DM_THIETBI và các tab phiếu đã nhập giữ nguyên.

@@ -26,7 +26,7 @@ test('Spec.gs khớp biểu mẫu hiện tại của app (đổi biểu mẫu th
 
 test('khóa ô trong mẫu phiếu là khóa số liệu của app, không trùng, không chứa ký tự ngăn cách', () => {
   const g = loadGs();
-  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC));
+  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV));
   g.SPEC.templates.filter(t => !t.manual).forEach(t => {
     const T = ctx.EquipmentTypes.get(t.type);
     const schema = T.buildSchema(T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg)));
@@ -217,23 +217,20 @@ test('luồng trên bảng tính giả: cài đặt, chọn trạm / thiết b�
   assert.match(String(home.getRange(10, 2).getValue()), /Thiếu: Thiết bị/);
 });
 
-test('mẫu CSV, DCL (chỉ trên sheet): đủ mục theo Điều 15, 13; khóa không trùng; có quy tắc đánh giá nhanh', () => {
+test('mẫu CSV, DCL sinh từ biểu mẫu app: mục theo BBTN của đơn vị, chu kỳ Bảng 26 / Bảng 22, có quy tắc đánh giá nhanh', () => {
   const g = loadGs();
   const csv = g.templateById('CSV_ZNO'), dcl = g.templateById('DCL');
-  assert.ok(csv.manual && dcl.manual);
-  ['vis', 'ir', 'leak', 'ref', 'counter', 'res', 'thermal'].forEach(id => assert.ok(csv.sections.some(s => s.id === id), 'CSV ' + id));
-  ['vis', 'op', 'ir', 'rc', 'aux', 'hv'].forEach(id => assert.ok(dcl.sections.some(s => s.id === id), 'DCL ' + id));
-  [csv, dcl].forEach(t => {
-    const seen = new Set();
-    g.layoutRows(t).forEach(r => {
-      const a = r.v[0];
-      if (!a.startsWith('#F|') && !a.startsWith('#R|')) return;
-      const k = a.startsWith('#F|') ? a : a.split('|').slice(0, 3).join('|');
-      assert.ok(!seen.has(k), `${t.id}: trùng ${k}`); seen.add(k);
-    });
-    assert.ok(t.head.some(f => f[1] === 'meta.reason'), 'có Lý do thí nghiệm để điền theo chu kỳ');
-  });
-  assert.strictEqual(g.sectionInCycle(csv, 'leak', 'P1'), true, 'không có ma trận chu kỳ: mọi mục hiện');
+  assert.ok(!csv.manual && !dcl.manual);
+  assert.deepStrictEqual([...csv.sections.map(s => s.id)], ['visual', 'ir', 'leak', 'ref', 'counter', 'loss']);
+  assert.deepStrictEqual([...dcl.sections.map(s => s.id)], ['visual', 'op', 'ir', 'rc', 'motor', 'hv', 'aux']);
+  const rules = t => t.sections.flatMap(s => s.rows).filter(r => r[0] === 'R' && r[5]).map(r => `${r[1]}|${r[2]}`);
+  ['csv.ir|e1', 'csv.ir|base', 'csv.leak|it', 'csv.leak|ir', 'csv.therm|t', 'csv.cntok|cnt'].forEach(k => assert.ok(rules(csv).includes(k), k));
+  ['dcl.ir|main', 'dcl.ir|ctrl', 'dcl.rc|main', 'dcl.op|lock', 'dcl.aux|A1'].forEach(k => assert.ok(rules(dcl).includes(k), k));
+  assert.strictEqual(g.sectionInCycle(csv, 'leak', 'P1'), true);
+  assert.strictEqual(g.sectionInCycle(csv, 'ir', 'P1'), false);
+  assert.strictEqual(g.sectionInCycle(dcl, 'hv', 'P3'), false);
+  assert.strictEqual(g.sectionInCycle(dcl, 'rc', 'P3'), true);
+  ['CSV_ZNO_1', 'CSV_ZNO_4', 'DCL_1'].forEach(id => assert.ok(g.templateById(id), id));
 });
 
 test('đánh giá nhanh: ngưỡng IR, dòng rò CSV, lệch R tiếp xúc, nhiệt độ, Đạt/Không đạt, giới hạn NSX', () => {
@@ -278,17 +275,17 @@ test('luồng CSV trên bảng tính giả: nhập dòng rò → cột Đánh gi
   const edit = (r, c, v) => { home.getRange(r, c).setValue(v); g.onEdit({ range: home.getRange(r, c) }); };
   edit(3, 2, 'TBA Giả'); edit(4, 2, 'CS 171');
   assert.strictEqual(home.getRange(5, 2).getValue(), csv.label);
-  home.getRange(6, 2).setValue('Định kỳ 1 năm'); home.getRange(7, 2).setValue(new Date(2026, 11, 21));
+  home.getRange(6, 2).setValue('Định kỳ 3 năm'); home.getRange(7, 2).setValue(new Date(2026, 11, 21));
   edit(9, 2, true);
   const ph = f.ss.getSheetByName('TBA Giả_CS 171_2026-12-21');
   const vals = ph.getRange(1, 1, ph.getLastRow(), 10).getValues();
   const rowOf = k => vals.findIndex(v => String(v[0]).startsWith(k)) + 1;
-  assert.strictEqual(vals[rowOf('#F|meta.reason') - 1][2], 'Định kỳ 1 năm');
-  const ri = rowOf('#R|csv.leak|i|');
+  assert.strictEqual(vals[rowOf('#F|meta.reason') - 1][2], 'Định kỳ 3 năm');
+  const ri = rowOf('#R|csv.leak|it|');
   ph.getRange(ri, 3, 1, 3).setValues([['1,1', '2,5', '1,0']]);
   g.onEdit({ range: ph.getRange(ri, 4) });
   assert.match(String(ph.getRange(ri, g.EV).getValue()), /^Cảnh báo: Pha B 2,5 mA/);
-  const rm = rowOf('#R|csv.ir|main|');
+  const rm = rowOf('#R|csv.ir|e1|');
   ph.getRange(rm, 3, 1, 3).setValues([['20000', '15000', '900']]);
   g.onEdit({ range: ph.getRange(rm, 5) });
   assert.match(String(ph.getRange(rm, g.EV).getValue()), /^Không đạt: Pha C 900 < 1000 MΩ/);

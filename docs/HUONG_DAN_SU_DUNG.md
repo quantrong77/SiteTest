@@ -157,7 +157,7 @@ Mở app, bấm **Mới**, hoặc bấm **Thí nghiệm hiện trường** ở d
 | Phần | Dùng để |
 |---|---|
 | **Biên bản đang mở** | Loại thiết bị, S/N, trạm, ngày, lý do, đã lưu CSDL chưa. Bấm **Tiếp tục ›** để nhập tiếp |
-| **Lập biên bản mới** | Bấm ô loại thiết bị (có biểu tượng: **Máy biến áp**, **Biến dòng điện**, **Biến điện áp**, **Kháng điện dầu**, **Máy cắt**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
+| **Lập biên bản mới** | Bấm ô loại thiết bị (có biểu tượng: **Máy biến áp**, **Biến dòng điện**, **Biến điện áp**, **Kháng điện dầu**, **Máy cắt**, **Dao cách ly, dao tiếp địa**, **Chống sét van**). Ô mờ ghi **Sắp có** kèm điều QĐ 1901: loại đang phát triển, chưa bấm được |
 | **Biên bản gần đây** | 12 biên bản mới nhất trong CSDL (cần đăng nhập), mọi loại thiết bị. Có nhiều loại thì có nút lọc. **Mở** để mở biên bản; **Tất cả biên bản ›** sang trang `DB` |
 
 - Mở biên bản (CSDL, file .json, BBTN cũ) là vào đúng trang con của loại thiết bị. Biên bản cũ chưa ghi loại mở thành máy biến áp.
@@ -707,6 +707,60 @@ Dùng như [MBA](#ql-gui-sang-qltn), phiếu QLTN “Thí nghiệm máy cắt SF
 - **Không có ô trên phiếu** (hộp thoại liệt kê kèm giá trị để nhập tay): thời gian và độ không đồng thời điện trở đóng trước của MC 1 chỗ cắt; cách điện cuộn trụ 2 (trừ MC 4 chỗ cắt); tiếp điểm phụ quá 12 dòng; ∆P/t ghi dạng “20/15”.
 - Mục 9: app điền hàng sơ cấp – đất và hàng “giữa 2 tiếp điểm ở trạng thái mở” (nhập điện áp, thời gian, đánh giá ở 3 ô “Giữa 2 tiếp điểm mở” của mục 9). Đã đối chiếu đủ tên ô với phiếu thật ngày 09/12/2026.
 - Ô đánh giá QLTN chỉ có Đạt / Không đạt: hạng mục app đánh giá “Cần xem xét” để trống, chọn tay hoặc chọn ở Tổng hợp.
+
+## `DCL` Dao cách ly, dao tiếp địa
+
+Biên bản dao cách ly, dao tiếp địa, đánh giá theo QĐ 1901 Điều 13 (Bảng 22, Bảng 23). Một BBTN cho một bộ 3 pha: số chế tạo chung, hoặc ghi riêng từng pha. Trên trang chính bấm ô **Dao cách ly, dao tiếp địa**.
+
+- **Chưa có với dao cách ly:** nhập BBTN cũ, gửi QLTN, số liệu xuất xưởng.
+
+### DCL · Khởi tạo (mục 0)
+
+Bước ④ **Mẫu & cấu hình**:
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 “BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM DAO CÁCH LY” và 7 đề mục) |
+| **Bộ truyền động** | 3 pha 1 bộ: mạch điều khiển, động cơ, tiếp điểm phụ một bảng chung. 3 pha 3 bộ: theo pha; tiếp điểm phụ in thành bảng “- Pha A / B / C” |
+| **Số dao tiếp địa** | 0–2. Mỗi dao một hàng R tiếp xúc |
+| **Truyền động động cơ** | Không có thì bỏ mục 5 (Thí nghiệm động cơ) |
+| **Số dòng bảng tiếp điểm phụ** | Mỗi bộ truyền động |
+
+### DCL · Các hạng mục
+
+| Mục | Đánh giá |
+|---|---|
+| 1. Kiểm tra bên ngoài | Chọn Đạt / Không đạt |
+| 2. Hoạt động cơ khí | Thao tác bằng tay, từ xa 3 lần, liên động với dao tiếp địa, tiếp điểm phụ: chọn theo pha. Thời gian thao tác đóng / mở: ghi nhận (theo NSX) |
+| 3. Điện trở cách điện | Sơ cấp – đất ≥1000 MΩ (Mêgômmet ≥2500 V); mạch điều khiển ≥2 MΩ (500 V) |
+| 4. Điện trở tiếp xúc | Dòng đo ≥100 A DC (thấp hơn: cần xem xét). Nhập R tối đa của NSX thì so với NSX; không có thì mạch chính lệch giữa các pha (Rmax − Rmin)/Rmin ≤50 %. Dao tiếp địa: chỉ so NSX |
+| 5. Động cơ | R cách điện cuộn dây 1000 V DC, R một chiều: ghi nhận |
+| 6. Cao áp xoay chiều | Chỉ DCL ≤35 kV, lần sau lắp đặt. App nhắc mức thử theo Bảng 23 (DCL đã vận hành: 80 %) |
+| 7. Tiếp điểm phụ | Chọn loại: 2–10 A (≤50 Ω) hoặc 200 mA (≤1 Ω). Ô ghi nhiều số (“0,3/0,4”) lấy số lớn nhất |
+
+## `CSV` Chống sét van
+
+Biên bản chống sét van không khe hở (oxit kim loại), đánh giá theo QĐ 1901 Điều 15 (Bảng 26 mục II). Một BBTN cho một bộ 3 pha, số chế tạo riêng từng pha. Trên trang chính bấm ô **Chống sét van**.
+
+- **Chưa có:** CSV có khe hở (Bảng 26 mục I), nhập BBTN cũ, gửi QLTN.
+
+### CSV · Khởi tạo (mục 0)
+
+| Ô | Ghi chú |
+|---|---|
+| **Mẫu BBTN** | Nạp mẫu trống của đơn vị (.docx, trang 1 “BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM CHỐNG SÉT VAN” và 6 đề mục) |
+| **Số phần tử (tầng) mỗi pha** | 1–4. 2 phần tử ghi “Tầng dưới (phần tử 1)”, “Tầng trên (phần tử 2)” như mẫu. Bảng cách điện và tổn hao có một hàng cho mỗi phần tử |
+
+### CSV · Các hạng mục
+
+| Mục | Đánh giá |
+|---|---|
+| 1. Kiểm tra bên ngoài | Chọn Đạt / Không đạt. Bảng nhiệt độ 3 pha (soi phát nhiệt, CSV đang vận hành): chênh ≤10 °C; vượt thì app ghi tách pha nóng nhất |
+| 2. Điện trở cách điện | Cả bộ, từng phần tử ≥1000 MΩ (Mêgômmet ≥2500 V); phần đế ≥2 MΩ (1000 V). Cột điện áp đo in thành “Đo ở … VDC” |
+| 3. Dòng rò | Tổng Irò (đo hoặc đọc đồng hồ): ≤2 mA hoặc ≤1,3 × Irò* đạt; 2–2,8 mA cần xem xét; >2,8 mA không đạt. Thành phần điện trở ≤4 lần giá trị khởi đầu (chưa nhập khởi đầu: ghi nhận). Sóng hài bậc 3: ghi nhận |
+| 4. Điện áp tại dòng tham chiếu | Nhập Uref tối thiểu của NSX thì so; không có thì ghi nhận |
+| 5. Bộ đếm sét, đồng hồ dòng rò | Số đếm trước / sau khi thử; chọn Đạt / Không đạt theo pha |
+| 6. Tổn hao công suất | Theo mẫu của đơn vị (không có trong Bảng 26): I, P, C, điện áp đo, sơ đồ đo theo pha × phần tử; ghi nhận và so giữa các pha |
 
 ## `ĐC` Bảng đối chiếu
 

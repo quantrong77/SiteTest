@@ -37,6 +37,9 @@ TEMPLATES = {
     "KH": ROOT / "Template" / "KH" / "BBTN_KH.docx",
     # Máy cắt SF6 (bản trống của mẫu BBTN MC 500 kV 4 chỗ cắt, tạo ngoài repo, Template/MC)
     "MC": ROOT / "Template" / "MC" / "BBTN_MC.docx",
+    # Dao cách ly, chống sét van (bản trống của BBTN mẫu của đơn vị, tạo ngoài repo, Template/DCL, Template/CSV)
+    "DCL": ROOT / "Template" / "DCL" / "BBTN_DCL.docx",
+    "CSV": ROOT / "Template" / "CSV" / "BBTN_CSV.docx",
 }
 FACTORY = ROOT / "ThinghiemHientruongMBA" / "Bao_Cao_Thu_Nghiem_3_MBA_500kV_Di_Linh-v4.xlsx"
 # Test report sứ RIP Hitachi + bảng hệ số quy đổi (sheet TestReport, TraCuu)

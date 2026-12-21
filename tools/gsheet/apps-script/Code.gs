@@ -201,13 +201,13 @@ function templateHasRules(t) {
 
 // Cột A..J của phiếu → kết quả đánh giá theo từng hàng (null: không đánh giá / chưa nhập / mục bỏ tích)
 function sheetEval(t, values) {
-  var rules = {}, labels = {}, fopts = {};
+  var rules = {}, labels = {}, gkeys = {}, fopts = {};
   var walkF = function (f) { if (Array.isArray(f[3])) fopts[f[1]] = optLabels(f[3]); };
   t.head.forEach(walkF);
   t.sections.forEach(function (s) {
     s.rows.forEach(function (r) {
       if (r[0] === 'F') walkF(r);
-      if (r[0] === 'G') labels[r[1]] = r[4];
+      if (r[0] === 'G') { labels[r[1]] = r[4]; gkeys[r[1]] = r[3]; }
       if (r[0] === 'R' && r[5]) rules[r[1] + '|' + r[2]] = r[5];
     });
   });
@@ -227,7 +227,13 @@ function sheetEval(t, values) {
     if (!on || a.indexOf('#R|') !== 0) return null;
     var p = a.split('|'), rule = rules[p[1] + '|' + p[2]];
     if (!rule) return null;
-    return evalRule(rule, rowVals[p[1] + '|' + p[2]], labels[p[1]] || [], rule.ref ? rowVals[p[1] + '|' + rule.ref] : null, fields, fopts);
+    var vals = rowVals[p[1] + '|' + p[2]], lbls = labels[p[1]] || [], ref = rule.ref ? rowVals[p[1] + '|' + rule.ref] : null;
+    if (rule.cols) { // quy tắc chỉ xét một số cột (vd bỏ cột điện áp đo, hàng kẹp)
+      var keep = (gkeys[p[1]] || []).map(function (k, i) { return rule.cols.indexOf(k) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+      var pick = function (a) { return a ? keep.map(function (i) { return a[i]; }) : a; };
+      vals = pick(vals); lbls = pick(lbls); ref = pick(ref);
+    }
+    return evalRule(rule, vals, lbls, ref, fields, fopts);
   });
 }
 

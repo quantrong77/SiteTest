@@ -52,4 +52,7 @@ const TU = ['js/domain/types/tu/schema.js', 'js/domain/types/tu/evaluate.js', 'j
 const KH = ['js/domain/types/kh/schema.js', 'js/domain/types/kh/evaluate.js', 'js/domain/types/kh/to-rows.js', 'js/domain/types/kh/report.js', 'js/domain/types/kh/import-report.js', 'js/domain/types/kh/qltn.js', 'js/domain/types/kh/index.js'];
 // Gói Máy cắt SF6 (GĐ 4): nạp riêng (load(CORE.concat(MC)))
 const MC = ['js/domain/types/mc/schema.js', 'js/domain/types/mc/evaluate.js', 'js/domain/types/mc/to-rows.js', 'js/domain/types/mc/report.js', 'js/domain/types/mc/import-report.js', 'js/data/instruments/tm1800.js', 'js/domain/types/mc/import-tm1800.js', 'js/domain/types/mc/qltn.js', 'js/domain/types/mc/index.js'];
-module.exports = { load, CORE, DOMAIN, ROOT, TI, TU, KH, MC };
+// Gói Dao cách ly (GĐ 5), Chống sét van (GĐ 6): nạp riêng (load(CORE.concat(DCL)), load(CORE.concat(CSV)))
+const DCL = ['js/domain/types/dcl/schema.js', 'js/domain/types/dcl/evaluate.js', 'js/domain/types/dcl/to-rows.js', 'js/domain/types/dcl/report.js', 'js/domain/types/dcl/index.js'];
+const CSV = ['js/domain/types/csv/schema.js', 'js/domain/types/csv/evaluate.js', 'js/domain/types/csv/to-rows.js', 'js/domain/types/csv/report.js', 'js/domain/types/csv/index.js'];
+module.exports = { load, CORE, DOMAIN, ROOT, TI, TU, KH, MC, DCL, CSV };
