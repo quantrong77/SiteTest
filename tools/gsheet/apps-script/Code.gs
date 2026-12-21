@@ -9,6 +9,8 @@
 var HOME = 'HOME';
 var DM = 'DM_THIETBI';
 var MAU = 'MAU_';
+var XOA = 'XOA_';     // phiếu đã xóa: tab ẩn, tên XOA_…; khôi phục được; menu "Xóa hẳn" mới xóa tab
+var DELETED = 'Đã xóa';
 var NV = 8;            // số cột giá trị (C…J)
 var C0 = 3;            // cột giá trị đầu tiên (C)
 var NCOL = C0 + NV;    // cột Ghi chú (K)
@@ -262,6 +264,8 @@ function onOpen() {
     .addItem('Cập nhật tiến độ và đánh giá nhanh mọi phiếu', 'capNhatTienDo')
     .addSeparator()
     .addItem('Form nhập trên điện thoại (link)', 'moFormDienThoai') // NhapLieu.gs
+    .addSeparator()
+    .addItem('Xóa hẳn các phiếu đã xóa (tab XOA_…)', 'xoaHanPhieu')
     .addToUi();
 }
 
@@ -424,7 +428,7 @@ function onEdit(e) {
     return;
   }
   if (name === DM) { var home = ss.getSheetByName(HOME); if (home) refreshHomeLists(ss, home, sh); return; }
-  if (String(sh.getRange(1, 1).getValue()).indexOf('#T|') !== 0 || name.indexOf(MAU) === 0) return;
+  if (String(sh.getRange(1, 1).getValue()).indexOf('#T|') !== 0 || name.indexOf(MAU) === 0 || name.indexOf(XOA) === 0) return;
   var key = String(sh.getRange(row, 1).getValue());
   if (col === C0 && key.indexOf('#S|') === 0 && key !== '#S|head' && key !== '#S|tail') showSection(sh, row, e.range.getValue() === true);
   updateProgress(ss, sh);
@@ -546,6 +550,59 @@ function createPhieu(ss, o) {
   return sh;
 }
 
+// ---------- Xóa / khôi phục phiếu ----------
+// Xóa mềm: đổi tên tab thành XOA_<tên>, ẩn tab, HOME ghi "Đã xóa" và gạch ngang dòng. Số liệu trên tab giữ nguyên.
+function freeName(ss, base) {
+  base = String(base).slice(0, 95);
+  var name = base, i = 2;
+  while (ss.getSheetByName(name)) name = base + '-' + (i++);
+  return name;
+}
+function homeRowOf(home, id) {
+  var last = home ? home.getLastRow() : 0;
+  if (!id || last <= H.listHead) return 0;
+  var ids = home.getRange(H.listHead + 1, 1, last - H.listHead, 1).getDisplayValues();
+  for (var i = 0; i < ids.length; i++) if (ids[i][0] === id) return H.listHead + 1 + i;
+  return 0;
+}
+function phieuId(sh) {
+  var values = sh.getRange(1, 1, sh.getLastRow(), C0 - 1 + NV).getValues();
+  var r = infoRow(values, 'id');
+  return r ? String(values[r - 1][C0 - 1]).trim() : '';
+}
+function deletePhieu(ss, sh) {
+  var id = phieuId(sh) || sh.getName();
+  var name = freeName(ss, XOA + sh.getName());
+  sh.setName(name);
+  sh.hideSheet();
+  var home = ss.getSheetByName(HOME), r = homeRowOf(home, id);
+  if (r) { home.getRange(r, 9).setValue(DELETED); home.getRange(r, 1, 1, LIST_COLS.length).setFontLine('line-through'); }
+  return name;
+}
+function restorePhieu(ss, sh) {
+  var id = phieuId(sh);
+  var name = freeName(ss, id || sh.getName().slice(XOA.length));
+  sh.setName(name);
+  sh.showSheet();
+  var home = ss.getSheetByName(HOME), r = homeRowOf(home, id);
+  if (r) home.getRange(r, 1, 1, LIST_COLS.length).setFontLine('none');
+  updateProgress(ss, sh); // ghi lại tiến độ, trạng thái của phiếu vào HOME
+  return name;
+}
+
+// Menu (máy tính): xóa hẳn các tab XOA_… sau khi hỏi lại; không hoàn tác được (trừ lịch sử phiên bản của file)
+function xoaHanPhieu() {
+  var ss = SpreadsheetApp.getActive(), ui = SpreadsheetApp.getUi();
+  var del = ss.getSheets().filter(function (sh) { return sh.getName().indexOf(XOA) === 0; });
+  if (!del.length) { ui.alert('Không có phiếu đã xóa (tab XOA_…).'); return; }
+  var list = del.slice(0, 15).map(function (sh) { return '• ' + sh.getName().slice(XOA.length); }).join('\n') + (del.length > 15 ? '\n…' : '');
+  var ok = ui.alert('Xóa hẳn ' + del.length + ' phiếu?', list + '\n\nTab và số liệu bị xóa khỏi file, không khôi phục được từ form nữa '
+    + '(chỉ còn lịch sử phiên bản của Google Sheet).', ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  del.forEach(function (sh) { ss.deleteSheet(sh); });
+  ss.toast('Đã xóa hẳn ' + del.length + ' phiếu.');
+}
+
 // Trang tính biểu đồ (OBJECT) không có ô: getRange báo lỗi, nên bỏ qua
 function isGridSheet(sh) {
   if (!sh.getType || typeof SpreadsheetApp === 'undefined' || !SpreadsheetApp.SheetType) return true;
@@ -555,7 +612,7 @@ function isGridSheet(sh) {
 function capNhatTienDo() {
   var ss = SpreadsheetApp.getActive();
   ss.getSheets().forEach(function (sh) {
-    if (sh.getName().indexOf(MAU) === 0 || !isGridSheet(sh)) return;
+    if (sh.getName().indexOf(MAU) === 0 || sh.getName().indexOf(XOA) === 0 || !isGridSheet(sh)) return;
     if (String(sh.getRange(1, 1).getValue()).indexOf('#T|') === 0) { updateProgress(ss, sh); writeEval(sh); }
   });
 }

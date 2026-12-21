@@ -190,7 +190,7 @@ function formCatalog(rows, templates, cycles) {
 // Phiếu chưa lấy vào app của cùng trạm + thiết bị: hỏi trước khi tạo thêm (tránh hai phiếu cho một lần thí nghiệm)
 function formDupes(list, tram, tb) {
   var f = function (s) { return String(formText(s)).replace(/\s+/g, ' ').trim().toLowerCase(); };
-  return (list || []).filter(function (x) { return f(x.tram) === f(tram) && f(x.thietbi) === f(tb) && x.trangthai !== STATUS[2]; });
+  return (list || []).filter(function (x) { return !x.deleted && f(x.tram) === f(tram) && f(x.thietbi) === f(tb) && x.trangthai !== STATUS[2]; });
 }
 
 // 'yyyy-mm-dd' → Date (giữa trưa: đổi múi giờ không lùi sang ngày trước)
@@ -201,7 +201,8 @@ function formDate(s) {
   return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
 }
 
-function isFormSheet(name, a1) { return name.indexOf(MAU) !== 0 && String(a1 || '').indexOf('#T|') === 0; }
+function isFormSheet(name, a1) { return name.indexOf(MAU) !== 0 && name.indexOf(XOA) !== 0 && String(a1 || '').indexOf('#T|') === 0; }
+function isDeletedSheet(name, a1) { return name.indexOf(XOA) === 0 && String(a1 || '').indexOf('#T|') === 0; }
 
 // ---------- Google Sheet ----------
 
@@ -242,11 +243,12 @@ function apiList() {
     var n = Math.min(sh.getLastRow(), INFO.length + 2);
     if (n < 2) return;
     var top = sh.getRange(1, 1, n, C0).getValues();
-    if (!isFormSheet(name, top[0][0])) return;
+    var del = isDeletedSheet(name, top[0][0]);
+    if (!del && !isFormSheet(name, top[0][0])) return;
     var t = templateById(String(top[0][0]).split('|')[1]);
     var o = formInfo(top);
     out.push({ name: name, tpl: t ? t.label : '', tram: o.tram || '', thietbi: o.thietbi || '', chuky: o.chuky || '', ngay: o.ngay || '',
-      nguoi: o.nguoi || '', trangthai: o.trangthai || '', tiendo: o.tiendo || '' });
+      nguoi: o.nguoi || '', trangthai: o.trangthai || '', tiendo: o.tiendo || '', deleted: del });
   });
   return { list: out, title: ss.getName() };
 }
@@ -276,6 +278,33 @@ function apiSave(name, edits) {
     if (res.writes.length) writeEval(sh);
     SpreadsheetApp.flush();
     return { saved: res.writes.length, conflicts: res.conflicts, errors: res.errors, progress: p.text, evals: t ? formEvals(t, values) : {} };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Xóa phiếu (xóa mềm, xem deletePhieu ở Code.gs) / khôi phục phiếu đã xóa
+function apiDelete(name) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = formBook(), sh = formSheet(ss, name);
+    var n = deletePhieu(ss, sh);
+    SpreadsheetApp.flush();
+    return { name: n };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function apiRestore(name) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ss = formBook(), sh = ss.getSheetByName(String(name || ''));
+    if (!sh || !isGridSheet(sh) || !isDeletedSheet(sh.getName(), sh.getRange(1, 1).getValue())) throw new Error('Không thấy phiếu đã xóa “' + name + '” (có thể chủ file đã xóa hẳn). Tải lại danh sách.');
+    var n = restorePhieu(ss, sh);
+    SpreadsheetApp.flush();
+    return { name: n };
   } finally {
     lock.releaseLock();
   }

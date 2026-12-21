@@ -1,5 +1,5 @@
 // Đọc file .xlsx tải từ Google Sheet "Phiếu hiện trường" (tools/gsheet): lấy các tab phiếu (ô A1 bắt đầu "#T|", bỏ tab mẫu
-// MAU_…) rồi đọc từng tab bằng FieldSheet.readSheet. File chỉ đọc trên máy, không gửi đi đâu.
+// MAU_…, phiếu đã xóa XOA_…) rồi đọc từng tab bằng FieldSheet.readSheet. File chỉ đọc trên máy, không gửi đi đâu.
 // Ghi file danh mục thiết bị (.xlsx) để dán / nhập vào tab DM_THIETBI.
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
     const wb = XLSX.read(new Uint8Array(buf), { type: 'array', cellDates: true });
     const out = [];
     wb.SheetNames.forEach(name => {
-      if (/^MAU_/.test(name)) return;
+      if (/^(MAU|XOA)_/.test(name)) return; // tab mẫu, phiếu đã xóa trên Google Sheet
       const ws = wb.Sheets[name];
       const a1 = ws && ws.A1 ? String(ws.A1.v) : '';
       if (!a1.startsWith('#T|')) return;

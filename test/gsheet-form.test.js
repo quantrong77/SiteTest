@@ -220,6 +220,21 @@ test('apiCreate trên bảng tính giả: tạo tab từ mẫu, điền thông t
   assert.deepStrictEqual(dup.dupes.map(x => x.name), [r.name], 'đã có phiếu đang mở → hỏi, không tạo');
   const r2 = J(g.apiCreate(Object.assign({ force: true }, o)));
   assert.strictEqual(r2.name, r.name + '-2');
+
+  // xóa mềm: tab đổi tên XOA_…, không còn trong danh sách nhập / kiểm tra trùng, khôi phục được
+  const d = J(g.apiDelete(r2.name));
+  assert.strictEqual(d.name, 'XOA_' + r2.name);
+  assert.ok(sheets.some(s => s.getName() === d.name), 'tab vẫn còn (chỉ đổi tên, ẩn)');
+  const L = J(g.apiList()).list;
+  assert.deepStrictEqual(L.filter(x => !x.deleted).map(x => x.name), [r.name]);
+  assert.deepStrictEqual(L.filter(x => x.deleted).map(x => x.name), [d.name]);
+  assert.throws(() => g.apiOpen(d.name), /Không thấy phiếu/, 'phiếu đã xóa không mở để nhập');
+  assert.throws(() => g.apiSave(d.name, []), /Không thấy phiếu/);
+  assert.throws(() => g.apiDelete(d.name), /Không thấy phiếu/);
+  assert.throws(() => g.apiRestore(r.name), /Không thấy phiếu đã xóa/, 'chỉ khôi phục tab XOA_');
+  const back = J(g.apiRestore(d.name));
+  assert.strictEqual(back.name, r2.name, 'khôi phục về đúng tên (mã phiếu)');
+  assert.strictEqual(J(g.apiList()).list.filter(x => x.deleted).length, 0);
 });
 
 test('Apps Script: tệp HTML của form có thật và không trùng tên tệp .gs (Apps Script báo trùng tên)', () => {

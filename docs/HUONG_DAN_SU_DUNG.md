@@ -247,6 +247,7 @@ Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưn
 - Góc trên báo **Đã lưu ✓** / **Đang lưu…** / **Chưa gửi n ô** (mất sóng: số giữ trong máy, tự gửi khi có mạng hoặc khi mở lại phiếu đó).
 - Người khác vừa sửa cùng ô: form không ghi đè mà hỏi **Giữ số trên phiếu** hay **Ghi số của tôi**.
 - Tạo phiếu ở hiện trường thay cho bước 1–3 khi văn phòng chưa tạo. Thiết bị đã có phiếu chưa lấy vào app thì form hỏi **Mở phiếu đã có** hay **Vẫn tạo phiếu mới**: cùng lần thí nghiệm thì mở phiếu đã có. Thiết bị chưa có trong danh mục: bấm **Thiết bị không có trong danh mục**, gõ tên, chọn mẫu, và nhập số chế tạo trên phiếu để app khớp đúng thiết bị.
+- **Xóa phiếu** (cuối màn hình phiếu): form hỏi lại, nêu số ô đã nhập. Phiếu chuyển vào mục **Đã xóa** của danh sách: tab bị ẩn và đổi tên `XOA_…` trên Google Sheet, số liệu còn nguyên, HOME gạch ngang dòng phiếu, app không đọc tab này khi nhập .xlsx. Bấm **Khôi phục** để dùng lại. Chủ file xóa hẳn bằng menu **Phiếu hiện trường → Xóa hẳn các phiếu đã xóa** trên máy tính (không khôi phục được nữa, trừ lịch sử phiên bản của file).
 - Bỏ tích mục đã có số: form hỏi lại. Phiếu đã "Đã lấy vào app": form cảnh báo, phải bấm **Vẫn sửa**.
 - Dòng **Đánh giá nhanh** (CSV, DCL) tính theo số đã lưu của cả hàng.
 

@@ -46,6 +46,7 @@ Lưu đồ công việc và hướng dẫn cho người dùng: mục **`PH` Phi�
 
 - Hạng mục dạng bảng hiện **cả bảng** (các pha cùng lúc, chạm ô nào nhập ô đó) vì các pha thường đo xong cùng lúc; ô ngoài bảng nhập từng ô.
 - Chọn nhanh điện áp đo cách điện: 2500 / 5000 V (cách điện cao thế, điền cả các ô trống cùng cột), 500 / 1000 V (cuộn thứ cấp TU, TI). Danh sách ở `FORM_QUICK` trong `NhapLieu.gs`.
+- **Xóa phiếu** là xóa mềm: tab đổi tên `XOA_…` và ẩn, HOME ghi "Đã xóa"; khôi phục trong form (mục Đã xóa). Xóa hẳn: menu **Phiếu hiện trường → Xóa hẳn các phiếu đã xóa** (hỏi lại trước khi xóa).
 - Chỉ hiện ô cần nhập (ô vàng) của các mục đang tích **Thực hiện**; không sửa được nhãn, khóa ô, thông tin phiếu (trừ Trạng thái).
 - Ghi theo **khóa ô** ở cột A, không theo số hàng: chèn / ẩn hàng trên Sheet không làm ghi lệch.
 - Mỗi lần ghi gửi kèm số cũ: ô đã bị người khác sửa thì **không ghi đè**, form hỏi giữ số nào.

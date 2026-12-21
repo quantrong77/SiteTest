@@ -122,6 +122,10 @@
     color: var(--brand); font-weight: 700; font-size: 17px; }
   .qk { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   body.has-quick main { padding-bottom: 210px; }
+  .ghost.danger { color: var(--fail); border-color: #e7b3b5; margin-top: 8px; }
+  .item.deleted { background: #f1f3f6; color: var(--ink-2); }
+  .item.deleted .acts2 { margin-top: 8px; }
+  .item.deleted .acts2 button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-weight: 600; }
   .empty { text-align: center; color: var(--ink-2); padding: 30px 10px; }
   @media (prefers-reduced-motion: no-preference) { .bar i { transition: width .3s; } }
 </style>
@@ -264,17 +268,28 @@
     $('title').textContent = 'Phiếu hiện trường';
     var q = S.q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
     var fold = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); };
+    var live = S.list.filter(function (x) { return !x.deleted; }), gone = S.list.length - live.length;
+    if (S.filter === 'deleted' && !gone) S.filter = 'all';
     var rows = S.list.filter(function (x) {
+      if ((S.filter === 'deleted') !== !!x.deleted) return false;
       if (S.filter === 'open' && x.trangthai !== 'Đang nhập') return false;
       return !q || fold(x.tram + ' ' + x.thietbi + ' ' + x.name + ' ' + x.tpl).indexOf(q) >= 0;
     });
     var h = '<button class="primary new-btn" type="button" data-act="new">+ Tạo phiếu mới</button>'
       + '<input class="search" id="q" type="search" placeholder="Tìm trạm, thiết bị…" value="' + esc(S.q) + '" aria-label="Tìm phiếu">'
       + '<div class="chips"><button class="chip" type="button" data-f="open" aria-pressed="' + (S.filter === 'open') + '">Đang nhập</button>'
-      + '<button class="chip" type="button" data-f="all" aria-pressed="' + (S.filter === 'all') + '">Tất cả (' + S.list.length + ')</button>'
+      + '<button class="chip" type="button" data-f="all" aria-pressed="' + (S.filter === 'all') + '">Tất cả (' + live.length + ')</button>'
+      + (gone ? '<button class="chip" type="button" data-f="deleted" aria-pressed="' + (S.filter === 'deleted') + '">Đã xóa (' + gone + ')</button>' : '')
       + '<button class="chip" type="button" data-f="reload">Tải lại</button></div>';
     if (!rows.length) h += '<p class="empty">' + (S.list.length ? 'Không có phiếu khớp.' : 'Chưa có phiếu. Bấm Tạo phiếu mới, hoặc văn phòng tạo ở tab HOME của Google Sheet.') + '</p>';
+    if (S.filter === 'deleted') h += '<p class="muted">Phiếu đã xóa: tab ẩn trên Google Sheet, số liệu còn nguyên. Khôi phục để nhập tiếp. Chủ file xóa hẳn bằng menu trên máy tính.</p>';
     rows.forEach(function (x) {
+      if (x.deleted) {
+        h += '<div class="item deleted"><b>' + esc(x.thietbi) + '</b> <span class="muted">· ' + esc(x.tram) + '</span><div class="muted">' + esc(x.tpl) + '</div>'
+          + '<div class="muted">' + esc([x.chuky, x.ngay, x.tiendo].filter(Boolean).join(' · ')) + '</div>'
+          + '<div class="acts2"><button type="button" data-restore="' + esc(x.name) + '">Khôi phục</button></div></div>';
+        return;
+      }
       h += '<button class="item" type="button" data-open="' + esc(x.name) + '"><b>' + esc(x.thietbi) + '</b> <span class="muted">· ' + esc(x.tram) + '</span>'
         + '<div class="muted">' + esc(x.tpl) + '</div><div class="muted">' + esc(x.chuky) + ' · ' + esc(x.ngay) + (x.nguoi ? ' · ' + esc(x.nguoi) : '') + '</div>'
         + '<div class="muted"><span class="status ' + statusCls(x.trangthai) + '">' + esc(x.trangthai || '—') + '</span> ' + esc(x.tiendo)
@@ -310,7 +325,8 @@
     });
     h += '<div class="card"><label class="lbl" for="st">Trạng thái phiếu</label><select id="st" class="search">'
       + m.status.map(function (x) { return '<option' + (x === m.info.trangthai ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>'
-      + '<button class="ghost" type="button" data-act="done">Báo xong hiện trường</button></div>';
+      + '<button class="ghost" type="button" data-act="done">Báo xong hiện trường</button>'
+      + '<button class="ghost danger" type="button" data-act="del">Xóa phiếu…</button></div>';
     $('main').innerHTML = h;
     $('st').onchange = function () { setStatus($('st').value); };
   }
@@ -562,6 +578,33 @@
     ]);
   }
 
+  // ---------- xóa / khôi phục phiếu ----------
+  function askDelete() {
+    var m = S.m, filled = m.cells.filter(function (c) { return String(c.val).trim() !== ''; }).length, n = pendingCount();
+    var body = '<p><b>' + esc(m.info.thietbi) + '</b> · ' + esc(m.info.tram) + '<br>' + esc(m.info.chuky) + ', ngày ' + esc(m.info.ngay) + ' — ' + esc(m.info.trangthai) + '</p>'
+      + (filled ? '<p>Phiếu đã có <b>' + filled + ' ô</b> số liệu.</p>' : '<p>Phiếu chưa có số liệu.</p>')
+      + (n ? '<p class="note warn">Còn ' + n + ' ô chưa gửi lên Sheet: các ô này sẽ bị bỏ.</p>' : '')
+      + '<p>Phiếu chuyển vào mục <b>Đã xóa</b> (tab ẩn trên Google Sheet, số liệu còn nguyên), khôi phục được.</p>';
+    modal('Xóa phiếu này?', body, [['Giữ phiếu', null], ['Xóa phiếu', doDelete]]);
+  }
+  function doDelete() {
+    var name = S.name;
+    clearTimeout(S.timer); clearTimeout(S.retry);
+    S.pending = {}; S.hold = {}; storeFor(name, {});
+    $('main').innerHTML = '<p class="empty">Đang xóa phiếu…</p>';
+    call('apiDelete', [name]).then(function () {
+      S.name = ''; S.m = null; S.view = 'list'; loadList();
+      setTimeout(function () { say('Đã xóa phiếu. Xem lại ở mục Đã xóa.'); }, 400);
+    }, function (e) { render(); say(offline(e), true); });
+  }
+  function restoreForm(name) {
+    $('main').innerHTML = '<p class="empty">Đang khôi phục…</p>';
+    call('apiRestore', [name]).then(function (r) {
+      S.filter = 'all'; openForm(r.name);
+      setTimeout(function () { say('Đã khôi phục phiếu.'); }, 0);
+    }, function (e) { loadList(); setTimeout(function () { say(offline(e), true); }, 400); });
+  }
+
   // ---------- tạo phiếu ở hiện trường ----------
   function newForm() {
     S.view = 'new'; S.cat = null; render();
@@ -752,6 +795,8 @@
     if (t.dataset.pickBay !== undefined) return choose('bay', t.dataset.pickBay);
     if (t.dataset.pickTb !== undefined) return choose('tb', t.dataset.pickTb);
     if (t.dataset.repick) { var rk = t.dataset.repick; S.nw[rk] = ''; if (rk === 'tram') S.nw.bay = ''; if (rk !== 'tb') S.nw.tb = ''; renderNew(); var qi = $('q_' + rk); if (qi) qi.focus(); return; }
+    if (t.dataset.restore) return restoreForm(t.dataset.restore);
+    if (a === 'del') return askDelete();
     if (a === 'new') return newForm();
     if (a === 'create') return create(false);
     if (a === 'other') { S.nw.other = !S.nw.other; if (!S.nw.other) { if (!devicesOf(S.nw.tram).length) S.nw.tram = ''; S.nw.bay = ''; S.nw.tb = ''; } return renderNew(); }

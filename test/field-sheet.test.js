@@ -155,12 +155,13 @@ test('danh mục cho DM_THIETBI: thiết bị chính đang lắp, đúng mẫu p
   assert.strictEqual(FS.CATALOG_HEAD[9], 'Ngăn');
 });
 
-test('đọc file .xlsx: lấy tab phiếu, bỏ tab mẫu MAU_ và tab khác', () => {
+test('đọc file .xlsx: lấy tab phiếu, bỏ tab mẫu MAU_, phiếu đã xóa XOA_ và tab khác', () => {
   const X = ctx.XLSX;
   const wb = X.utils.book_new();
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Trạm']]), 'HOME');
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(sheetAoa('TU_CVT')), 'MAU_TU_CVT');
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(sheetAoa('TU_CVT', { 'meta.serial': 'SN-GIA-7' }, [], { id: 'P1' })), 'TBA Giả_TU_2026-12-21');
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(sheetAoa('TU_CVT', { 'meta.serial': 'SN-GIA-8' }, [], { id: 'P2' })), 'XOA_TBA Giả_TU_2026-12-20');
   const buf = X.write(wb, { bookType: 'xlsx', type: 'array' });
   const got = ctx.FieldSheetXlsx.read(buf, ',');
   assert.deepStrictEqual(plain(got.map(x => x.name)), ['TBA Giả_TU_2026-12-21']);
