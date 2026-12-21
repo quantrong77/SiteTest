@@ -209,3 +209,17 @@ test('MC nhiều chỗ cắt: phiếu 2 / 4 chỗ cắt đổi cấu hình biên
   // mẫu 1 chỗ cắt cũ: không tự đổi cấu hình
   assert.deepStrictEqual(plain(FS.cfgPatch(FS.readSheet(sheetAoa('MC_SF6', { 'mc.t.A1.rc': '40' })), st2.cfg)), []);
 });
+
+test('danh mục cho phiếu: MC chọn mẫu theo số chỗ cắt đã lưu; MC ≥220 kV chưa rõ số chỗ cắt có ghi chú nhắc chọn lại', () => {
+  const mc = (id, rated) => ({ id, class_code: 'MC', substation_name: 'TBA Giả', bay_code: id, name: `MC ${id}`, serial_no: `SN-${id}`, rated });
+  const rows = FS.catalogRows([
+    mc('571', { breaks: 4, drives: '3x2', voltage_kv: '525' }), mc('572', { breaks: 4, drives: '3' }), mc('573', { breaks: 2 }),
+    mc('574', { voltage_kv: '500' }), mc('171', { voltage_kv: '123' }), mc('175', null),
+  ], c => c);
+  const got = Object.fromEntries(rows.map(r => [r[1], [r[2], r[7] ? 'note' : '']]));
+  assert.deepStrictEqual(plain(got), {
+    'MC 571': ['Máy cắt SF6 4 chỗ cắt/pha, hai trụ truyền động mỗi pha', ''], 'MC 572': ['Máy cắt SF6 4 chỗ cắt/pha', ''],
+    'MC 573': ['Máy cắt SF6 2 chỗ cắt/pha', ''], 'MC 574': ['Máy cắt SF6 ≥110 kV', 'note'],
+    'MC 171': ['Máy cắt SF6 ≥110 kV', ''], 'MC 175': ['Máy cắt SF6 ≥110 kV', ''],
+  });
+});

@@ -221,9 +221,23 @@
   }
 
   // Mẫu phiếu ứng với thiết bị trong danh mục (CSDL): MBA một pha → MBA_1P, còn lại MBA_110; TU mặc định kiểu tụ
+  // MC: theo số chỗ cắt / bộ truyền động đã lưu (equipment.rated.breaks, .drives — app ghi khi lưu biên bản MC)
   function templateForEquipment(type, e) {
     if (type === 'MBA') return /^[ABC]$/i.test(String(e.phase || '').trim()) ? 'MBA_1P' : 'MBA_110';
+    if (type === 'MC') {
+      const r = (e && e.rated) || {}, n = Math.round(+r.breaks) || 0;
+      if (n >= 4) return String(r.drives) === '3x2' ? 'MC_SF6_4H' : 'MC_SF6_4';
+      if (n === 2) return 'MC_SF6_2';
+      return 'MC_SF6';
+    }
     return { KH: 'KH_3P', MC: 'MC_SF6', TU: 'TU_CVT', TI: 'TI_OIL', CSV: 'CSV_ZNO', DCL: 'DCL' }[type] || '';
+  }
+
+  // Ghi chú DM_THIETBI: MC ≥220 kV chưa rõ số chỗ cắt → nhắc chọn lại mẫu trước khi tạo phiếu
+  function noteFor(tid, e) {
+    const r = (e && e.rated) || {};
+    const kv = parseFloat(String(r.voltage_kv || r.voltage || '').replace(',', '.'));
+    return tid === 'MC_SF6' && !(+r.breaks) && kv >= 220 ? 'Chưa rõ số chỗ cắt/pha — chọn lại mẫu (2 / 4 chỗ cắt) trước khi tạo phiếu' : '';
   }
 
   // Danh mục thiết bị (v_equipment) → hàng dán vào DM_THIETBI:
@@ -240,7 +254,7 @@
       const bay = String(e.bay_code || '').trim(), name = String(e.name || '').trim();
       const dev = name ? (bay && !fold(name).includes(fold(bay)) ? `${bay} ${name}` : name) : [bay, /^[ABC]$/i.test(String(e.phase || '').trim()) ? `pha ${e.phase}` : ''].filter(Boolean).join(' ');
       rows.push([String(e.substation_name || '').trim(), dev || String(e.serial_no || ''), t.label, e.manufacturer || '', e.model || '', e.serial_no || '',
-        e.year_made == null ? '' : String(e.year_made), '', e.id || '']);
+        e.year_made == null ? '' : String(e.year_made), noteFor(tid, e), e.id || '']);
     });
     return rows.sort((a, b) => a[0].localeCompare(b[0], 'vi') || a[1].localeCompare(b[1], 'vi', { numeric: true }));
   }
