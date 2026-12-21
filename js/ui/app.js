@@ -225,7 +225,7 @@
     const g = groupId => it => Object.assign(it, { groupId });
     const opt = (name, it) => (typeHas(name) ? [it] : []);
     // Danh mục thiết bị (Trạm – Ngăn – Thiết bị) trên cùng: mọi tài khoản xem; thêm / sửa / xóa theo vai trò (Catalog.perm)
-    return [{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị', groupId: 'catalog' }, { id: 'abnormal', no: 'BT', title: 'Thống kê bất thường', groupId: 'catalog' }, { id: 'home', no: 'TN', title: 'Thí nghiệm hiện trường', groupId: 'home' }].concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
+    return [{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị', groupId: 'catalog' }, { id: 'abnormal', no: 'BT', title: 'Thống kê bất thường', groupId: 'catalog' }, { id: 'fieldSheet', no: 'PH', title: 'Phiếu hiện trường (Google Sheet)', groupId: 'catalog' }, { id: 'home', no: 'TN', title: 'Thí nghiệm hiện trường', groupId: 'home' }].concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
       .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }), [{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }]).map(g('f2')))
       // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
       .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
@@ -1088,7 +1088,7 @@
   }
 
   // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
-  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help'];
+  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet'];
   let lastMain = '';
   // Trang con của loại thiết bị: Thí nghiệm hiện trường › <Loại> › <Thiết bị – Trạm>
   function crumbsHTML() {
@@ -1122,6 +1122,7 @@
     else if (current === 'catalog') html = Catalog.render();
     else if (current === 'users') html = UsersUI.renderPage();
     else if (current === 'abnormal') html = AbnormalUI.render();
+    else if (current === 'fieldSheet') html = FieldSheetUI.page(); // Phiếu hiện trường: form điện thoại, file Sheet, nhập .xlsx
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
     else if (current === 'criteria') html = CriteriaUI.render();

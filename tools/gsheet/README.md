@@ -40,6 +40,34 @@ Các mẫu đang có:
 
 Lưu đồ công việc và hướng dẫn cho người dùng: mục **`PH` Phiếu hiện trường** trong `docs/HUONG_DAN_SU_DUNG.md`.
 
+## Form nhập trên điện thoại (Web App)
+
+Ứng dụng Google Sheets trên điện thoại không chạy menu / sidebar của Apps Script, và nhập thẳng trên bảng tính nhỏ dễ chạm nhầm ô. Form nhập là một trang web của chính file này: mở bằng trình duyệt điện thoại, mỗi lần một ô lớn.
+
+- Chỉ hiện ô cần nhập (ô vàng) của các mục đang tích **Thực hiện**; không sửa được nhãn, khóa ô, thông tin phiếu (trừ Trạng thái).
+- Ghi theo **khóa ô** ở cột A, không theo số hàng: chèn / ẩn hàng trên Sheet không làm ghi lệch.
+- Mỗi lần ghi gửi kèm số cũ: ô đã bị người khác sửa thì **không ghi đè**, form hỏi giữ số nào.
+- Ô số bật bàn phím số; gõ `1.25` lưu thành `1,25`. Số lệch ≥ 5 lần so với các pha khác cùng hàng phải bấm **Vẫn lưu** mới đi tiếp.
+- Mất sóng: ô đã nhập giữ trong máy (gắn với đúng phiếu), tự gửi khi có mạng hoặc khi mở lại phiếu đó.
+- Có **Hoàn tác**, hỏi lại khi bỏ tích mục đã có số, cảnh báo khi phiếu đã "Đã lấy vào app".
+- Tiến độ và cột Đánh giá nhanh cập nhật sau mỗi lần ghi (như khi nhập trên Sheet).
+
+**Cài đặt (chủ file, một lần, trên máy tính):**
+1. Trong Apps Script bấm **+ → Tập lệnh**, đặt tên `NhapLieu`, dán [apps-script/NhapLieu.gs](apps-script/NhapLieu.gs).
+2. Bấm **+ → HTML**, đặt tên `NhapLieu`, dán [apps-script/NhapLieu.html](apps-script/NhapLieu.html). Dán lại cả `Code.gs`, `Spec.gs` bản mới. Bấm **Lưu**.
+3. Chạy lại menu **Phiếu hiện trường → Cài đặt / dựng lại mẫu** (ghi ID file cho form).
+4. **Triển khai → Tùy chọn triển khai mới →** chọn loại **Ứng dụng web**:
+   - *Thực thi với tư cách*: **Người dùng truy cập ứng dụng web** (mỗi người dùng quyền của chính mình);
+   - *Ai có quyền truy cập*: **Bất kỳ ai có Tài khoản Google**.
+   Không chọn "Tôi" ở mục thực thi: khi đó ai có link cũng ghi được vào file.
+5. Chép **URL ứng dụng web** (đuôi `/exec`). Trên Sheet, menu **Phiếu hiện trường → Form nhập trên điện thoại (link)** cũng hiện link này.
+6. Gửi link cho nhóm. Người mở phải được chia sẻ file với quyền **Người chỉnh sửa**. Lần đầu Google hỏi cấp quyền; với tài khoản Gmail thường có thể hiện "Google chưa xác minh ứng dụng này" → **Nâng cao → Đi tới … (không an toàn)** → **Cho phép** (script chỉ đọc / ghi file Sheet người đó được chia sẻ).
+7. Trên điện thoại: mở link → Chia sẻ → **Thêm vào Màn hình chính**. Trong Site Test Report, trang **PH Phiếu hiện trường** (thanh bên) lưu link này để mở nhanh và chép gửi người khác.
+
+**Cập nhật form sau này:** dán file mới, rồi **Triển khai → Quản lý bản triển khai → ✏ → Phiên bản: Phiên bản mới → Triển khai**. Giữ nguyên bản triển khai cũ thì link không đổi.
+
+Form cần mạng để mở trang và tải phiếu. Nơi hay mất sóng: mở phiếu khi còn sóng; ô nhập lúc mất sóng được giữ và gửi sau. Muốn nhập hoàn toàn không mạng thì dùng ứng dụng Google Sheets với **Khả dụng khi không có mạng**.
+
 ## Tạo phiếu (văn phòng, trước khi đi hiện trường)
 
 1. Ở **DM_THIETBI**, nhập các thiết bị: mỗi thiết bị một dòng, chọn **Mẫu phiếu** cho đúng.

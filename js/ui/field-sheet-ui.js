@@ -219,5 +219,66 @@
     else if (k === 'apply') apply().catch(err => A.toast('Lỗi điền số liệu từ phiếu: ' + err.message, true));
   });
 
-  window.FieldSheetUI = { buttonHTML, catalogButtonHTML, open };
+  // ---------- Trang "Phiếu hiện trường" (thanh bên, mục PH) ----------
+  // Link form nhập trên điện thoại (Web App của Apps Script, tools/gsheet/apps-script/NhapLieu.gs) và link file Google Sheet:
+  // mỗi máy lưu riêng (LocalStore); chỉ nhận đúng dạng link của Google để không mở nhầm trang lạ.
+  const LS_FORM = 'fieldSheet.formUrl', LS_BOOK = 'fieldSheet.bookUrl';
+  const FORM_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/(?:exec|dev)(?:\?[^\s"'<>]*)?$/;
+  const BOOK_RE = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+(?:\/[^\s"'<>]*)?$/;
+  const LINKS = {
+    form: { key: LS_FORM, re: FORM_RE, open: 'Mở form nhập', bad: 'Link form phải có dạng script.google.com/macros/s/…/exec (bắt đầu bằng https)' },
+    book: { key: LS_BOOK, re: BOOK_RE, open: 'Mở Google Sheet', bad: 'Link file phải có dạng docs.google.com/spreadsheets/d/… (bắt đầu bằng https)' },
+  };
+  const linkOf = k => { const u = String(LocalStore.get(LINKS[k].key) || '').trim(); return LINKS[k].re.test(u) ? u : ''; };
+  function linkActs(k) {
+    const u = linkOf(k), L = LINKS[k];
+    return (u ? `<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${L.open}</a>` : `<button class="btn primary" type="button" disabled>${L.open}</button>`)
+      + `<button class="btn" type="button" data-fsheet="copyLink" data-link="${k}" ${u ? '' : 'disabled'}>Chép link</button>`;
+  }
+  function linkField(k, label, ph) {
+    return `<div class="fields"><div class="field span-2"><label for="fsLink-${k}">${label}</label>`
+      + `<input id="fsLink-${k}" type="url" inputmode="url" autocomplete="off" spellcheck="false" data-fsheet="link" data-link="${k}" value="${esc(linkOf(k))}" placeholder="${esc(ph)}"></div></div>`
+      + `<div class="hint-text" id="fsLinkMsg-${k}" aria-live="polite"></div><div class="row-actions" id="fsLinkActs-${k}">${linkActs(k)}</div>`;
+  }
+  function page() {
+    return '<section class="panel"><div class="panel-head"><span class="secno">PH</span><h2>Phiếu hiện trường</h2><span class="en">Google Sheet</span></div>'
+      + '<div class="hint-text">Nhập số đo tại hiện trường trên file Google Sheet dùng chung, rồi đưa vào biên bản. '
+      + 'Cách làm từng bước và lưu đồ: bấm <b>?</b> ở góc trên (hoặc F1).</div>'
+      + '<h3>Nhập trên điện thoại</h3><div class="hint-text">Form nhập từng ô cỡ lớn: chỉ hiện ô cần nhập, bàn phím số tự bật, '
+      + 'báo khi số lệch nhiều so với pha khác, không ghi đè ô người khác vừa sửa, mất sóng thì giữ lại và gửi khi có mạng. '
+      + 'Người mở phải được chia sẻ file Google Sheet (quyền Người chỉnh sửa). Trên điện thoại: mở link → Chia sẻ → <b>Thêm vào Màn hình chính</b>.</div>'
+      + linkField('form', 'Link form nhập (lấy ở Google Sheet: menu Phiếu hiện trường → Form nhập trên điện thoại)', 'script.google.com/macros/s/…/exec')
+      + '<h3>File Google Sheet (văn phòng)</h3><div class="hint-text">Tạo phiếu ở tab HOME, theo dõi tiến độ, tải về .xlsx.</div>'
+      + linkField('book', 'Link file Google Sheet', 'docs.google.com/spreadsheets/d/…')
+      + '<h3>Đưa số liệu vào biên bản</h3><div class="hint-text">Ở Google Sheet chọn Tệp → Tải xuống → Microsoft Excel (.xlsx). '
+      + 'Mở hoặc lập biên bản của thiết bị, rồi ở bước ③ bấm <b>Nhập từ phiếu hiện trường (.xlsx)…</b>.</div>'
+      + '<div class="row-actions"><button class="btn" type="button" data-nav="general" data-setup="test">Mở bước ③ Lần thí nghiệm</button></div>'
+      + '<h3>Danh mục cho tab DM_THIETBI</h3><div class="hint-text">Cần đăng nhập CSDL. Dán vào ô A2 của tab DM_THIETBI.</div>'
+      + catalogButtonHTML()
+      + '</section>';
+  }
+  function saveLink(el) {
+    const k = el.dataset.link || '', L = LINKS[k];
+    if (!L) return;
+    const u = String(el.value || '').trim(), ok = !u || L.re.test(u);
+    if (ok) LocalStore.set(L.key, u || null);
+    el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    const msg = $(`#fsLinkMsg-${k}`), acts = $(`#fsLinkActs-${k}`);
+    if (msg) msg.textContent = ok ? (u ? 'Đã lưu link trên máy này.' : '') : L.bad;
+    if (acts) acts.innerHTML = linkActs(k);
+  }
+  document.addEventListener('change', e => {
+    const el = /** @type {HTMLInputElement} */ (e.target);
+    if (el && el.dataset && el.dataset.fsheet === 'link') saveLink(el);
+  });
+  document.addEventListener('click', e => {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button[data-fsheet="copyLink"]');
+    if (!b) return;
+    const u = linkOf(/** @type {HTMLElement} */ (b).dataset.link || '');
+    if (!u || !window.App) return;
+    navigator.clipboard.writeText(u).then(() => window.App.toast('Đã chép link. Gửi cho người cùng nhóm (họ cần được chia sẻ file Google Sheet).'),
+      () => window.App.toast('Trình duyệt không cho chép — chọn ô link rồi chép tay.', true));
+  });
+
+  window.FieldSheetUI = { buttonHTML, catalogButtonHTML, open, page, LINK_RE: { form: FORM_RE, book: BOOK_RE } };
 })();

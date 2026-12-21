@@ -19,7 +19,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `DB` [Biên bản đã lưu](#db-co-so-du-lieu-csdl) | Đăng nhập, mở / lưu biên bản | [Mở →](#app:db) |
 | **3 · Khởi tạo** | `KT` [Thông tin chung & cấu hình](#0-muc-0-thong-tin-chung-va-cau-hinh) | Trình khởi tạo 4 bước | [Mở →](#app:general) |
 | **4 · Nhập số liệu** | `HT` [Nhập hiện trường](#ht-nhap-hien-truong) | Từng ô cỡ lớn, giọng nói | [Mở →](#app:field) |
-| | `PH` [Phiếu hiện trường (Google Sheet)](#ph-phieu-hien-truong-google-sheet) | Nhập số đo trên Google Sheet, rồi nhập phiếu vào biên bản | [Mở bước ③ →](#app:general) |
+| Đầu thanh bên | `PH` [Phiếu hiện trường (Google Sheet)](#ph-phieu-hien-truong-google-sheet) | Form nhập trên điện thoại, link file Sheet, nhập phiếu vào biên bản | [Mở →](#app:fieldSheet) |
 | | `0` [Mô hình 3D](#0-mo-hinh-3d-mba) | Bấm bộ phận → ô nhập | [Mở →](#app:model3d) |
 | | `1`…`13` [Hạng mục](#cac-hang-muc-thi-nghiem) | Hướng dẫn đo, nhập, đánh giá | [Mở mục 3 →](#app:ir) |
 | **5 · Đối chiếu** | `ĐC` [Bảng đối chiếu](#dc-bang-doi-chieu) | Lần này cạnh XX / khởi đầu / lần trước | [Mở →](#app:compare) |
@@ -185,6 +185,10 @@ Phiếu hiện trường là một file Google Sheet chung của nhóm:
 
 Mỗi ô nhập trên phiếu mang đúng khóa số liệu của app, nên app điền đúng ô mà không cần gõ lại.
 
+Trang **PH Phiếu hiện trường** trên thanh bên (icon điện thoại) gom các việc của app: mở **form nhập trên điện thoại**, mở file Google Sheet, chép link gửi người cùng nhóm, chép danh mục cho DM_THIETBI, đi tới bước ③ để nhập file .xlsx. Link lưu riêng trên từng máy; app chỉ nhận link đúng dạng của Google.
+
+[Mở trang →](#app:fieldSheet)
+
 ### Lưu đồ công việc
 
 ![Lưu đồ Phiếu hiện trường: chép danh mục từ app, tạo phiếu trên Google Sheet, nhập số ở hiện trường, tải .xlsx, nhập vào biên bản, đánh giá và xuất BBTN](img/27-luu-do-phieu-hien-truong.webp)
@@ -226,6 +230,23 @@ Người quản lý file làm trên máy tính, chi tiết ở `tools/gsheet/REA
 Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưng không tạo phiếu mới được.
 
 ### Nhập ở hiện trường (bước 4–5)
+
+**Nên dùng form nhập trên điện thoại** (link ở trang PH, chủ file triển khai một lần theo `tools/gsheet/README.md`). Form đọc / ghi thẳng vào phiếu trên Google Sheet nhưng tránh được các lỗi hay gặp khi chạm trên bảng tính nhỏ:
+
+| Màn hình | Làm gì |
+|---|---|
+| Danh sách phiếu | Lọc **Đang nhập** / **Tất cả**, tìm theo trạm, thiết bị. Phiếu còn ô chưa gửi có nhãn vàng |
+| Phiếu | Khung nhận diện (thiết bị, trạm, số chế tạo, mẫu, chu kỳ, ngày) và tiến độ; các mục kèm công tắc **Thực hiện**; **Nhập tiếp ô còn trống**; **Trạng thái**, **Báo xong hiện trường** |
+| Nhập từng ô | Tên mục › bảng › hàng; dải ô cùng hàng (Pha A, B, C…) để thấy số vừa nhập và chạm chuyển ô; một ô nhập lớn; **◀ Trước**, **Hoàn tác**, **Tiếp ▶** (Enter) |
+
+- Ô số bật bàn phím số; gõ dấu chấm thập phân được lưu thành dấu phẩy. Cần gõ chữ (`> 10000`, `/`) thì bấm **Gõ chữ**.
+- Số lệch từ 5 lần trở lên so với các pha khác cùng hàng: form báo và nút đổi thành **Vẫn lưu** — kiểm tra dấu phẩy, đơn vị rồi bấm lại.
+- Góc trên báo **Đã lưu ✓** / **Đang lưu…** / **Chưa gửi n ô** (mất sóng: số giữ trong máy, tự gửi khi có mạng hoặc khi mở lại phiếu đó).
+- Người khác vừa sửa cùng ô: form không ghi đè mà hỏi **Giữ số trên phiếu** hay **Ghi số của tôi**.
+- Bỏ tích mục đã có số: form hỏi lại. Phiếu đã "Đã lấy vào app": form cảnh báo, phải bấm **Vẫn sửa**.
+- Dòng **Đánh giá nhanh** (CSV, DCL) tính theo số đã lưu của cả hàng.
+
+Nhập thẳng trên Google Sheet vẫn được, theo các quy tắc dưới đây.
 
 4. **Nhập số đo.**
    - Chỉ nhập vào **ô vàng**; ô xám là không áp dụng. Số thập phân gõ dấu phẩy, ví dụ `1,25`.

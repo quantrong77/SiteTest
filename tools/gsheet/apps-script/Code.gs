@@ -259,6 +259,8 @@ function onOpen() {
     .addItem('Cài đặt / dựng lại mẫu', 'caiDat')
     .addItem('Tạo phiếu theo lựa chọn ở HOME', 'taoPhieu')
     .addItem('Cập nhật tiến độ và đánh giá nhanh mọi phiếu', 'capNhatTienDo')
+    .addSeparator()
+    .addItem('Form nhập trên điện thoại (link)', 'moFormDienThoai') // NhapLieu.gs
     .addToUi();
 }
 
@@ -266,6 +268,7 @@ function caiDat() {
   var ss = SpreadsheetApp.getActive();
   ss.setSpreadsheetLocale('vi_VN');
   ss.setSpreadsheetTimeZone('Asia/Ho_Chi_Minh');
+  if (typeof formRememberBook === 'function') formRememberBook(ss); // form nhập trên điện thoại (NhapLieu.gs) cần ID file
   var dm = ss.getSheetByName(DM) || buildDm(ss);
   dm.getRange(1, 1, 1, DM_COLS.length).setValues([DM_COLS]).setFontWeight('bold').setBackground(COLOR.grid);
   setDmRule(dm);

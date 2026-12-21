@@ -24,6 +24,7 @@ function fieldRow(f) {
   const o = opts(f.options);
   if (o && o.length) r.push(o);
   else if (f.type === 'textarea') r.push('long');
+  else if (f.num) r.push('num'); // form nhập trên điện thoại (NhapLieu.gs): bật bàn phím số
   return r;
 }
 
@@ -32,11 +33,14 @@ function gridRows(g) {
   const cols = g.cols.filter(c => !c.calc && !c.auto && !c.read && !c.ref);
   const rows = g.rows.filter(r => !r.auto);
   if (!cols.length || !rows.length) return [];
-  const out = [['G', g.id, strip(g.title), cols.map(c => c.k), cols.map(c => strip(c.label || c.defLabel || c.k)), cols.map(c => opts(c.options))]];
+  const out = [['G', g.id, strip(g.title), cols.map(c => c.k), cols.map(c => strip(c.label || c.defLabel || c.k)), cols.map(c => opts(c.options)),
+    // kiểu ô theo cột cho form nhập trên điện thoại: n = số (bàn phím số), t = chữ
+    cols.map(c => (c.text || opts(c.options) ? 't' : 'n')).join('')]];
   rows.forEach(r => {
     const mask = cols.map(c => (g.skip && g.skip(r.k, c.k) ? '0' : '1')).join('');
     // sheetRule: quy tắc đánh giá nhanh của phiếu (cột L), khai báo ở hàng bảng của biểu mẫu app (chỉ ngưỡng QĐ 1901)
-    if (mask.includes('1')) out.push(['R', g.id, r.k, strip(r.label || r.defLabel || r.k), mask].concat(r.sheetRule ? [r.sheetRule] : []));
+    // hàng chữ (vd kiểu loại, số chế tạo sứ): phần tử thứ 7 = 't' (phần tử thứ 6 là quy tắc hoặc null)
+    if (mask.includes('1')) out.push(['R', g.id, r.k, strip(r.label || r.defLabel || r.k), mask].concat(r.sheetRule || r.text ? [r.sheetRule || null] : [], r.text ? ['t'] : []));
   });
   return out.length > 1 ? out : [];
 }
