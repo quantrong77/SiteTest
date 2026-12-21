@@ -101,7 +101,7 @@ function fakeSheets() {
   const sheets = [];
   const chain = target => new Proxy(target, { get: (o, k) => (k in o ? o[k] : () => chain(o)) });
   function makeSheet(name) {
-    const s = { name, id: nextId++, cells: new Map(), hidden: new Set(), sheetHidden: false, maxRows: 1000, maxCols: 26 };
+    const s = { name, id: nextId++, cells: new Map(), links: new Map(), hidden: new Set(), sheetHidden: false, maxRows: 1000, maxCols: 26 };
     const get = (r, c) => (s.cells.has(`${r},${c}`) ? s.cells.get(`${r},${c}`) : '');
     const set = (r, c, v) => { s.cells.set(`${r},${c}`, v); };
     const display = v => { const m = /^=HYPERLINK\(".*","(.*)"\)$/.exec(String(v)); return m ? m[1] : (v instanceof Date ? v.toISOString() : String(v)); };
@@ -115,6 +115,7 @@ function fakeSheets() {
         setValue: v => { set(r, c, v); return range(r, c, nr, nc); },
         clearContent: () => { grid((a, b) => set(a, b, '')); return range(r, c, nr, nc); },
         insertCheckboxes: () => { grid((a, b) => set(a, b, false)); return range(r, c, nr, nc); },
+        setRichTextValue: v => { set(r, c, v.text); s.links.set(`${r},${c}`, v.url); return range(r, c, nr, nc); },
       });
     };
     const lastRow = () => { let m = 0; s.cells.forEach((v, k) => { if (v !== '' && v != null) m = Math.max(m, +k.split(',')[0]); }); return m; };
@@ -139,7 +140,8 @@ function fakeSheets() {
     getNumSheets: () => sheets.length, getSheets: () => sheets.slice(), getSpreadsheetTimeZone: () => 'Asia/Ho_Chi_Minh',
   });
   const dv = chain({});
-  const SpreadsheetApp = { getActive: () => ss, newDataValidation: () => dv };
+  const richText = () => { const v = { text: '', url: '' }; const b = { setText: t => { v.text = t; return b; }, setLinkUrl: u => { v.url = u; return b; }, build: () => v }; return b; };
+  const SpreadsheetApp = { getActive: () => ss, newDataValidation: () => dv, newRichTextValue: richText };
   const Utilities = {
     formatDate: (d, tz, f) => {
       const p = n => String(n).padStart(2, '0');
@@ -190,6 +192,8 @@ test('luồng trên bảng tính giả: cài đặt, chọn trạm / thiết b�
 
   // HOME: danh sách phiếu có link và tiến độ
   assert.strictEqual(home.getRange(13, 1).getDisplayValues()[0][0], 'TBA Giả_MC 171_2026-12-21');
+  assert.ok(!String(home.getRange(13, 1).getValue()).startsWith('='), 'mã phiếu là chữ có link, không phải công thức');
+  assert.strictEqual(home._s.links.get('13,1'), '#gid=' + ph.getSheetId());
   const before = String(home.getRange(13, 8).getValue());
   const rCoil = vals.findIndex(v => String(v[0]).startsWith('#R|mc.coil')) + 1;
   ph.getRange(rCoil, 3).setValue('1,23');

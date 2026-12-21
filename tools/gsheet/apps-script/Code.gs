@@ -503,10 +503,11 @@ function taoPhieu() {
     if (a.indexOf('#F|') === 0 && meta[a.slice(3)] != null) put(i + 1, meta[a.slice(3)]);
     if (a.indexOf('#S|') === 0 && !sectionInCycle(t, a.slice(3), code)) { sh.getRange(i + 1, C0).setValue(false); showSection(sh, i + 1, false); }
   });
-  // Apps Script đặt công thức theo cú pháp tiếng Anh (dấu phẩy ngăn đối số) dù bảng tính dùng ngôn ngữ Việt Nam
-  var link = '=HYPERLINK("#gid=' + sh.getSheetId() + '","' + name.replace(/"/g, '""') + '")';
+  // Mã phiếu là chữ gắn link tới tab (không dùng công thức HYPERLINK: ghi bằng setValues, bảng tính ngôn ngữ Việt Nam
+  // đọc dấu phẩy ngăn đối số thành lỗi cú pháp)
   var at = Math.max(home.getLastRow(), H.listHead) + 1;
-  home.getRange(at, 1, 1, 7).setValues([[link, tram, tb, mau, cycleLabel(code), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'), nguoi]]);
+  home.getRange(at, 2, 1, 6).setValues([[tram, tb, mau, cycleLabel(code), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'), nguoi]]);
+  home.getRange(at, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(name).setLinkUrl('#gid=' + sh.getSheetId()).build());
   updateProgress(ss, sh);
   say(home, 'Đã tạo phiếu ' + name + ' — bấm link ở danh sách bên dưới để mở.', false);
   return sh;
