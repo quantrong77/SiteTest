@@ -19,6 +19,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `DB` [Biên bản đã lưu](#db-co-so-du-lieu-csdl) | Đăng nhập, mở / lưu biên bản | [Mở →](#app:db) |
 | **3 · Khởi tạo** | `KT` [Thông tin chung & cấu hình](#0-muc-0-thong-tin-chung-va-cau-hinh) | Trình khởi tạo 4 bước | [Mở →](#app:general) |
 | **4 · Nhập số liệu** | `HT` [Nhập hiện trường](#ht-nhap-hien-truong) | Từng ô cỡ lớn, giọng nói | [Mở →](#app:field) |
+| | `PH` [Phiếu hiện trường (Google Sheet)](#ph-phieu-hien-truong-google-sheet) | Nhập số đo trên Google Sheet, rồi nhập phiếu vào biên bản | [Mở bước ③ →](#app:general) |
 | | `0` [Mô hình 3D](#0-mo-hinh-3d-mba) | Bấm bộ phận → ô nhập | [Mở →](#app:model3d) |
 | | `1`…`13` [Hạng mục](#cac-hang-muc-thi-nghiem) | Hướng dẫn đo, nhập, đánh giá | [Mở mục 3 →](#app:ir) |
 | **5 · Đối chiếu** | `ĐC` [Bảng đối chiếu](#dc-bang-doi-chieu) | Lần này cạnh XX / khởi đầu / lần trước | [Mở →](#app:compare) |
@@ -176,6 +177,91 @@ Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 3. Dưới ô: đánh giá ngay và tiến độ.
 4. **Bản đồ ô**: chạm để nhảy; **Thứ tự** theo hàng / cột.
 
+## `PH` Phiếu hiện trường (Google Sheet)
+
+Phiếu hiện trường là một file Google Sheet chung của nhóm:
+- người ở hiện trường nhập số đo theo hạng mục QĐ 1901, trên máy tính bảng, laptop hoặc điện thoại;
+- người ở văn phòng tạo phiếu trước khi đi, theo dõi tiến độ, rồi đưa số liệu vào app.
+
+Mỗi ô nhập trên phiếu mang đúng khóa số liệu của app, nên app điền đúng ô mà không cần gõ lại.
+
+### Lưu đồ công việc
+
+![Lưu đồ Phiếu hiện trường: chép danh mục từ app, tạo phiếu trên Google Sheet, nhập số ở hiện trường, tải .xlsx, nhập vào biên bản, đánh giá và xuất BBTN](img/27-luu-do-phieu-hien-truong.webp)
+
+Ba làn của lưu đồ là ba nơi làm việc: app Site Test Report, Google Sheet ở văn phòng, Google Sheet ở hiện trường. Số trên mỗi khung là thứ tự các bước bên dưới.
+
+### Cài đặt file Sheet (làm một lần)
+
+Người quản lý file làm trên máy tính, chi tiết ở `tools/gsheet/README.md`:
+1. Tạo Google Sheet trống, vào **Tiện ích mở rộng → Apps Script**.
+2. Dán toàn bộ `Code.gs`; thêm tệp `Spec` và dán toàn bộ `Spec.gs`. Bấm **Lưu**.
+3. Chạy hàm `caiDat` (lần đầu Google hỏi cấp quyền), rồi tải lại bảng tính. Thanh menu có thêm **Phiếu hiện trường**.
+4. Chia sẻ file cho từng người với quyền **Người chỉnh sửa**. Không bật "Bất kỳ ai có đường liên kết".
+
+**Khi app đổi biểu mẫu** (có mẫu mới, thêm hạng mục): dán lại `Spec.gs` (và `Code.gs` nếu có đổi), rồi chọn menu **Phiếu hiện trường → Cài đặt / dựng lại mẫu**. Chỉ các tab mẫu `MAU_…` được dựng lại; HOME, DM_THIETBI và các phiếu đã nhập giữ nguyên.
+
+| Tab | Dùng để |
+|---|---|
+| HOME | Chọn trạm, thiết bị, chu kỳ rồi tạo phiếu; danh sách phiếu, tiến độ, trạng thái |
+| DM_THIETBI | Danh mục thiết bị chép từ app |
+| MAU_… | Mẫu trống, đang ẩn. Không sửa |
+| Tab phiếu | Mỗi lần thí nghiệm một thiết bị là một tab, tên dạng `Trạm_Thiết bị_năm-tháng-ngày` |
+
+### Chuẩn bị ở văn phòng (bước 1–3)
+
+1. **Chép danh mục (app).** Đăng nhập CSDL, mở trang **Danh mục thiết bị**, bấm **Chép danh mục cho phiếu hiện trường**.
+   - App chép thiết bị chính đang lắp thuộc loại có mẫu phiếu: MBA, KH, KK, MC, TU, TI, CSV, DCL.
+   - Kháng KH, KK tổ 3 máy 1 pha chép thành một dòng.
+   - Thiết bị tạo trước từ danh mục TNĐK có số chế tạo tạm `TAM-…`: cột số chế tạo để trống.
+2. **Dán danh mục (Sheet).** Mở tab DM_THIETBI, chọn ô **A2**, dán (Ctrl+V). Soát cột **Mẫu phiếu**:
+   - app gợi ý mẫu theo thông số đã có (MBA theo pha, máy cắt theo số chỗ cắt, kháng khô theo loại);
+   - máy cắt ≥220 kV chưa rõ số chỗ cắt có ghi chú nhắc chọn lại mẫu 2 hoặc 4 chỗ cắt;
+   - sửa tay được nếu gợi ý chưa đúng.
+3. **Tạo phiếu (Sheet).** Ở HOME chọn **Trạm → Thiết bị** (mẫu phiếu tự điền), rồi **Chu kỳ**, **Ngày thí nghiệm**, **Người thí nghiệm**, và tích **Tạo phiếu**.
+   - Có thêm một tab phiếu, thông tin thiết bị điền sẵn từ danh mục.
+   - Hạng mục ngoài chu kỳ bị bỏ tích **Thực hiện** và ẩn đi (MBA giữ đủ hạng mục, chỉ bỏ tích).
+   - Danh sách ở HOME có thêm một dòng kèm link mở phiếu.
+
+Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưng không tạo phiếu mới được.
+
+### Nhập ở hiện trường (bước 4–5)
+
+4. **Nhập số đo.**
+   - Chỉ nhập vào **ô vàng**; ô xám là không áp dụng. Số thập phân gõ dấu phẩy, ví dụ `1,25`.
+   - Hạng mục không làm: bỏ tích **Thực hiện**; các hàng của hạng mục ẩn đi và không tính vào tiến độ.
+   - Mẫu CSV, DCL có cột **Đánh giá nhanh** (cột L): tự ghi Đạt / Cảnh báo / Không đạt theo ngưỡng QĐ 1901 ngay khi nhập. Đây chỉ là đánh giá nhanh; kết luận BBTN vẫn xét tổng thể trong app.
+   - Nơi đo hay mất sóng: trên app Google Sheets, menu ⋮ của file → bật **Khả dụng khi không có mạng**. Số nhập lúc mất mạng tự đồng bộ khi có mạng lại.
+   - Nên dùng máy tính bảng hoặc laptop; điện thoại thì xoay ngang.
+5. **Báo xong.** Đổi **Trạng thái** ở đầu phiếu thành **Xong hiện trường**.
+
+### Đưa số liệu vào app (bước 6–10)
+
+6. **Theo dõi và tải về (Sheet).** HOME hiện tiến độ và trạng thái từng phiếu; có người nhập lúc mất mạng thì chọn menu **Phiếu hiện trường → Cập nhật tiến độ và đánh giá nhanh mọi phiếu**. Rồi chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**.
+7. **Nhập phiếu vào biên bản (app).** Mở hoặc lập biên bản của thiết bị. Ở bước ③ **Lần thí nghiệm** bấm **Nhập từ phiếu hiện trường (.xlsx)…** và chọn file vừa tải. App xếp phiếu của đúng thiết bị lên đầu (theo mã thiết bị, số chế tạo, trạm, ngày).
+   - Phiếu khác loại thiết bị: app không cho điền; chọn đúng phiếu.
+   - Máy cắt, CSV, DCL, kháng khô: biên bản tự đổi cấu hình theo mẫu phiếu (số chỗ cắt, PIR, tụ phân áp, kiểu truyền động; số phần tử; bộ truyền động, dao tiếp địa, động cơ; loại kháng, số tầng). App báo trước khi điền và không tắt tùy chọn biên bản đang bật.
+8. **Bảng đối chiếu.** Xem rồi bấm **Điền … ô vào biên bản**:
+   - ô mới thì điền;
+   - ô trùng số thì bỏ qua;
+   - ô **khác số** thì giữ số của biên bản, trừ khi tích **Lấy theo phiếu**;
+   - hạng mục đã bỏ tích trên phiếu được đánh dấu không thực hiện.
+9. **Đánh giá và xuất.** Làm tiếp như biên bản thường: đối chiếu, đánh giá, xuất BBTN, lưu CSDL. Thiết bị số tạm `TAM-…`: lưu biên bản có số chế tạo thật thì app ghi số thật vào đúng máy đó, không tạo máy mới.
+10. **Đóng phiếu (Sheet).** Đổi **Trạng thái** của phiếu thành **Đã lấy vào app**.
+
+### Mẫu phiếu đang có
+
+| Loại | Mẫu |
+|---|---|
+| MBA | 1 pha (mỗi máy một phiếu); tổ 3 máy 1 pha (cả tổ một phiếu); 3 pha 110–220 kV |
+| Kháng điện dầu | 3 pha |
+| Kháng điện khô | Kháng hạn dòng (pha A, B, C); kháng trung tính 3 tầng |
+| Máy cắt SF6 | 1, 2, 4 chỗ cắt/pha; 4 chỗ cắt hai trụ truyền động mỗi pha |
+| TU | Kiểu tụ (CVT); kiểu cuộn dây (cảm ứng) |
+| TI | Cách điện dầu ≥110 kV |
+| Chống sét van | Không khe hở, 1, 2 hoặc 4 phần tử/pha |
+| Dao cách ly | 3 pha, 1 hoặc 3 bộ truyền động |
+
 ## `0` Mục 0: Thông tin chung và cấu hình
 
 [Mở →](#app:general) Mở bằng `KT`, nút **Mới**, hoặc bấm thanh **Phiên hiện tại**.
@@ -191,17 +277,7 @@ Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 
 Đầu trang có khung **Sẵn sàng so sánh**: ✓ đủ · ! cần xem · ○ thiếu, kèm nút sửa nhanh.
 
-**Số liệu nhập trên Google Sheet "Phiếu hiện trường"** (cách cài: `tools/gsheet/README.md`):
-1. Ở Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**.
-2. Ở bước ③ bấm **Nhập từ phiếu hiện trường (.xlsx)…** rồi chọn file vừa tải. App xếp phiếu của đúng thiết bị lên đầu, theo mã thiết bị, số chế tạo, trạm và ngày.
-3. Xem bảng đối chiếu:
-   - ô mới thì điền;
-   - ô trùng số thì bỏ qua;
-   - ô **khác số** thì giữ số của biên bản, trừ khi bạn tích **Lấy theo phiếu**;
-   - hạng mục đã bỏ tích trên phiếu được đánh dấu không thực hiện.
-4. Phiếu khác loại thiết bị thì app không cho điền.
-
-Danh mục cho Google Sheet: ở trang **Danh mục thiết bị** bấm **Chép danh mục cho phiếu hiện trường**, rồi dán vào ô A2 của tab DM_THIETBI. Phiếu sẽ mang mã thiết bị, nên app khớp đúng thiết bị.
+**Số liệu nhập trên Google Sheet "Phiếu hiện trường":** ở bước ③ bấm **Nhập từ phiếu hiện trường (.xlsx)…**. Cách làm đầy đủ và lưu đồ: xem [`PH` Phiếu hiện trường](#ph-phieu-hien-truong-google-sheet).
 
 ![Bước ② Thông số kỹ thuật: ô tự điền, nút Điền lại từ CSDL / test report, Nhập ảnh nameplate](img/03-thong-so.webp)
 

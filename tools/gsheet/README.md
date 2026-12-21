@@ -35,7 +35,10 @@ Các mẫu đang có:
 - TU kiểu tụ, TU kiểu cuộn dây;
 - TI cách điện dầu;
 - Chống sét van không khe hở 1, 2 hoặc 4 phần tử/pha;
-- Dao cách ly 3 pha 1 hoặc 3 bộ truyền động.
+- Dao cách ly 3 pha 1 hoặc 3 bộ truyền động;
+- Kháng điện khô: kháng hạn dòng (pha A, B, C), kháng trung tính 3 tầng.
+
+Lưu đồ công việc và hướng dẫn cho người dùng: mục **`PH` Phiếu hiện trường** trong `docs/HUONG_DAN_SU_DUNG.md`.
 
 ## Tạo phiếu (văn phòng, trước khi đi hiện trường)
 
@@ -77,7 +80,7 @@ Khi nhập phiếu vào app, app tự đổi cấu hình biên bản theo phiế
 
 App không tắt tùy chọn biên bản đang bật.
 
-Nút chép danh mục của app luôn gợi ý mẫu 1 chỗ cắt. Máy cắt nhiều chỗ cắt thì sửa lại cột **Mẫu phiếu** ở DM_THIETBI.
+Nút chép danh mục của app gợi ý mẫu theo số chỗ cắt đã khai báo của máy. Máy cắt ≥220 kV chưa rõ số chỗ cắt có ghi chú nhắc chọn lại mẫu; sửa ở cột **Mẫu phiếu** của DM_THIETBI.
 
 ## Mẫu Chống sét van, Dao cách ly và cột Đánh giá nhanh
 
@@ -124,7 +127,7 @@ Trên app, ở trang **Danh mục thiết bị**, bấm **Chép danh mục cho p
 
 Mở tab DM_THIETBI, chọn ô **A2** rồi dán (Ctrl+V). Mỗi dòng có cột **Mã thiết bị (CSDL)**. Phiếu tạo từ dòng đó mang mã này, nên khi nhập vào app thì khớp đúng thiết bị.
 
-App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, MC, TU, TI, CSV, DCL). Với MBA, máy có pha A, B hoặc C dùng mẫu 1 pha; các máy còn lại dùng mẫu 3 pha 110–220 kV. Mẫu chép sang chỉ là gợi ý, sửa lại được ở cột **Mẫu phiếu**.
+App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, KK, MC, TU, TI, CSV, DCL). Với MBA, máy có pha A, B hoặc C dùng mẫu 1 pha; các máy còn lại dùng mẫu 3 pha 110–220 kV. Mẫu chép sang chỉ là gợi ý, sửa lại được ở cột **Mẫu phiếu**.
 
 ## Khi app thay đổi biểu mẫu
 
