@@ -191,6 +191,18 @@ Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 
 Đầu trang có khung **Sẵn sàng so sánh**: ✓ đủ · ! cần xem · ○ thiếu, kèm nút sửa nhanh.
 
+**Số liệu nhập trên Google Sheet "Phiếu hiện trường"** (cách cài: `tools/gsheet/README.md`):
+1. Ở Google Sheet chọn **Tệp → Tải xuống → Microsoft Excel (.xlsx)**.
+2. Ở bước ③ bấm **Nhập từ phiếu hiện trường (.xlsx)…** rồi chọn file vừa tải. App xếp phiếu của đúng thiết bị lên đầu, theo mã thiết bị, số chế tạo, trạm và ngày.
+3. Xem bảng đối chiếu:
+   - ô mới thì điền;
+   - ô trùng số thì bỏ qua;
+   - ô **khác số** thì giữ số của biên bản, trừ khi bạn tích **Lấy theo phiếu**;
+   - hạng mục đã bỏ tích trên phiếu được đánh dấu không thực hiện.
+4. Phiếu khác loại thiết bị thì app không cho điền.
+
+Danh mục cho Google Sheet: ở trang **Danh mục thiết bị** bấm **Chép danh mục cho phiếu hiện trường**, rồi dán vào ô A2 của tab DM_THIETBI. Phiếu sẽ mang mã thiết bị, nên app khớp đúng thiết bị.
+
 ![Bước ② Thông số kỹ thuật: ô tự điền, nút Điền lại từ CSDL / test report, Nhập ảnh nameplate](img/03-thong-so.webp)
 
 ### Mẫu BBTN và số mục

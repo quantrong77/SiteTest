@@ -1,0 +1,214 @@
+// Phiếu nhập liệu hiện trường trên Google Sheet (tools/gsheet): Spec.gs khớp biểu mẫu app, khóa ô đúng của app,
+// và luồng Cài đặt → Tạo phiếu → nhập → tiến độ chạy trên một bảng tính giả (không gọi Google). Tên trạm / thiết bị giả.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const h = require('./harness.js');
+const { buildSpecText, OUT } = require('../tools/gsheet/build-spec.cjs');
+
+const DIR = path.join(h.ROOT, 'tools', 'gsheet', 'apps-script');
+const read = f => fs.readFileSync(path.join(DIR, f), 'utf8');
+
+// Nạp Spec.gs + Code.gs vào một ngữ cảnh như Apps Script (biến toàn cục dùng chung)
+function loadGs(globals = {}) {
+  const ctx = Object.assign({ console, Date }, globals);
+  vm.createContext(ctx);
+  vm.runInContext(read('Spec.gs') + '\n' + read('Code.gs').replace(/if \(typeof module[\s\S]*$/, ''), ctx);
+  return ctx;
+}
+
+test('Spec.gs khớp biểu mẫu hiện tại của app (đổi biểu mẫu thì chạy node tools/gsheet/build-spec.cjs)', () => {
+  assert.strictEqual(fs.readFileSync(OUT, 'utf8'), buildSpecText());
+});
+
+test('khóa ô trong mẫu phiếu là khóa số liệu của app, không trùng, không chứa ký tự ngăn cách', () => {
+  const g = loadGs();
+  const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC));
+  g.SPEC.templates.forEach(t => {
+    const T = ctx.EquipmentTypes.get(t.type);
+    const schema = T.buildSchema(T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg)));
+    const appKeys = new Set();
+    const walk = sec => {
+      (sec.fields || []).forEach(f => appKeys.add(f.k));
+      (sec.grids || []).forEach(gr => gr.rows.forEach(r => gr.cols.forEach(c => appKeys.add(`${gr.id}.${r.k}.${c.k}`))));
+      (sec.groups || []).forEach(walk);
+    };
+    schema.head.concat(schema.tail).forEach(f => appKeys.add(f.k));
+    schema.sections.forEach(walk);
+    const seen = new Set();
+    let gridCols = null;
+    g.layoutRows(t).forEach(r => {
+      const a = r.v[0];
+      if (a.startsWith('#G|')) gridCols = a.split('|')[2].split(',');
+      const keys = a.startsWith('#F|') ? [a.slice(3)]
+        : a.startsWith('#R|') ? [...a.split('|')[3]].map((m, i) => (m === '1' ? `${a.split('|')[1]}.${a.split('|')[2]}.${gridCols[i]}` : null)).filter(Boolean) : [];
+      keys.forEach(k => {
+        assert.ok(appKeys.has(k), `${t.id}: ${k} không có trong biểu mẫu app`);
+        assert.ok(!seen.has(k), `${t.id}: trùng ${k}`);
+        seen.add(k);
+      });
+      assert.ok(r.v.length === g.C0 + g.NV, `${t.id}: hàng sai số cột`);
+    });
+    assert.ok(seen.size > 50, `${t.id}: quá ít ô (${seen.size})`);
+  });
+});
+
+test('mẫu MBA có đủ các mục chính; máy cắt có 2 cuộn cắt', () => {
+  const g = loadGs();
+  const mba = g.templateById('MBA_110');
+  ['ir', 'bushing', 'wtgd', 'dcr', 'ratio', 'oltc', 'bct', 'noload'].forEach(id => assert.ok(mba.sections.some(s => s.id === id), id));
+  const coil = g.templateById('MC_SF6').sections.find(s => s.id === 'coil');
+  const labels = coil.rows.filter(r => r[0] === 'R').map(r => r[3]).join(' | ');
+  assert.match(labels, /cắt 1/i); assert.match(labels, /cắt 2/i);
+});
+
+test('chu kỳ: mẫu có ma trận ẩn mục ngoài chu kỳ; MBA, Sau sửa chữa, Bất thường giữ mọi mục', () => {
+  const g = loadGs();
+  const mc = g.templateById('MC_SF6');
+  assert.strictEqual(g.sectionInCycle(mc, 'aux', 'P3'), false);
+  assert.strictEqual(g.sectionInCycle(mc, 'aux', 'P6'), true);
+  assert.strictEqual(g.sectionInCycle(mc, 'aux', 'ABN'), true);
+  assert.strictEqual(g.sectionInCycle(g.templateById('MBA_1P'), 'bct', 'P1'), true);
+  assert.strictEqual(g.cycleCode('Định kỳ 3 năm'), 'P3');
+});
+
+test('tiến độ: đếm ô nhập của mục đang bật, bỏ ô không áp dụng', () => {
+  const g = loadGs();
+  const rows = g.layoutRows(g.templateById('TU_CVT'));
+  const values = rows.map(r => (r.check ? r.v.map((x, i) => (i === g.C0 - 1 ? true : x)) : r.v.slice()));
+  const total = g.progressOf(values).n;
+  const iField = values.findIndex(v => v[0] === '#F|meta.serial');
+  values[iField][g.C0 - 1] = 'SN-GIA-1';
+  assert.strictEqual(g.progressOf(values).f, 1);
+  const iSec = values.findIndex(v => v[0] === '#S|ratio');
+  values[iSec][g.C0 - 1] = false;
+  assert.ok(g.progressOf(values).n < total);
+});
+
+test('tên tab phiếu bỏ ký tự cấm và không trùng', () => {
+  const g = loadGs();
+  const have = new Set(['TBA Giả_AT1_2026-12-21']);
+  assert.strictEqual(g.sheetName('TBA Giả', 'AT1', '2026-12-21', x => have.has(x)), 'TBA Giả_AT1_2026-12-21-2');
+  assert.strictEqual(g.sheetName('A/B', 'T:1', '2026-12-21', () => false), 'A-B_T-1_2026-12-21');
+});
+
+// ---------- Bảng tính giả: đủ các hàm Code.gs dùng; định dạng / kiểm tra dữ liệu bỏ qua ----------
+function fakeSheets() {
+  let nextId = 1;
+  const sheets = [];
+  const chain = target => new Proxy(target, { get: (o, k) => (k in o ? o[k] : () => chain(o)) });
+  function makeSheet(name) {
+    const s = { name, id: nextId++, cells: new Map(), hidden: new Set(), sheetHidden: false, maxRows: 1000, maxCols: 26 };
+    const get = (r, c) => (s.cells.has(`${r},${c}`) ? s.cells.get(`${r},${c}`) : '');
+    const set = (r, c, v) => { s.cells.set(`${r},${c}`, v); };
+    const display = v => { const m = /^=HYPERLINK\(".*","(.*)"\)$/.exec(String(v)); return m ? m[1] : (v instanceof Date ? v.toISOString() : String(v)); };
+    const range = (r, c, nr = 1, nc = 1) => {
+      const grid = f => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => f(r + i, c + j)));
+      return chain({
+        getRow: () => r, getColumn: () => c, getSheet: () => sheet,
+        getValues: () => grid(get), getDisplayValues: () => grid((a, b) => display(get(a, b))),
+        getValue: () => get(r, c),
+        setValues: v => { v.forEach((row, i) => row.forEach((x, j) => set(r + i, c + j, x))); return range(r, c, nr, nc); },
+        setValue: v => { set(r, c, v); return range(r, c, nr, nc); },
+        clearContent: () => { grid((a, b) => set(a, b, '')); return range(r, c, nr, nc); },
+        insertCheckboxes: () => { grid((a, b) => set(a, b, false)); return range(r, c, nr, nc); },
+      });
+    };
+    const lastRow = () => { let m = 0; s.cells.forEach((v, k) => { if (v !== '' && v != null) m = Math.max(m, +k.split(',')[0]); }); return m; };
+    const sheet = chain({
+      getName: () => s.name, setName: n => { s.name = n; return sheet; }, getSheetId: () => s.id, getParent: () => ss,
+      getRange: (r, c, nr, nc) => range(r, c, nr, nc), getLastRow: lastRow,
+      getMaxRows: () => s.maxRows, getMaxColumns: () => s.maxCols,
+      insertRowsAfter: (a, n) => { s.maxRows += n; }, insertColumnsAfter: (a, n) => { s.maxCols += n; },
+      deleteColumns: (a, n) => { s.maxCols -= n; },
+      hideRows: (r, n) => { for (let i = 0; i < n; i++) s.hidden.add(r + i); },
+      showRows: (r, n) => { for (let i = 0; i < n; i++) s.hidden.delete(r + i); },
+      hideSheet: () => { s.sheetHidden = true; return sheet; }, showSheet: () => { s.sheetHidden = false; return sheet; },
+      copyTo: () => { const n = makeSheet('Bản sao của ' + s.name); s.cells.forEach((v, k) => n._s.cells.set(k, v)); n._s.sheetHidden = s.sheetHidden; sheets.push(n); return n; },
+      _s: s,
+    });
+    return sheet;
+  }
+  const ss = chain({
+    getSheetByName: n => sheets.find(x => x.getName() === n) || null,
+    insertSheet: (n, i) => { const x = makeSheet(n); sheets.splice(i == null ? sheets.length : i, 0, x); return x; },
+    deleteSheet: x => sheets.splice(sheets.indexOf(x), 1),
+    getNumSheets: () => sheets.length, getSheets: () => sheets.slice(), getSpreadsheetTimeZone: () => 'Asia/Ho_Chi_Minh',
+  });
+  const dv = chain({});
+  const SpreadsheetApp = { getActive: () => ss, newDataValidation: () => dv };
+  const Utilities = {
+    formatDate: (d, tz, f) => {
+      const p = n => String(n).padStart(2, '0');
+      return f.replace('yyyy', d.getFullYear()).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate()));
+    },
+  };
+  return { ss, sheets, SpreadsheetApp, Utilities };
+}
+
+test('luồng trên bảng tính giả: cài đặt, chọn trạm / thiết bị, tạo phiếu theo chu kỳ, nhập số, tiến độ về HOME', () => {
+  const f = fakeSheets();
+  const g = loadGs({ SpreadsheetApp: f.SpreadsheetApp, Utilities: f.Utilities });
+  g.caiDat();
+  const names = f.sheets.map(s => s.getName());
+  assert.ok(names.includes('HOME') && names.includes('DM_THIETBI'));
+  assert.strictEqual(names.filter(n => n.startsWith('MAU_')).length, g.SPEC.templates.length);
+
+  const dm = f.ss.getSheetByName('DM_THIETBI');
+  const mc = g.templateById('MC_SF6');
+  dm.getRange(3, 1, 1, 9).setValues([['TBA Giả', 'MC 171', mc.label, 'Hãng Giả', 'KIEU-1', 'SN-GIA-171', '2020', '', 'eq-gia-171']]);
+  const home = f.ss.getSheetByName('HOME');
+  const edit = (r, c, v) => { home.getRange(r, c).setValue(v); g.onEdit({ range: home.getRange(r, c) }); };
+  edit(3, 2, 'TBA Giả');
+  edit(4, 2, 'MC 171');
+  assert.strictEqual(home.getRange(5, 2).getValue(), mc.label, 'mẫu tự điền theo danh mục');
+  home.getRange(6, 2).setValue('Định kỳ 3 năm');
+  home.getRange(7, 2).setValue(new Date(2026, 11, 21));
+  home.getRange(8, 2).setValue('Người Giả');
+  edit(9, 2, true);
+  assert.strictEqual(home.getRange(9, 2).getValue(), false, 'ô Tạo phiếu bỏ tích lại');
+
+  const ph = f.ss.getSheetByName('TBA Giả_MC 171_2026-12-21');
+  assert.ok(ph, 'đã tạo tab phiếu');
+  assert.strictEqual(ph._s.sheetHidden, false);
+  const vals = ph.getRange(1, 1, ph.getLastRow(), 10).getValues();
+  const rowOf = k => vals.findIndex(v => v[0] === k) + 1;
+  assert.strictEqual(vals[rowOf('#F|meta.serial') - 1][2], 'SN-GIA-171');
+  assert.strictEqual(vals[rowOf('#I|eqid') - 1][2], 'eq-gia-171', 'phiếu mang mã thiết bị để app khớp');
+  assert.strictEqual(vals[rowOf('#F|meta.project') - 1][2], 'TBA Giả');
+  assert.strictEqual(vals[rowOf('#I|chuky') - 1][2], 'Định kỳ 3 năm');
+  assert.strictEqual(vals[rowOf('#F|meta.reason') - 1][2], 'Định kỳ 3 năm');
+  assert.strictEqual(vals[rowOf('#F|meta.date') - 1][2], '21/12/2026');
+  // tiếp điểm phụ (aux) không thuộc định kỳ 3 năm: bỏ tích, ẩn các hàng của mục
+  const aux = rowOf('#S|aux');
+  assert.strictEqual(vals[aux - 1][2], false);
+  assert.ok(ph._s.hidden.has(aux + 1));
+  assert.strictEqual(vals[rowOf('#S|coil') - 1][2], true);
+
+  // HOME: danh sách phiếu có link và tiến độ
+  assert.strictEqual(home.getRange(13, 1).getDisplayValues()[0][0], 'TBA Giả_MC 171_2026-12-21');
+  const before = String(home.getRange(13, 8).getValue());
+  const rCoil = vals.findIndex(v => String(v[0]).startsWith('#R|mc.coil')) + 1;
+  ph.getRange(rCoil, 3).setValue('1,23');
+  g.onEdit({ range: ph.getRange(rCoil, 3) });
+  const after = String(home.getRange(13, 8).getValue());
+  assert.notStrictEqual(after, before);
+  assert.match(after, /^\d+\/\d+ \(\d+%\)$/);
+
+  // bật lại mục aux: hiện lại hàng
+  ph.getRange(aux, 3).setValue(true);
+  g.onEdit({ range: ph.getRange(aux, 3) });
+  assert.ok(!ph._s.hidden.has(aux + 1));
+
+  // cài đặt lại không đụng tới tab phiếu đã nhập
+  g.caiDat();
+  assert.strictEqual(f.ss.getSheetByName('TBA Giả_MC 171_2026-12-21').getRange(rCoil, 3).getValue(), '1,23');
+
+  // thiếu thông tin: báo, không tạo
+  edit(3, 2, 'TBA Giả');
+  edit(9, 2, true);
+  assert.match(String(home.getRange(10, 2).getValue()), /Thiếu: Thiết bị/);
+});

@@ -100,6 +100,7 @@
     let h = `<div class="panel-head"><span class="secno">≡</span><h2>Danh mục Trạm – Ngăn lộ – Thiết bị</h2><span class="en">Substation · Bay · Equipment</span></div>`;
     if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để quản lý danh mục.</div></section>`;
     h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
+    if (window.FieldSheetUI) h += FieldSheetUI.catalogButtonHTML(); // danh mục cho phiếu hiện trường (Google Sheet)
     const w = treeW();
     h += `<div class="cat-wrap"${w ? ` style="--cat-tree-w:${w}px"` : ''}><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div>`
       + `<div class="cat-split" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh bề rộng cột danh mục (nhấp đúp: về mặc định)" title="Kéo để chỉnh bề rộng · nhấp đúp: về mặc định" tabindex="0" aria-valuemin="${W_MIN}"${w ? ` aria-valuenow="${w}"` : ''}></div>`

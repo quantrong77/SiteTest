@@ -782,6 +782,8 @@
       h += `<h3>Lần thí nghiệm</h3><div class="fields">${schema.head.filter(f => TEST_KEYS.includes(f.k)).map(f => fieldHTML(f)).join('')}</div>`;
       h += baselineResetHTML();
       h += itemsChecklistHTML();
+      // nhập số liệu từ phiếu hiện trường trên Google Sheet (js/ui/field-sheet-ui.js)
+      if (window.FieldSheetUI) h += FieldSheetUI.buttonHTML();
     } else {
       h += renderConfigStep();
     }

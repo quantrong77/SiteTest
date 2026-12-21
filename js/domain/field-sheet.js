@@ -1,0 +1,189 @@
+// Phiếu nhập liệu hiện trường trên Google Sheet (tools/gsheet): đọc tab phiếu (mảng hàng × cột từ file .xlsx tải về),
+// lập bảng đối chiếu với biên bản đang mở (ô mới / trùng / khác số) và dựng danh mục thiết bị để dán vào DM_THIETBI.
+// Cột A của phiếu ghi khóa số liệu của app: #T|<mẫu>|<phiên bản>, #I|<thông tin>, #S|<mục>, #F|<khóa>, #G|<bảng>|<cột,…>,
+// #R|<bảng>|<hàng>|<mặt nạ 1/0>. Giá trị ở cột C trở đi. Không ghi đè: ô đã có số khác phiếu để người dùng chọn.
+(function () {
+  'use strict';
+
+  // Mẫu phiếu ↔ loại thiết bị + cấu hình biểu mẫu (tools/gsheet/build-spec.cjs sinh Spec.gs từ danh sách này)
+  const TEMPLATES = [
+    { id: 'MBA_1P', type: 'MBA', label: 'MBA 1 pha (mỗi máy một phiếu)', cfg: { template: 'A' } },
+    { id: 'MBA_3P', type: 'MBA', label: 'MBA tổ 3 máy 1 pha (cả tổ một phiếu)', cfg: { template: '3P' } },
+    { id: 'MBA_110', type: 'MBA', label: 'MBA 3 pha 110–220 kV', cfg: { template: '110' } },
+    { id: 'KH_3P', type: 'KH', label: 'Kháng điện dầu 3 pha', cfg: { unit: '' } },
+    { id: 'MC_SF6', type: 'MC', label: 'Máy cắt SF6 ≥110 kV', cfg: { variant: 'sf6' } },
+    { id: 'TU_CVT', type: 'TU', label: 'TU kiểu tụ (CVT)', cfg: { variant: 'cvt' } },
+    { id: 'TU_IND', type: 'TU', label: 'TU kiểu cuộn dây (cảm ứng)', cfg: { variant: 'ind' } },
+    { id: 'TI_OIL', type: 'TI', label: 'TI cách điện dầu ≥110 kV', cfg: { variant: 'oil110' } },
+  ];
+  // Lần thí nghiệm trên phiếu (QĐ 1901) và các lần làm đủ mọi hạng mục
+  const CYCLES = [
+    ['SAT', 'Sau lắp đặt'], ['Y1', '1 năm sau lắp đặt'], ['P1', 'Định kỳ 1 năm'], ['P3', 'Định kỳ 3 năm'], ['P6', 'Định kỳ 6 năm'],
+    ['REP', 'Sau sửa chữa'], ['ABN', 'Bất thường'],
+  ];
+  const C0 = 2; // chỉ số cột giá trị đầu tiên (cột C)
+
+  const strip = s => String(s == null ? '' : s).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  const fold = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+  const templateById = id => TEMPLATES.find(t => t.id === id) || null;
+  const isOn = x => x === true || String(x).toUpperCase() === 'TRUE';
+
+  // Giá trị một ô của file .xlsx → chữ như người dùng gõ trong app (số dùng dấu thập phân của biên bản)
+  function cellText(x, decSep) {
+    if (x === null || x === undefined || typeof x === 'boolean') return '';
+    if (typeof x === 'number') return Number.isFinite(x) ? String(x).replace('.', decSep === '.' ? '.' : ',') : '';
+    if (x instanceof Date) { const p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}/${p(x.getMonth() + 1)}/${x.getFullYear()}`; }
+    return String(x).trim();
+  }
+  const num = s => { const t = String(s).replace(/\s/g, '').replace(',', '.'); return /^[-+]?\d*\.?\d+(e[-+]?\d+)?$/i.test(t) ? Number(t) : NaN; };
+  const same = (a, b) => String(a).trim() === String(b).trim() || (Number.isFinite(num(a)) && num(a) === num(b));
+
+  // Một tab phiếu (mảng hàng) → { template, type, version, info, values, sections, disabled } ; không phải phiếu → null
+  function readSheet(aoa, decSep = ',') {
+    const rows = Array.isArray(aoa) ? aoa : [];
+    const a1 = String((rows[0] || [])[0] || '');
+    if (!a1.startsWith('#T|')) return null;
+    const [, template, version] = a1.split('|');
+    const t = templateById(template);
+    const out = { template, type: t ? t.type : '', label: t ? t.label : template, version: Number(version) || 0,
+      info: /** @type {Record<string,string>} */ ({}), values: /** @type {Record<string,string>} */ ({}),
+      sections: /** @type {string[]} */ ([]), disabled: /** @type {string[]} */ ([]), filled: 0 };
+    let sec = '', on = true, cols = /** @type {string[]} */ ([]), grid = '';
+    rows.forEach(r => {
+      const a = String((r || [])[0] || '');
+      const val = i => cellText(r[C0 + i], decSep);
+      if (a.startsWith('#I|')) { out.info[a.slice(3)] = val(0); return; }
+      if (a.startsWith('#S|')) {
+        sec = a.slice(3);
+        on = sec === 'head' || sec === 'tail' || isOn(r[C0]);
+        if (sec !== 'head' && sec !== 'tail') { out.sections.push(sec); if (!on) out.disabled.push(sec); }
+        return;
+      }
+      if (!on) return;
+      if (a.startsWith('#F|')) { const v = val(0); if (v !== '') { out.values[a.slice(3)] = v; out.filled++; } return; }
+      if (a.startsWith('#G|')) { const p = a.split('|'); grid = p[1]; cols = (p[2] || '').split(','); return; }
+      if (a.startsWith('#R|')) {
+        const [, g, rk, mask] = a.split('|');
+        if (g !== grid) return;
+        [...String(mask || '')].forEach((m, i) => {
+          if (m !== '1') return;
+          const v = val(i);
+          if (v !== '') { out.values[`${g}.${rk}.${cols[i]}`] = v; out.filled++; }
+        });
+      }
+    });
+    return out;
+  }
+
+  // Ô ghi được của biểu mẫu app: khóa → { label, sec, cfg (đường dẫn cấu hình), options }
+  function writable(schema) {
+    const map = new Map();
+    const secTitle = {};
+    const field = (f, sec) => {
+      if (f.readonly || f.calc) return;
+      map.set(f.k, { label: strip(f.label), sec, cfg: f.cfg || '', options: Array.isArray(f.options) ? f.options : null });
+    };
+    const grid = (g, sec) => {
+      if (g.readonly || !Array.isArray(g.rows) || !Array.isArray(g.cols)) return;
+      g.rows.forEach(r => g.cols.forEach(c => {
+        if (c.calc || (g.skip && g.skip(r.k, c.k))) return;
+        map.set(`${g.id}.${r.k}.${c.k}`, { label: `${strip(g.title)}: ${strip(r.label || r.defLabel || r.k)} – ${strip(c.label || c.defLabel || c.k)}`, sec, cfg: '',
+          options: Array.isArray(c.options) ? c.options : null });
+      }));
+    };
+    (schema.head || []).forEach(f => field(f, 'head'));
+    (schema.tail || []).forEach(f => field(f, 'tail'));
+    (schema.sections || []).forEach(s => {
+      secTitle[s.id] = `${s.no ? s.no + '. ' : ''}${strip(s.title)}`;
+      (s.fields || []).forEach(f => field(f, s.id));
+      (s.grids || []).forEach(g => grid(g, s.id));
+      (s.groups || []).forEach(gr => { (gr.fields || []).forEach(f => field(f, s.id)); (gr.grids || []).forEach(g => grid(g, s.id)); });
+    });
+    return { map, secTitle };
+  }
+
+  const getPath = (o, p) => String(p).split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
+  // chữ hiện trên phiếu → giá trị lưu của app (lựa chọn dạng [giá trị, chữ])
+  function optValue(options, text) {
+    if (!options) return text;
+    const hit = options.find(o => (Array.isArray(o) ? strip(o[1]) === text || String(o[0]) === text : String(o) === text));
+    return hit === undefined ? text : Array.isArray(hit) ? String(hit[0]) : String(hit);
+  }
+
+  // Bảng đối chiếu phiếu ↔ biên bản. state: { v, cfg, type }.
+  // → { rows: [{ key, label, sec, cur, val, kind: 'new' | 'same' | 'diff', cfg }], unknown, skipSecs, typeOk, counts }
+  function plan(schema, state, sheet) {
+    const { map, secTitle } = writable(schema);
+    const v = state.v || {}, cfg = state.cfg || {};
+    const rows = [], unknown = [];
+    Object.keys(sheet.values).forEach(key => {
+      const w = map.get(key);
+      if (!w) { unknown.push(key); return; }
+      const val = optValue(w.options, sheet.values[key]);
+      const curRaw = w.cfg ? getPath(cfg, w.cfg) : v[key];
+      const cur = curRaw === undefined || curRaw === null ? '' : String(curRaw).trim();
+      const kind = cur === '' ? 'new' : same(cur, val) ? 'same' : 'diff';
+      rows.push({ key, label: w.label, sec: w.sec, secTitle: w.sec === 'head' || w.sec === 'tail' ? 'Thông tin chung' : (secTitle[w.sec] || w.sec), cur, val, kind, cfg: w.cfg });
+    });
+    // hạng mục bỏ tích "Thực hiện" trên phiếu mà biên bản chưa đánh dấu không thực hiện
+    const skip = cfg.skip || {};
+    const skipSecs = sheet.disabled.filter(id => secTitle[id] && !skip[id]);
+    const counts = { new: 0, same: 0, diff: 0 };
+    rows.forEach(r => { counts[r.kind]++; });
+    return { rows, unknown, skipSecs, secTitle, typeOk: !sheet.type || sheet.type === EquipmentTypes.codeOf(state), counts };
+  }
+
+  // Thay đổi sẽ ghi: ô mới luôn điền; ô khác số chỉ khi người dùng chọn lấy theo phiếu (take: Set khóa); ô trùng bỏ qua
+  // → { v: { khóa: chữ }, cfg: [[đường dẫn, giá trị]], skip: [mục] }
+  function changes(p, take, markSkip) {
+    const out = { v: /** @type {Record<string,string>} */ ({}), cfg: /** @type {Array<[string,string]>} */ ([]), skip: markSkip ? p.skipSecs.slice() : [] };
+    p.rows.forEach(r => {
+      if (r.kind === 'same' || (r.kind === 'diff' && !(take && take.has(r.key)))) return;
+      if (r.cfg) out.cfg.push([r.cfg, r.val]); else out.v[r.key] = r.val;
+    });
+    return out;
+  }
+
+  // Xếp hạng phiếu theo biên bản đang mở. ctx: { eqId, serials[], project, site, date } → { score, other (khác thiết bị) }
+  function match(sheet, ctx) {
+    const sv = sheet.values, info = sheet.info;
+    const serials = (ctx.serials || []).map(fold).filter(Boolean);
+    const sheetSerials = ['meta.serial', 'meta.serialB', 'meta.serialC'].map(k => fold(sv[k])).filter(Boolean);
+    let score = 0, other = false;
+    if (info.eqid && ctx.eqId) { if (info.eqid === ctx.eqId) score += 8; else other = true; }
+    if (serials.length && sheetSerials.length) { if (sheetSerials.some(s => serials.includes(s))) score += 4; else other = true; }
+    if (ctx.project && fold(info.tram || sv['meta.project']) === fold(ctx.project)) score += 1;
+    if (ctx.site && fold(info.thietbi || sv['meta.site']) === fold(ctx.site)) score += 1;
+    if (ctx.date && fold(sv['meta.date'] || info.ngay) === fold(ctx.date)) score += 1;
+    if (score >= 8) other = false;
+    return { score, other };
+  }
+
+  // Mẫu phiếu ứng với thiết bị trong danh mục (CSDL): MBA một pha → MBA_1P, còn lại MBA_110; TU mặc định kiểu tụ
+  function templateForEquipment(type, e) {
+    if (type === 'MBA') return /^[ABC]$/i.test(String(e.phase || '').trim()) ? 'MBA_1P' : 'MBA_110';
+    return { KH: 'KH_3P', MC: 'MC_SF6', TU: 'TU_CVT', TI: 'TI_OIL' }[type] || '';
+  }
+
+  // Danh mục thiết bị (v_equipment) → hàng dán vào DM_THIETBI:
+  // Trạm | Thiết bị | Mẫu phiếu | Hãng sản xuất | Kiểu loại | Số chế tạo | Năm sản xuất | Ghi chú | Mã thiết bị (CSDL)
+  // classOf: mã loại CSDL → loại thiết bị của app (vd 'MBA'); chỉ lấy thiết bị chính đang lắp của loại có mẫu phiếu
+  function catalogRows(eqs, classOf) {
+    const rows = [];
+    (eqs || []).forEach(e => {
+      if (e.parent_id || e.is_installed === false || e.status === 'retired') return;
+      const type = classOf(e.class_code);
+      const tid = type && templateForEquipment(type, e);
+      const t = tid && templateById(tid);
+      if (!t) return;
+      const bay = String(e.bay_code || '').trim(), name = String(e.name || '').trim();
+      const dev = name ? (bay && !fold(name).includes(fold(bay)) ? `${bay} ${name}` : name) : [bay, /^[ABC]$/i.test(String(e.phase || '').trim()) ? `pha ${e.phase}` : ''].filter(Boolean).join(' ');
+      rows.push([String(e.substation_name || '').trim(), dev || String(e.serial_no || ''), t.label, e.manufacturer || '', e.model || '', e.serial_no || '',
+        e.year_made == null ? '' : String(e.year_made), '', e.id || '']);
+    });
+    return rows.sort((a, b) => a[0].localeCompare(b[0], 'vi') || a[1].localeCompare(b[1], 'vi', { numeric: true }));
+  }
+  const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];
+
+  window.FieldSheet = { TEMPLATES, CYCLES, CATALOG_HEAD, templateById, readSheet, plan, changes, match, catalogRows, templateForEquipment, cellText };
+})();
