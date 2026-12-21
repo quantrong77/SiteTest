@@ -15,7 +15,7 @@
 - --equipment: sinh SQL TẠO TRƯỚC THIẾT BỊ (cột G "Danh mục thiết bị TN") vào ngăn đã có (chạy SQL trạm / ngăn trước).
   Chưa có số chế tạo → số tạm "TAM-<mã băm>" (cố định theo trạm | ngăn | mã TB | tên | thứ tự, chạy lại không tạo trùng).
   App nhận máy tạm khi lưu biên bản có số thật (js/data/db.js claimTemp). Tách 3 máy pha A/B/C: MBA ở trạm 500 kV,
-  kháng KH, kháng hạn dòng KI. Ngăn đã có thiết bị thật cùng loại (cùng pha) thì bỏ qua.
+  kháng KH, kháng hạn dòng KI. Kháng trung tính KT, kháng hạn dòng KI là kháng khô: loại KK (QĐ 1901 Điều 16). Ngăn đã có thiết bị thật cùng loại (cùng pha) thì bỏ qua.
 """
 import hashlib
 import argparse
@@ -182,7 +182,8 @@ def sql(subs, src):
 
 
 # ---------------------------------------------------------------- thiết bị tạo trước (--equipment)
-CLASS = {'MB': 'MBA', 'TD': 'MBA_TD', 'KH': 'KH', 'KT': 'KH', 'KI': 'KH', 'MC': 'MC', 'TI': 'TI', 'TU': 'TU', 'CS': 'CSV', 'DC': 'DCL'}
+# kháng trung tính KT, kháng hạn dòng KI: kháng khô (QĐ 1901 Điều 16) → loại KK (migration 20261221000100_dry_reactor_class)
+CLASS = {'MB': 'MBA', 'TD': 'MBA_TD', 'KH': 'KH', 'KT': 'KK', 'KI': 'KK', 'MC': 'MC', 'TI': 'TI', 'TU': 'TU', 'CS': 'CSV', 'DC': 'DCL'}
 TYPE_NAME = {'MB': 'MBA', 'TD': 'MBA tự dùng', 'KH': 'Kháng', 'KT': 'Kháng trung tính', 'KI': 'Kháng hạn dòng', 'MC': 'MC', 'TI': 'TI',
              'TU': 'TU', 'CS': 'CSV', 'DC': 'DCL'}
 
@@ -215,6 +216,10 @@ def sql_equipment(eqs, src):
         '-- Ngăn đã có thiết bị thật (số chế tạo không phải TAM-) cùng loại, cùng pha → bỏ qua.',
         '-- NÊN chạy thử trước: đổi "commit;" ở cuối thành "rollback;", xem bảng kết quả, rồi mới chạy thật.',
         'begin;',
+        '',
+        '-- loại Kháng điện khô (KT, KI) — giống migration 20261221000100_dry_reactor_class.sql (chạy rồi thì bỏ qua)',
+        "insert into public.equipment_classes (code, name_vi, qd1901, is_component) values ('KK', 'Kháng điện khô (lõi không khí)', 'Điều 16', false)",
+        '  on conflict (code) do nothing;',
         '',
         'create or replace function pg_temp.vn_key(t text) returns text language sql immutable as $$',
         f"  select regexp_replace(lower(translate(coalesce(t, ''), {q(VN_FROM)}, {q(VN_TO)})), '[^a-z0-9]', '', 'g')",

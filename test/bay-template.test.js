@@ -27,3 +27,22 @@ test('Ngăn đường dây, MBA, loại khác', () => {
   assert.equal(E.bayTemplate({ code: 'AT1', bay_type: 'MBA' })[0].class_code, 'MBA');
   assert.ok(E.bayTemplate({ code: 'X' }).length >= 3);
 });
+
+test('thiết bị tạo trước (TAM-…): tách một máy thành tổ 3 máy một pha, gộp tổ về một máy 3 pha chung; đã thí nghiệm thì không đổi', () => {
+  const ES = S();
+  const one = { id: 'k1', class_code: 'KK', bay_id: 'b1', name: 'KI302', phase: null, serial_no: 'TAM-ABC', status: 'in_service', n_sessions: 0 };
+  const sp = ES.tempPhasePlan(one, [one]);
+  assert.strictEqual(sp.kind, 'split');
+  assert.strictEqual(JSON.stringify(sp.update), JSON.stringify({ phase: 'A', name: 'KI302 pha A', serial_no: 'TAM-ABC-A' }));
+  assert.strictEqual(sp.inserts.map(r => `${r.phase}|${r.name}|${r.serial_no}|${r.bay_id}|${r.class_code}`).join(','),
+    'B|KI302 pha B|TAM-ABC-B|b1|KK,C|KI302 pha C|TAM-ABC-C|b1|KK');
+  const bank = ['A', 'B', 'C'].map(p => ({ id: `k${p}`, class_code: 'KH', bay_id: 'b2', name: `KH505 pha ${p}`, phase: p, serial_no: `TAM-XYZ-${p}`, n_sessions: 0 }));
+  const mg = ES.tempPhasePlan(bank[1], bank.concat([{ id: 'o', class_code: 'KH', bay_id: 'b2', phase: 'A', serial_no: 'TAM-OTHER-A' }]));
+  assert.strictEqual(mg.kind, 'merge');
+  assert.strictEqual(mg.keep, 'kA');
+  assert.strictEqual(mg.drop.join(','), 'kB,kC');
+  assert.strictEqual(JSON.stringify(mg.update), JSON.stringify({ phase: null, name: 'KH505', serial_no: 'TAM-XYZ' }));
+  bank[2].n_sessions = 1;
+  assert.ok(ES.tempPhasePlan(bank[0], bank).blocked);
+  assert.strictEqual(ES.tempPhasePlan(Object.assign({}, one, { serial_no: 'REAL-1' }), []), null);
+});

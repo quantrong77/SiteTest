@@ -341,5 +341,32 @@
   // Tách một dòng thành 3 máy 1 pha A, B, C (kháng 1 pha, chống sét, TI, TU…): tên vận hành giữ, thêm pha
   const splitPhases = row => PHASES.map(p => Object.assign({}, row, { phase: p, serial_no: '' }));
 
-  window.EquipmentSpecs = { bayKind, bayTemplate, splitPhases, bayUnits, pickBank, headFrom, bushingFrom, bankBushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
+  // Thiết bị tạo trước (số chế tạo tạm TAM-…, tools/catalog_sql.py --equipment) chưa có lần thí nghiệm: đổi kết cấu
+  // tổ 3 máy một pha (TAM-x-A / -B / -C) ↔ một máy 3 pha chung (TAM-x). Trả kế hoạch cho trang Danh mục, không ghi CSDL:
+  // { kind: 'merge', keep, update, drop[] } | { kind: 'split', update, inserts[] } | { kind, blocked } | null (không áp dụng)
+  const isTemp = s => /^TAM-/i.test(String(s == null ? '' : s).trim());
+  const phOf = x => (/^[ABC]$/i.test(String((x && x.phase) || '').trim()) ? String(x.phase).trim().toUpperCase() : '');
+  const tempBase = s => String(s || '').trim().replace(/-[ABC]$/i, '');
+  const unPhaseName = n => String(n || '').replace(/[\s(–-]*pha\s*[ABC]\s*\)?\s*$/i, '').trim();
+  function tempPhasePlan(eq, eqs) {
+    if (!eq || eq.parent_id || !isTemp(eq.serial_no)) return null;
+    const base = tempBase(eq.serial_no);
+    if (phOf(eq)) {
+      const mates = (eqs || []).filter(x => x.bay_id === eq.bay_id && x.class_code === eq.class_code && !x.parent_id && isTemp(x.serial_no)
+        && tempBase(x.serial_no) === base && phOf(x));
+      if (mates.some(x => +x.n_sessions > 0)) return { kind: 'merge', blocked: 'Một máy trong tổ đã có lần thí nghiệm — không gộp.' };
+      const keep = mates.find(x => phOf(x) === 'A') || eq;
+      return { kind: 'merge', keep: keep.id, update: { phase: null, name: unPhaseName(keep.name) || null, serial_no: base },
+        drop: mates.filter(x => x.id !== keep.id).map(x => x.id) };
+    }
+    if (+eq.n_sessions > 0) return { kind: 'split', blocked: 'Thiết bị đã có lần thí nghiệm — không tách.' };
+    const name = String(eq.name || '').trim();
+    const nm = p => (name ? `${name} pha ${p}` : null);
+    const copy = {};
+    ['class_code', 'bay_id', 'manufacturer', 'model', 'voltage_kv', 'year_made', 'commissioned_on', 'status', 'notes'].forEach(k => { if (eq[k] != null && eq[k] !== '') copy[k] = eq[k]; });
+    return { kind: 'split', update: { phase: 'A', name: nm('A'), serial_no: `${base}-A` },
+      inserts: ['B', 'C'].map(p => Object.assign({}, copy, { name: nm(p), phase: p, serial_no: `${base}-${p}` })) };
+  }
+
+  window.EquipmentSpecs = { tempPhasePlan, bayKind, bayTemplate, splitPhases, bayUnits, pickBank, headFrom, bushingFrom, bankBushingFrom, bushingFromFactory, bushingFactoryConflicts, cfgFromHist, fillPlan, staleKeys, joinSides, PHASES, SPEC_KEYS };
 })();

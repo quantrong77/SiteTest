@@ -292,6 +292,16 @@
       const e = (C.eqs || []).find(x => x.id === F.id);
       if (e) h += `<div class="callout">${esc(e.class_name || '')} · ${e.n_sessions} lần thí nghiệm trong CSDL${Object.keys(e.rated || {}).length ? ` · Thông số: ${esc(Object.entries(e.rated).filter(([, x]) => x !== null && x !== '').map(([k, x]) => `${k}=${x}`).join('; '))}` : ''}
         <div class="row-actions"><button class="btn small" data-act="dbTrendOf" data-eq="${e.parent_id || e.id}">Xem xu hướng</button></div></div>`;
+      // thiết bị tạo trước, chưa có số chế tạo: chọn lại kết cấu 3 pha chung / tổ 3 máy một pha
+      const pl = e && EquipmentSpecs.tempPhasePlan(e, C.eqs);
+      if (pl && edit) {
+        const merge = pl.kind === 'merge';
+        h += `<div class="callout">Kết cấu: <b>${merge ? 'tổ 3 máy một pha (A, B, C)' : 'một máy 3 pha chung'}</b> — thiết bị tạo trước, chưa có số chế tạo.`
+          + (pl.blocked ? ` ${esc(pl.blocked)}`
+            : merge && !P.d ? ' Gộp thành một máy 3 pha chung cần vai trò Quản trị (xóa máy pha B, C).'
+              : `<div class="row-actions"><button class="btn small" data-cat="${merge ? 'phMerge' : 'phSplit'}">${merge ? 'Gộp thành một máy 3 pha chung' : 'Tách thành tổ 3 máy một pha'}</button></div>`)
+          + '</div>';
+      }
     }
     if (edit || (F.id && P.d)) {
       h += `<div class="row-actions">${edit ? `<button class="btn primary" data-cat="save">${F.id ? 'Lưu thay đổi' : 'Thêm mới'}</button>
@@ -326,7 +336,7 @@
     const act = b.dataset.cat, type = b.dataset.type;
     // chặn thao tác ngoài quyền (nút đã ẩn; phòng trường hợp vai trò đổi khi trang đang mở)
     const P = perm();
-    const need = { add: 'c', bayset: 'c', bsSave: 'c', delete: 'd', save: C.form && C.form.id ? 'u' : 'c' }[act];
+    const need = { add: 'c', bayset: 'c', bsSave: 'c', delete: 'd', phMerge: 'd', phSplit: 'c', save: C.form && C.form.id ? 'u' : 'c' }[act];
     if (need && !P[need]) { App.toast(`Vai trò ${ROLE_TXT[DB.role] || DB.role} không được ${{ c: 'thêm', u: 'sửa', d: 'xóa' }[need]} mục trong danh mục.`, true); return; }
     try {
       if (act === 'select') {
@@ -391,6 +401,27 @@
         const list = C.form.type === 'substations' ? C.subs : C.form.type === 'bays' ? C.bays : C.eqs;
         const row = list.find(x => x.id === saved.id);
         C.form = row ? { type: C.form.type, id: row.id, data: Object.assign({}, row) } : null;
+      } else if (act === 'phMerge' || act === 'phSplit') {
+        const eq = (C.eqs || []).find(x => x.id === C.form.id);
+        const pl = eq && EquipmentSpecs.tempPhasePlan(eq, C.eqs);
+        if (!pl || pl.blocked) throw new Error(pl ? pl.blocked : 'Thiết bị này không đổi kết cấu được');
+        const merge = act === 'phMerge';
+        const msg = merge ? `Gộp tổ 3 máy một pha thành một máy 3 pha chung? Máy pha B, C (chưa có số chế tạo, chưa có lần thí nghiệm) sẽ bị xóa.`
+          : 'Tách thành tổ 3 máy một pha? Máy này thành pha A, thêm máy pha B, C (chưa có số chế tạo).';
+        if (!(await AppDialog.confirm(msg, { ok: merge ? 'Gộp' : 'Tách', danger: merge }))) return;
+        let keep = C.form.id;
+        if (merge) {
+          for (const id of pl.drop) await DB.crud('delete', 'equipment', null, id);
+          await DB.crud('update', 'equipment', pl.update, pl.keep);
+          keep = pl.keep;
+        } else {
+          await DB.crud('update', 'equipment', pl.update, C.form.id);
+          for (const row of pl.inserts) await DB.crud('insert', 'equipment', row);
+        }
+        App.toast(merge ? 'Đã gộp thành một máy 3 pha chung' : 'Đã tách thành tổ 3 máy một pha');
+        await load(true);
+        const row = (C.eqs || []).find(x => x.id === keep);
+        C.selEq = row ? row.id : ''; C.form = row ? { type: 'equipment', id: row.id, data: Object.assign({}, row) } : null;
       } else if (act === 'delete') {
         const def = FORMS[C.form.type];
         if (!(await AppDialog.confirm(`Xóa ${def.title.toLowerCase()} này? Chỉ xóa được khi không còn dữ liệu phụ thuộc.`, { ok: `Xóa ${def.title.toLowerCase()}`, danger: true }))) return;
