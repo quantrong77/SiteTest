@@ -38,6 +38,7 @@ function fakeSupabase(tables, opts = {}) {
       insert(b) { q.op = 'insert'; q.body = b; return api; },
       update(b) { q.op = 'update'; q.body = b; return api; },
       eq(k, v) { q.filters.push(r => r[k] === v); return api; },
+      is(k, v) { q.filters.push(r => (v === null ? r[k] == null : r[k] === v)); return api; },
       ilike(k, pat) { q.fuzzy = true; const re = new RegExp('^' + pat.split('%').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i'); q.filters.push(r => re.test(String(r[k] || ''))); return api; },
       limit(n) { q.lim = n; return api; },
       single() { q.single = true; return api; },
@@ -91,4 +92,41 @@ test('Tìm không thấy nhưng chèn bị trùng khóa → lấy bản có sẵ
   assert.strictEqual(r.equipmentId, 'eq-old');
   assert.strictEqual(tables.equipment.length, 1);
   assert.strictEqual(tables.equipment[0].bay_id, 'bay-1');
+});
+
+// Thiết bị tạo trước từ danh mục TNĐK: số chế tạo tạm TAM-… → lưu biên bản có số thật thì ghi vào máy tạm, không tạo máy mới
+test('máy tạm duy nhất cùng loại trong ngăn → nhận máy tạm, ghi số chế tạo thật', async () => {
+  const tables = { equipment: [{ id: 'eq-tam', class_code: 'TI', serial_no: 'TAM-ABC123', bay_id: 'bay-9', name: 'TI 131', phase: null, rated: {} },
+    { id: 'eq-mc', class_code: 'MC', serial_no: 'TAM-MC0001', bay_id: 'bay-9' }] };
+  const { ctx } = setup(tables);
+  const r = await ctx.DB.saveField(pack('FAKE-010'), { v: {}, cfg: { bayId: 'bay-9' } }, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-tam');
+  assert.strictEqual(tables.equipment.length, 2);
+  assert.strictEqual(tables.equipment[0].serial_no, 'FAKE-010');
+  assert.strictEqual(tables.equipment[0].phase, 'A');
+  assert.strictEqual(tables.equipment[0].bay_id, 'bay-9');
+});
+
+test('nhiều máy tạm cùng loại trong ngăn: nhận máy đã chọn (eqClaim); không chọn thì tạo máy mới', async () => {
+  const two = () => ({ equipment: [{ id: 'eq-t1', class_code: 'TI', serial_no: 'TAM-000001', bay_id: 'bay-9' },
+    { id: 'eq-t2', class_code: 'TI', serial_no: 'TAM-000002', bay_id: 'bay-9' }] });
+  let tables = two();
+  let { ctx } = setup(tables);
+  let r = await ctx.DB.saveField(pack('FAKE-011'), { v: {}, cfg: { bayId: 'bay-9', eqClaim: { A: 'eq-t2' } } }, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-t2');
+  assert.strictEqual(tables.equipment[1].serial_no, 'FAKE-011');
+  assert.strictEqual(tables.equipment.length, 2);
+  tables = two();
+  ({ ctx } = setup(tables));
+  r = await ctx.DB.saveField(pack('FAKE-012'), { v: {}, cfg: { bayId: 'bay-9' } }, 'draft');
+  assert.ok(!['eq-t1', 'eq-t2'].includes(r.equipmentId));
+  assert.strictEqual(tables.equipment.length, 3);
+});
+
+test('máy tạm theo pha (tổ 3 máy một pha): nhận đúng máy pha của biên bản; máy đã có số thật thì không nhận', async () => {
+  const tables = { equipment: ['A', 'B', 'C'].map(p => ({ id: `eq-${p}`, class_code: 'TI', serial_no: `TAM-00000${p}`, bay_id: 'bay-9', phase: p })) };
+  const { ctx } = setup(tables);
+  const r = await ctx.DB.saveField(pack('FAKE-013'), { v: {}, cfg: { bayId: 'bay-9', eqClaim: { '': 'eq-real' } } }, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-A');
+  assert.deepStrictEqual(tables.equipment.map(e => e.serial_no), ['FAKE-013', 'TAM-00000B', 'TAM-00000C']);
 });

@@ -155,6 +155,9 @@
       Object.assign(st.v, ch.v);
       ch.cfg.forEach(([p, val]) => setPath(st.cfg, p, val));
       if (ch.skip.length) { st.cfg.skip = Object.assign({}, st.cfg.skip); ch.skip.forEach(id => { st.cfg.skip[id] = true; }); }
+      // phiếu tạo từ DM_THIETBI có mã thiết bị CSDL: thiết bị tạo trước (chưa có số chế tạo) nhận số thật khi lưu biên bản
+      const eqid = String((x.sheet.info || {}).eqid || '').trim();
+      if (eqid && !(st.cfg.eqClaim && Object.keys(st.cfg.eqClaim).length)) st.cfg.eqClaim = { '': eqid };
     });
     A.rebuild(ch.cfg.length > 0);
     const more = [ch.skip.length && `đánh dấu không thực hiện ${ch.skip.length} hạng mục`, kept > 0 && `giữ ${kept} ô khác số của biên bản`].filter(Boolean);

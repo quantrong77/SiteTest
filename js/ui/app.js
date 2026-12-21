@@ -166,7 +166,7 @@
     Object.assign(state.v, { 'meta.date': DT.now().date, 'meta.time': DT.now().time });
     rememberTemplateHead();
     // biên bản mới: chưa gắn ngăn / thiết bị của danh mục
-    ['bayId', 'pickSub', 'pickBay', 'pickEq', 'pickPhase', 'pickOrphan'].forEach(k => { delete state.cfg[k]; });
+    ['bayId', 'pickSub', 'pickBay', 'pickEq', 'pickPhase', 'pickOrphan', 'eqClaim'].forEach(k => { delete state.cfg[k]; });
   }
 
   // Lấy giá trị sẵn có trong template (thông tin chung, Uo = 10 kV…) làm mặc định

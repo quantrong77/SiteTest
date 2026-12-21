@@ -105,6 +105,9 @@
   // Số chế tạo đọc từ BBTN: bỏ dấu câu thừa ở đầu / cuối (vd "208 648 0010 01;"), gộp khoảng trắng
   const cleanSerial = s => String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/^[\s;,.:/\|-]+|[\s;,.:/\|-]+$/g, '');
   const sameSerial = (a, b) => !!serialKey(a) && serialKey(a) === serialKey(b);
+  // Số chế tạo tạm của thiết bị tạo trước từ danh mục TNĐK (tools/catalog_sql.py --equipment): "TAM-…" — chưa có số thật;
+  // không điền vào biên bản, lưu biên bản có số thật thì ghi đè vào thiết bị này (DB.ensureEquipment)
+  const isTempSerial = s => /^TAM-/i.test(String(s == null ? '' : s).trim());
 
-  window.Common = { serialKey, sameSerial, cleanSerial, RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
+  window.Common = { serialKey, sameSerial, isTempSerial, cleanSerial, RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
 })();

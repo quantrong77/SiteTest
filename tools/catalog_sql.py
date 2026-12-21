@@ -9,7 +9,15 @@
   (vd "Trạm 220kV Sông Xanh" = "TBA 220KV SongXanh"); trạm đã có mà viết khác thì ĐỔI TÊN theo file, chưa có thì thêm.
   Ngăn lộ chỉ THÊM ngăn còn thiếu. Không xóa gì. Chạy lại không tạo trùng.
 - File SQL chứa tên trạm thật: KHÔNG đặt trong repo (repo công khai). Chạy trong Supabase SQL Editor.
+
+    python tools/catalog_sql.py "<file danh mục>.xlsx" "<file ra>.sql" --equipment
+
+- --equipment: sinh SQL TẠO TRƯỚC THIẾT BỊ (cột G "Danh mục thiết bị TN") vào ngăn đã có (chạy SQL trạm / ngăn trước).
+  Chưa có số chế tạo → số tạm "TAM-<mã băm>" (cố định theo trạm | ngăn | mã TB | tên | thứ tự, chạy lại không tạo trùng).
+  App nhận máy tạm khi lưu biên bản có số thật (js/data/db.js claimTemp). Tách 3 máy pha A/B/C: MBA ở trạm 500 kV,
+  kháng KH, kháng hạn dòng KI. Ngăn đã có thiết bị thật cùng loại (cùng pha) thì bỏ qua.
 """
+import hashlib
 import argparse
 import collections
 import re
@@ -76,7 +84,7 @@ def read(path, sheet):
         tram, ngan = text(r[COL['tram']]), text(r[COL['ngan']])
         if ma not in TYPES or not tram or not ngan or ngan == '0':
             continue
-        rows.append({'ttd': text(r[COL['ttd']]), 'tram': tram, 'ngan': ngan, 'ma': ma})
+        rows.append({'ttd': text(r[COL['ttd']]), 'tram': tram, 'ngan': ngan, 'ma': ma, 'ten': text(r[COL['ten']])})
     return rows
 
 
@@ -173,14 +181,104 @@ def sql(subs, src):
     return '\n'.join(L)
 
 
+# ---------------------------------------------------------------- thiết bị tạo trước (--equipment)
+CLASS = {'MB': 'MBA', 'TD': 'MBA_TD', 'KH': 'KH', 'KT': 'KH', 'KI': 'KH', 'MC': 'MC', 'TI': 'TI', 'TU': 'TU', 'CS': 'CSV', 'DC': 'DCL'}
+TYPE_NAME = {'MB': 'MBA', 'TD': 'MBA tự dùng', 'KH': 'Kháng', 'KT': 'Kháng trung tính', 'KI': 'Kháng hạn dòng', 'MC': 'MC', 'TI': 'TI',
+             'TU': 'TU', 'CS': 'CSV', 'DC': 'DCL'}
+
+
+def split_phase(r):
+    """Tổ 3 máy một pha: MBA ở trạm 500 kV, kháng KH, kháng hạn dòng KI (chủ dự án 21/12/2026)."""
+    return r['ma'] in ('KH', 'KI') or (r['ma'] == 'MB' and voltage(r['tram']) == 500)
+
+
+def build_equipment(rows):
+    occ = collections.Counter()
+    out = []
+    for r in rows:
+        name = r['ten'] or f"{TYPE_NAME[r['ma']]} {r['ngan']}"
+        base = f"{sub_key(r['tram'])}|{key(r['ngan'])}|{r['ma']}|{key(name)}"
+        occ[base] += 1
+        h = hashlib.md5(f'{base}|{occ[base]}'.encode('utf-8')).hexdigest()[:10].upper()
+        for ph in (['A', 'B', 'C'] if split_phase(r) else ['']):
+            out.append({'sub': r['tram'], 'bay': r['ngan'], 'cls': CLASS[r['ma']], 'ma': r['ma'],
+                        'name': f'{name} pha {ph}' if ph else name, 'phase': ph or None, 'serial': f'TAM-{h}' + (f'-{ph}' if ph else '')})
+    return out
+
+
+def sql_equipment(eqs, src):
+    by = collections.Counter(e['cls'] for e in eqs)
+    L = [
+        f'-- Tạo trước thiết bị theo danh mục TNĐK ({src}) — sinh bởi tools/catalog_sql.py --equipment',
+        f'-- {len(eqs)} bản ghi thiết bị ({", ".join(f"{k} {v}" for k, v in sorted(by.items()))}). Chưa có số chế tạo: số tạm "TAM-…".',
+        '-- Cần chạy SQL Trạm / Ngăn lộ trước. Chỉ THÊM; không sửa, không xóa; chạy lại không tạo trùng.',
+        '-- Ngăn đã có thiết bị thật (số chế tạo không phải TAM-) cùng loại, cùng pha → bỏ qua.',
+        '-- NÊN chạy thử trước: đổi "commit;" ở cuối thành "rollback;", xem bảng kết quả, rồi mới chạy thật.',
+        'begin;',
+        '',
+        'create or replace function pg_temp.vn_key(t text) returns text language sql immutable as $$',
+        f"  select regexp_replace(lower(translate(coalesce(t, ''), {q(VN_FROM)}, {q(VN_TO)})), '[^a-z0-9]', '', 'g')",
+        '$$;',
+        'create or replace function pg_temp.sub_key(t text) returns text language sql immutable as $$',
+        "  select pg_temp.vn_key(regexp_replace(coalesce(t, ''), '^\\s*(trạm|tram|tba)\\s+', '', 'i'))",
+        '$$;',
+        '',
+        'create temp table _imp_eq (sub text, bay text, class_code text, name text, phase text, serial text) on commit drop;',
+        'insert into _imp_eq (sub, bay, class_code, name, phase, serial) values',
+        ',\n'.join(f"  ({q(e['sub'])}, {q(e['bay'])}, {q(e['cls'])}, {q(e['name'])}, {q(e['phase'])}, {q(e['serial'])})" for e in eqs) + ';',
+        '',
+        '-- ngăn của từng dòng (trạm cùng khóa tên, ngăn cùng khóa mã)',
+        'create temp table _eq_bay on commit drop as',
+        '  select distinct on (i.serial) i.*, b.id as bay_id from _imp_eq i',
+        '  join public.substations s on pg_temp.sub_key(s.name) = pg_temp.sub_key(i.sub)',
+        '  join public.bays b on b.substation_id = s.id and pg_temp.vn_key(b.code) = pg_temp.vn_key(i.bay)',
+        '  order by i.serial, b.id;',
+        '',
+        '-- ngăn đã có thiết bị thật cùng loại (cùng pha; dòng không pha ↔ thiết bị không ghi pha A/B/C)',
+        'create temp table _eq_real on commit drop as',
+        '  select e.* from _eq_bay e where exists (select 1 from public.equipment x',
+        '    where x.bay_id = e.bay_id and x.class_code = e.class_code and x.parent_id is null and x.removed_on is null',
+        "      and x.serial_no not ilike 'TAM-%'",
+        "      and (case when upper(coalesce(x.phase, '')) in ('A', 'B', 'C') then upper(x.phase) else '' end) = coalesce(e.phase, ''));",
+        '',
+        'create temp table _eq_new on commit drop as',
+        '  select e.* from _eq_bay e',
+        '  where not exists (select 1 from _eq_real r where r.serial = e.serial)',
+        '    and not exists (select 1 from public.equipment x where x.class_code = e.class_code and x.serial_no = e.serial);',
+        'insert into public.equipment (class_code, bay_id, name, phase, serial_no, status, notes)',
+        "  select class_code, bay_id, name, phase, serial, 'in_service', 'Tạo trước từ danh mục TNĐK — chưa có số chế tạo' from _eq_new;",
+        '',
+        '-- kết quả',
+        "select 'Thiết bị trong file' as muc, count(*)::text as ket_qua from _imp_eq",
+        "union all select 'Thêm mới', count(*)::text from _eq_new",
+        "union all select 'Thêm mới theo loại', coalesce((select string_agg(class_code || ' ' || n, ', ' order by class_code) from (select class_code, count(*) n from _eq_new group by class_code) t), '—')",
+        "union all select 'Đã có từ lần chạy trước', count(*)::text from _eq_bay e where exists (select 1 from public.equipment x where x.class_code = e.class_code and x.serial_no = e.serial) and not exists (select 1 from _eq_new n where n.serial = e.serial)",
+        "union all select 'Bỏ qua: ngăn đã có thiết bị thật', count(*)::text from _eq_real",
+        "union all select 'Không thấy trạm / ngăn (chạy SQL trạm, ngăn trước)', count(*)::text from _imp_eq i where not exists (select 1 from _eq_bay b where b.serial = i.serial)",
+        "union all select 'Ví dụ không thấy ngăn', coalesce((select string_agg(x, '; ') from (select distinct i.sub || ' / ' || i.bay as x from _imp_eq i where not exists (select 1 from _eq_bay b where b.serial = i.serial) limit 15) t), '—');",
+        '',
+        'commit;',
+        '',
+    ]
+    return '\n'.join(L)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('xlsx')
     ap.add_argument('out')
     ap.add_argument('--sheet', default='Cập nhật 2027')
+    ap.add_argument('--equipment', action='store_true', help='sinh SQL tạo trước thiết bị (số chế tạo tạm) thay cho trạm / ngăn')
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
     rows = read(a.xlsx, a.sheet)
+    if a.equipment:
+        eqs = build_equipment(rows)
+        with open(a.out, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(sql_equipment(eqs, a.sheet))
+        by = collections.Counter(e['cls'] for e in eqs)
+        print(f'{len(rows)} dòng thiết bị nhất thứ → {len(eqs)} bản ghi thiết bị ({", ".join(f"{k} {v}" for k, v in sorted(by.items()))}). Đã ghi {a.out}')
+        return
     subs = build(rows)
     with open(a.out, 'w', encoding='utf-8', newline='\n') as f:
         f.write(sql(subs, a.sheet))

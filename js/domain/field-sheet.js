@@ -243,26 +243,44 @@
   // Danh mục thiết bị (v_equipment) → hàng dán vào DM_THIETBI:
   // Trạm | Thiết bị | Mẫu phiếu | Hãng sản xuất | Kiểu loại | Số chế tạo | Năm sản xuất | Ghi chú | Mã thiết bị (CSDL)
   // classOf: mã loại CSDL → loại thiết bị của app (vd 'MBA'); chỉ lấy thiết bị chính đang lắp của loại có mẫu phiếu
+  // Thiết bị tạo trước (số chế tạo tạm TAM-…, Common.isTempSerial): cột Số chế tạo để trống (không đưa số tạm vào phiếu).
+  // Kháng tổ 3 máy một pha cùng ngăn, cùng tên: một hàng cho cả tổ (mẫu kháng 3 pha), mã CSDL của máy pha đầu tiên.
+  const isTemp = sn => /^TAM-/i.test(String(sn == null ? '' : sn).trim());
+  const phaseOf = e => (/^[ABC]$/i.test(String(e.phase || '').trim()) ? String(e.phase).trim().toUpperCase() : '');
+  const unPhase = name => String(name || '').replace(/[\s(–-]*pha\s*[ABC]\s*\)?\s*$/i, '').trim();
   function catalogRows(eqs, classOf) {
     const rows = [];
-    (eqs || []).forEach(e => {
-      if (e.parent_id || e.is_installed === false || e.status === 'retired') return;
+    const banks = new Set();
+    const list = (eqs || []).filter(e => !(e.parent_id || e.is_installed === false || e.status === 'retired'))
+      .slice().sort((a, b) => phaseOf(a).localeCompare(phaseOf(b)));
+    list.forEach(e => {
       const type = classOf(e.class_code) || (MANUAL_TYPES.includes(e.class_code) ? e.class_code : '');
       const tid = type && templateForEquipment(type, e);
       const t = tid && templateById(tid);
       if (!t) return;
-      const bay = String(e.bay_code || '').trim(), name = String(e.name || '').trim();
-      const ph = /^[ABC]$/i.test(String(e.phase || '').trim()) ? String(e.phase).trim().toUpperCase() : '';
+      const bank = type === 'KH' && !!phaseOf(e) && !!e.bay_code;
+      if (bank) {
+        const k = `${e.substation_name}|${e.bay_code}|${fold(unPhase(e.name))}`;
+        if (banks.has(k)) return;
+        banks.add(k);
+      }
+      const bay = String(e.bay_code || '').trim(), name = bank ? unPhase(e.name) : String(e.name || '').trim();
+      const ph = bank ? '' : phaseOf(e);
       // máy một pha: tên chưa ghi pha → thêm "pha X" để HOME phân biệt từng máy
       const phTxt = ph && !new RegExp(`pha\\s*${ph.toLowerCase()}\\b`).test(fold(name)) ? `pha ${ph}` : '';
       const dev = name ? [bay && !fold(name).includes(fold(bay)) ? bay : '', name, phTxt].filter(Boolean).join(' ') : [bay, phTxt].filter(Boolean).join(' ');
-      rows.push([String(e.substation_name || '').trim(), dev || String(e.serial_no || ''), t.label, e.manufacturer || '', e.model || '', e.serial_no || '',
-        e.year_made == null ? '' : String(e.year_made), noteFor(tid, e), e.id || '']);
+      const serial = isTemp(e.serial_no) ? '' : String(e.serial_no || '');
+      const note = [noteFor(tid, e), isTemp(e.serial_no) ? 'Chưa có số chế tạo' : ''].filter(Boolean).join('; ');
+      rows.push([String(e.substation_name || '').trim(), dev || serial || String(e.id || ''), t.label, e.manufacturer || '', e.model || '', serial,
+        e.year_made == null ? '' : String(e.year_made), note, e.id || '']);
     });
-    // tên trùng trong cùng trạm (HOME gộp tên trùng) → thêm số chế tạo
-    const seen = {};
-    rows.forEach(r => { const k = `${r[0]}|${r[1]}`; seen[k] = (seen[k] || 0) + 1; });
+    // tên trùng trong cùng trạm (HOME gộp tên trùng) → thêm số chế tạo; chưa có số chế tạo → đánh số thứ tự
+    const count = () => { const m = {}; rows.forEach(r => { const k = `${r[0]}|${r[1]}`; m[k] = (m[k] || 0) + 1; }); return m; };
+    let seen = count();
     rows.forEach(r => { if (seen[`${r[0]}|${r[1]}`] > 1 && r[5]) r[1] = `${r[1]} (${r[5]})`; });
+    seen = count();
+    const nth = {};
+    rows.forEach(r => { const k = `${r[0]}|${r[1]}`; if (seen[k] > 1) { nth[k] = (nth[k] || 0) + 1; r[1] = `${r[1]} (${nth[k]})`; } });
     return rows.sort((a, b) => a[0].localeCompare(b[0], 'vi') || a[1].localeCompare(b[1], 'vi', { numeric: true }));
   }
   const CATALOG_HEAD = ['Trạm', 'Thiết bị', 'Mẫu phiếu', 'Hãng sản xuất', 'Kiểu loại', 'Số chế tạo', 'Năm sản xuất', 'Ghi chú', 'Mã thiết bị (CSDL)'];

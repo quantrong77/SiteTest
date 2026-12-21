@@ -230,3 +230,21 @@ test('danh mục cho phiếu: máy một pha cùng tên được thêm pha; còn
     { id: 'm1', class_code: 'MBA', substation_name: 'TBA Giả', bay_code: 'AT9', name: 'Máy biến áp AT9 (Pha C)', phase: 'C', serial_no: 'SN-4' }], c => c);
   assert.deepStrictEqual(plain(rows.map(r => r[1])), ['Máy biến áp AT9 (Pha C)', 'TI TD9 pha A (SN-1)', 'TI TD9 pha A (SN-3)', 'TI TD9 pha B']);
 });
+
+test('danh mục cho phiếu: thiết bị tạo trước (TAM-…) không đưa số tạm; kháng 3 máy một pha một hàng; tên trùng đánh số', () => {
+  const e = (id, cls, bay, name, phase, serial) => ({ id, class_code: cls, substation_name: 'TBA Giả', bay_code: bay, name, phase, serial_no: serial });
+  const rows = FS.catalogRows([
+    e('k-a', 'KH', 'KH509', 'KH509 pha A', 'A', 'TAM-K1'), e('k-b', 'KH', 'KH509', 'KH509 pha B', 'B', 'TAM-K2'), e('k-c', 'KH', 'KH509', 'KH509 pha C', 'C', 'TAM-K3'),
+    e('kt', 'KH', 'KH509', 'KT509', null, 'TAM-K4'),
+    e('t1', 'TI', '131', 'TI trung gian', null, 'TAM-T1'), e('t2', 'TI', '131', 'TI trung gian', null, 'TAM-T2'),
+    e('m1', 'MBA', 'AT9', 'MBA AT9 pha B', 'B', 'TAM-M1'),
+  ], c => c);
+  const got = rows.map(r => [r[1], r[2], r[5], r[7], r[8]]);
+  assert.deepStrictEqual(plain(got), [
+    ['131 TI trung gian (1)', 'TI cách điện dầu ≥110 kV', '', 'Chưa có số chế tạo', 't1'],
+    ['131 TI trung gian (2)', 'TI cách điện dầu ≥110 kV', '', 'Chưa có số chế tạo', 't2'],
+    ['KH509', 'Kháng điện dầu 3 pha', '', 'Chưa có số chế tạo', 'k-a'],
+    ['KH509 KT509', 'Kháng điện dầu 3 pha', '', 'Chưa có số chế tạo', 'kt'],
+    ['MBA AT9 pha B', 'MBA 1 pha (mỗi máy một phiếu)', '', 'Chưa có số chế tạo', 'm1'],
+  ]);
+});

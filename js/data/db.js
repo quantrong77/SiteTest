@@ -117,7 +117,28 @@
     return hits.slice().sort((a, b) => rank(b) - rank(a))[0] || null;
   }
 
-  async function ensureEquipment(refs, bayId) {
+  // Thiết bị tạo trước (số chế tạo tạm "TAM-…", Common.isTempSerial) mà máy thật chưa có trong CSDL → nhận máy tạm:
+  // 1) máy tạm đã chọn trên app / mã thiết bị của phiếu hiện trường (claim: { A|B|C|'': id }), đúng loại, còn số tạm;
+  // 2) không có: máy tạm duy nhất cùng loại, cùng pha trong ngăn của biên bản (pha trống: máy không ghi pha;
+  //    máy một pha mà ngăn chỉ có máy tạm không ghi pha → nhận máy đó)
+  async function claimTemp(r, bayId, claim) {
+    const cols = 'id, rated, bay_id, serial_no, phase, class_code';
+    const ph = /^[ABC]$/i.test(String(r.phase || '').trim()) ? String(r.phase).trim().toUpperCase() : '';
+    const want = claim && (claim[ph] || claim['']);
+    if (want) {
+      const x = chk(await need().from('equipment').select(cols).eq('id', want).limit(1))[0];
+      if (x && x.class_code === r.class_code && Common.isTempSerial(x.serial_no)) return x;
+    }
+    if (!bayId) return null;
+    const rows = chk(await need().from('equipment').select(cols).eq('bay_id', bayId).eq('class_code', r.class_code)
+      .ilike('serial_no', 'TAM-%').is('parent_id', null).is('removed_on', null)).filter(x => Common.isTempSerial(x.serial_no));
+    const phOf = x => (/^[ABC]$/i.test(String(x.phase || '').trim()) ? String(x.phase).trim().toUpperCase() : '');
+    const same = rows.filter(x => phOf(x) === ph);
+    const fit = same.length || !ph ? same : rows.filter(x => !phOf(x));
+    return fit.length === 1 ? fit[0] : null;
+  }
+
+  async function ensureEquipment(refs, bayId, claim) {
     const ids = {};
     const order = refs.filter(r => !r.parent).concat(refs.filter(r => r.parent));
     for (const r of order) {
@@ -125,6 +146,17 @@
       ['name', 'position', 'phase', 'manufacturer', 'model', 'year_made'].forEach(k => { if (r[k] !== undefined && r[k] !== null && r[k] !== '') payload[k] = r[k]; });
       if (r.parent) payload.parent_id = ids[r.parent];
       const cur = await findEquipment(r.class_code, r.serial_no);
+      // máy tạm được nhận: ghi số chế tạo thật vào máy tạm (giữ ngăn của máy tạm)
+      if (!cur && !r.parent && !Common.isTempSerial(r.serial_no)) {
+        const tmp = await claimTemp(r, bayId, claim);
+        if (tmp) {
+          if (tmp.bay_id) delete payload.bay_id; else if (bayId) payload.bay_id = bayId;
+          if (r.rated) payload.rated = Object.assign({}, tmp.rated || {}, Object.fromEntries(Object.entries(r.rated).filter(([, x]) => x !== undefined && x !== null && x !== '')));
+          chk(await need().from('equipment').update(payload).eq('id', tmp.id));
+          ids[r.key] = tmp.id;
+          continue;
+        }
+      }
       if (cur) delete payload.serial_no; // giữ cách viết số chế tạo đã có trong CSDL
       if (bayId && !r.parent && !(cur && cur.bay_id)) payload.bay_id = bayId;
       if (r.rated) payload.rated = Object.assign({}, cur ? cur.rated : {}, Object.fromEntries(Object.entries(r.rated).filter(([, x]) => x !== undefined && x !== null && x !== '')));
@@ -186,7 +218,7 @@
     if (!pack.session.test_date) throw new Error('Thiếu/không đọc được ngày thí nghiệm (dd/mm/yyyy)');
     const appState = JSON.parse(JSON.stringify(state));
     delete appState.db;
-    const ids = await ensureEquipment(pack.refs, state.cfg.bayId || null);
+    const ids = await ensureEquipment(pack.refs, state.cfg.bayId || null, state.cfg.eqClaim || null);
     const equipmentId = ids[pack.mainRef];
     const session = Object.assign({}, pack.session, { app_state: appState });
     // biên bản lập trên app: luôn ghi baseline_reset (null = bỏ cờ "giá trị khởi đầu sau sửa chữa" đã lưu trước đó)

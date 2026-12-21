@@ -276,22 +276,25 @@
     const sub = (c.subs || []).find(s => s.id === bay.substation_id) || {};
     const units = pickedUnits(c, bay.id);
     cfg.bayId = bay.id;
+    // thiết bị tạo trước chưa có số chế tạo (TAM-…): không điền số tạm vào biên bản; nhớ máy để khi lưu ghi số thật vào máy đó
+    cfg.eqClaim = {};
+    const sn = (e, p) => { if (!Common.isTempSerial(e.serial_no)) return e.serial_no; cfg.eqClaim[p] = e.id; return ''; };
     let eq = null;
     if (cfg.pickEq === 'bank' && units.bank && isSet3()) {
       // bộ 3 máy 1 pha một BBTN chung: số chế tạo từng pha vào đầu biên bản; thông số lấy theo máy pha A (hoặc pha đầu tiên có)
-      PH.forEach(p => { if (units.bank[p]) st.v[SERIAL_KEY[p]] = units.bank[p].serial_no; });
+      PH.forEach(p => { if (units.bank[p]) st.v[SERIAL_KEY[p]] = sn(units.bank[p], p); });
       eq = units.bank[PH.find(p => units.bank[p])];
     } else if (cfg.pickEq === 'bank' && units.bank) {
-      PH.forEach(p => { if (units.bank[p]) cfg.ps[p] = units.bank[p].serial_no; });
+      PH.forEach(p => { if (units.bank[p]) cfg.ps[p] = sn(units.bank[p], p); });
       const ph = cfg.pickPhase || 'A';
       // chọn rõ pha / cả tổ: đổi mẫu theo lựa chọn kể cả khi đang dùng template tùy chỉnh; template tùy chỉnh mẫu 3 pha thì giữ cho "Cả tổ"
       if (ph === 'ALL') { await A.applyTemplate('3P', Schema.layoutOf(cfg) !== '3P'); st.v['meta.serial'] = cfg.ps.A; eq = units.bank[PH.find(p => units.bank[p])]; }
-      else { await A.applyTemplate(ph, true); eq = units.bank[ph]; st.v['meta.serial'] = eq.serial_no; }
+      else { await A.applyTemplate(ph, true); eq = units.bank[ph]; st.v['meta.serial'] = cfg.ps[ph] || ''; }
     } else if (cfg.pickEq && cfg.pickEq !== 'new') {
       eq = units.singles.find(e => e.id === cfg.pickEq);
       if (!eq) throw new Error('Không còn thiết bị này trong ngăn');
-      st.v['meta.serial'] = eq.serial_no;
       const p = String(eq.phase || '').toUpperCase();
+      st.v['meta.serial'] = sn(eq, PH.includes(p) ? p : '');
       if (eq.rated && eq.rated.oltc_winding) await A.applyTemplate('110');
       else if (PH.includes(p) && Schema.layoutOf(cfg) === '1P') await A.applyTemplate(p);
     }
@@ -302,7 +305,7 @@
     const parts = [r.n.CSDL ? `${r.n.CSDL} ô từ CSDL` : '', r.n['Test report'] ? `${r.n['Test report']} ô từ test report${r.report ? ` (${r.report})` : ''}` : '',
       r.n.BBTN ? `${r.n.BBTN} ô từ BBTN ${String(r.hist.date).split('-').reverse().join('/')}` : ''].filter(Boolean);
     A.toast(eq || cfg.pickEq === 'new'
-      ? `Đã chọn ${eq ? eq.serial_no : 'thiết bị mới'} — ${parts.length ? `tự điền ${parts.join(', ')}; ô tô nền cần kiểm tra` : 'chưa có thông số trong CSDL / test report, nhập tay'}`
+      ? `Đã chọn ${eq ? (Common.isTempSerial(eq.serial_no) ? `${eq.name || eq.class_code} (chưa có số chế tạo — nhập số thật, khi lưu sẽ ghi vào thiết bị này)` : eq.serial_no) : 'thiết bị mới'} — ${parts.length ? `tự điền ${parts.join(', ')}; ô tô nền cần kiểm tra` : 'chưa có thông số trong CSDL / test report, nhập tay'}`
       : 'Đã gắn ngăn');
   }
 
