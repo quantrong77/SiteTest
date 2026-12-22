@@ -118,6 +118,49 @@ body {
   text-transform: uppercase;
 }
 
+/* Ba vùng thanh bên: Công việc · Biên bản đang mở (các bước luồng) · Tra cứu & công cụ */
+.workspace-sidebar .nav-zone + .nav-zone {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.workspace-sidebar .nav-zone-head {
+  margin: 2px 6px 4px 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.workspace-sidebar .nav-zone-t {
+  color: var(--brand-800);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.workspace-sidebar .nav-zone-hint {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+}
+/* vùng biên bản đang mở: nền nhạt để thấy rõ các bước thuộc một biên bản */
+.workspace-sidebar .nav-zone[data-zone="rec"] {
+  margin-left: -4px;
+  margin-right: -4px;
+  padding: 8px 4px 6px;
+  border-top: 0;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+.workspace-sidebar .nav-zone[data-zone="rec"] .nav-group:first-of-type {
+  margin-top: 6px;
+}
+.workspace-sidebar .nav-zone-sep {
+  margin: 8px 6px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 /* Bước luồng (C105): tên bước + gợi ý trạng thái (có XX, 3 không đạt…) */
 .workspace-sidebar div.nav-group {
   display: flex;

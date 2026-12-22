@@ -6,21 +6,25 @@ Lập BBTN thí nghiệm hiện trường theo QĐ 1901/QĐ-EVNNPT: nhập số 
 
 ## Bản đồ chức năng
 
-Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn loại thiết bị ở đó, app chuyển sang trang con của loại. Thanh bên của trang con xếp theo **8 bước** của một lần thí nghiệm. Cạnh tên mỗi trang có nhãn trạng thái (vd "chưa có XX", "4/12", "2 không đạt").
+Mở app là vào `TN` **Trang chủ**. Chọn loại thiết bị ở đó, app chuyển sang trang con của loại. Thanh bên chia **3 vùng**:
 
-| Bước | Trang | Dùng để | |
+- **Công việc**: Trang chủ, Danh mục thiết bị, Biên bản đã lưu (CSDL).
+- **Biên bản đang mở**: cạnh tiêu đề vùng ghi loại · thiết bị · ngày · tình trạng (chưa lưu / nháp / hiện trường / đã chốt). Dưới là các bước của một lần thí nghiệm, đánh số theo các bước loại thiết bị có (loại chưa có trang Xuất xưởng bắt đầu từ Lịch sử). Cạnh tên mỗi bước có nhãn trạng thái (vd "chưa có XX", "4/12", "2 không đạt").
+- **Tra cứu & công cụ**: Thống kê bất thường, Phiếu Google Sheet (cách cũ), Tiêu chuẩn & tra cứu.
+
+Tài khoản vai trò **Hiện trường** chỉ thấy Trang chủ, Khởi tạo và Nhập số liệu.
+
+| Vùng / bước | Trang | Dùng để | |
 |---|---|---|---|
-| Đầu thanh bên | `≡` [Danh mục thiết bị](#tram-ngan-thiet-bi) | Tra cứu Trạm – Ngăn – Thiết bị; thêm / sửa / xóa theo vai trò | [Mở →](#app:catalog) |
-| | `BT` [Thống kê bất thường](#bt-thong-ke-bat-thuong) | Thiết bị có hạng mục Không đạt / Cần xem xét; đếm theo loại; xuất Excel | [Mở →](#app:abnormal) |
-| Trang chính | `TN` [Thí nghiệm hiện trường](#tn-trang-chinh-thi-nghiem-hien-truong) | Chọn loại thiết bị, tiếp tục biên bản đang mở, biên bản gần đây | [Mở →](#app:home) |
+| **Công việc** | `TN` [Trang chủ](#tn-trang-chu-trang-chinh) | Chọn loại thiết bị, tiếp tục biên bản đang mở, biên bản đang ở hiện trường, biên bản gần đây | [Mở →](#app:home) |
+| | `≡` [Danh mục thiết bị](#tram-ngan-thiet-bi) | Tra cứu Trạm – Ngăn – Thiết bị; thêm / sửa / xóa theo vai trò | [Mở →](#app:catalog) |
+| | `DB` [Biên bản đã lưu (CSDL)](#db-co-so-du-lieu-csdl) | Đăng nhập, mở / lưu biên bản | [Mở →](#app:db) |
 | **1 · Xuất xưởng** | `XX` [Số liệu xuất xưởng](#xx-so-lieu-xuat-xuong) | Nạp test report làm giá trị khởi đầu | [Mở →](#app:factory) |
 | **2 · Lịch sử** | `LS` [Các lần thí nghiệm trước](#ls-cac-lan-thi-nghiem-truoc) | Xem các lần đo đã có trong CSDL | [Mở →](#app:history) |
 | | `NB` [Nhập BBTN cũ](#nb-nhap-bbtn-cu) | Đưa BBTN .docx / .pdf cũ vào CSDL | [Mở →](#app:importReport) |
-| | `DB` [Biên bản đã lưu](#db-co-so-du-lieu-csdl) | Đăng nhập, mở / lưu biên bản | [Mở →](#app:db) |
 | **3 · Khởi tạo** | `KT` [Thông tin chung & cấu hình](#0-muc-0-thong-tin-chung-va-cau-hinh) | Trình khởi tạo 4 bước | [Mở →](#app:general) |
-| **4 · Nhập số liệu** | `HT` [Nhập hiện trường](#ht-nhap-hien-truong) | Từng ô cỡ lớn, giọng nói | [Mở →](#app:field) |
-| Trang chính | [Nhập hiện trường trực tiếp trên app](#nhap-hien-truong-truc-tiep-tren-app-giao-phieu) | Văn phòng giao biên bản; điện thoại nhập, gửi từng ô, ảnh, file máy đo | [Mở →](#app:home) |
-| Đầu thanh bên | `PH` [Phiếu hiện trường (Google Sheet)](#ph-phieu-hien-truong-google-sheet) | Form nhập trên điện thoại, link file Sheet, nhập phiếu vào biên bản | [Mở →](#app:fieldSheet) |
+| | `GH` [Lưu nháp & giao hiện trường](#nhap-hien-truong-truc-tiep-tren-app-giao-phieu) | Lưu nháp lên CSDL, giao cho người ở hiện trường, kết thúc và lấy số về | [Mở →](#app:fieldTrip) |
+| **4 · Nhập số liệu** | `HT` [Nhập nhanh từng ô (điện thoại)](#ht-nhap-hien-truong) | Từng ô cỡ lớn, giọng nói | [Mở →](#app:field) |
 | | `0` [Mô hình 3D](#0-mo-hinh-3d-mba) | Bấm bộ phận → ô nhập | [Mở →](#app:model3d) |
 | | `1`…`13` [Hạng mục](#cac-hang-muc-thi-nghiem) | Hướng dẫn đo, nhập, đánh giá | [Mở mục 3 →](#app:ir) |
 | **5 · Đối chiếu** | `ĐC` [Bảng đối chiếu](#dc-bang-doi-chieu) | Lần này cạnh XX / khởi đầu / lần trước | [Mở →](#app:compare) |
@@ -30,7 +34,9 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `QL` [Gửi sang QLTN](#ql-gui-sang-qltn) | Điền phiếu QLTN (MBA 110–500 kV) | [Mở →](#app:qltn) |
 | | `SO` [Phụ lục chụp sóng OLTC](#so-phu-luc-chup-song-oltc) | Tệp phụ lục riêng | [Mở →](#app:oltcAppx) |
 | | `PL` [Phụ lục BBTN](#pl-phu-luc-bbtn) | SFRA, dầu, DFR sứ… | [Mở →](#app:appendix) |
-| Tiêu chuẩn & tra cứu | `TC` [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) · `K` [Hệ số sứ](#k-he-so-quy-doi-su) · `TV` [Thư viện](#tv-thu-vien-tai-lieu) · `HD` [Cấu hình HD đo](#hd-cau-hinh-huong-dan-do) | Ngưỡng, bảng tra, tài liệu | [Mở →](#app:criteria) |
+| **Tra cứu & công cụ** | `BT` [Thống kê bất thường](#bt-thong-ke-bat-thuong) | Thiết bị có hạng mục Không đạt / Cần xem xét; đếm theo loại; xuất Excel | [Mở →](#app:abnormal) |
+| | `PH` [Phiếu Google Sheet (cách cũ)](#ph-phieu-hien-truong-google-sheet) | Form nhập trên điện thoại, link file Sheet, nhập phiếu vào biên bản | [Mở →](#app:fieldSheet) |
+| | `TC` [Bộ tiêu chí](#tc-bo-tieu-chi-danh-gia) · `K` [Hệ số sứ](#k-he-so-quy-doi-su) · `TV` [Thư viện](#tv-thu-vien-tai-lieu) · `HD` [Cấu hình HD đo](#hd-cau-hinh-huong-dan-do) | Ngưỡng, bảng tra, tài liệu | [Mở →](#app:criteria) |
 | Menu tài khoản (góc trên phải) | `ND` [Người dùng & phân quyền](#nd-nguoi-dung-phan-quyen-quan-tri) | Duyệt tài khoản (chỉ Quản trị, nhóm Quản trị trong menu) | [Mở →](#app:users) |
 
 ## Bắt đầu nhanh: lập một biên bản
@@ -56,7 +62,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | Ký hiệu máy cắt cạnh hạng mục | hở: chưa nhập · xanh: Đạt · vàng: Cần xem xét · đỏ gạch: Không đạt |
 | Thanh bên | **«** / **Ctrl+B** thu gọn; kéo mép để đổi rộng; bấm tên nhóm để đóng / mở |
 | Thanh công cụ | **Mới** (về trang chính, chọn loại) · **Mở ▾** · **Lưu ▾** · **Xuất BBTN .docx** · **Xuất khác ▾** |
-| Dòng đường dẫn (đầu trang của biên bản) | **Thí nghiệm hiện trường › Loại › S/N – Trạm**; bấm **Thí nghiệm hiện trường** để về trang chính |
+| Dòng đường dẫn (đầu trang của biên bản) | **Trang chủ › Loại › S/N – Trạm**; bấm **Trang chủ** để về trang chủ |
 | **Phiên hiện tại** (đầu trang) | Thiết bị, S/N, ngày, đã lưu CSDL chưa; bấm để sửa thông tin chung |
 | **Phiên khác ▾** | Mở phiên khác của cùng thiết bị (hỏi lại nếu bản đang lập chưa lưu) |
 | Nút **↑** góc dưới | Về đầu trang |
@@ -150,11 +156,11 @@ Sau lần mở đầu tiên có mạng, app lưu sẵn trên máy: mở lại, n
 - Khi có bản app mới, góc màn hình hiện **Có bản mới của app** → bấm **Tải lại**. Số liệu đang nhập giữ nguyên.
   Chưa bấm thì vẫn dùng bản đang mở.
 
-## `TN` Trang chính: Thí nghiệm hiện trường
+## `TN` Trang chủ (trang chính)
 
 ![Trang chính: biên bản đang mở, ô chọn loại thiết bị (loại chưa có ghi Sắp có), biên bản gần đây](img/26-trang-chinh.webp)
 
-Mở app, bấm **Mới**, hoặc bấm **Thí nghiệm hiện trường** ở dòng đường dẫn là về trang này.
+Mở app, bấm **Mới**, hoặc bấm **Trang chủ** ở thanh bên hay dòng đường dẫn là về trang này.
 
 | Phần | Dùng để |
 |---|---|
@@ -193,10 +199,10 @@ Ba làn của lưu đồ là ba nơi làm việc: app ở văn phòng, CSDL, app
 
 ### Ở văn phòng (bước 1–2)
 
-1. Lập biên bản như thường (**Khởi tạo**: trạm → ngăn → thiết bị), rồi bấm **Lưu lên CSDL (bản nháp)**.
-2. Ở trang `DB`, mục **Giao nhập hiện trường**: tích người nhập, bấm **Giao và mở nhập hiện trường**. Biên bản trên máy phải đã lưu đủ lên CSDL thì mới giao được.
+1. Lập biên bản như thường (**Khởi tạo**: trạm → ngăn → thiết bị). Máy trong danh mục chưa có số chế tạo (số tạm `TAM-…`) vẫn lưu nháp được; người ở hiện trường nhập số thật, lưu lại thì số thật ghi vào đúng máy đó. Chốt biên bản vẫn cần số thật.
+2. Thanh bên, bước **Khởi tạo** → `GH` **Lưu nháp & giao hiện trường**: ① bấm **Lưu lên CSDL (bản nháp)**; ② tích người nhập, bấm **Giao và mở nhập hiện trường**. Biên bản trên máy phải đã lưu đủ lên CSDL thì mới giao được.
 
-![Mục Giao nhập hiện trường ở trang CSDL: tình trạng, phiên bản, người nhập, nút kết thúc và lấy số về, ảnh và file hiện trường đã gửi](img/29-ht-giao.webp)
+![Mục Giao nhập hiện trường (nay ở trang Lưu nháp & giao hiện trường): tình trạng, phiên bản, người nhập, nút kết thúc và lấy số về, ảnh và file hiện trường đã gửi](img/29-ht-giao.webp)
 
 Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè được cả biên bản.
 
@@ -222,7 +228,7 @@ Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè đư
 
 ### Lấy số về và chốt (bước 6–7)
 
-6. Trang chính của văn phòng có mục **Biên bản đang ở hiện trường**: tình trạng, số lượt nhập, giờ cập nhật, người được giao. Bấm **Mở xem ở văn phòng** để mở biên bản. Ở trang `DB`, bấm **Lấy số hiện trường về máy này** (hoặc **Kết thúc hiện trường và lấy số về** khi hiện trường chưa báo xong). Ảnh, file hiện trường gửi lên có link tải ở cùng mục.
+6. Trang chính của văn phòng có mục **Biên bản đang ở hiện trường**: tình trạng, số lượt nhập, giờ cập nhật, người được giao. Bấm **Mở xem ở văn phòng** để mở biên bản. Ở trang `GH` **Lưu nháp & giao hiện trường**, bấm **Lấy số hiện trường về máy này** (hoặc **Kết thúc hiện trường và lấy số về** khi hiện trường chưa báo xong). Ảnh, file hiện trường gửi lên có link tải ở cùng mục.
    - Thiếu số: bấm **Mở lại cho hiện trường**, quay lại bước 4.
 
    ![Trang chính văn phòng, mục Biên bản đang ở hiện trường: tình trạng, số lượt nhập, giờ cập nhật, người được giao; nút Mở xem ở văn phòng, Nhập như hiện trường](img/30-ht-tien-do.webp)

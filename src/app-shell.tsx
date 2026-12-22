@@ -21,6 +21,11 @@ export interface NavItem {
   groupHint?: string;
   groupTone?: '' | 'ok' | 'warn' | 'fail' | 'todo';
   collapsible: boolean;
+  /** vùng của thanh bên: work (Công việc) · rec (Biên bản đang mở) · ref (Tra cứu & công cụ) */
+  zone?: string;
+  zoneLabel?: string;
+  /** tóm tắt cạnh tiêu đề vùng (vd biên bản đang mở: loại · thiết bị · ngày · tình trạng lưu) */
+  zoneHint?: string;
   status: string;
   flip: boolean;
   tip: string;
@@ -31,6 +36,7 @@ export interface NavItem {
 }
 interface Navigation { items: NavItem[]; progressHTML: string }
 interface NavGroup { id: string; label: string; hint: string; tone: string; collapsible: boolean; items: NavItem[] }
+interface NavZone { id: string; label: string; hint: string; groups: NavGroup[] }
 interface SidebarState { collapsed: boolean; width: number }
 interface MenuItem { label: string; hint?: string; act?: string; nav?: string; icon?: ReactNode }
 type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
@@ -91,16 +97,19 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
   }, [currentKey]);
 
   const groups: NavGroup[] = [];
+  const zones: NavZone[] = [];
   navigation.items.forEach(item => {
     const last = groups[groups.length - 1];
-    if (last && last.id === item.groupId) last.items.push(item);
-    else groups.push({ id: item.groupId, label: item.group, hint: item.groupHint || '', tone: item.groupTone || '', collapsible: item.collapsible, items: [item] });
+    if (last && last.id === item.groupId) { last.items.push(item); return; }
+    const group = { id: item.groupId, label: item.group, hint: item.groupHint || '', tone: item.groupTone || '', collapsible: item.collapsible, items: [item] };
+    groups.push(group);
+    const zone = zones[zones.length - 1];
+    const zid = item.zone || '';
+    if (zone && zone.id === zid) zone.groups.push(group);
+    else zones.push({ id: zid, label: item.zoneLabel || '', hint: item.zoneHint || '', groups: [group] });
   });
 
-  return (
-    <>
-      {navigation.progressHTML && !collapsed && <div className="sidebar-progress" dangerouslySetInnerHTML={{ __html: navigation.progressHTML }} />}
-      {groups.map(group => {
+  const renderGroup = (group: NavGroup) => {
         const hasCurrent = group.items.some(item => item.current);
         const pref = openGroups[group.id];
         const open = !group.collapsible || collapsed || (pref === undefined ? hasCurrent : pref);
@@ -138,7 +147,23 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
             </div>
           </Fragment>
         );
-      })}
+  };
+
+  // Vùng: tiêu đề vùng + các nhóm; thanh bên thu gọn chỉ còn vạch ngăn giữa các vùng
+  return (
+    <>
+      {navigation.progressHTML && !collapsed && <div className="sidebar-progress" dangerouslySetInnerHTML={{ __html: navigation.progressHTML }} />}
+      {zones.map(zone => (
+        <section key={zone.id || 'z'} className="nav-zone" data-zone={zone.id || undefined} aria-label={zone.label || undefined}>
+          {zone.label && (collapsed ? <hr className="nav-zone-sep" /> : (
+            <div className="nav-zone-head">
+              <span className="nav-zone-t">{zone.label}</span>
+              {zone.hint && <span className="nav-zone-hint">{zone.hint}</span>}
+            </div>
+          ))}
+          {zone.groups.map(renderGroup)}
+        </section>
+      ))}
     </>
   );
 }

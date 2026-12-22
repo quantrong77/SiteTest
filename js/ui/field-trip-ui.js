@@ -17,6 +17,35 @@
     return `<h3>Giao nhập hiện trường</h3><div class="callout" id="ftPanel" data-notip>${bodyHTML()}</div>`;
   }
 
+  // Trang "Lưu nháp & giao hiện trường" (bước 3 của biên bản đang mở): ① lưu nháp lên CSDL → ② chọn người, giao
+  function pageHTML() {
+    const st = App.state, saved = !!sessionId();
+    const head = '<div class="panel-head"><span class="secno">GH</span><h2>Lưu nháp & giao hiện trường</h2><span class="en">Assign to field</span></div>';
+    const intro = '<p>Văn phòng lập biên bản (bước Khởi tạo), lưu nháp lên CSDL rồi giao cho người ở hiện trường. Người được giao thấy biên bản ở Trang chủ và nhập số trên điện thoại; '
+      + 'xong thì văn phòng kết thúc hiện trường, lấy số về để đối chiếu, đánh giá và xuất báo cáo.</p>';
+    if (!window.DB || !DB.user) {
+      return `<section class="panel">${head}${intro}<div class="callout warn">Chưa đăng nhập. Đăng nhập ở trang Biên bản đã lưu (CSDL) rồi quay lại. `
+        + '<button type="button" class="btn small" data-nav="db">Đăng nhập ›</button></div></section>';
+    }
+    if (!canUse()) return `<section class="panel">${head}${intro}<div class="callout warn">Chỉ tài khoản vai trò Nhập liệu hoặc Quản trị lưu và giao được.</div></section>`;
+    const step1 = `<h3>① Lưu nháp lên CSDL</h3><div id="ftSave">${saveHTML()}</div>`;
+    const step2 = `<h3>② Giao cho người nhập ở hiện trường</h3><div class="callout" id="ftPanel" data-notip>${bodyHTML()}</div>`;
+    return `<section class="panel">${head}${intro}${step1}${step2}</section>`;
+  }
+
+  // Bước ①: lưu nháp; hiện trường đang nhập → khóa nút lưu (lưu cả biên bản sẽ đè số hiện trường, beforeSave cũng chặn)
+  function saveHTML() {
+    const st = App.state, saved = !!sessionId();
+    const sn = String(st.v['meta.serial'] || '').trim();
+    const dev = sn || ((st.cfg.eqTempSn && Object.keys(st.cfg.eqTempSn).length) ? `${st.v['meta.site'] || 'thiết bị'} (chưa có số chế tạo)` : '');
+    const open = saved && S.id === sessionId() && S.fs && S.fs.phase === 'open';
+    return `<div class="callout${saved ? '' : ' warn'}">`
+      + (dev ? `Thiết bị: <b>${esc(dev)}</b> · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}. ` : 'Chưa chọn thiết bị — chọn ở bước Khởi tạo trước. <button type="button" class="btn small" data-nav="general">Khởi tạo ›</button> ')
+      + (saved ? '<span class="badge st-pass">Đã lưu CSDL</span>' : 'Chưa lưu CSDL.')
+      + (open ? '<p>Hiện trường đang nhập: chưa lưu lại cả biên bản được (sẽ đè số hiện trường). Chờ hiện trường báo <b>Xong hiện trường</b> hoặc bấm <b>Kết thúc hiện trường và lấy số về</b> ở mục ② rồi mới lưu.</p>' : '')
+      + `<div class="row-actions"><button class="btn${saved ? '' : ' primary'}" data-act="dbSave"${dev && !open ? '' : ' disabled'}>${saved ? 'Lưu lại bản nháp' : 'Lưu lên CSDL (bản nháp)'}</button></div></div>`;
+  }
+
   function bodyHTML() {
     const id = sessionId();
     const intro = '<p>Người được giao mở biên bản trên điện thoại và nhập số; nhiều người nhập cùng lúc, số gửi từng ô nên không ghi đè nhau. '
@@ -47,7 +76,10 @@
     return h;
   }
 
-  function redraw() { const el = document.getElementById('ftPanel'); if (el) el.innerHTML = bodyHTML(); }
+  function redraw() {
+    const el = document.getElementById('ftPanel'); if (el) el.innerHTML = bodyHTML();
+    const sv = document.getElementById('ftSave'); if (sv) sv.innerHTML = saveHTML();
+  }
 
   async function load(id) {
     S.id = id; S.fs = null; S.err = ''; S.pick = null;
@@ -142,5 +174,5 @@
     if (el.checked) S.pick.add(el.dataset.ftUser); else S.pick.delete(el.dataset.ftUser);
   });
 
-  window.FieldTripUI = { panelHTML, beforeSave, reset: reload };
+  window.FieldTripUI = { panelHTML, pageHTML, beforeSave, reset: reload };
 })();

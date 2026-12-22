@@ -207,7 +207,30 @@
     // danh mục thiết bị (đầu thanh bên, tra cứu nhanh) và trang chính Thí nghiệm hiện trường: không có tiêu đề nhóm
     catalog: { label: '' },
     home: { label: '' },
+    // vùng Công việc (trang chủ, danh mục, biên bản đã lưu) và Tra cứu & công cụ: không có tiêu đề nhóm (đã có tiêu đề vùng)
+    work: { label: '' },
+    tools: { label: '' },
   };
+  // Ba vùng trên thanh bên: Công việc · Biên bản đang mở (các bước của luồng) · Tra cứu & công cụ
+  const NAV_ZONES = { work: 'Công việc', rec: 'Biên bản đang mở', ref: 'Tra cứu & công cụ' };
+  const zoneOf = groupId => (groupId === 'work' ? 'work' : Flow.isFlowGroup(groupId) ? 'rec' : 'ref');
+  // tóm tắt biên bản đang mở cạnh tiêu đề vùng: loại · thiết bị · ngày · tình trạng lưu
+  function recordZoneHint() {
+    const v = state.v, sn = String(v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim();
+    const dev = sn || String(v['meta.site'] || '').trim();
+    const st = !(state.db && state.db.sessionId) ? 'chưa lưu' : state.db.fieldRev != null ? 'hiện trường' : state.db.status === 'final' ? 'đã chốt' : 'nháp';
+    return [T().code, dev, String(v['meta.date'] || '').slice(0, 5), st].filter(Boolean).join(' · ');
+  }
+  // Tài khoản vai trò Hiện trường (field): chỉ trang chủ (phiếu được giao), khởi tạo (nhập số chế tạo) và các hạng mục nhập số
+  const fieldOnly = () => !!(window.DB && DB.user && DB.role === 'field');
+  // Số thứ tự bước theo các bước đang có trên thanh bên (loại không có Xuất xưởng: Lịch sử thí nghiệm là bước 1)
+  function stepNos(items) {
+    const ids = [];
+    items.forEach(it => { if (Flow.isFlowGroup(it.groupId) && !ids.includes(it.groupId)) ids.push(it.groupId); });
+    return Object.fromEntries(ids.map((id, i) => [id, String(i + 1)]));
+  }
+  const stepLabel = (groupId, nos) => { const st = Flow.STEPS.find(s => s.id === groupId); return st && nos[groupId] ? `${nos[groupId]} · ${st.label}` : ''; };
+  const FIELD_NAV = id => ['home', 'general', 'field'].includes(id);
   // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
   // hạng mục nhập liệu — báo cáo SFRA nạp ở trang Phụ lục → thêm mục 11 mở trang Phụ lục để số thứ tự liền mạch 1–13
   function sectionNavItems() {
@@ -223,14 +246,21 @@
   const qltnOn = () => !!qltnForm();
   const oltcAppxOn = () => !!(T().report && T().report.oltcFile) && schema.sections.some(s => s.id === 'oltc');
   function navItems() {
+    const all = navItemsAll();
+    // vai trò Hiện trường: thanh bên rút gọn (trang chủ, khởi tạo, nhập số); các trang khác vẫn mở được qua liên kết
+    return fieldOnly() ? all.filter(it => FIELD_NAV(it.id) || it.groupId === 'f4' && it.id !== 'model3d') : all;
+  }
+  function navItemsAll() {
     const g = groupId => it => Object.assign(it, { groupId });
     const opt = (name, it) => (typeHas(name) ? [it] : []);
-    // Danh mục thiết bị (Trạm – Ngăn – Thiết bị) trên cùng: mọi tài khoản xem; thêm / sửa / xóa theo vai trò (Catalog.perm)
-    return [{ id: 'catalog', no: '≡', title: 'Danh mục thiết bị', groupId: 'catalog' }, { id: 'abnormal', no: 'BT', title: 'Thống kê bất thường', groupId: 'catalog' }, { id: 'fieldSheet', no: 'PH', title: 'Phiếu hiện trường (Google Sheet)', groupId: 'catalog' }, { id: 'home', no: 'TN', title: 'Thí nghiệm hiện trường', groupId: 'home' }].concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
-      .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' }), [{ id: 'db', no: 'DB', title: 'Biên bản đã lưu' }]).map(g('f2')))
-      // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN
-      .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }].map(g('f3')))
-      .concat([{ id: 'field', no: 'HT', title: 'Nhập hiện trường (từng ô)' }].concat(opt('model3d', { id: 'model3d', no: '0', title: `Mô hình 3D ${T().code}` }), sectionNavItems()).map(g('f4')))
+    // Vùng Công việc: trang chủ, danh mục thiết bị (mọi tài khoản xem; thêm / sửa / xóa theo vai trò, Catalog.perm), biên bản đã lưu (CSDL)
+    return [{ id: 'home', no: 'TN', title: 'Trang chủ' }, { id: 'catalog', no: '≡', title: 'Danh mục thiết bị' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu (CSDL)' }].map(g('work'))
+      // Vùng Biên bản đang mở: các bước của luồng
+      .concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
+      .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' })).map(g('f2')))
+      // Thông tin chung & cấu hình (trình khởi tạo 4 bước) — cũng mở bằng nút Mới hoặc bấm thanh thông tin BBTN; rồi lưu nháp, giao hiện trường
+      .concat([{ id: 'general', no: 'KT', title: 'Thông tin chung & cấu hình' }, { id: 'fieldTrip', no: 'GH', title: 'Lưu nháp & giao hiện trường' }].map(g('f3')))
+      .concat([{ id: 'field', no: 'HT', title: 'Nhập nhanh từng ô (điện thoại)' }].concat(opt('model3d', { id: 'model3d', no: '0', title: `Mô hình 3D ${T().code}` }), sectionNavItems()).map(g('f4')))
       .concat([{ id: 'compare', no: 'ĐC', title: 'Bảng đối chiếu' }].map(g('f5')))
       .concat([{ id: 'summary', no: 'Σ', title: 'Tổng hợp & kết luận' }].map(g('f6')))
       .concat([{ id: 'trend', no: '↗', title: 'Xu hướng' }].map(g('f7')))
@@ -238,6 +268,8 @@
         .concat(qltnOn() ? [{ id: 'qltn', no: 'QL', title: 'Gửi sang QLTN' }] : [])
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
+      // Vùng Tra cứu & công cụ
+      .concat([{ id: 'abnormal', no: 'BT', title: 'Thống kê bất thường' }, { id: 'fieldSheet', no: 'PH', title: 'Phiếu Google Sheet (cách cũ)' }].map(g('tools')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')));
     // Không đặt trên thanh bên: Người dùng & phân quyền (admin mở từ menu tài khoản, nhóm Quản trị) và Hướng dẫn sử dụng
@@ -256,7 +288,8 @@
     const trend = (res && res.findings || []).filter(f => f.trend);
     return {
       noFactory: !!state.cfg.noFactory, hasFactory: !!fxOn(),
-      hasSerial: !!String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim(), hasDate: !!String(state.v['meta.date'] || '').trim(),
+      // máy tạo trước trong danh mục (số tạm TAM-…) đã chọn: coi như đã có thiết bị
+      hasSerial: !!String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim() || !!Object.keys(state.cfg.eqTempSn || {}).length, hasDate: !!String(state.v['meta.date'] || '').trim(),
       historyCount: Readiness.sessions(hist, String(state.v['meta.date'] || ''), state.db && state.db.sessionId).length, historyLoaded: hist.length > 0 || !!(window.DB && DB.user), // chưa đăng nhập: không biết có lịch sử hay không
       items: { n: secs.length, done: secs.filter(s => st(s.id) && st(s.id) !== 'missing').length, fail: secs.filter(s => st(s.id) === 'fail').length, warn: secs.filter(s => st(s.id) === 'warn').length },
       trendFail: trend.filter(f => f.trendFail).length, trendCount: trend.length,
@@ -267,13 +300,16 @@
     const { prev, next } = Flow.pager(navItems(), current);
     if (!prev && !next) return '';
     // mục trang (có icon trên thanh bên) không ghi mã ngắn; hạng mục thí nghiệm giữ số
-    const lbl = it => `${(NAV_GROUPS[it.groupId] || {}).step ? `Bước ${NAV_GROUPS[it.groupId].step} · ` : ''}${/^\d+$/.test(String(it.no)) ? `${it.no}. ` : ''}${it.title}`;
+    const nos = stepNos(navItems());
+    const lbl = it => `${nos[it.groupId] ? `Bước ${nos[it.groupId]} · ` : ''}${/^\d+$/.test(String(it.no)) ? `${it.no}. ` : ''}${it.title}`;
     return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">‹ ${esc(lbl(prev))}</button>` : '<span></span>'}`
       + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))} ›</button>` : '<span></span>'}</nav>`;
   }
   function renderNav() {
     const items = navItems();
     const fctx = flowCtx();
+    const zoneHintRec = recordZoneHint();
+    const nos = stepNos(items);
     const first = !navPrev;
     navPrev = navPrev || {};
     const renderedItems = items.map(it => {
@@ -290,10 +326,14 @@
         no: it.no,
         title: it.title,
         groupId: it.groupId,
-        group: G.label || '',
+        group: stepLabel(it.groupId, nos) || G.label || '',
+        zone: zoneOf(it.groupId),
+        zoneLabel: NAV_ZONES[zoneOf(it.groupId)],
+        zoneHint: zoneOf(it.groupId) === 'rec' ? zoneHintRec : '',
         groupHint: Flow.isFlowGroup(it.groupId) ? Flow.hint(it.groupId, fctx).text : '',
         groupTone: Flow.isFlowGroup(it.groupId) ? Flow.hint(it.groupId, fctx).tone : '',
-        collapsible: !!G.collapsible,
+        // vai trò Hiện trường: nhóm Nhập số liệu luôn mở (thanh bên đã rút gọn)
+        collapsible: !!G.collapsible && !(fieldOnly() && it.groupId === 'f4'),
         status,
         flip: !!flip,
         tip,
@@ -1090,13 +1130,15 @@
 
   // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
   const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet'];
+  // trang chủ trên dòng đường dẫn / thanh bên
+  const HOME_TITLE = 'Trang chủ';
   let lastMain = '';
   // Trang con của loại thiết bị: Thí nghiệm hiện trường › <Loại> › <Thiết bị – Trạm>
   function crumbsHTML() {
     const serial = String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim();
     const site = String(state.v['meta.project'] || '').trim();
     const dev = [serial, site].filter(Boolean).join(' – ') || 'biên bản mới';
-    return `<nav class="crumbs" aria-label="Đường dẫn"><button type="button" class="crumb-link" data-nav="home">Thí nghiệm hiện trường</button>`
+    return `<nav class="crumbs" aria-label="Đường dẫn"><button type="button" class="crumb-link" data-nav="home">${HOME_TITLE}</button>`
       + `<span aria-hidden="true">›</span><span>${esc(T().label)}</span><span aria-hidden="true">›</span><span class="crumb-dev">${esc(dev)}</span></nav>`;
   }
 
@@ -1124,6 +1166,7 @@
     else if (current === 'users') html = UsersUI.renderPage();
     else if (current === 'abnormal') html = AbnormalUI.render();
     else if (current === 'fieldSheet') html = FieldSheetUI.page(); // Phiếu hiện trường: form điện thoại, file Sheet, nhập .xlsx
+    else if (current === 'fieldTrip') html = FieldTripUI.pageHTML(); // Lưu nháp & giao hiện trường (bước 3)
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
     else if (current === 'criteria') html = CriteriaUI.render();
