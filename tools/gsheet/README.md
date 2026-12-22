@@ -166,3 +166,40 @@ App chỉ chép thiết bị chính đang lắp thuộc loại có mẫu phiếu
 Người phát triển chạy `node tools/gsheet/build-spec.cjs` để sinh lại `Spec.gs`. Quy tắc đánh giá nhanh khai báo ở hàng bảng của biểu mẫu app (`sheetRule`, vd `js/domain/types/csv/schema.js`); `cols` giới hạn quy tắc vào một số cột. Test `test/gsheet.test.js` sẽ báo nếu quên.
 
 Sau đó, ở file Google Sheet: dán lại `Spec.gs` (và `Code.gs` nếu có đổi), rồi chọn menu **Phiếu hiện trường → Cài đặt / dựng lại mẫu**. Bước này chỉ dựng lại các tab MAU_…; HOME, DM_THIETBI và các tab phiếu đã nhập giữ nguyên.
+
+## Sao lưu dự phòng CSDL (Supabase → Google Drive)
+
+Sao lưu **dữ liệu thô** của CSDL (danh mục, lần thí nghiệm kèm biểu mẫu, số đo, đánh giá, giao hiện trường, tiêu chí…) thành tệp JSON trong thư mục Drive **Sao lưu Site Test Report** của người cài.
+Không sao tệp .docx / .pdf. Chỉ **đọc** CSDL, không sửa gì. Mỗi lần sao lưu cũng cập nhật hai tab để tra cứu khi CSDL không vào được:
+
+| Tab | Nội dung |
+|---|---|
+| SL_THIETBI | Danh mục thiết bị: trạm, ngăn, loại, tên, số chế tạo, hãng, kiểu, năm, trạng thái, số lần thí nghiệm, mã thiết bị |
+| SL_BIENBAN | Các lần thí nghiệm, mới nhất trước: ngày, trạm, ngăn, thiết bị, loại thí nghiệm, tình trạng, số biên bản, số hạng mục không đạt |
+| SAO_LUU | Nhật ký: mỗi lần sao lưu một dòng (kiểu, giờ, trạng thái, số dòng, dung lượng, link thư mục, lỗi) |
+
+Hai tab tóm tắt chỉ để xem; sửa ở đó không cập nhật CSDL. Người được chia sẻ file Sheet đều xem được hai tab này.
+
+**Admin chuẩn bị tài khoản (một lần):** tạo một tài khoản riêng cho việc sao lưu (email riêng, mật khẩu mạnh), đăng ký trong Site Test Report,
+rồi ở **Người dùng & phân quyền** cấp vai trò **Chỉ xem**. Không dùng tài khoản admin và không dùng khóa `service_role`.
+
+**Cài đặt (người giữ bản sao lưu, trên máy tính):**
+1. Trong Apps Script bấm **+ → Tập lệnh**, đặt tên `SaoLuu`, dán [apps-script/SaoLuu.gs](apps-script/SaoLuu.gs).
+2. Bấm **+ → HTML**, đặt tên `BangSaoLuu`, dán [apps-script/BangSaoLuu.html](apps-script/BangSaoLuu.html). Dán lại `Code.gs` bản mới (thêm menu). Bấm **Lưu**.
+3. Tải lại bảng tính. Menu **Sao lưu dữ liệu → Mở bảng sao lưu**. Lần đầu Google hỏi cấp quyền (Drive, kết nối ngoài, trình kích hoạt): **Cho phép**.
+4. Ở mục **Kết nối Supabase**: địa chỉ dự án (`https://<mã>.supabase.co`), khóa anon (public), email và mật khẩu tài khoản sao lưu → **Kiểm tra & lưu**.
+   Script đăng nhập thử và đọc thử danh mục trước khi lưu. Thông tin lưu theo **tài khoản Google của người cài**: người khác cùng sửa file không đọc được mật khẩu và không bấm sao lưu được.
+5. Bấm **Sao lưu ngay** cho bản đầu tiên. Bảng bên hiện phần trăm, bảng đang sao, số dòng; xong thì có link mở thư mục.
+6. Tích **Tự động mỗi ngày lúc 2 giờ sáng**.
+
+**Cách chạy:** Apps Script mỗi lần chỉ chạy được 6 phút, nên sao lưu chia thành từng bước ngắn và lưu vị trí sau mỗi tệp đã ghi.
+- Bấm tay: bảng bên gọi liên tục từng bước ~25 giây. Đóng bảng giữa chừng thì lần sau bấm **Chạy tiếp** (hoặc lần tự động đêm đó) chạy tiếp từ chỗ dừng.
+- Tự động: mỗi lần chạy ~4,5 phút, chưa xong thì tự hẹn chạy tiếp sau 1 phút. Lỗi (mất mạng, CSDL tạm dừng…) → nhật ký ghi Lỗi, Google gửi thư báo lỗi trình kích hoạt; bấm **Chạy tiếp** để làm nốt.
+- **Hủy** lần đang dở: thư mục dở dang vào Thùng rác Drive.
+- Giữ mọi bản trong 30 ngày gần nhất và bản đầu tiên mỗi tháng trong 12 tháng; bản cũ hơn chuyển vào Thùng rác Drive (khôi phục được trong 30 ngày).
+
+**Trong mỗi thư mục** `yyyy-MM-dd_HHmm`: `manifest.json` (danh sách bảng theo thứ tự nạp lại, số dòng, tệp) và `<bảng>.0001.json`, `<bảng>.0002.json`… (mỗi tệp tối đa ~8 MB).
+Bảng chưa có trên CSDL (chưa chạy migration) ghi "bỏ qua". Tài khoản Chỉ xem chỉ thấy dòng của chính nó trong `app_users`: khi khôi phục, admin cấp lại vai trò.
+
+**Lưu ý an toàn:** thư mục sao lưu nằm trong Drive của người cài, không chia sẻ cho ai. Người được quyền sửa file Sheet sửa được cả mã Apps Script:
+chỉ chia sẻ quyền **Người chỉnh sửa** cho người tin cậy (như hiện nay với form nhập).

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --ink: #10243d; --muted: #4f6072; --line: #d3dce6; --brand: #0b5cad; --pass: #17773f; --pass-bg: #e2f3e9; --warn: #8f5d00; --warn-bg: #fcf0d2; --fail: #b8261c; --fail-bg: #fde6e3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px; font: 13px/1.45 Arial, Helvetica, sans-serif; color: var(--ink); }
+  h2 { margin: 16px 0 6px; font-size: 14px; }
+  .card { border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .card.ok { border-left-color: var(--pass); background: var(--pass-bg); }
+  .card.run { border-left-color: var(--brand); background: #eef4fb; }
+  .card.err { border-left-color: var(--fail); background: var(--fail-bg); }
+  .card.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+  .big { font-size: 15px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .bar { height: 8px; border-radius: 4px; background: #dfe6ee; overflow: hidden; margin: 8px 0 4px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .3s; }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  ul.tasks { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; max-height: 260px; overflow: auto; }
+  ul.tasks li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted var(--line); }
+  ul.tasks li.now { font-weight: 700; color: var(--brand); }
+  ul.tasks li.skip { color: var(--muted); }
+  label { display: block; margin: 8px 0 2px; font-weight: 700; font-size: 12px; }
+  input[type=text], input[type=password], input[type=email] { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 6px; }
+  summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+  .switch { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  a { color: var(--brand); }
+  label.inline { margin: 0; font-weight: 400; font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="status" class="card" role="status" aria-live="polite"><span class="muted">Đang đọc trạng thái…</span></div>
+  <div class="row">
+    <button type="button" class="primary" id="btnRun">Sao lưu ngay</button>
+    <button type="button" id="btnCancel" hidden>Hủy</button>
+  </div>
+  <div class="switch"><input type="checkbox" id="auto"><label for="auto" class="inline">Tự động mỗi ngày lúc 2 giờ sáng</label></div>
+  <p class="muted">Chỉ đọc CSDL, không sửa gì. Lưu dữ liệu thô (JSON) vào thư mục Drive “Sao lưu Site Test Report” của bạn và cập nhật tab SL_THIETBI, SL_BIENBAN để tra cứu khi CSDL không vào được. Nhật ký mỗi lần ở tab SAO_LUU. Giữ mọi bản 30 ngày gần nhất và bản đầu mỗi tháng trong 12 tháng.</p>
+  <div id="tasksBox" hidden><h2>Các bảng</h2><ul class="tasks" id="tasks"></ul></div>
+
+  <details id="cfgBox">
+    <summary>Kết nối Supabase</summary>
+    <p class="muted">Tài khoản sao lưu do admin tạo trong Site Test Report, vai trò Chỉ xem. Thông tin chỉ lưu cho tài khoản Google của bạn; người khác cùng sửa file không xem được mật khẩu.</p>
+    <form id="cfgForm" autocomplete="off">
+      <label for="url">Địa chỉ dự án</label><input type="text" id="url" placeholder="https://xxxx.supabase.co" required>
+      <label for="anon">Khóa anon (public)</label><input type="text" id="anon" required>
+      <label for="email">Email tài khoản sao lưu</label><input type="email" id="email" required>
+      <label for="pass">Mật khẩu</label><input type="password" id="pass" autocomplete="new-password">
+      <div class="muted" id="passNote"></div>
+      <div class="row"><button type="submit" class="primary" id="btnSave">Kiểm tra &amp; lưu</button></div>
+      <div id="cfgMsg" class="muted" role="status" aria-live="polite"></div>
+    </form>
+  </details>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var running = false, stopAsked = false;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var LABEL = { equipment_classes: 'Loại thiết bị', substations: 'Trạm', bays: 'Ngăn lộ', equipment: 'Thiết bị', equipment_location: 'Lịch sử vị trí lắp',
+    equipment_groups: 'Tổ máy', equipment_group_members: 'Máy trong tổ', test_sessions: 'Lần thí nghiệm (biểu mẫu)', measurements: 'Số đo', test_findings: 'Kết quả đánh giá',
+    documents: 'Danh sách tài liệu (không gồm tệp)', field_assignments: 'Giao hiện trường', field_edits: 'Nhật ký nhập hiện trường', criteria_overrides: 'Tiêu chí của đơn vị',
+    maker_criteria: 'Tiêu chí nhà sản xuất', bushing_k_tables: 'Hệ số quy đổi sứ', workflow_guides: 'Hướng dẫn đo', library_docs: 'Thư viện tài liệu (danh sách)', app_users: 'Tài khoản & vai trò',
+    v_equipment: 'Tab SL_THIETBI', v_session_list: 'Tab SL_BIENBAN' };
+  function label(t) { return LABEL[t] || t; }
+  function num(n) { return Number(n || 0).toLocaleString('vi-VN'); }
+  function call(fn, arg) {
+    return new Promise(function (ok, bad) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(bad); arg === undefined ? r[fn]() : r[fn](arg); });
+  }
+
+  function render(v) {
+    var st = $('status'), r = v.run;
+    $('auto').checked = !!v.auto;
+    $('auto').disabled = !v.configured;
+    $('btnRun').disabled = !v.configured || running;
+    $('btnCancel').hidden = !(r && (v.state === 'running' || v.state === 'error'));
+    if (!v.configured) {
+      st.className = 'card warn';
+      st.innerHTML = '<div class="big">Chưa cài kết nối</div><div>Nhập địa chỉ dự án và tài khoản sao lưu ở mục Kết nối Supabase bên dưới.</div>';
+      $('cfgBox').open = true;
+    } else if (!r) {
+      st.className = 'card warn';
+      st.innerHTML = '<div class="big">Chưa có bản sao lưu nào</div><div>Bấm Sao lưu ngay để tạo bản đầu tiên.</div>';
+    } else if (v.state === 'running') {
+      var pct = Math.round(100 * r.i / r.n);
+      st.className = 'card run';
+      st.innerHTML = '<div class="big">Đang sao lưu… ' + pct + ' %</div><div class="bar"><i style="width:' + pct + '%"></i></div>'
+        + '<div>Bảng ' + Math.min(r.i + 1, r.n) + '/' + r.n + ': <b>' + esc(label(r.current)) + '</b> — ' + num(r.currentRows) + ' dòng</div>'
+        + '<div class="muted">Đã lấy ' + num(r.rows) + ' dòng, ' + esc(r.size) + ' · bắt đầu ' + esc(new Date(r.started).toLocaleString('vi-VN')) + ' (' + esc(r.kind) + ')</div>'
+        + (running ? '' : '<div class="muted">Đang chạy ở nơi khác (tự động hoặc bảng khác). Bấm Sao lưu ngay để chạy tiếp tại đây.</div>');
+    } else if (v.state === 'error') {
+      st.className = 'card err';
+      st.innerHTML = '<div class="big">Sao lưu chưa xong</div><div>' + esc(r.err) + '</div><div class="muted">Đã lấy ' + num(r.rows) + ' dòng. Bấm Sao lưu ngay để chạy tiếp từ chỗ dừng.</div>';
+    } else if (v.state === 'cancelled') {
+      st.className = 'card warn';
+      st.innerHTML = '<div class="big">Đã hủy lần sao lưu ' + esc(r.id) + '</div><div class="muted">Thư mục dở dang đã chuyển vào Thùng rác Drive.</div>';
+    } else {
+      st.className = 'card ok';
+      st.innerHTML = '<div class="big">Đã sao lưu lúc ' + esc(new Date(r.finished).toLocaleString('vi-VN')) + '</div>'
+        + '<div>' + num(r.rows) + ' dòng, ' + esc(r.size) + ' (' + esc(r.kind) + ')</div>'
+        + (r.folderUrl ? '<div><a href="' + esc(r.folderUrl) + '" target="_blank" rel="noopener">Mở thư mục trên Drive</a></div>' : '');
+    }
+    $('btnRun').textContent = r && (v.state === 'error' || (v.state === 'running' && !running)) ? 'Chạy tiếp' : 'Sao lưu ngay';
+    if (r && r.tasks) {
+      $('tasksBox').hidden = false;
+      $('tasks').innerHTML = r.tasks.map(function (k, i) {
+        var mark = k.skipped ? '— bỏ qua' : k.done ? '✓ ' + num(k.rows) : (i === r.i && v.state === 'running' ? '… ' + num(k.rows) : (i < r.i ? '✓' : ''));
+        var cls = k.skipped ? 'skip' : (i === r.i && v.state === 'running' ? 'now' : '');
+        return '<li class="' + cls + '"><span>' + esc(label(k.t)) + '</span><span>' + esc(mark) + '</span></li>';
+      }).join('');
+    }
+    var c = v.cfg || {};
+    if (!$('url').value) $('url').value = c.url || '';
+    if (!$('anon').value) $('anon').value = c.anon || '';
+    if (!$('email').value) $('email').value = c.email || '';
+    $('passNote').textContent = c.passSet ? 'Đã lưu mật khẩu — để trống nếu không đổi.' : '';
+  }
+
+  function fail(e) {
+    running = false;
+    var st = $('status');
+    st.className = 'card err';
+    st.innerHTML = '<div class="big">Lỗi</div><div>' + esc(e && e.message || e) + '</div>';
+    $('btnRun').disabled = false;
+  }
+
+  // Bấm tay: mỗi lần gọi máy chủ làm ~25 giây rồi báo tiến trình; lặp đến khi xong (đóng bảng giữa chừng: lần sau / tự động chạy tiếp)
+  function loop(v) {
+    render(v);
+    if (stopAsked) { running = false; stopAsked = false; return call('slTrangThai').then(render); }
+    if (v.state === 'running' || v.busy) return new Promise(function (ok) { setTimeout(ok, v.busy ? 3000 : 50); }).then(function () { return call('slBuoc'); }).then(loop);
+    running = false; render(v);
+  }
+  $('btnRun').addEventListener('click', function () {
+    running = true; $('btnRun').disabled = true;
+    call('slBatDau').then(loop).catch(fail);
+  });
+  $('btnCancel').addEventListener('click', function () {
+    if (!confirm('Hủy lần sao lưu đang dở? Thư mục dở dang sẽ chuyển vào Thùng rác Drive.')) return;
+    stopAsked = running;
+    call('slHuy').then(function (v) { if (!running) render(v); }).catch(fail);
+  });
+  $('auto').addEventListener('change', function (e) {
+    var on = e.target.checked;
+    call('slDatTuDong', on).then(render).catch(function (err) { e.target.checked = !on; fail(err); });
+  });
+  $('cfgForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('btnSave').disabled = true; $('cfgMsg').textContent = 'Đang đăng nhập thử và đọc thử danh mục…';
+    call('slLuuCaiDat', { url: $('url').value, anon: $('anon').value, email: $('email').value, pass: $('pass').value })
+      .then(function (v) { $('pass').value = ''; $('cfgMsg').textContent = 'Đã lưu. Kết nối được, đọc được danh mục.'; render(v); })
+      .catch(function (err) { $('cfgMsg').textContent = 'Chưa lưu: ' + (err && err.message || err); })
+      .then(function () { $('btnSave').disabled = false; });
+  });
+  call('slTrangThai').then(render).catch(fail);
+  // đang chạy ở nơi khác (tự động): cập nhật trạng thái mỗi 10 giây
+  setInterval(function () { if (!running) call('slTrangThai').then(render).catch(function () {}); }, 10000);
+</script>
+</body>
+</html>

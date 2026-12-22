@@ -267,6 +267,7 @@ function onOpen() {
     .addSeparator()
     .addItem('Xóa hẳn các phiếu đã xóa (tab XOA_…)', 'xoaHanPhieu')
     .addToUi();
+  if (typeof slMenu === 'function') slMenu(); // menu Sao lưu dữ liệu (SaoLuu.gs)
 }
 
 function caiDat() {
