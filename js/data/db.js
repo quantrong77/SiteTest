@@ -318,10 +318,12 @@
 
   const listSessions = async () => chk(await need().from('v_session_list').select('*').order('test_date', { ascending: false }).limit(500));
   // Số liệu xuất xưởng: các lần thí nghiệm FAT; số liệu đo của một lần (kèm số chế tạo / loại / vị trí của thiết bị)
-  const listFactorySessions = async () => chk(await need().from('v_session_list').select('*').eq('kind', 'FAT').order('test_date', { ascending: false }).limit(2000));
-  const factoryMeasurements = async sessionId => chk(await need().from('v_trend')
+  // Supabase trả tối đa 1000 dòng mỗi lần (limit lớn hơn vẫn bị cắt, không báo lỗi): danh sách có thể dài thì đọc theo trang (pageAll),
+  // sắp xếp kèm id để các trang không trùng / sót dòng
+  const listFactorySessions = async () => pageAll(() => need().from('v_session_list').select('*').eq('kind', 'FAT').order('test_date', { ascending: false }).order('id'));
+  const factoryMeasurements = async sessionId => pageAll(() => need().from('v_trend')
     .select('id, equipment_id, serial_no, class_code, equipment_name, position, item, param, config, phase, tap, value, value_text, unit, temp_c, value_norm, norm_temp_c, note')
-    .eq('session_id', sessionId).order('item').order('param').order('config').order('phase').order('tap').limit(20000));
+    .eq('session_id', sessionId).order('item').order('param').order('config').order('phase').order('tap').order('id'));
   // Sửa tay số liệu xuất xưởng: thông tin lần thí nghiệm + từng dòng đo theo id (RLS: editor / admin)
   async function updateFactory(sessionId, meta, rows) {
     if (meta && Object.keys(meta).length) chk(await need().from('test_sessions').update(meta).eq('id', sessionId).select('id'));
@@ -405,11 +407,11 @@
     return r.length ? { id: r[0].id, date: r[0].test_date, v: (r[0].app_state && r[0].app_state.v) || {}, cfg: (r[0].app_state && r[0].app_state.cfg) || null } : null;
   }
   const listDocs = async sessionId => chk(await need().from('documents').select('*').eq('session_id', sessionId).order('created_at'));
-  const listEquipment = async () => chk(await need().from('v_equipment').select('*').order('class_code').order('serial_no'));
+  const listEquipment = async () => pageAll(() => need().from('v_equipment').select('*').order('class_code').order('serial_no').order('id'));
 
   // ---------- Danh mục Trạm / Ngăn / Thiết bị (CRUD)
-  const listSubstations = async () => chk(await need().from('v_substations').select('*').order('name'));
-  const listBays = async () => chk(await need().from('v_bays').select('*').order('code'));
+  const listSubstations = async () => pageAll(() => need().from('v_substations').select('*').order('name').order('id'));
+  const listBays = async () => pageAll(() => need().from('v_bays').select('*').order('code').order('id'));
   const listClasses = async () => chk(await need().from('equipment_classes').select('*').order('is_component').order('code'));
   // Bảng hệ số quy đổi tgδ sứ (QĐ 1901, theo hãng) — admin cấu hình
   // Bộ tiêu chí đơn vị: ngưỡng chỉnh khác QĐ 1901 (upsert theo khóa, xóa = dùng lại giá trị QĐ 1901)
@@ -450,7 +452,7 @@
     return data;
   }
   async function trend(equipmentIds) {
-    return chk(await need().from('v_trend_delta').select('*').in('equipment_id', equipmentIds).order('test_date').limit(20000));
+    return pageAll(() => need().from('v_trend_delta').select('*').in('equipment_id', equipmentIds).order('test_date').order('id'));
   }
   // Thông số định mức đã lưu của một thiết bị (vd MBA: cuộn đặt OLTC) theo loại + số chế tạo; chưa có thì null
   async function equipmentRated(classCode, serial) {
@@ -461,7 +463,7 @@
   async function trendForSerials(serials) {
     const ids = [...new Set((serials || []).map(x => String(x || '').trim()).filter(Boolean))];
     if (!ids.length) return [];
-    return chk(await need().from('v_trend_delta').select('*').in('serial_no', ids).order('test_date').limit(20000));
+    return pageAll(() => need().from('v_trend_delta').select('*').in('serial_no', ids).order('test_date').order('id'));
   }
 
   // Đọc hết theo trang (Supabase trả tối đa 1000 dòng mỗi lần); mk() dựng lại truy vấn có sắp xếp ổn định
