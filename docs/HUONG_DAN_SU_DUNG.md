@@ -206,6 +206,10 @@ Ba làn của lưu đồ là ba nơi làm việc: app ở văn phòng, CSDL, app
 
 Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè được cả biên bản.
 
+Ảnh động từng bước, từ lập biên bản đến giao và theo dõi (bấm ảnh để xem cỡ lớn):
+
+![Ảnh động các bước giao hiện trường: chọn loại thiết bị, chọn trạm – ngăn – thiết bị, kiểm tra lần thí nghiệm, mở Lưu nháp & giao hiện trường, lưu nháp, tích người nhập, giao, theo dõi ở Trang chủ](img/34-ht-giao-dong.webp)
+
 ### Ở hiện trường (bước 3–5)
 
 3. Đăng nhập trên điện thoại. Trang chính có mục **Phiếu hiện trường được giao**: bấm phiếu để mở.

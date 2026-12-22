@@ -77,6 +77,22 @@
     fieldPush: async edits => ({ ok: true, rev: 46, applied: [], conflicts: [], errors: [] }),
     fieldSetPhase: async () => ({ ok: true }), fieldSetAssignees: async () => ({ ok: true }), fieldUpload: async (sid, eq, path) => path,
     listDocs: async id => (id === 'ft-1' ? JSON.parse(JSON.stringify(FDOCS)) : []),
+    // biên bản mới lưu trên app (ảnh động Lưu nháp & giao): lưu nháp → giao → hiện ở Biên bản đang ở hiện trường
+    saveField: async (pack, state, status) => { const id = 'ft-new'; FS[id] = FS[id] || { phase: null, rev: 0, status: status || 'draft', assignees: [] };
+      FS[id].app = JSON.parse(JSON.stringify(state)); delete FS[id].app.db;
+      return { ok: true, id, action: 'inserted', status: status || 'draft', n: pack.rows.length, day_seq: 1, equipmentId: 'eA' }; },
+  });
+  const FS = {};
+  const st0 = F.fieldStatus, sa0 = F.fieldSetAssignees, sp0 = F.fieldSetPhase, jobs0 = F.fieldJobs;
+  Object.assign(F, {
+    fieldStatus: async id => (FS[id] ? JSON.parse(JSON.stringify(Object.assign({}, FS[id], { app: undefined }))) : st0(id)),
+    loadSession: async id => (FS[id] ? { id, status: FS[id].status, app_state: JSON.parse(JSON.stringify(FS[id].app)) } : null),
+    fieldSetAssignees: async (id, ids) => { if (FS[id]) FS[id].assignees = ids.slice(); return sa0(id, ids); },
+    fieldSetPhase: async (id, ph) => { if (FS[id]) { FS[id].phase = ph; FS[id].rev = ph ? 1 : FS[id].rev; } return Object.assign(await sp0(id, ph), { rev: 1 }); },
+    fieldJobs: async () => { const j = await jobs0(); const n = FS['ft-new'];
+      if (n && n.phase) j.unshift({ id: 'ft-new', equipment_id: 'eA', class_code: 'MBA', serial_no: 'SN-A', name: 'AT1 pha A', substation: 'Trạm Thử', bay: 'AT1', phase: n.phase, rev: 1, updated_at: new Date().toISOString(),
+        assignees: USERS.filter(u => n.assignees.includes(u.user_id)).map(u => u.full_name) });
+      return j; },
   });
   window.DB = F;
   if (window.Records && Records.setRepo) Records.setRepo(F);

@@ -4,6 +4,7 @@
 #   npm run build
 #   node tools/docs-shots/make-demo.js . <thư mục tạm>          → <thư mục tạm>/trend-demo.json
 #   python tools/docs-shots/shoot.py dist <thư mục tạm>/trend-demo.json docs/img [01-man-hinh-chinh,21-xu-huong,...]
+# Ảnh động (34-ht-giao-dong): tools/docs-shots/animate.py, cùng tham số.
 # Thêm / bớt ảnh: sửa SHOTS bên dưới và docs/HUONG_DAN_SU_DUNG.md (test/help.test.js kiểm tra ảnh nào cũng được dùng).
 import functools, http.server, io, json, pathlib, sys, threading
 from PIL import Image
