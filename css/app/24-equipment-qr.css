@@ -1,0 +1,50 @@
+/* Hồ sơ thiết bị (mở bằng mã QR trên tem) và trang In tem mã QR — js/ui/equipment-profile-ui.js */
+.eqp-id { margin: 0 0 var(--sp-5); }
+.eqp-name { font-size: var(--fs-xl); font-weight: 700; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.eqp-where { margin-top: var(--sp-2); color: var(--ink-2); overflow-wrap: anywhere; }
+.eqp-sn { margin-top: var(--sp-2); color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+
+/* Tình trạng kỹ thuật: khối màu theo kết quả lần thí nghiệm gần nhất */
+.eqp-status { margin: 0 0 var(--sp-4); padding: var(--sp-5) var(--sp-6); border-radius: var(--r-lg); border: 1px solid var(--line); border-left-width: 6px; background: var(--surface-2); }
+.eqp-status-k { font-size: var(--fs-xs); color: var(--muted); }
+.eqp-status-v { margin-top: var(--sp-1); font-size: var(--fs-lg); font-weight: 700; }
+.eqp-status-s { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.eqp-status.st-pass { border-color: var(--pass); background: var(--pass-bg); }
+.eqp-status.st-pass .eqp-status-v { color: var(--pass); }
+.eqp-status.st-warn { border-color: var(--warn-line); background: var(--warn-bg); }
+.eqp-status.st-warn .eqp-status-v { color: var(--warn); }
+.eqp-status.st-fail { border-color: var(--fail); background: var(--fail-bg); }
+.eqp-status.st-fail .eqp-status-v { color: var(--fail); }
+.eqp-finds { margin: 0 0 var(--sp-5); padding: 0; list-style: none; font-size: var(--fs-sm); }
+.eqp-finds li { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.eqp-acts { margin: var(--sp-5) 0; }
+
+.eqp-specs { display: grid; grid-template-columns: minmax(8em, max-content) 1fr; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-5); font-size: var(--fs-sm); }
+.eqp-specs dt { color: var(--muted); }
+.eqp-specs dd { margin: 0; overflow-wrap: anywhere; }
+
+.eqp-hist, .eqp-docs, .eqp-pick, .qr-list { margin: 0 0 var(--sp-5); padding: 0; list-style: none; }
+.eqp-hist li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-sm); }
+.eqp-hist li > div { min-width: 0; overflow-wrap: anywhere; }
+.eqp-hist li.eqp-old { color: var(--faint); }
+.eqp-docs li { padding: var(--sp-2) 0; overflow-wrap: anywhere; }
+
+.eqp-pick li + li { margin-top: var(--sp-3); }
+.eqp-pick-b { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); width: 100%; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.eqp-pick-b:hover { border-color: var(--accent); }
+.eqp-pick-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eqp-pick-b span { font-size: var(--fs-sm); color: var(--ink-2); }
+
+/* Trang In tem: danh sách chọn, xem trước kích thước thật (3 × 3 cm) */
+.qr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--sp-2) var(--sp-5); font-size: var(--fs-sm); }
+.qr-list label { display: flex; gap: var(--sp-3); align-items: baseline; overflow-wrap: anywhere; }
+.qr-preview { display: flex; flex-wrap: wrap; gap: 2mm; padding: var(--sp-5); border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--surface-2); }
+.qr-preview .qr-tile { width: 30mm; height: 30mm; padding: 1.2mm 1.2mm .8mm; display: flex; flex-direction: column; align-items: center; overflow: hidden; text-align: center;
+  background: #fff; color: #000; outline: 1px dashed #bbb; font-family: Arial, Helvetica, sans-serif; }
+.qr-preview .qr-code { width: 18mm; height: 18mm; flex: none; }
+.qr-preview .qr-code svg { display: block; width: 100%; height: 100%; }
+.qr-preview .qr-name { margin-top: .3mm; max-width: 100%; font-size: 6pt; font-weight: 700; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qr-preview .qr-sub { max-width: 100%; font-size: 5pt; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* khung in ẩn (tài liệu in riêng, CSS theo mm) */
+.qr-print-frame { position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; }

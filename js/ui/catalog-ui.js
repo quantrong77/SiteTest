@@ -184,10 +184,14 @@
       if (n.type === 'sub') {
         title = r.name; sub = n.virtual ? `${kids.length} thiết bị` : `${r.voltage_kv ? r.voltage_kv + ' kV · ' : ''}${r.n_bays ?? kids.length} ngăn`;
         if (P.c && !n.virtual) acts = `<button type="button" class="btn small" data-cat="add" data-type="bays" data-sub="${esc(r.id)}" title="Thêm ngăn lộ vào trạm ${esc(r.name)}">+ Ngăn</button>`;
+        // in tem mã QR cho mọi thiết bị của trạm (mọi tài khoản xem được danh mục)
+        if (!n.virtual) acts += `<button type="button" class="btn small" data-eqp="labels" data-sub="${esc(r.id)}" title="In tem mã QR cho thiết bị của trạm ${esc(title)}">Tem QR</button>`;
       } else if (n.type === 'bay') {
         title = r.code + (r.name ? ' – ' + r.name : ''); sub = [r.bay_type, r.voltage_kv && `${r.voltage_kv} kV`, `${r.n_equipment ?? kids.length} TB`].filter(Boolean).join(' · ');
         if (P.c) acts = `<button type="button" class="btn small" data-cat="add" data-type="equipment" data-bay="${esc(r.id)}">+ Thiết bị</button>`
           + `<button type="button" class="btn small" data-cat="bayset" data-bay="${esc(r.id)}" title="Tạo nhiều thiết bị của ngăn một lần theo cấu trúc gợi ý (vd ngăn kháng KH505: KH505, MC K505, DCL K505-6, CSKH505, KT505)">+ Bộ thiết bị</button>`;
+        // in tem mã QR cho mọi thiết bị của ngăn (mọi tài khoản xem được danh mục)
+        if (!n.virtual) acts += `<button type="button" class="btn small" data-eqp="labels" data-bay="${esc(r.id)}" title="In tem mã QR cho thiết bị của ngăn ${esc(title)}">Tem QR</button>`;
       } else {
         title = `${r.class_code} · ${r.serial_no}`;
         sub = [r.name, r.position, r.phase && 'pha ' + r.phase, r.n_sessions ? r.n_sessions + ' lần TN' : (r.parent_id ? '' : '0 lần TN'), kids.length && `${kids.length} thiết bị phụ thuộc`].filter(Boolean).join(' · ');
@@ -291,7 +295,9 @@
     if (F.type === 'equipment' && F.id) {
       const e = (C.eqs || []).find(x => x.id === F.id);
       if (e) h += `<div class="callout">${esc(e.class_name || '')} · ${e.n_sessions} lần thí nghiệm trong CSDL${Object.keys(e.rated || {}).length ? ` · Thông số: ${esc(Object.entries(e.rated).filter(([, x]) => x !== null && x !== '').map(([k, x]) => `${k}=${x}`).join('; '))}` : ''}
-        <div class="row-actions"><button class="btn small" data-act="dbTrendOf" data-eq="${e.parent_id || e.id}">Xem xu hướng</button></div></div>`;
+        <div class="row-actions"><button class="btn small" data-act="dbTrendOf" data-eq="${e.parent_id || e.id}">Xem xu hướng</button>`
+        + `<button type="button" class="btn small" data-eqp="open" data-id="${esc(e.parent_id || e.id)}">Hồ sơ thiết bị</button>`
+        + `<button type="button" class="btn small" data-eqp="labels" data-eq="${esc(e.parent_id || e.id)}" data-bay="${esc(e.bay_id || '')}" data-sub="${esc(e.substation_id || '')}">In tem QR</button></div></div>`;
       // thiết bị tạo trước, chưa có số chế tạo: chọn lại kết cấu 3 pha chung / tổ 3 máy một pha
       const pl = e && EquipmentSpecs.tempPhasePlan(e, C.eqs);
       if (pl && edit) {

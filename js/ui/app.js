@@ -230,7 +230,7 @@
     return Object.fromEntries(ids.map((id, i) => [id, String(i + 1)]));
   }
   const stepLabel = (groupId, nos) => { const st = Flow.STEPS.find(s => s.id === groupId); return st && nos[groupId] ? `${nos[groupId]} · ${st.label}` : ''; };
-  const FIELD_NAV = id => ['home', 'general', 'field'].includes(id);
+  const FIELD_NAV = id => ['home', 'general', 'field', 'equipment'].includes(id);
   // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
   // hạng mục nhập liệu — báo cáo SFRA nạp ở trang Phụ lục → thêm mục 11 mở trang Phụ lục để số thứ tự liền mạch 1–13
   function sectionNavItems() {
@@ -254,7 +254,7 @@
     const g = groupId => it => Object.assign(it, { groupId });
     const opt = (name, it) => (typeHas(name) ? [it] : []);
     // Vùng Công việc: trang chủ, danh mục thiết bị (mọi tài khoản xem; thêm / sửa / xóa theo vai trò, Catalog.perm), biên bản đã lưu (CSDL)
-    return [{ id: 'home', no: 'TN', title: 'Trang chủ' }, { id: 'catalog', no: '≡', title: 'Danh mục thiết bị' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu (CSDL)' }].map(g('work'))
+    return [{ id: 'home', no: 'TN', title: 'Trang chủ' }, { id: 'catalog', no: '≡', title: 'Danh mục thiết bị' }, { id: 'db', no: 'DB', title: 'Biên bản đã lưu (CSDL)' }, { id: 'equipment', no: 'HS', title: 'Hồ sơ thiết bị (quét QR)' }].map(g('work'))
       // Vùng Biên bản đang mở: các bước của luồng
       .concat(opt('factory', { id: 'factory', no: 'XX', title: 'Số liệu xuất xưởng' }).map(g('f1')))
       .concat([{ id: 'history', no: 'LS', title: 'Các lần thí nghiệm trước' }].concat(opt('importReport', { id: 'importReport', no: 'NB', title: 'Nhập BBTN cũ' })).map(g('f2')))
@@ -269,7 +269,7 @@
         .concat(oltcAppxOn() ? [{ id: 'oltcAppx', no: 'SO', title: 'Phụ lục chụp sóng OLTC' }] : [])
         .concat(opt('appendix', { id: 'appendix', no: 'PL', title: 'Phụ lục BBTN' })).map(g('f8')))
       // Vùng Tra cứu & công cụ
-      .concat([{ id: 'abnormal', no: 'BT', title: 'Thống kê bất thường' }, { id: 'fieldSheet', no: 'PH', title: 'Phiếu Google Sheet (cách cũ)' }].map(g('tools')))
+      .concat([{ id: 'abnormal', no: 'BT', title: 'Thống kê bất thường' }, { id: 'fieldSheet', no: 'PH', title: 'Phiếu Google Sheet (cách cũ)' }, { id: 'labels', no: 'QR', title: 'In tem mã QR thiết bị' }].map(g('tools')))
       .concat([{ id: 'criteria', no: 'TC', title: 'Bộ tiêu chí đánh giá' }, { id: 'kconf', no: 'K', title: 'Hệ số quy đổi sứ' },
         { id: 'standards', no: 'TV', title: 'Thư viện tài liệu' }, { id: 'schematics', no: 'MN', title: 'Mạch nội bộ thiết bị' }, { id: 'guidecfg', no: 'HD', title: 'Cấu hình hướng dẫn đo' }].map(g('std')));
     // Không đặt trên thanh bên: Người dùng & phân quyền (admin mở từ menu tài khoản, nhóm Quản trị) và Hướng dẫn sử dụng
@@ -1129,7 +1129,7 @@
   }
 
   // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
-  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet'];
+  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet', 'equipment', 'labels'];
   // trang chủ trên dòng đường dẫn / thanh bên
   const HOME_TITLE = 'Trang chủ';
   let lastMain = '';
@@ -1167,6 +1167,8 @@
     else if (current === 'abnormal') html = AbnormalUI.render();
     else if (current === 'fieldSheet') html = FieldSheetUI.page(); // Phiếu hiện trường: form điện thoại, file Sheet, nhập .xlsx
     else if (current === 'fieldTrip') html = FieldTripUI.pageHTML(); // Lưu nháp & giao hiện trường (bước 3)
+    else if (current === 'equipment') html = EquipProfileUI.render(); // Hồ sơ thiết bị (quét mã QR trên tem)
+    else if (current === 'labels') html = EquipProfileUI.renderLabels(); // In tem mã QR
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
     else if (current === 'criteria') html = CriteriaUI.render();
@@ -1225,6 +1227,7 @@
     ReactBridge.mount(current, main); // trang React: LS, ĐC, BC (js/ui/react-bridge.js)
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
     if (window.FieldSyncUI) FieldSyncUI.afterRender(current, main); // thanh trạng thái phiếu hiện trường
+    if (current === 'equipment' || current === 'labels') EquipProfileUI.afterRender(current);
   }
 
   function clearPdfReview() {
@@ -2085,6 +2088,7 @@
     renderNav();
     renderMain();
     loadInlineTrend(); // lịch sử đo (bản lưu tạm khi mất mạng; tải lại khi đã đăng nhập)
+    EquipProfileUI.boot(); // mở bằng mã QR trên tem (?tb=<id>): vào trang Hồ sơ thiết bị
     if (restored && !new URLSearchParams(location.search).has('code')) Notify.show({ type: 'info', msg: 'Đã mở lại biên bản đang nhập dở trên máy này.' });
     // Đăng nhập / đăng xuất / đổi kết nối → làm mới dữ liệu CSDL đang hiển thị
     document.addEventListener('auth:changed', () => {
@@ -2102,6 +2106,7 @@
     DB.connect();
     // phiên đăng nhập có sẵn: quyền (admin…) chỉ biết sau khi tải xong → vẽ lại thanh bên (nhóm Quản trị: Người dùng & phân quyền)
     AuthUI.init().then(() => {
+      EquipProfileUI.authReady(); // trang Hồ sơ thiết bị mở từ mã QR: đăng nhập có sẵn đã kiểm xong → tải
       if (!window.DB || !DB.user) return;
       renderNav();
       if (DB.role === 'admin') UsersUI.load(true); // số tài khoản chờ duyệt (load tự vẽ lại thanh bên)
@@ -2191,6 +2196,8 @@
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
     exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(),
+    // biên bản mới cho một thiết bị của danh mục (Hồ sơ thiết bị): chọn loại, điền sẵn trạm / ngăn / thiết bị ở bước Khởi tạo
+    async newRecordFor(code, picks) { await chooseTypeDone(code); Object.assign(state.cfg, picks || {}); renderMain(); persist(); },
     rebuild(schemaChanged) { if (schemaChanged) schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist(); },
     render() { renderNav(); renderMain(); },
     go(id) { current = id; renderNav(); renderMain(); window.scrollTo(0, 0); },

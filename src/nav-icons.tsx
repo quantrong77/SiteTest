@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import {
   Archive, AudioWaveform, CircuitBoard, BookOpenCheck, Box, Calculator, CircleHelp, ClipboardCheck, ClipboardList, Factory, FileCheck2, FileInput, GitCompareArrows,
-  HardHat, History, LayoutGrid, Library, Network, Paperclip, Scale, Send, Smartphone, TrendingUp, TriangleAlert, UserCheck, UserCog, type LucideIcon,
+  HardHat, History, QrCode, ScanQrCode, LayoutGrid, Library, Network, Paperclip, Scale, Send, Smartphone, TrendingUp, TriangleAlert, UserCheck, UserCog, type LucideIcon,
 } from 'lucide-react';
 
 /** Mã trang → icon */
@@ -13,14 +13,14 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   home: LayoutGrid, factory: Factory, history: History, importReport: FileInput, db: Archive, general: ClipboardList, field: HardHat, model3d: Box,
   compare: GitCompareArrows, summary: ClipboardCheck, trend: TrendingUp, siteReport: FileCheck2, qltn: Send, oltcAppx: AudioWaveform, appendix: Paperclip,
   catalog: Network, abnormal: TriangleAlert, users: UserCog, criteria: Scale, kconf: Calculator, standards: Library, schematics: CircuitBoard, guidecfg: BookOpenCheck, help: CircleHelp,
-  fieldSheet: Smartphone, fieldTrip: UserCheck,
+  fieldSheet: Smartphone, fieldTrip: UserCheck, equipment: ScanQrCode, labels: QrCode,
 };
 
 /** Chữ viết tắt cũ ở tiêu đề trang (mã cổ điển) → mã trang */
 export const ABBR_PAGE: Record<string, string> = {
   TN: 'home', XX: 'factory', LS: 'history', NB: 'importReport', DB: 'db', KT: 'general', HT: 'field', '3D': 'model3d', 'ĐC': 'compare',
   'Σ': 'summary', '↗': 'trend', BC: 'siteReport', QL: 'qltn', SO: 'oltcAppx', PL: 'appendix', '≡': 'catalog', BT: 'abnormal', ND: 'users', TC: 'criteria', K: 'kconf', TV: 'standards', MN: 'schematics', HD: 'guidecfg',
-  PH: 'fieldSheet', GH: 'fieldTrip',
+  PH: 'fieldSheet', GH: 'fieldTrip', HS: 'equipment', QR: 'labels',
 };
 
 /** Icon của mục trên thanh bên; hạng mục thí nghiệm (1…13, không có trong NAV_ICONS) và mục 11 SFRA (mở trang Phụ lục) giữ số */

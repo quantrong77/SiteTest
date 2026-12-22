@@ -414,6 +414,11 @@
   }
   const listDocs = async sessionId => chk(await need().from('documents').select('*').eq('session_id', sessionId).order('created_at'));
   const listEquipment = async () => pageAll(() => need().from('v_equipment').select('*').order('class_code').order('serial_no').order('id'));
+  // Hồ sơ thiết bị (quét mã QR): một thiết bị, các lần thí nghiệm của thiết bị, kết luận của một lần, tài liệu / ảnh của thiết bị
+  const equipmentById = async id => chk(await need().from('v_equipment').select('*').eq('id', id).maybeSingle());
+  const equipmentSessions = async id => chk(await need().from('v_session_list').select('*').eq('equipment_id', id).order('test_date', { ascending: false }).limit(200));
+  const sessionFindings = async sessionId => chk(await need().from('test_findings').select('section, item, location, status, measured, limit_text').eq('session_id', sessionId).in('status', ['fail', 'warn', 'pass']));
+  const equipmentDocs = async id => chk(await need().from('documents').select('*').eq('equipment_id', id).order('created_at', { ascending: false }).limit(100));
 
   // ---------- Danh mục Trạm / Ngăn / Thiết bị (CRUD)
   const listSubstations = async () => pageAll(() => need().from('v_substations').select('*').order('name').order('id'));
@@ -565,7 +570,7 @@
     fieldStatus, fieldPeople, fieldJobs, fieldSetPhase, fieldSetAssignees, fieldPull, fieldPush, fieldUpload,
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentById, equipmentSessions, sessionFindings, equipmentDocs, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',
