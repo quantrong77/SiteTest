@@ -187,6 +187,7 @@
   function persist() {
     clearTimeout(saveT);
     saveT = setTimeout(() => { lsSet(LS_STATE, JSON.stringify(state)); }, 350);
+    if (window.FieldSyncUI) FieldSyncUI.changed(); // phiếu hiện trường: ô sửa vào hàng chờ gửi CSDL
   }
 
   function recompute() {
@@ -1180,6 +1181,7 @@
     if (current === 'field') FieldUI.afterRender();
     ReactBridge.mount(current, main); // trang React: LS, ĐC, BC (js/ui/react-bridge.js)
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
+    if (window.FieldSyncUI) FieldSyncUI.afterRender(current, main); // thanh trạng thái phiếu hiện trường
   }
 
   function clearPdfReview() {

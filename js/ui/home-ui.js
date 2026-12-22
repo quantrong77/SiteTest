@@ -101,7 +101,7 @@
 
   function render(A) {
     const head = '<div class="panel-head"><span class="secno">TN</span><h2>Thí nghiệm hiện trường</h2><span class="en">Field testing</span></div>';
-    return `<section class="panel home">${head}${currentHTML(A)}${tilesHTML(A)}${recentHTML(A)}</section>`;
+    return `<section class="panel home">${head}${window.FieldSyncUI ? FieldSyncUI.jobsHTML() : ''}${currentHTML(A)}${tilesHTML(A)}${recentHTML(A)}</section>`;
   }
 
   // Lọc danh sách gần đây (nút trên trang chính; các nút khác dùng data-nav / data-act / data-newtype của app.js)
