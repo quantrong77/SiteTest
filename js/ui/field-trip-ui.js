@@ -7,7 +7,7 @@
   const esc = s => App.esc(s);
   const ROLE = { field: 'Hiện trường', editor: 'Nhập liệu', admin: 'Quản trị' };
   /** @type {{ id: string, fs: any, people: any[]|null, err: string, pick: Set<string>|null, busy: boolean }} */
-  const S = { id: '', fs: null, people: null, err: '', pick: null, busy: false };
+  const S = { id: '', fs: null, people: null, err: '', pick: null, busy: false, files: [] };
 
   const canUse = () => !!(window.DB && DB.user && DB.canEdit());
   const sessionId = () => { const st = App.state; return (st.db && st.db.sessionId) || ''; };
@@ -40,6 +40,10 @@
     if (fs.phase) acts.push(['pull', 'Lấy số hiện trường về máy này']);
     if (fs.phase === 'done') acts.push(['reopen', 'Mở lại cho hiện trường'], ['off', 'Bỏ giai đoạn hiện trường']);
     h += `<div class="row-actions">${acts.map(([k, l, c]) => `<button class="btn${c ? ' ' + c : ''}" data-ft="${k}"${S.busy ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
+    if (S.files.length) {
+      h += `<div>Ảnh / file hiện trường gửi lên (${S.files.length}):</div>`
+        + S.files.map(d => `<div><a href="#" data-dl="${esc(d.storage_path)}" data-name="${esc(d.file_name)}">${esc(d.file_name)}</a> · ${d.kind === 'PHOTO' ? 'ảnh' : 'file'}${d.size_bytes ? ` · ${Math.max(1, Math.round(d.size_bytes / 1024))} kB` : ''}</div>`).join('');
+    }
     return h;
   }
 
@@ -52,6 +56,8 @@
       if (S.id !== id) return;
       if (!fs) { S.err = 'Không thấy biên bản trên CSDL (đã bị xóa?). Lưu lại biên bản.'; }
       S.fs = fs; S.people = people;
+      // ảnh / file hiện trường gửi lên (thư mục field/…); lỗi đọc danh sách không chặn phần giao
+      try { S.files = (await DB.listDocs(id)).filter(d => /^field\//.test(d.storage_path || '')); } catch (e) { S.files = []; }
     } catch (err) {
       if (S.id === id) S.err = err.message;
     }

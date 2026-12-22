@@ -537,9 +537,24 @@
   const fieldSetAssignees = (sessionId, users) => fieldRpc('field_set_assignees', { p_session_id: sessionId, p_users: users });
   const fieldPull = (sessionId, since) => fieldRpc('field_pull', { p_session_id: sessionId, p_since: since || 0 });
   const fieldPush = (sessionId, edits) => fieldRpc('field_push', { p_session_id: sessionId, p_edits: edits });
+  // Ảnh / file từ hiện trường (migration 20261223000100_field_files.sql): chỉ thêm mới, không ghi đè. Gửi lại sau khi mất sóng:
+  // file / bản ghi đã có thì coi như đã gửi.
+  const FIELD_FILES_MIG = 'CSDL chưa cho gửi file: chạy migration 20261223000100_field_files.sql — hoặc biên bản không còn ở giai đoạn nhập hiện trường.';
+  async function fieldUpload(sessionId, equipmentId, path, fileName, kind, blob) {
+    const up = await need().storage.from(BUCKET).upload(path, blob, { upsert: false, contentType: blob.type || undefined });
+    if (up.error) {
+      const m = `${up.error.message || ''} ${up.error.statusCode || ''} ${up.error.error || ''}`;
+      if (/row-level security|unauthorized|403/i.test(m)) throw new Error(FIELD_FILES_MIG);
+      if (!/exist|duplicate|409/i.test(m)) chk(up);
+    }
+    const r = await need().from('documents').insert({ session_id: sessionId, equipment_id: equipmentId, kind, storage_path: path, file_name: fileName, size_bytes: blob.size });
+    if (r.error && r.error.code === '42501') throw new Error(FIELD_FILES_MIG);
+    if (r.error && r.error.code !== '23505') chk(r);
+    return path;
+  }
 
   window.DB = {
-    fieldStatus, fieldPeople, fieldJobs, fieldSetPhase, fieldSetAssignees, fieldPull, fieldPush,
+    fieldStatus, fieldPeople, fieldJobs, fieldSetPhase, fieldSetAssignees, fieldPull, fieldPush, fieldUpload,
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
     latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,

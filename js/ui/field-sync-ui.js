@@ -115,13 +115,14 @@
   // ---------------------------------------------------------------- vòng gửi / lấy số
   async function tick(force) {
     if (U.busy || !window.DB || !DB.user) return;
-    const hasWork = Object.values(store.s).some(S => S && S.queue.length && !S.stop);
+    const hasWork = Object.values(store.s).some(S => S && ((S.queue.length && !S.stop) || (S.files || []).length));
     if (!activeId() && !hasWork) return;
     if (!force && document.visibilityState === 'hidden') return;
     if (navigator.onLine === false) { U.net = 'Mất sóng: số vẫn lưu trên máy, có sóng lại sẽ tự gửi.'; updateBar(); return; }
     U.busy = true; updateBar();
     try {
       await pushAll();
+      await pushFilesAll();
       if (activeId()) await pull();
       U.net = '';
     } catch (e) {
@@ -156,11 +157,86 @@
   // trước khi gập máy / chuyển ứng dụng: gom ô vừa sửa vào hàng chờ (lưu trên máy)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') capture(); });
 
+  // ---------------------------------------------------------------- ảnh / file từ hiện trường
+  // Chọn file → (ảnh: thu nhỏ cạnh dài 2000 px, JPEG) → giữ trong kho file của trình duyệt (IndexedDB) → gửi khi có sóng.
+  const MAX_FILE = 25 * 1024 * 1024;
+  async function shrink(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 600 * 1024 || !window.createImageBitmap) return file;
+    try {
+      const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch (e) { return file; }
+  }
+  async function addFiles(list) {
+    const S = active();
+    if (!S || !list || !list.length) return;
+    S.files = S.files || [];
+    let n = 0;
+    for (const raw of Array.from(list)) {
+      if (raw.size > MAX_FILE) { App.toast(`${raw.name}: lớn hơn 25 MB, không gửi.`, true); continue; }
+      const f = await shrink(raw), id = mkCid();
+      try { await FileStore.put('fsync-' + id, { name: f.name, type: f.type, bytes: await f.arrayBuffer() }); }
+      catch (e) { App.toast(`Không giữ được ${raw.name} trên máy: ${e.message}`, true); continue; }
+      S.files.push({ id, name: f.name, type: f.type || '', size: f.size, kind: FieldSync.fileKind(f.type), path: FieldSync.filePath(S.sid, f.name, new Date(), id), err: '' });
+      n++;
+    }
+    save(); updateBar();
+    if (n) { App.toast(`Đã giữ ${n} ảnh / file trên máy, đang gửi…`); tick(true); }
+  }
+  async function pushFiles(sid) {
+    const S = store.s[sid];
+    if (!S || !(S.files || []).length) return;
+    const eq = (App.state.db && App.state.db.sessionId === sid && App.state.db.equipmentId) || null;
+    for (const f of S.files.slice()) {
+      const rec = await FileStore.get('fsync-' + f.id);
+      if (!rec) { S.files = S.files.filter(x => x !== f); save(); continue; }
+      try {
+        await DB.fieldUpload(sid, eq, f.path, f.name, f.kind, new Blob([rec.bytes], { type: rec.type || f.type || 'application/octet-stream' }));
+      } catch (e) {
+        if (/fetch|network|Failed|timeout/i.test(e.message || '')) throw e;
+        f.err = e.message || 'Không gửi được'; save(); continue;
+      }
+      S.files = S.files.filter(x => x !== f);
+      S.sentFiles = (S.sentFiles || 0) + 1;
+      save();
+      try { await FileStore.del('fsync-' + f.id); } catch (e) { /* còn bản trong kho: lần sau không thấy trong danh sách, bỏ qua */ }
+    }
+  }
+  async function pushFilesAll() {
+    for (const sid of Object.keys(store.s)) await pushFiles(sid);
+  }
+  async function dropFile(id) {
+    const S = active();
+    if (!S) return;
+    const f = (S.files || []).find(x => x.id === id);
+    if (!f || !(await AppDialog.confirm(`Bỏ ${f.name}? File chưa gửi lên CSDL sẽ bị xóa khỏi máy.`, { ok: 'Bỏ file', danger: true }))) return;
+    S.files = S.files.filter(x => x !== f); save();
+    try { await FileStore.del('fsync-' + id); } catch (e) { /* không sao */ }
+    updateBar();
+  }
+  // ô chọn file nằm ngoài vùng trang (thanh trạng thái vẽ lại khi gửi / lấy số; đang chụp ảnh lâu cũng không mất)
+  function pick(kind) {
+    let inp = document.querySelector(`body > input[data-fs-file="${kind}"]`);
+    if (!inp) {
+      inp = document.createElement('input');
+      inp.type = 'file'; inp.multiple = true; inp.hidden = true; inp.dataset.fsFile = kind;
+      if (kind === 'photo') { inp.accept = 'image/*'; inp.setAttribute('capture', 'environment'); }
+      inp.addEventListener('change', () => { addFiles(inp.files).finally(() => { inp.value = ''; }); });
+      document.body.appendChild(inp);
+    }
+    inp.click();
+  }
+
   // ---------------------------------------------------------------- phiếu được giao (trang chính)
   async function loadJobs() {
     if (U.loadingJobs) return;
     U.loadingJobs = true;
-    try { U.jobs = await DB.fieldJobs(false); U.jobsErr = ''; } catch (e) { U.jobs = []; U.jobsErr = e.message; }
+    try { U.jobs = await DB.fieldJobs(DB.canEdit()); U.jobsErr = ''; } catch (e) { U.jobs = []; U.jobsErr = e.message; }
     U.loadingJobs = false;
     if (App.currentSection() === 'home') App.render();
   }
@@ -168,18 +244,25 @@
   function jobsHTML() {
     if (!canField()) return '';
     if (U.jobs === null) { loadJobs(); return ''; }
-    const field = DB.role === 'field';
-    if (!U.jobs.length && !U.jobsErr && !field) return '';
-    let h = '<div class="callout" data-notip data-fs-jobs><h3>Phiếu hiện trường được giao</h3>';
+    const office = DB.canEdit();
+    if (!U.jobs.length && !U.jobsErr && office) return '';
+    let h = `<div class="callout" data-notip data-fs-jobs><h3>${office ? 'Biên bản đang ở hiện trường' : 'Phiếu hiện trường được giao'}</h3>`;
     if (U.jobsErr) h += `<div class="callout warn">${esc(U.jobsErr)}</div>`;
     else if (!U.jobs.length) h += '<p>Chưa có biên bản nào được giao cho bạn. Văn phòng lập biên bản, lưu lên CSDL rồi giao ở trang CSDL.</p>';
     U.jobs.forEach(j => {
-      const S = store.s[j.id], wait = S ? S.queue.length + S.conflicts.length : 0, cur = activeId() === j.id;
-      const title = [j.substation, j.bay, [j.class_code, j.serial_no].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
-      h += `<div class="row-actions"><button type="button" class="btn${cur ? ' primary' : ''}" data-fs-open="${esc(j.id)}">${cur ? 'Đang mở: ' : ''}${esc(title || 'Biên bản')}</button>`
-        + `<span class="badge ${PHASE_BADGE[j.phase] || 'st-none'}">${esc(FieldTrip.phaseText(j.phase))}</span>`
-        + (wait ? `<span class="badge st-warn">${wait} ô chưa gửi</span>` : '')
-        + (j.assignees && j.assignees.length ? `<span>${esc(j.assignees.join(', '))}</span>` : '') + '</div>';
+      const S = store.s[j.id], wait = S ? S.queue.length + S.conflicts.length : 0, files = S ? (S.files || []).length : 0, cur = activeId() === j.id;
+      const title = [j.substation, j.bay, [j.class_code, j.serial_no].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || 'Biên bản';
+      const when = j.updated_at ? new Date(j.updated_at) : null;
+      const meta = [`${Number(j.rev) || 0} lượt nhập`, when && !isNaN(when) ? `cập nhật ${when.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '',
+        j.assignees && j.assignees.length ? j.assignees.join(', ') : 'chưa giao người'].filter(Boolean).join(' · ');
+      h += '<div class="fs-job">'
+        + (office ? `<div><b>${esc(title)}</b></div>` : `<button type="button" class="btn${cur ? ' primary' : ''}" data-fs-open="${esc(j.id)}">${cur ? 'Đang mở: ' : ''}${esc(title)}</button>`)
+        + `<div class="row-actions"><span class="badge ${PHASE_BADGE[j.phase] || 'st-none'}">${esc(FieldTrip.phaseText(j.phase))}</span>`
+        + (wait ? `<span class="badge st-warn">${wait} ô chưa gửi</span>` : '') + (files ? `<span class="badge st-warn">${files} file chưa gửi</span>` : '')
+        + `<span>${esc(meta)}</span></div>`
+        + (office ? `<div class="row-actions"><button type="button" class="btn small" data-act="sessOpen" data-id="${esc(j.id)}" data-label="${esc(title)}">Mở xem ở văn phòng</button>`
+          + `<button type="button" class="btn small${cur ? ' primary' : ''}" data-fs-open="${esc(j.id)}">${cur ? 'Đang nhập như hiện trường' : 'Nhập như hiện trường'}</button></div>` : '')
+        + '</div>';
     });
     h += '<div class="row-actions"><button type="button" class="btn small" data-fs="jobs">Tải lại danh sách</button></div></div>';
     return h;
@@ -242,6 +325,7 @@
     if (st === 'stop') badge = `<span class="badge st-fail">${esc(S.stop.message)}</span>${S.queue.length ? `<span class="badge st-warn">${S.queue.length} ô giữ trên máy, chưa gửi</span>` : ''}`;
     else if (st === 'conflict') badge = `<span class="badge st-fail">${S.conflicts.length} ô xung đột</span>`;
     else if (st === 'pending') badge = `<span class="badge st-warn">${U.busy ? 'Đang gửi' : 'Chờ gửi'} ${S.queue.length} ô</span>`;
+    else if ((S.files || []).length) badge = `<span class="badge st-warn">Số đã gửi hết, chờ gửi ${S.files.length} ảnh / file</span>`;
     else badge = '<span class="badge st-pass">Đã gửi hết</span>';
     const phase = S.phase && S.phase !== 'open' ? ` <span class="badge ${PHASE_BADGE[S.phase] || 'st-none'}">${esc(FieldTrip.phaseText(S.phase))}</span>` : '';
     let h = `<div class="row-actions"><b>Phiếu hiện trường</b>${badge}${phase}<span>phiên bản ${S.rev}${U.pulledAt ? ` · lấy số ${hhmm(U.pulledAt)}` : ''}</span></div>`;
@@ -249,9 +333,16 @@
     if (U.got) h += `<p>Vừa nhận ${U.got} ô ${U.gotBy ? `của ${esc(U.gotBy)}` : 'của người khác'}.</p>`;
     const acts = [['sync', U.busy ? 'Đang gửi…' : 'Gửi và lấy số ngay']];
     if (S.conflicts.length) acts.push(['conf', U.showConf ? 'Ẩn xung đột' : `Xem ${S.conflicts.length} ô xung đột`]);
-    if (S.phase === 'open') acts.push(['finish', 'Xong hiện trường']);
+    if (S.phase === 'open') acts.push(['photo', 'Chụp ảnh'], ['file', 'Gửi file máy đo / ảnh'], ['finish', 'Xong hiện trường']);
     acts.push(['home', 'Phiếu khác']);
     h += `<div class="row-actions">${acts.map(([a, t]) => `<button type="button" class="btn small${a === 'conf' ? ' primary' : ''}" data-fs="${a}"${U.busy && a === 'sync' ? ' disabled' : ''}>${esc(t)}</button>`).join('')}</div>`;
+    const fl = S.files || [];
+    {
+      if (S.sentFiles) h += `<p>Đã gửi ${S.sentFiles} ảnh / file.</p>`;
+      fl.filter(f => f.err).forEach(f => {
+        h += `<div class="callout warn"><div><b>${esc(f.name)}</b>: ${esc(f.err)}</div><div class="row-actions"><button type="button" class="btn small" data-fs-drop="${esc(f.id)}">Bỏ file này</button></div></div>`;
+      });
+    }
     if (S.conflicts.length && U.showConf) {
       h += '<p>Người khác đã nhập ô này trước bạn. Chọn số đúng cho từng ô:</p>';
       S.conflicts.forEach(c => {
@@ -276,8 +367,9 @@
   }
 
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-fs], [data-fs-open], [data-fs-keep], [data-fs-take]');
+    const b = e.target.closest && e.target.closest('[data-fs], [data-fs-open], [data-fs-keep], [data-fs-take], [data-fs-drop]');
     if (!b) return;
+    if (b.dataset.fsDrop) { dropFile(b.dataset.fsDrop); return; }
     if (b.dataset.fsOpen) { openJob(b.dataset.fsOpen); return; }
     if (b.dataset.fsKeep || b.dataset.fsTake) {
       const S = active();
@@ -295,6 +387,7 @@
     if (a === 'sync') tick(true);
     else if (a === 'conf') { U.showConf = !U.showConf; updateBar(); }
     else if (a === 'finish') finish();
+    else if (a === 'photo' || a === 'file') pick(a === 'photo' ? 'photo' : 'any');
     else if (a === 'home') { U.jobs = null; App.go('home'); }
     else if (a === 'jobs') { U.jobs = null; App.render(); }
   });

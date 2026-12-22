@@ -162,3 +162,9 @@
 .wf-step.on { background: var(--accent); color: var(--on-dark); box-shadow: none; }
 .wf-step.on .wf-n { background: var(--panel); border-color: var(--panel); color: var(--accent); }
 .wf-step.on .wf-badge { background: var(--panel); color: var(--fail); }
+
+/* Nhập hiện trường trên app: danh sách biên bản đang ở hiện trường (trang chính), thanh trạng thái đầu trang */
+.fs-job { padding: var(--sp-2) 0; border-top: 1px solid var(--line-soft); }
+.fs-job:first-of-type { border-top: 0; }
+.fs-job > .btn { max-width: 100%; white-space: normal; text-align: left; }
+[data-fs-bar] { margin-bottom: var(--sp-3); }

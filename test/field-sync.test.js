@@ -120,3 +120,17 @@ test('ghi ô vào biên bản và điều kiện báo xong', () => {
   S.queue = []; S.conflicts.push({ k: 'v:a', cur: '1', val: '2' });
   assert.match(F.finishBlock(S), /xung đột/);
 });
+
+test('ảnh / file hiện trường: đường dẫn field/<mã biên bản>/…, tên không dấu, loại theo kiểu file; còn file chưa gửi thì chưa báo xong', () => {
+  const sid = '00000000-0000-4000-8000-000000000001';
+  assert.equal(F.filePath(sid, 'Ảnh sứ pha A (1).JPG', new Date(2026, 11, 23, 9, 5, 7), 'ab-12'), `field/${sid}/20261223-090507_ab-12_Anh_su_pha_A_1.JPG`);
+  assert.equal(F.fileName('../../etc/passwd'), 'etc_passwd');
+  assert.equal(F.fileName(''), 'file');
+  assert.ok(F.fileName('x'.repeat(300) + '.arc').length <= 92);
+  assert.equal(F.fileKind('image/jpeg'), 'PHOTO');
+  assert.equal(F.fileKind('application/octet-stream'), 'OTHER');
+  const S = F.create('s1', 0, st({}));
+  S.phase = 'open';
+  S.files.push({ id: 'f1' });
+  assert.match(F.finishBlock(S), /1 ảnh \/ file/);
+});

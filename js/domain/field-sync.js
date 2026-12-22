@@ -44,7 +44,7 @@
 
   /** Phiên đồng bộ mới khi mở biên bản (app_state lấy từ field_pull đầy đủ) */
   function create(sid, rev, appState) {
-    return { sid, rev: Number(rev) || 0, base: snapshot(appState), queue: [], conflicts: [], errors: [], phase: null, status: 'draft', stop: null };
+    return { sid, rev: Number(rev) || 0, base: snapshot(appState), queue: [], conflicts: [], errors: [], files: [], sentFiles: 0, phase: null, status: 'draft', stop: null };
   }
 
   const pendingKeys = S => new Set([...S.queue.map(q => q.k), ...S.conflicts.map(c => c.k)]);
@@ -179,9 +179,25 @@
     if (!S) return 'Chưa mở biên bản hiện trường.';
     if (S.conflicts.length) return `Còn ${S.conflicts.length} ô xung đột: chọn giữ số nào trước khi báo xong.`;
     if (S.queue.length) return `Còn ${S.queue.length} ô chưa gửi lên CSDL (mất sóng?). Bấm Gửi ngay khi có sóng rồi báo xong.`;
+    if ((S.files || []).length) return `Còn ${S.files.length} ảnh / file chưa gửi lên CSDL. Chờ gửi xong (hoặc bỏ file lỗi) rồi báo xong.`;
     if (S.phase && S.phase !== 'open') return 'Biên bản không còn ở giai đoạn nhập hiện trường.';
     return '';
   }
 
-  window.FieldSync = { KEY_RE, BATCH, snapshot, diff, create, enqueue, batch, afterPush, afterPull, setIn, resolve, state, finishBlock, pendingKeys };
+  // Ảnh / file gửi từ hiện trường: field/<mã biên bản>/<thời điểm>_<mã>_<tên không dấu> (CSDL: field_path_session)
+  function fileName(name) {
+    const s = String(name || 'file').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .replace(/[^\w.-]+/g, '_').replace(/^[_.]+|_+$/g, '');
+    const dot = s.lastIndexOf('.'), ext = dot > 0 ? s.slice(dot).slice(0, 12) : '', stem = (dot > 0 ? s.slice(0, dot) : s).slice(0, 80).replace(/_+$/, '');
+    return (stem || 'file') + ext;
+  }
+  function filePath(sid, name, when, tag) {
+    const d = when instanceof Date ? when : new Date(when);
+    const p2 = n => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+    return `field/${sid}/${stamp}_${String(tag || '').replace(/[^\w-]/g, '').slice(0, 24)}_${fileName(name)}`;
+  }
+  const fileKind = type => (/^image\//.test(String(type || '')) ? 'PHOTO' : 'OTHER');
+
+  window.FieldSync = { fileName, filePath, fileKind, KEY_RE, BATCH, snapshot, diff, create, enqueue, batch, afterPush, afterPull, setIn, resolve, state, finishBlock, pendingKeys };
 })();

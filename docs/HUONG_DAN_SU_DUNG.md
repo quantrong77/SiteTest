@@ -19,6 +19,7 @@ Mở app là vào **trang chính** `TN` Thí nghiệm hiện trường. Chọn l
 | | `DB` [Biên bản đã lưu](#db-co-so-du-lieu-csdl) | Đăng nhập, mở / lưu biên bản | [Mở →](#app:db) |
 | **3 · Khởi tạo** | `KT` [Thông tin chung & cấu hình](#0-muc-0-thong-tin-chung-va-cau-hinh) | Trình khởi tạo 4 bước | [Mở →](#app:general) |
 | **4 · Nhập số liệu** | `HT` [Nhập hiện trường](#ht-nhap-hien-truong) | Từng ô cỡ lớn, giọng nói | [Mở →](#app:field) |
+| Trang chính | [Nhập hiện trường trực tiếp trên app](#nhap-hien-truong-truc-tiep-tren-app-giao-phieu) | Văn phòng giao biên bản; điện thoại nhập, gửi từng ô, ảnh, file máy đo | [Mở →](#app:home) |
 | Đầu thanh bên | `PH` [Phiếu hiện trường (Google Sheet)](#ph-phieu-hien-truong-google-sheet) | Form nhập trên điện thoại, link file Sheet, nhập phiếu vào biên bản | [Mở →](#app:fieldSheet) |
 | | `0` [Mô hình 3D](#0-mo-hinh-3d-mba) | Bấm bộ phận → ô nhập | [Mở →](#app:model3d) |
 | | `1`…`13` [Hạng mục](#cac-hang-muc-thi-nghiem) | Hướng dẫn đo, nhập, đánh giá | [Mở mục 3 →](#app:ir) |
@@ -176,6 +177,43 @@ Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 2. Gõ số → **Tiếp** / **Enter**; **◀ Trước** để lùi.
 3. Dưới ô: đánh giá ngay và tiến độ.
 4. **Bản đồ ô**: chạm để nhảy; **Thứ tự** theo hàng / cột.
+
+## Nhập hiện trường trực tiếp trên app (giao phiếu)
+
+Văn phòng giao một biên bản nháp cho người đi đo. Người đi đo mở biên bản trên điện thoại và nhập thẳng vào biên bản đó, nên không phải nhập lại số vào app như với phiếu Google Sheet. Nhiều người nhập chung một biên bản được: số gửi từng ô nên không ghi đè nhau.
+
+![Lưu đồ nhập hiện trường trên app: văn phòng lập và giao biên bản, điện thoại mở phiếu, nhập số, gửi từng ô lên CSDL, báo xong, văn phòng lấy số về, đánh giá và chốt](img/28-luu-do-nhap-hien-truong-app.webp)
+
+Ba làn của lưu đồ là ba nơi làm việc: app ở văn phòng, CSDL, app trên điện thoại ở hiện trường. Số trên mỗi khung là thứ tự các bước bên dưới.
+
+### Chuẩn bị (một lần)
+
+- Chủ dự án chạy các migration `20261222000100_field_sync.sql` và `20261223000100_field_files.sql` trong SQL Editor của Supabase.
+- Quản trị cấp vai trò **Hiện trường** cho người đi đo ở trang **Người dùng**. Vai trò này xem được mọi biên bản, chỉ nhập được biên bản được giao, không lưu hay chốt được cả biên bản.
+
+### Ở văn phòng (bước 1–2)
+
+1. Lập biên bản như thường (**Khởi tạo**: trạm → ngăn → thiết bị), rồi bấm **Lưu lên CSDL (bản nháp)**.
+2. Ở trang `DB`, mục **Giao nhập hiện trường**: tích người nhập, bấm **Giao và mở nhập hiện trường**. Biên bản trên máy phải đã lưu đủ lên CSDL thì mới giao được.
+
+Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè được cả biên bản.
+
+### Ở hiện trường (bước 3–5)
+
+3. Đăng nhập trên điện thoại. Trang chính có mục **Phiếu hiện trường được giao**: bấm phiếu để mở.
+4. Nhập số ở trang **Nhập hiện trường** (từng ô, đọc số bằng giọng nói) hoặc trang hạng mục đầy đủ (cả bảng 3 pha, nạp file máy đo).
+   - Đầu mỗi trang có thanh trạng thái: **Đã gửi hết**, **Chờ gửi N ô**, **Mất sóng**, **N ô xung đột**.
+   - **Chụp ảnh**, **Gửi file máy đo / ảnh**: ảnh lớn được thu nhỏ trước khi gửi.
+   - Mất sóng: số và ảnh giữ trên máy (kể cả khi tắt máy), có sóng lại thì tự gửi. Bấm **Gửi và lấy số ngay** để gửi ngay.
+   - Khoảng 20 giây một lần, máy lấy số người khác nhập về.
+   - Hai người sửa cùng một ô: người gửi sau thấy số của mình, số trên CSDL, ai nhập và lúc nào. Chọn **Giữ số của tôi** hoặc **Lấy số trên CSDL**.
+5. Nhập xong, bấm **Xong hiện trường**. Nút chỉ chạy khi đã gửi hết ô, ảnh, file và không còn ô xung đột. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.
+
+### Lấy số về và chốt (bước 6–7)
+
+6. Trang chính của văn phòng có mục **Biên bản đang ở hiện trường**: tình trạng, số lượt nhập, giờ cập nhật, người được giao. Bấm **Mở xem ở văn phòng** để mở biên bản. Ở trang `DB`, bấm **Lấy số hiện trường về máy này** (hoặc **Kết thúc hiện trường và lấy số về** khi hiện trường chưa báo xong). Ảnh, file hiện trường gửi lên có link tải ở cùng mục.
+   - Thiếu số: bấm **Mở lại cho hiện trường**, quay lại bước 4.
+7. Đối chiếu, đánh giá, **Lưu & chốt (final)**, xuất BBTN như thường.
 
 ## `PH` Phiếu hiện trường (Google Sheet)
 
