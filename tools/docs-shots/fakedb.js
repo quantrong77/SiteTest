@@ -42,6 +42,8 @@
     { user_id: 'u-demo', email: 'demo@example.com', full_name: 'Người dùng thử', role: 'admin', created_at: '2026-10-01T01:00:00Z', last_sign_in_at: '2026-12-08T01:00:00Z', role_changed_at: null },
     { user_id: 'u-ed', email: 'nhap.lieu@example.com', full_name: 'Nhân viên nhập liệu', role: 'editor', created_at: '2026-10-05T01:00:00Z', last_sign_in_at: '2026-12-06T07:30:00Z', role_changed_at: '2026-10-05T03:00:00Z' },
     { user_id: 'u-vi', email: 'xem@example.com', full_name: 'Người xem', role: 'viewer', created_at: '2026-11-02T01:00:00Z', last_sign_in_at: '2026-11-30T07:30:00Z', role_changed_at: '2026-11-02T03:00:00Z' },
+    { user_id: 'u-ht1', email: 'hien.truong1@example.com', full_name: 'Người đo 1', role: 'field', created_at: '2026-12-20T01:00:00Z', last_sign_in_at: '2026-12-22T07:30:00Z', role_changed_at: '2026-12-20T03:00:00Z' },
+    { user_id: 'u-ht2', email: 'hien.truong2@example.com', full_name: 'Người đo 2', role: 'field', created_at: '2026-12-20T01:00:00Z', last_sign_in_at: '2026-12-22T07:40:00Z', role_changed_at: '2026-12-20T03:00:00Z' },
   ];
   const ok = v => async () => JSON.parse(JSON.stringify(v));
   Object.assign(F, {
@@ -54,6 +56,27 @@
     listGroups: ok([]), listGroupMembers: ok([]), latestForm: async () => null, listDocs: ok([]), equipmentRated: async () => ({}),
     listCriteria: ok([]), listKTables: ok([]), listLibrary: ok([]), listGuides: ok([]), guideImageUrls: async () => ({}),
     listUsers: ok(USERS), setUserRole: async () => true,
+  });
+  // Nhập hiện trường (biên bản giả ft-1 của AT1 pha A đang nhập; ft-2 máy cắt đã báo xong)
+  const now = Date.now(), ago = m => new Date(now - m * 60000).toISOString();
+  const JOBS = [
+    { id: 'ft-1', equipment_id: 'eA', class_code: 'MBA', serial_no: 'SN-A', name: 'AT1 pha A', substation: 'Trạm Thử', bay: 'AT1', phase: 'open', rev: 46, updated_at: ago(3), assignees: ['Người đo 1', 'Người đo 2'] },
+    { id: 'ft-2', equipment_id: 'eMC', class_code: 'MC', serial_no: 'SN-MC-171', name: 'MC 171', substation: 'Trạm Mẫu', bay: '171', phase: 'done', rev: 58, updated_at: ago(95), assignees: ['Người đo 2'] },
+  ];
+  const FDOCS = [
+    { storage_path: 'field/ft-1/20261222-091502_a1_Su_HV_pha_A.jpg', file_name: 'Su_HV_pha_A.jpg', kind: 'PHOTO', size_bytes: 512000 },
+    { storage_path: 'field/ft-1/20261222-093011_a2_Bien_ten_may.jpg', file_name: 'Bien_ten_may.jpg', kind: 'PHOTO', size_bytes: 468000 },
+    { storage_path: 'field/ft-1/20261222-101540_a3_DCR_HV.xml', file_name: 'DCR_HV.xml', kind: 'OTHER', size_bytes: 18000 },
+  ];
+  Object.assign(F, {
+    fieldJobs: async () => JSON.parse(JSON.stringify(JOBS)),
+    fieldStatus: async id => (id === 'ft-1' ? { phase: 'open', rev: 46, status: 'draft', assignees: ['u-ht1', 'u-ht2'] } : null),
+    fieldPeople: ok(USERS.filter(u => ['field', 'editor', 'admin'].includes(u.role)).map(u => ({ user_id: u.user_id, name: u.full_name, role: u.role }))),
+    fieldPull: async (id, since) => (since ? { ok: true, full: false, rev: 46, phase: 'open', status: 'draft', changes: [] }
+      : { ok: true, full: true, rev: 46, phase: 'open', status: 'draft', updated_at: ago(3), app_state: JSON.parse(localStorage.getItem('bbtn-mba.state.v1') || '{}') }),
+    fieldPush: async edits => ({ ok: true, rev: 46, applied: [], conflicts: [], errors: [] }),
+    fieldSetPhase: async () => ({ ok: true }), fieldSetAssignees: async () => ({ ok: true }), fieldUpload: async (sid, eq, path) => path,
+    listDocs: async id => (id === 'ft-1' ? JSON.parse(JSON.stringify(FDOCS)) : []),
   });
   window.DB = F;
   if (window.Records && Records.setRepo) Records.setRepo(F);

@@ -189,30 +189,44 @@ Ba làn của lưu đồ là ba nơi làm việc: app ở văn phòng, CSDL, app
 ### Chuẩn bị (một lần)
 
 - Chủ dự án chạy các migration `20261222000100_field_sync.sql` và `20261223000100_field_files.sql` trong SQL Editor của Supabase.
-- Quản trị cấp vai trò **Hiện trường** cho người đi đo ở trang **Người dùng**. Vai trò này xem được mọi biên bản, chỉ nhập được biên bản được giao, không lưu hay chốt được cả biên bản.
+- Quản trị cấp vai trò **Hiện trường** cho người đi đo ở trang **Người dùng**. Vai trò này xem được mọi biên bản, chỉ nhập được biên bản được giao, không lưu hay chốt được cả biên bản. Người Nhập liệu, Quản trị cũng được giao nhập hiện trường, không cần thêm vai trò (xem [trình tự quyền](#vai-tro-va-trinh-tu-quyen)).
 
 ### Ở văn phòng (bước 1–2)
 
 1. Lập biên bản như thường (**Khởi tạo**: trạm → ngăn → thiết bị), rồi bấm **Lưu lên CSDL (bản nháp)**.
 2. Ở trang `DB`, mục **Giao nhập hiện trường**: tích người nhập, bấm **Giao và mở nhập hiện trường**. Biên bản trên máy phải đã lưu đủ lên CSDL thì mới giao được.
 
+![Mục Giao nhập hiện trường ở trang CSDL: tình trạng, phiên bản, người nhập, nút kết thúc và lấy số về, ảnh và file hiện trường đã gửi](img/29-ht-giao.webp)
+
 Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè được cả biên bản.
 
 ### Ở hiện trường (bước 3–5)
 
 3. Đăng nhập trên điện thoại. Trang chính có mục **Phiếu hiện trường được giao**: bấm phiếu để mở.
+
+   ![Phiếu hiện trường được giao trên điện thoại: mỗi phiếu ghi trạm, ngăn, thiết bị, tình trạng, số lượt nhập, người được giao](img/31-ht-phieu.webp)
+
 4. Nhập số ở trang **Nhập hiện trường** (từng ô, đọc số bằng giọng nói) hoặc trang hạng mục đầy đủ (cả bảng 3 pha, nạp file máy đo).
    - Đầu mỗi trang có thanh trạng thái: **Đã gửi hết**, **Chờ gửi N ô**, **Mất sóng**, **N ô xung đột**.
+
+     ![Trang Nhập hiện trường trên điện thoại với thanh Phiếu hiện trường ở đầu: Đã gửi hết, phiên bản, giờ lấy số, các nút Gửi và lấy số ngay, Chụp ảnh, Gửi file máy đo / ảnh, Xong hiện trường, Phiếu khác](img/32-ht-nhap.webp)
+
    - **Chụp ảnh**, **Gửi file máy đo / ảnh**: ảnh lớn được thu nhỏ trước khi gửi.
    - Mất sóng: số và ảnh giữ trên máy (kể cả khi tắt máy), có sóng lại thì tự gửi. Bấm **Gửi và lấy số ngay** để gửi ngay.
    - Khoảng 20 giây một lần, máy lấy số người khác nhập về.
    - Hai người sửa cùng một ô: người gửi sau thấy số của mình, số trên CSDL, ai nhập và lúc nào. Chọn **Giữ số của tôi** hoặc **Lấy số trên CSDL**.
+
+     ![Thanh Phiếu hiện trường báo 1 ô xung đột: số của bạn, số trên CSDL, người nhập và giờ; nút Giữ số của tôi, Lấy số trên CSDL](img/33-ht-xung-dot.webp)
+
 5. Nhập xong, bấm **Xong hiện trường**. Nút chỉ chạy khi đã gửi hết ô, ảnh, file và không còn ô xung đột. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.
 
 ### Lấy số về và chốt (bước 6–7)
 
 6. Trang chính của văn phòng có mục **Biên bản đang ở hiện trường**: tình trạng, số lượt nhập, giờ cập nhật, người được giao. Bấm **Mở xem ở văn phòng** để mở biên bản. Ở trang `DB`, bấm **Lấy số hiện trường về máy này** (hoặc **Kết thúc hiện trường và lấy số về** khi hiện trường chưa báo xong). Ảnh, file hiện trường gửi lên có link tải ở cùng mục.
    - Thiếu số: bấm **Mở lại cho hiện trường**, quay lại bước 4.
+
+   ![Trang chính văn phòng, mục Biên bản đang ở hiện trường: tình trạng, số lượt nhập, giờ cập nhật, người được giao; nút Mở xem ở văn phòng, Nhập như hiện trường](img/30-ht-tien-do.webp)
+
 7. Đối chiếu, đánh giá, **Lưu & chốt (final)**, xuất BBTN như thường.
 
 ## `PH` Phiếu hiện trường (Google Sheet)
@@ -1060,12 +1074,19 @@ Nếu trình duyệt chặn cửa sổ bật lên, cho phép rồi bấm lại.
   - Bản đã thay thế mặc định ẩn; tích **Hiện bản đã thay thế** để xem. Cột **Lần** hiện khi có thiết bị thí nghiệm nhiều lần trong ngày (kèm lý do).
   - Lọc: **Trạm** → **Ngăn lộ** → **Thiết bị** (chọn trạm thì danh sách ngăn, thiết bị chỉ còn của trạm đó); **Tìm nhanh** theo số chế tạo (bỏ qua khoảng trắng), tên, trạm, ngăn, ngày (2024-10-13 hoặc 13/10/2024), số biên bản, lý do — gõ không dấu được; **Bỏ lọc** để xem hết.
 
-| Vai trò | Được làm |
-|---|---|
-| Chờ duyệt | Lập, xuất BBTN trên máy; không xem CSDL |
-| Chỉ xem | Xem biên bản, xu hướng, thư viện |
-| Nhập liệu | + lưu biên bản, nhập test report, sửa danh mục |
-| Quản trị | Toàn quyền, duyệt người dùng |
+### Vai trò và trình tự quyền
+
+Vai trò xếp theo bậc từ thấp lên cao; bậc trên có đủ quyền của các bậc dưới. Mỗi tài khoản chỉ cần một vai trò: chọn bậc cao nhất người đó cần.
+
+| Bậc | Vai trò | Được làm thêm so với bậc dưới | Không được làm |
+|---|---|---|---|
+| 0 | Chờ duyệt | Lập, xuất BBTN trên máy | Xem CSDL |
+| 1 | Chỉ xem | Xem biên bản, xu hướng, danh mục, thư viện; tải tài liệu | Sửa bất cứ gì trên CSDL |
+| 2 | Hiện trường | Nhập số vào biên bản **được giao** khi đang mở hiện trường; gửi ảnh, file máy đo; báo xong hiện trường | Lập, lưu, chốt biên bản; sửa danh mục; giao việc |
+| 3 | Nhập liệu | Nhập hiện trường **mọi** biên bản; lập, lưu, chốt biên bản; nhập test report; sửa danh mục; giao, mở lại hiện trường | Phân quyền người dùng; xóa biên bản của người khác |
+| 4 | Quản trị | Duyệt, phân quyền người dùng; xóa biên bản; quản lý thư viện tiêu chuẩn | — |
+
+Người Nhập liệu đi đo không cần thêm vai trò Hiện trường: văn phòng tích tên họ khi giao, họ bấm **Nhập như hiện trường** ở trang chính.
 
 > **Lưu ý:** chỉ dùng anon / publishable key, không bao giờ `service_role`.
 
@@ -1073,10 +1094,10 @@ Nếu trình duyệt chặn cửa sổ bật lên, cho phép rồi bấm lại.
 
 [Mở trang →](#app:users) Bấm tên tài khoản ở góc trên phải → nhóm **Quản trị** → **Người dùng & phân quyền** (chỉ Quản trị thấy; không còn trên thanh bên). Có tài khoản chờ duyệt: chấm cam trên nút tài khoản và số chờ duyệt cạnh tên mục.
 
-![Trang Người dùng & phân quyền: tài khoản chờ duyệt nền vàng, nút Duyệt, ô chọn vai trò](img/23-nguoi-dung.webp)
+![Trang Người dùng & phân quyền: tài khoản chờ duyệt nền vàng, nút Duyệt, ô chọn vai trò; hai tài khoản vai trò Hiện trường](img/23-nguoi-dung.webp)
 
 1. Tài khoản chờ duyệt xếp đầu, nền vàng.
-2. **Duyệt · Chỉ xem** / **Duyệt · Nhập liệu**, hoặc chọn vai trò; **Chờ duyệt / thu hồi** để khóa.
+2. **Duyệt · Chỉ xem** / **Duyệt · Nhập liệu**, hoặc chọn vai trò (người đi đo: **Hiện trường**, xem [trình tự quyền](#vai-tro-va-trinh-tu-quyen)); **Chờ duyệt / thu hồi** để khóa.
 3. Người được đổi quyền tải lại trang.
 
 Không tự đổi quyền của mình; luôn còn ít nhất một Quản trị.
@@ -1095,6 +1116,8 @@ Khi giao diện đổi, chụp lại ảnh trong tài liệu này bằng script 
 3. Chụp toàn bộ: `python tools/docs-shots/shoot.py dist tmp/trend-demo.json docs/img`
 4. Chỉ chụp vài ảnh: thêm tên ở cuối, vd `… docs/img 17-menu,21-xu-huong`
 5. Xem lại ảnh, chạy `npm test`, rồi commit `docs/img`.
+
+Hai lưu đồ `27-luu-do-phieu-hien-truong` và `28-luu-do-nhap-hien-truong-app` vẽ riêng, script không chụp lại; đổi luồng công việc thì vẽ lại hai ảnh này.
 
 | Tệp | Làm gì |
 |---|---|

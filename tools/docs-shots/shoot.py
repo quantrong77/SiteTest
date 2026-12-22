@@ -26,7 +26,8 @@ READY = '() => { try { return !!(window.App && App.go && App.state && App.schema
 TIDY = """() => {
   const box = document.getElementById('account');
   if (box) box.innerHTML = '<button class="acct"><span class="lamp on"></span><span class="av ini">NT</span><span class="acct-name">Người dùng thử</span><span class="caret"></span></button>';
-  document.querySelectorAll('.toast, .notify, [class*="toast"]').forEach(e => e.remove());
+  // giữ khung #toasts (thông báo sau đó còn chỗ hiện), chỉ xóa từng thông báo
+  document.querySelectorAll('.toast, .notify, [class*="toast"]').forEach(e => { if (e.id === 'toasts') e.replaceChildren(); else if (!e.querySelector('#toasts')) e.remove(); });
 }"""
 
 # (tên ảnh, chuẩn bị (JS), vùng chụp, khung nhìn)
@@ -57,9 +58,15 @@ SHOTS = [
     ('24-lan-truoc', "async () => { App.go('ir'); await new Promise(r => setTimeout(r, 2000)); App.go('history'); }", 'panel', None),
     ('25-anh-mba', "() => { LocalStore.setJSON('bbtn-mba.m3d.view', 'photo'); App.go('model3d'); }", '.m3d-visual', None),
     ('26-trang-chinh', "() => App.go('home')", 'panel', None),
+    # Nhập hiện trường trên app (CSDL giả: biên bản ft-1 đang nhập, ft-2 đã báo xong)
+    ('29-ht-giao', "async () => { App.state.db = { sessionId: 'ft-1', equipmentId: 'eA', savedAt: new Date().toISOString() }; App.go('db'); await new Promise(r => setTimeout(r, 1500)); }", '#ftPanel', None),
+    ('30-ht-tien-do', "async () => { document.dispatchEvent(new CustomEvent('auth:changed')); App.go('home'); await new Promise(r => setTimeout(r, 800)); }", '[data-fs-jobs]', None),
+    ('31-ht-phieu', "async () => { DB.role = 'field'; DB.canEdit = () => false; document.dispatchEvent(new CustomEvent('auth:changed')); App.go('home'); await new Promise(r => setTimeout(r, 800)); }", '[data-fs-jobs]', (390, 1500)),
+    ('32-ht-nhap', "async () => { App.state.db = { sessionId: 'demo' }; document.querySelector('[data-fs-open=\"ft-1\"]').click(); await new Promise(r => setTimeout(r, 1800)); }", 'viewport', (390, 1500)),
+    ('33-ht-xung-dot', "async () => { const S = FieldSyncUI.store.s['ft-1']; const sec = App.schema.sections.find(x => FieldEntry.cells(App.schema, x.id).length); const k = FieldEntry.cells(App.schema, sec.id)[0].key; S.conflicts = [{ k: 'v:' + k, cur: '1250', val: '1260', by: 'Người đo 2', at: new Date(Date.now() - 120000).toISOString() }]; App.go('field'); await new Promise(r => setTimeout(r, 500)); document.querySelector('[data-fs=\"conf\"]').click(); await new Promise(r => setTimeout(r, 300)); }", '[data-fs-bar]', (390, 1500)),
 ]
 MAXH = 1400
-CROP = {'21-xu-huong': 640, '07-hien-truong': 1300}
+CROP = {'21-xu-huong': 640, '07-hien-truong': 1300, '32-ht-nhap': 1100}
 
 def save(png, name):
     im = Image.open(io.BytesIO(png)).convert('RGB')
