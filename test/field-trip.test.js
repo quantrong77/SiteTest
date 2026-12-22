@@ -1,0 +1,42 @@
+'use strict';
+// Quy tắc văn phòng của nhập hiện trường trên app (js/domain/field-trip.js): giao biên bản, chặn lưu đè số hiện trường.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const h = require('./harness.js');
+
+const ctx = h.load(['js/domain/field-trip.js']);
+const F = ctx.FieldTrip;
+const J = x => JSON.parse(JSON.stringify(x));
+
+const st = (v, skip, db) => ({ v, cfg: { skip: skip || {} }, db: db === undefined ? { sessionId: 's1' } : db });
+
+test('so số liệu: bỏ ô rỗng, khoảng trắng thừa; ô khác và hạng mục bỏ tích được đếm', () => {
+  assert.deepEqual(J(F.diffKeys(st({ a: '1200', b: ' 5 ', c: '' }), st({ a: '1200', b: '5' }))), []);
+  assert.deepEqual(J(F.diffKeys(st({ a: '1200' }), st({ a: '1300', d: 'x' }))), ['a', 'd']);
+  assert.deepEqual(J(F.diffKeys(st({}, { oltc: true }), st({}, { oltc: false }))), ['cfg.skip']);
+  assert.deepEqual(J(F.diffKeys(st({ n: 1200 }), st({ n: '1200' }))), [], 'số và chữ cùng giá trị là giống');
+});
+
+test('giao hiện trường: chỉ khi biên bản trên máy đã lưu đủ lên CSDL và còn là bản nháp', () => {
+  const fs = { phase: null, rev: 0, status: 'draft' };
+  assert.match(F.assignBlock(st({ a: '1' }, {}, null), { v: { a: '1' } }, fs), /Lưu biên bản/);
+  assert.match(F.assignBlock(st({ a: '1' }), { v: { a: '1' } }, null), /Không thấy/);
+  assert.match(F.assignBlock(st({ a: '1' }), { v: { a: '1' } }, Object.assign({}, fs, { status: 'final' })), /đã chốt/);
+  assert.match(F.assignBlock(st({ a: '2' }), { v: { a: '1' } }, fs), /1 ô khác/);
+  assert.equal(F.assignBlock(st({ a: '1' }), { v: { a: '1' }, cfg: {} }, fs), '');
+});
+
+test('lưu cả biên bản: chặn khi hiện trường đang nhập hoặc máy chưa lấy số mới nhất', () => {
+  assert.equal(F.saveBlock(null, 0), '', 'CSDL chưa có phần hiện trường');
+  assert.equal(F.saveBlock({ phase: null, rev: 9 }, 0), '', 'biên bản thường');
+  assert.match(F.saveBlock({ phase: 'open', rev: 3 }, 3), /đang nhập ở hiện trường/);
+  assert.match(F.saveBlock({ phase: 'done', rev: 5 }, 3), /Lấy số hiện trường về máy này/);
+  assert.match(F.saveBlock({ phase: 'done', rev: 5 }, undefined), /Lấy số/, 'máy mở bản cũ (không ghi phiên bản)');
+  assert.equal(F.saveBlock({ phase: 'done', rev: 5 }, 5), '');
+});
+
+test('chữ trạng thái giai đoạn', () => {
+  assert.equal(F.phaseText('open'), 'Đang nhập ở hiện trường');
+  assert.equal(F.phaseText('done'), 'Hiện trường đã báo xong');
+  assert.equal(F.phaseText(null), 'Chưa giao hiện trường');
+});

@@ -98,6 +98,8 @@
           <button class="btn" data-act="dbSaveFinal" ${DB.canEdit() ? '' : 'disabled'}>Lưu & chốt (final)</button>
           ${saved ? '<button class="btn" data-act="dbSaveAsNew">Lưu thành biên bản mới</button>' : ''}
         </div></div>`;
+      // giao biên bản đang mở cho người nhập ở hiện trường (js/ui/field-trip-ui.js)
+      if (window.FieldTripUI) h += FieldTripUI.panelHTML();
       h += `<h3>Test report xuất xưởng</h3><div class="callout">Nạp số liệu xuất xưởng (<b>${esc(App.FXfile ? App.FXfile.data.fileName : '—')}</b>) vào CSDL làm lần thí nghiệm <b>FAT</b>
         cho ${App.FXfile ? App.FXfile.data.order.length : 0} máy (kèm sứ xuyên, BCT) — mốc khởi đầu để đánh giá xu hướng. Chạy lại sẽ cập nhật, không tạo trùng.
         Các máy được gắn vào ngăn lộ chọn ở mục “Biên bản đang mở” phía trên.
@@ -540,6 +542,9 @@
         const serial = String(st.v['meta.serial'] || '').trim(), date = Common.isoDate(st.v['meta.date']);
         // Lưu thành biên bản mới: đã có bản cùng ngày → bắt buộc chọn lần khác trong ngày (có lý do) hoặc thay thế bản cũ
         const existing = asNew && serial && date ? (await DB.findSessions(serial, date))[0] || null : null;
+        // biên bản đang / đã nhập ở hiện trường: không lưu đè số hiện trường (lưu thành biên bản mới thì không đụng bản đó)
+        if (!asNew && window.FieldTripUI) await FieldTripUI.beforeSave(st);
+        const prevDb = st.db;
         lockSaveButtons(true);
         let r;
         try {
@@ -548,6 +553,8 @@
         } finally { lockSaveButtons(false); }
         if (!r) { App.toast('Chưa lưu biên bản (đã hủy).'); busy = false; return; }
         st.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
+        if (prevDb && prevDb.sessionId === r.id && prevDb.fieldRev != null) st.db.fieldRev = prevDb.fieldRev;
+        if (window.FieldTripUI) FieldTripUI.reset();
         // file đính kèm (báo cáo SFRA) lên Storage để mở biên bản trên máy khác vẫn có phụ lục
         try { await AppendixUI.afterDbSave(st); } catch (err) { App.toast('Đã lưu biên bản nhưng chưa lưu được file phụ lục SFRA: ' + err.message, true); }
         Catalog.reset();
@@ -581,7 +588,7 @@
       } else if (act === 'dbOpen' || act === 'dbExport') {
         const row = await DB.loadSession(btn.dataset.id);
         if (!row.app_state) throw new Error('Biên bản này không có dữ liệu biểu mẫu (nhập từ Test report)');
-        App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at });
+        App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, fieldRev: Number(row.field_rev) || 0 });
         try { await AppendixUI.ensureFiles(App.state); } catch (err) { App.toast('Không tải được file phụ lục SFRA từ CSDL: ' + err.message, true); }
         if (act === 'dbExport') await App.exportDocx(); else App.toast('Đã mở biên bản ' + row.test_date);
         busy = false; return;

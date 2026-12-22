@@ -514,7 +514,32 @@
     return rows[0];
   }
 
+  // ---------- Nhập hiện trường trên app (migration 20261222000100_field_sync.sql)
+  // CSDL chưa chạy migration → báo rõ, không để lỗi PostgREST khó hiểu
+  const FIELD_MIG = 'CSDL chưa có phần nhập hiện trường: chạy migration 20261222000100_field_sync.sql trong SQL Editor.';
+  const fieldChk = r => {
+    if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || r.error.code === '42703' || /field_/.test(r.error.message || '') && /find|exist|schema cache/i.test(r.error.message || ''))) {
+      throw new Error(FIELD_MIG);
+    }
+    return chk(r);
+  };
+  const fieldRpc = async (fn, args) => fieldChk(await need().rpc(fn, args || {}));
+  // Giai đoạn hiện trường của một biên bản: { phase: null|'open'|'done', rev, status, assignees: [user_id] }
+  async function fieldStatus(sessionId) {
+    const s = fieldChk(await need().from('test_sessions').select('id, status, field_phase, field_rev').eq('id', sessionId).maybeSingle());
+    if (!s) return null;
+    const a = fieldChk(await need().from('field_assignments').select('user_id').eq('session_id', sessionId));
+    return { phase: s.field_phase || null, rev: Number(s.field_rev) || 0, status: s.status, assignees: a.map(x => x.user_id) };
+  }
+  const fieldPeople = () => fieldRpc('field_people');
+  const fieldJobs = all => fieldRpc('field_my_jobs', { p_all: !!all });
+  const fieldSetPhase = (sessionId, phase) => fieldRpc('field_set_phase', { p_session_id: sessionId, p_phase: phase });
+  const fieldSetAssignees = (sessionId, users) => fieldRpc('field_set_assignees', { p_session_id: sessionId, p_users: users });
+  const fieldPull = (sessionId, since) => fieldRpc('field_pull', { p_session_id: sessionId, p_since: since || 0 });
+  const fieldPush = (sessionId, edits) => fieldRpc('field_push', { p_session_id: sessionId, p_edits: edits });
+
   window.DB = {
+    fieldStatus, fieldPeople, fieldJobs, fieldSetPhase, fieldSetAssignees, fieldPull, fieldPush,
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
     latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
