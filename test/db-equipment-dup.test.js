@@ -47,7 +47,7 @@ function fakeSupabase(tables, opts = {}) {
     return api;
   };
   // hàm save_session (migration 20261220000100): ghi lại tham số, trả kết quả lưu thành công
-  const rpc = async (fn, args) => { log.push(['rpc', fn, args]); return { data: { ok: true, id: 'ts-1', action: 'inserted', status: args.p_status, n: 3, day_seq: 1 }, error: null }; };
+  const rpc = async (fn, args) => { log.push(['rpc', fn, args]); if (opts.rpcError) return { data: null, error: opts.rpcError }; return { data: { ok: true, id: 'ts-1', action: 'inserted', status: args.p_status, n: 3, day_seq: 1 }, error: null }; };
   return { log, client: { from, rpc, auth: {} } };
 }
 
@@ -145,4 +145,13 @@ test('nháp theo số tạm → cùng máy tạm; lưu lại có số thật →
   r = await ctx.DB.saveField(pack('FAKE-014'), st, 'draft');
   assert.strictEqual(r.equipmentId, 'eq-t2');
   assert.deepStrictEqual(tables.equipment.map(e => e.serial_no), ['TAM-000101', 'FAKE-014']);
+});
+
+// CSDL chặn lưu đè biên bản đang nhập hiện trường (guard_field_session, mã 55006) → báo rõ cách xử lý
+test('bản cùng ngày đang ở hiện trường: báo mở biên bản đó; bản đang mở: báo chờ / kết thúc hiện trường', async () => {
+  const err = { code: '55006', message: 'Biên bản đang nhập ở hiện trường' };
+  let { ctx } = setup({ equipment: [] }, { rpcError: err });
+  await assert.rejects(ctx.DB.saveField(pack('FAKE-020'), { v: {}, cfg: {} }, 'draft'), /đã có biên bản cùng ngày đang nhập ở hiện trường.*Mở xem ở văn phòng/);
+  ({ ctx } = setup({ equipment: [] }, { rpcError: err }));
+  await assert.rejects(ctx.DB.saveField(pack('FAKE-021'), { v: {}, cfg: {}, db: { sessionId: 'ts-9' } }, 'draft'), /Kết thúc hiện trường và lấy số về/);
 });

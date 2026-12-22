@@ -232,6 +232,12 @@
     if (res.error && (res.error.code === 'PGRST202' || res.error.code === '42883' || /save_session/.test(res.error.message || '') && /find|exist/i.test(res.error.message || ''))) {
       throw new Error('CSDL chưa cập nhật (thiếu hàm save_session — chạy migration 20261220000100_session_dedupe.sql). Chưa lưu được biên bản.');
     }
+    // chốt chặn hiện trường (guard_field_session, mã 55006): bản trên CSDL đang mở nhập hiện trường
+    if (res.error && res.error.code === '55006') {
+      throw new Error(openId
+        ? 'Biên bản đang nhập ở hiện trường: chưa lưu cả biên bản được (sẽ đè số hiện trường). Chờ hiện trường báo Xong hiện trường hoặc bấm Kết thúc hiện trường và lấy số về (trang Lưu nháp & giao hiện trường) rồi mới lưu.'
+        : 'Thiết bị này đã có biên bản cùng ngày đang nhập ở hiện trường, nên không lưu biên bản mới chồng lên được. Mở biên bản đó: Trang chủ → Biên bản đang ở hiện trường → Mở xem ở văn phòng.');
+    }
     const out = chk(res);
     if (!out || !out.ok) throw new SessionSave.SaveCodeError(out);
     // lần thí nghiệm chuyển sang thiết bị khác (sửa số chế tạo): tài liệu đính kèm của lần này đi theo
