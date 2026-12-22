@@ -93,7 +93,7 @@
     unconfigured: ['off', 'Chưa kết nối CSDL'], checking: ['busy', 'Đang kiểm tra phiên đăng nhập'], 'signed-out': ['off', 'Chưa đăng nhập'],
     redirecting: ['busy', 'Đang chuyển sang Google'], 'signing-out': ['busy', 'Đang đăng xuất'],
   };
-  const ROLE = { admin: ['Quản trị', 'on'], editor: ['Nhập liệu', 'on'], viewer: ['Chỉ xem', 'warn'], none: ['Chờ duyệt', 'warn'] };
+  const ROLE = { admin: ['Quản trị', 'on'], editor: ['Nhập liệu', 'on'], viewer: ['Chỉ xem', 'warn'], field: ['Hiện trường', 'on'], none: ['Chờ duyệt', 'warn'] };
 
   function setStatus(s) { status = s; renderAccount(); }
 
@@ -117,7 +117,7 @@
         <div class="acct-menu" id="acctMenu" role="menu" hidden>
           <div class="am-head">${avatarHTML(p, 'av lg')}<div><b>${esc(p.name)}</b><span>${esc(p.email)}</span></div></div>
           <div class="am-role"><span class="lamp ${lamp}" aria-hidden="true"></span><div><b>${esc(roleTxt)}</b>
-            <span>${DB.role === 'none' ? 'Tài khoản đang chờ quản trị viên duyệt — chưa xem được số liệu trong CSDL.' : DB.role === 'viewer' ? 'Bạn xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.' : DB.role === 'admin' ? 'Toàn quyền danh mục, biên bản và người dùng.' : 'Lưu biên bản, nhập Test report, quản lý danh mục.'}</span>
+            <span>${DB.role === 'none' ? 'Tài khoản đang chờ quản trị viên duyệt — chưa xem được số liệu trong CSDL.' : DB.role === 'viewer' ? 'Bạn xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.' : DB.role === 'admin' ? 'Toàn quyền danh mục, biên bản và người dùng.' : DB.role === 'field' ? 'Nhập số ở hiện trường vào biên bản được giao. Văn phòng lưu và chốt biên bản.' : 'Lưu biên bản, nhập Test report, quản lý danh mục.'}</span>
             <span class="am-via">Đăng nhập bằng ${p.provider === 'google' ? 'Google' : 'email'}</span></div></div>
           <button class="am-item" role="menuitem" data-auth="db">Biên bản đã lưu</button>
           ${DB.role === 'admin' ? `<div class="am-sec">Quản trị</div><button class="am-item" role="menuitem" data-auth="users">Người dùng & phân quyền${pend ? ` <span class="am-badge">${pend} chờ duyệt</span>` : ''}</button>` : ''}

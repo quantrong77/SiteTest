@@ -496,14 +496,19 @@
   }
 
   // Người dùng (chỉ admin đọc hết / đổi quyền được — RLS app_users_admin_write); 'none' = chờ duyệt
-  const ROLES = ['none', 'viewer', 'editor', 'admin'];
+  // field: nhập hiện trường (chỉ ô của biên bản nháp được giao, migration 20261222000100_field_sync.sql)
+  const ROLES = ['none', 'viewer', 'field', 'editor', 'admin'];
   async function listUsers() {
     return chk(await need().from('app_users').select('user_id, email, full_name, avatar_url, role, created_at, last_sign_in_at, role_changed_at')
       .order('created_at', { ascending: false }));
   }
   async function setUserRole(userId, newRole) {
     if (!ROLES.includes(newRole)) throw new Error('Vai trò không hợp lệ');
-    const rows = chk(await need().from('app_users').update({ role: newRole }).eq('user_id', userId).select('user_id, role'));
+    const res = await need().from('app_users').update({ role: newRole }).eq('user_id', userId).select('user_id, role');
+    if (res.error && newRole === 'field' && /app_users_role_check/.test(res.error.message || '')) {
+      throw new Error('CSDL chưa có vai trò Hiện trường: chạy migration 20261222000100_field_sync.sql trong SQL Editor rồi cấp lại.');
+    }
+    const rows = chk(res);
     if (!rows || !rows.length) throw new Error('Không có quyền đổi vai trò (chỉ quản trị viên)');
     if (user && userId === user.id) role = newRole;
     return rows[0];

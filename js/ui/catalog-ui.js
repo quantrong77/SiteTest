@@ -12,7 +12,7 @@
   // Quyền trên danh mục theo vai trò tài khoản (app_users.role): mọi tài khoản đã đăng nhập xem (R);
   // Nhập liệu (editor): thêm (C) và sửa (U); Quản trị (admin): thêm, sửa, xóa (D). Chờ duyệt / Chỉ xem: chỉ xem.
   // CSDL vẫn tự kiểm quyền (RLS) — đây là lớp giao diện.
-  const ROLE_TXT = { none: 'Chờ duyệt', viewer: 'Chỉ xem', editor: 'Nhập liệu', admin: 'Quản trị' };
+  const ROLE_TXT = { none: 'Chờ duyệt', viewer: 'Chỉ xem', field: 'Hiện trường', editor: 'Nhập liệu', admin: 'Quản trị' };
   function perm(role = window.DB ? DB.role : 'none', user = !!(window.DB && DB.user)) {
     const edit = user && (role === 'editor' || role === 'admin');
     return { r: user, c: edit, u: edit, d: user && role === 'admin' };

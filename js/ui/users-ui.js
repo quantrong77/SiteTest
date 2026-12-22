@@ -4,8 +4,8 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => App.esc(s);
-  const ROLE_LABEL = { none: 'Chờ duyệt / thu hồi', viewer: 'Chỉ xem', editor: 'Nhập liệu', admin: 'Quản trị' };
-  const ROLE_BADGE = { none: 'st-warn', viewer: 'st-info', editor: 'st-pass', admin: 'st-pass' };
+  const ROLE_LABEL = { none: 'Chờ duyệt / thu hồi', viewer: 'Chỉ xem', field: 'Hiện trường', editor: 'Nhập liệu', admin: 'Quản trị' };
+  const ROLE_BADGE = { none: 'st-warn', viewer: 'st-info', field: 'st-info', editor: 'st-pass', admin: 'st-pass' };
   let users = null, usersErr = null, loading = false;
 
   const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
@@ -52,7 +52,7 @@
   }
   function body() {
     return `<p class="hint-text">Tài khoản mới đăng ký (email hoặc Google) ở trạng thái <b>Chờ duyệt</b>: không xem được số liệu. Cấp <b>Chỉ xem</b> để xem,
-        <b>Nhập liệu</b> để lưu biên bản, <b>Quản trị</b> để quản lý danh mục, tiêu chí và người dùng. Chọn <b>Chờ duyệt / thu hồi</b> để khóa lại một tài khoản.</p>
+        <b>Hiện trường</b> để nhập số ở hiện trường vào biên bản được giao (không lưu / chốt biên bản), <b>Nhập liệu</b> để lưu biên bản, <b>Quản trị</b> để quản lý danh mục, tiêu chí và người dùng. Chọn <b>Chờ duyệt / thu hồi</b> để khóa lại một tài khoản.</p>
       <div class="row-actions"><button class="btn small" data-act="usrRefresh">Tải lại danh sách người dùng</button></div>
       <div id="dbUsers">${listHTML()}</div>`;
   }
