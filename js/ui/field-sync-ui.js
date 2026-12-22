@@ -251,7 +251,9 @@
     else if (!U.jobs.length) h += '<p>Chưa có biên bản nào được giao cho bạn. Văn phòng lập biên bản, lưu lên CSDL rồi giao ở trang CSDL.</p>';
     U.jobs.forEach(j => {
       const S = store.s[j.id], wait = S ? S.queue.length + S.conflicts.length : 0, files = S ? (S.files || []).length : 0, cur = activeId() === j.id;
-      const title = [j.substation, j.bay, [j.class_code, j.serial_no].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || 'Biên bản';
+      // máy tạo trước chưa có số chế tạo (TAM-…): hiện tên máy, không hiện số tạm
+      const dev = Common.isTempSerial(j.serial_no) ? `${j.name || j.class_code || ''} (chưa có số chế tạo)` : [j.class_code, j.serial_no].filter(Boolean).join(' ');
+      const title = [j.substation, j.bay, dev].filter(Boolean).join(' · ') || 'Biên bản';
       const when = j.updated_at ? new Date(j.updated_at) : null;
       const meta = [`${Number(j.rev) || 0} lượt nhập`, when && !isNaN(when) ? `cập nhật ${when.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : '',
         j.assignees && j.assignees.length ? j.assignees.join(', ') : 'chưa giao người'].filter(Boolean).join(' · ');
@@ -392,5 +394,6 @@
     else if (a === 'jobs') { U.jobs = null; App.render(); }
   });
 
-  window.FieldSyncUI = { jobsHTML, afterRender, changed, tick, get store() { return store; } };
+  const resetJobs = () => { U.jobs = null; };
+  window.FieldSyncUI = { jobsHTML, afterRender, changed, tick, resetJobs, get store() { return store; } };
 })();

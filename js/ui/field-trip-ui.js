@@ -113,6 +113,8 @@
       App.toast(err.message, true);
     } finally {
       S.busy = false; reload();
+      // danh sách "Biên bản đang ở hiện trường" ở trang chủ tải lại theo lần giao / kết thúc mới
+      if (window.FieldSyncUI && FieldSyncUI.resetJobs) FieldSyncUI.resetJobs();
     }
   }
 

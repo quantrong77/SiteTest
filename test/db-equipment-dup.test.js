@@ -130,3 +130,19 @@ test('máy tạm theo pha (tổ 3 máy một pha): nhận đúng máy pha của 
   assert.strictEqual(r.equipmentId, 'eq-A');
   assert.deepStrictEqual(tables.equipment.map(e => e.serial_no), ['FAKE-013', 'TAM-00000B', 'TAM-00000C']);
 });
+
+// Văn phòng lưu NHÁP khi máy tạm chưa có số thật (Records.withTempSerials dựng dòng theo số tạm) → gắn đúng máy tạm, không tạo máy mới;
+// hiện trường nhập số thật, lưu lại → số thật ghi vào chính máy đó
+test('nháp theo số tạm → cùng máy tạm; lưu lại có số thật → ghi số thật vào máy đó', async () => {
+  const tables = { equipment: [{ id: 'eq-t1', class_code: 'TI', serial_no: 'TAM-000101', bay_id: 'bay-9' },
+    { id: 'eq-t2', class_code: 'TI', serial_no: 'TAM-000102', bay_id: 'bay-9' }] };
+  const { ctx } = setup(tables);
+  const st = { v: { 'meta.serial': '' }, cfg: { bayId: 'bay-9', eqClaim: { A: 'eq-t2' }, eqTempSn: { 'meta.serial': 'TAM-000102' } } };
+  let r = await ctx.DB.saveField(pack('TAM-000102'), st, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-t2');
+  assert.strictEqual(tables.equipment.length, 2);
+  assert.strictEqual(tables.equipment[1].serial_no, 'TAM-000102');
+  r = await ctx.DB.saveField(pack('FAKE-014'), st, 'draft');
+  assert.strictEqual(r.equipmentId, 'eq-t2');
+  assert.deepStrictEqual(tables.equipment.map(e => e.serial_no), ['TAM-000101', 'FAKE-014']);
+});

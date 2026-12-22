@@ -9,9 +9,35 @@
   // repo: { saveField(pack, state, status, opts), importFactory(packs, fileName, fileBlob, bayId) }
   function setRepo(r) { repo = r; }
 
+  // Máy tạo trước trong danh mục (số chế tạo tạm "TAM-…", cfg.eqTempSn: ô → số tạm): bản NHÁP được lưu khi ô số chế tạo
+  // còn trống — dựng dòng số liệu theo số tạm (CSDL gắn đúng máy đó), app_state vẫn để trống để người ở hiện trường nhập số thật.
+  // Ô: khóa state.v (meta.serial, meta.serialB…) hoặc "ps.A|B|C" (số chế tạo từng pha của tổ máy một pha). Hàm thuần.
+  function withTempSerials(state) {
+    const map = (state.cfg && state.cfg.eqTempSn) || {};
+    const slots = Object.keys(map).filter(k => Common.isTempSerial(map[k]));
+    if (!slots.length) return state;
+    const out = JSON.parse(JSON.stringify(state));
+    slots.forEach(k => {
+      const m = /^ps\.([ABC])$/.exec(k);
+      if (m) { out.cfg.ps = out.cfg.ps || {}; if (!String(out.cfg.ps[m[1]] || '').trim()) out.cfg.ps[m[1]] = map[k]; }
+      else if (!String(out.v[k] || '').trim()) out.v[k] = map[k];
+    });
+    return out;
+  }
+
   // Biên bản hiện trường → dòng CSDL → lưu (nháp hoặc đã chốt). opts: lựa chọn chống trùng (js/domain/session-save.js)
+  // Chốt (final) cần số chế tạo thật: không dùng số tạm
   async function saveField(state, res, schema, status, opts) {
-    const pack = typeOf(state).toRows.fieldRows(state, res, schema);
+    const draft = (status || 'draft') === 'draft';
+    let pack;
+    try {
+      pack = typeOf(state).toRows.fieldRows(draft ? withTempSerials(state) : state, res, schema);
+    } catch (e) {
+      if (!draft && /số chế tạo/.test(e.message || '') && Object.keys((state.cfg && state.cfg.eqTempSn) || {}).length) {
+        throw new Error(`${e.message}. Máy trong danh mục chưa có số chế tạo thật — lưu nháp được, nhập số thật trước khi chốt.`);
+      }
+      throw e;
+    }
     return need().saveField(pack, state, status, opts || {});
   }
 
@@ -38,5 +64,5 @@
     return need().importFactory(packs, fileName, fileBlob, null);
   }
 
-  window.Records = { setRepo, saveField, importFactory, importPacks };
+  window.Records = { setRepo, saveField, importFactory, importPacks, withTempSerials };
 })();
