@@ -29,3 +29,7 @@
 .bl-check li { padding: var(--sp-2) 0; overflow-wrap: anywhere; }
 .bl-check li.ok > span { color: var(--pass); font-weight: 700; }
 .bl-check li.bad > span { color: var(--fail); font-weight: 700; }
+
+.bl-sched { margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.bl-sched-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); margin-top: var(--sp-3); }
+.bl-sched-f select { min-width: 6em; }

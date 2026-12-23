@@ -62,5 +62,23 @@
       tasks: tasks.map((k, j) => ({ t: k.t, label: labelOf(k.t), rows: k.rows || 0, done: !!k.done, skipped: k.skipped || '', now: j === i && run.status === 'running' })) };
   }
 
-  window.Backup = { TABLES, OVERDUE_H, KIND, STATUS, labelOf, fmtBytes, statusOf, progressOf };
+  /** Lịch sao lưu hằng ngày từ danh sách lịch pg_cron (backup_setup_status().jobs). pg_cron tính giờ UTC; Việt Nam = UTC+7.
+   * @param {{ name: string, schedule: string, active?: boolean }[]} jobs
+   * @returns {{ enabled: boolean, hour: number|null, raw: string }|null} null: chưa có lịch; hour null: lịch đặt tay khác dạng "0 H * * *" */
+  function scheduleOf(jobs) {
+    const j = (jobs || []).find(x => x && x.name === 'sao-luu-hang-ngay');
+    if (!j) return null;
+    const m = /^0 (\d{1,2}) \* \* \*$/.exec(String(j.schedule || '').trim());
+    const h = m ? Number(m[1]) : NaN;
+    return { enabled: j.active !== false, hour: h >= 0 && h <= 23 ? (h + 7) % 24 : null, raw: String(j.schedule || '') };
+  }
+  /** Lần chạy tự động kế tiếp (giờ Việt Nam `hour`) sau thời điểm `now` @param {number} hour @param {Date} now */
+  function nextRun(hour, now) {
+    const d = new Date(now.getTime());
+    d.setUTCHours((hour + 17) % 24, 0, 0, 0);
+    if (d <= now) d.setUTCDate(d.getUTCDate() + 1);
+    return d;
+  }
+
+  window.Backup = { TABLES, OVERDUE_H, KIND, STATUS, labelOf, fmtBytes, statusOf, progressOf, scheduleOf, nextRun };
 })();

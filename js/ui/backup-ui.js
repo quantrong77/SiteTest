@@ -8,8 +8,9 @@
   const B = () => window.Backup;
   const LS_NAG = 'bbtn-mba.backupNag';
   const POLL_MS = 3000;
-  /** @type {{ runs: any[]|null, err: any, setup: any, setupErr: string, checking: boolean, busy: string, zip: any, timer: any }} */
-  const S = { runs: null, err: null, setup: null, setupErr: '', checking: false, busy: '', zip: null, timer: null };
+  /** sched: lịch hằng ngày (Backup.scheduleOf) — undefined: chưa tải; null: chưa có lịch; schedDb: backup_setup_status (pg_cron có chưa)
+   * @type {{ runs: any[]|null, err: any, setup: any, setupErr: string, checking: boolean, busy: string, zip: any, timer: any, sched: any, schedDb: any, schedBusy: boolean }} */
+  const S = { runs: null, err: null, setup: null, setupErr: '', checking: false, busy: '', zip: null, timer: null, sched: undefined, schedDb: null, schedBusy: false };
 
   const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
   const vnTime = t => { const d = new Date(t); return isNaN(+d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
@@ -22,6 +23,7 @@
   async function load() {
     if (!isAdmin()) return;
     try { S.runs = await DB.backupRuns(30); S.err = null; } catch (err) { S.runs = []; S.err = err; }
+    if (S.sched === undefined && !S.err) await loadSched();
     paint();
     schedule();
   }
@@ -29,6 +31,11 @@
     clearTimeout(S.timer);
     const running = (S.runs || []).some(r => r.status === 'running');
     if (running && App.currentSection() === 'backup') S.timer = setTimeout(load, POLL_MS);
+  }
+  async function loadSched() {
+    try { S.schedDb = await DB.backupSetup(); S.sched = B().scheduleOf(S.schedDb.jobs); } catch (err) { S.schedDb = null; S.sched = null; }
+    const box = document.getElementById('blSched');
+    if (box) box.outerHTML = schedHTML();
   }
   function paint() {
     if (App.currentSection() !== 'backup') return;
@@ -40,9 +47,9 @@
   const HEAD = '<div class="panel-head"><span class="secno">SL</span><h2>Sao lưu dữ liệu</h2><span class="en">Backup</span></div>';
   function render() {
     if (!isAdmin()) return `<section class="panel">${HEAD}${States.empty('Chỉ tài khoản Quản trị xem và chạy sao lưu.')}</section>`;
-    return `<section class="panel bl">${HEAD}<p>Mỗi ngày lúc 2 giờ sáng, CSDL tự sao lưu toàn bộ dữ liệu thô (danh mục, biên bản, số đo, đánh giá…) thành tệp JSON vào Google Drive của chủ dự án. `
+    return `<section class="panel bl">${HEAD}<p>Mỗi ngày (giờ chọn ở mục Lịch sao lưu tự động), CSDL tự sao lưu toàn bộ dữ liệu thô (danh mục, biên bản, số đo, đánh giá…) thành tệp JSON vào Google Drive của chủ dự án. `
       + 'Không gồm tệp .docx / .pdf. Giữ mọi bản 30 ngày gần nhất và bản đầu tiên mỗi tháng trong 12 tháng.</p>'
-      + `<div id="blBody">${bodyHTML()}</div>${setupHTML()}${zipHTML()}</section>`;
+      + `<div id="blBody">${bodyHTML()}</div>${schedHTML()}${setupHTML()}${zipHTML()}</section>`;
   }
 
   function bodyHTML() {
@@ -91,6 +98,43 @@
       + (r.folder_url && r.status === 'done' ? `<a class="btn small" href="${esc(r.folder_url)}" target="_blank" rel="noopener">Drive</a>` : '') + '</li>').join('') + '</ul>';
   }
 
+  // ---------------------------------------------------------------- lịch sao lưu tự động: giờ hằng ngày (giờ Việt Nam), bật / tắt
+  const hh = h => `${h}:00`;
+  function schedHTML() {
+    const sc = S.sched, dbs = S.schedDb;
+    let h = '<div id="blSched" class="bl-sched"><h3>Lịch sao lưu tự động</h3>';
+    if (sc === undefined) return h + '<p class="note">Đang đọc lịch…</p></div>';
+    if (!sc) {
+      const why = dbs && !dbs.cron ? 'Chưa bật tiện ích pg_cron trên Supabase' : 'Chưa có lịch sao lưu hằng ngày';
+      return h + `<p class="note">${esc(why)} — xem mục Kiểm tra cài đặt bên dưới. Vẫn sao lưu được bằng nút Sao lưu ngay.</p></div>`;
+    }
+    if (!sc.enabled) h += '<div class="callout warn" role="alert"><b>Sao lưu tự động đang tắt.</b> Chỉ sao lưu khi bấm Sao lưu ngay. Bật lại ở dưới.</div>';
+    else if (sc.hour != null) h += `<p>Mỗi ngày lúc <b>${hh(sc.hour)}</b> (giờ Việt Nam). Lần tự động tiếp theo: <b>${esc(vnTime(B().nextRun(sc.hour, new Date())))}</b>.</p>`;
+    else h += `<p>Lịch đang đặt bằng SQL: <code>${esc(sc.raw)}</code> (giờ UTC). Chọn giờ dưới đây để đặt lại mỗi ngày một lần.</p>`;
+    const cur = sc.hour != null ? sc.hour : 2, dis = S.schedBusy ? ' disabled' : '';
+    h += '<div class="bl-sched-f"><label for="blHour">Giờ sao lưu hằng ngày</label>'
+      + `<select id="blHour"${dis}>${Array.from({ length: 24 }, (_, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${hh(i)}</option>`).join('')}</select>`
+      + `<button type="button" class="btn small primary" data-bl="sched-save"${dis}>${sc.enabled ? 'Đổi giờ' : 'Bật lại với giờ này'}</button>`
+      + (sc.enabled ? `<button type="button" class="btn small" data-bl="sched-off"${dis}>Tắt sao lưu tự động</button>` : '')
+      + '</div></div>';
+    return h;
+  }
+  async function saveSched(enabled) {
+    const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('blHour'));
+    const hour = enabled && sel ? Number(sel.value) : null;
+    if (!enabled && !(await AppDialog.confirm('Tắt sao lưu tự động? CSDL sẽ không tự sao lưu hằng ngày nữa cho tới khi bật lại. Nút Sao lưu ngay vẫn dùng được; bản sao lưu cũ trên Drive giữ nguyên.', { ok: 'Tắt sao lưu tự động', danger: true }))) return;
+    S.schedBusy = true; App.renderMain();
+    try {
+      const j = await DB.backupSetSchedule(enabled, hour);
+      S.sched = B().scheduleOf([j]);
+      App.toast(enabled ? `Đã đặt sao lưu tự động lúc ${hh(hour)} mỗi ngày` : 'Đã tắt sao lưu tự động');
+    } catch (err) {
+      const msg = /backup_set_schedule|does not exist|schema cache|PGRST202/i.test(err.message) ? 'Chưa chạy migration 20261223000300_backup_schedule.sql' : err.message;
+      App.toast('Không đổi được lịch: ' + msg, true);
+    }
+    S.schedBusy = false; App.renderMain();
+  }
+
   // ---------------------------------------------------------------- kiểm tra cài đặt
   function setupHTML() {
     let h = '<details class="bl-setup"><summary>Kiểm tra cài đặt</summary><p class="note">Các bước cài một lần: docs/SAO_LUU_TU_DONG.md. Trang chỉ báo đã có hay chưa, không hiện giá trị khóa.</p>'
@@ -104,7 +148,7 @@
         + item(db.cron, 'Tiện ích pg_cron', 'Database → Extensions → bật pg_cron, rồi chạy lại migration')
         + item(db.net, 'Tiện ích pg_net', 'Database → Extensions → bật pg_net, rồi chạy lại migration')
         + item(db.url && db.secret, 'Bí mật Vault: backup_project_url, backup_cron_secret', 'Tạo trong SQL Editor theo hướng dẫn')
-        + item(jobs.includes('sao-luu-hang-ngay') && jobs.includes('sao-luu-kiem-tra'), 'Lịch chạy: hằng ngày 2:00 và kiểm tra 5 phút', 'Chạy lại migration sau khi bật pg_cron, pg_net')
+        + item(jobs.includes('sao-luu-hang-ngay') && jobs.includes('sao-luu-kiem-tra'), 'Lịch chạy: hằng ngày và kiểm tra 5 phút', 'Chạy lại migration sau khi bật pg_cron, pg_net')
         + item(!o.fnErr, 'Edge Function backup đã triển khai', o.fnErr || '')
         + item(sec.GOOGLE_CLIENT_ID && sec.GOOGLE_CLIENT_SECRET && sec.GOOGLE_REFRESH_TOKEN, 'Bí mật Google: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN', 'Edge Functions → Secrets')
         + item(sec.BACKUP_CRON_SECRET, 'Bí mật BACKUP_CRON_SECRET (giống backup_cron_secret trong Vault)', 'Edge Functions → Secrets')
@@ -120,6 +164,7 @@
     try { o.db = await DB.backupSetup(); } catch (err) { o.db = {}; S.setupErr = /backup_setup_status|does not exist|schema cache/i.test(err.message) ? 'Chưa chạy migration 20261223000200_backup_runs.sql' : err.message; }
     try { o.fn = await DB.backupCall('check'); } catch (err) { o.fn = {}; o.fnErr = err.message; }
     S.setup = o; S.checking = false;
+    if (o.db && o.db.jobs) { S.schedDb = o.db; S.sched = B().scheduleOf(o.db.jobs); }
     App.renderMain();
     const d = document.querySelector('.bl-setup'); if (d) d.setAttribute('open', '');
   }
@@ -167,6 +212,7 @@
   async function action(act, b) {
     if (act === 'reload') { await load(); return; }
     if (act === 'check') { await check(); return; }
+    if (act === 'sched-save' || act === 'sched-off') { await saveSched(act === 'sched-save'); return; }
     if (act === 'zip') {
       try { await zip(); } catch (err) { S.zip = { err: err.message }; }
       App.renderMain(); return;
@@ -192,7 +238,7 @@
     action(b.dataset.bl, b).catch(err => App.toast('Lỗi: ' + err.message, true));
   });
   function afterRender() { if (!S.runs && isAdmin()) load(); else schedule(); }
-  function reset() { clearTimeout(S.timer); S.runs = null; S.err = null; S.setup = null; S.setupErr = ''; }
+  function reset() { clearTimeout(S.timer); S.runs = null; S.err = null; S.setup = null; S.setupErr = ''; S.sched = undefined; S.schedDb = null; }
 
   /** Admin đăng nhập: quá hạn sao lưu → nhắc (mỗi ngày tối đa một lần trên máy này); chưa cài thì im lặng */
   async function nag() {

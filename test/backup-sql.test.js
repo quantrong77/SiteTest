@@ -62,3 +62,29 @@ test('backup_setup_status: admin xem tình trạng cài đặt (chưa có pg_cro
   await assert.rejects(asUser(db, VIEWER, () => db.query('select public.backup_setup_status()')), /admin|quyền/i);
   await assert.rejects(asUser(db, EDITOR, () => db.query('select public.backup_setup_status()')), /admin|quyền/i);
 });
+
+// PGlite không có pg_cron: dựng schema cron giả (cron.job, cron.alter_job cùng chữ ký) để thử backup_set_schedule
+test('backup_set_schedule: báo lỗi rõ khi chưa có pg_cron', async () => {
+  await assert.rejects(asUser(db, ADMIN, () => db.query('select public.backup_set_schedule(true, 2)')), /pg_cron/);
+});
+
+test('backup_set_schedule: admin đổi giờ (giờ VN → UTC), tắt, bật lại; người khác bị chặn; giờ sai bị từ chối', async () => {
+  await db.exec(`
+    create schema if not exists cron;
+    create table cron.job (jobid bigserial primary key, jobname text, schedule text, active boolean not null default true);
+    create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null,
+                                   username text default null, active boolean default null) returns void language sql as
+      $f$ update cron.job set schedule = coalesce(alter_job.schedule, job.schedule), active = coalesce(alter_job.active, job.active) where jobid = job_id $f$;`);
+  await assert.rejects(asUser(db, ADMIN, () => db.query('select public.backup_set_schedule(true, 2)')), /lịch sao lưu hằng ngày/);
+  await db.query(`insert into cron.job (jobname, schedule) values ('sao-luu-hang-ngay', '0 19 * * *'), ('sao-luu-kiem-tra', '*/5 * * * *')`);
+  const set = (u, en, h) => asUser(db, u, async () => (await db.query('select public.backup_set_schedule($1, $2) as j', [en, h])).rows[0].j);
+  assert.deepEqual(await set(ADMIN, true, 22), { name: 'sao-luu-hang-ngay', schedule: '0 15 * * *', active: true });
+  assert.deepEqual(await set(ADMIN, true, 3), { name: 'sao-luu-hang-ngay', schedule: '0 20 * * *', active: true });
+  assert.deepEqual(await set(ADMIN, false, null), { name: 'sao-luu-hang-ngay', schedule: '0 20 * * *', active: false });
+  assert.deepEqual(await set(ADMIN, true, 0), { name: 'sao-luu-hang-ngay', schedule: '0 17 * * *', active: true });
+  await assert.rejects(set(ADMIN, true, 24), /0 đến 23/);
+  await assert.rejects(set(EDITOR, false, null), /admin/);
+  await assert.rejects(set(VIEWER, true, 5), /admin/);
+  const k = await db.query(`select schedule, active from cron.job where jobname = 'sao-luu-kiem-tra'`);
+  assert.deepEqual(k.rows[0], { schedule: '*/5 * * * *', active: true });
+});

@@ -73,3 +73,24 @@ test('Edge Function, hàm thuần: đường dẫn trang, ghép trang không ph�
     '2025-12-01_0200', '2025-11-30_0200', 'khac'];
   assert.deepStrictEqual(J(f.pruneList(names, now)).sort(), ['2025-11-30_0200', '2026-10-06_1015', '2026-11-02_0200', '2026-11-20_0200'].sort());
 });
+
+test('lịch sao lưu: đọc giờ Việt Nam từ lịch pg_cron (UTC), bật / tắt, lịch đặt tay', () => {
+  const b = B();
+  assert.strictEqual(b.scheduleOf([]), null);
+  assert.deepStrictEqual(J(b.scheduleOf([{ name: 'sao-luu-kiem-tra', schedule: '*/5 * * * *' }, { name: 'sao-luu-hang-ngay', schedule: '0 19 * * *', active: true }])),
+    { enabled: true, hour: 2, raw: '0 19 * * *' });
+  assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 15 * * *', active: false }]).enabled, false);
+  assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 15 * * *' }]).hour, 22);
+  assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 17 * * *' }]).hour, 0);
+  assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 5,17 * * *' }]).hour, null);
+});
+
+test('lần sao lưu tự động kế tiếp theo giờ Việt Nam', () => {
+  const b = B();
+  // 23/12 10:00 giờ VN (03:00 UTC): 2:00 → 24/12 2:00 VN (23/12 19:00 UTC); 22:00 → 23/12 22:00 VN (15:00 UTC)
+  const now = new Date('2026-12-23T03:00:00Z');
+  assert.strictEqual(b.nextRun(2, now).toISOString(), '2026-12-23T19:00:00.000Z');
+  assert.strictEqual(b.nextRun(22, now).toISOString(), '2026-12-23T15:00:00.000Z');
+  assert.strictEqual(b.nextRun(10, now).toISOString(), '2026-12-24T03:00:00.000Z');
+  assert.strictEqual(b.nextRun(0, now).toISOString(), '2026-12-23T17:00:00.000Z');
+});

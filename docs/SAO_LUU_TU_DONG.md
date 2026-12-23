@@ -1,6 +1,6 @@
 # Sao lưu tự động Supabase → Google Drive
 
-Hằng ngày lúc **02:00** (giờ Việt Nam), Supabase tự chép toàn bộ dữ liệu thô của Site Test Report (danh mục, biên bản,
+Hằng ngày vào giờ admin chọn (mặc định **02:00** giờ Việt Nam), Supabase tự chép toàn bộ dữ liệu thô của Site Test Report (danh mục, biên bản,
 số đo, kết quả đánh giá, phân công hiện trường, tiêu chí, tài khoản…) thành các tệp JSON vào một thư mục trên Google Drive
 của bạn. Admin cũng có thể bấm **Sao lưu ngay** trong app bất cứ lúc nào và xem tiến trình từng bảng.
 
@@ -72,7 +72,8 @@ Trong dashboard dự án Supabase:
 
 ## Bước 4. Chạy migration
 
-**SQL Editor** → dán và chạy nội dung `supabase/migrations/20261223000200_backup_runs.sql`.
+**SQL Editor** → dán và chạy lần lượt `supabase/migrations/20261223000200_backup_runs.sql`, rồi
+`supabase/migrations/20261223000300_backup_schedule.sql` (hàm `backup_set_schedule` để đổi giờ / tắt từ app).
 
 - Tạo bảng nhật ký `backup_runs` (chỉ admin xem), bảng `backup_settings`, hàm `backup_setup_status`.
 - Lên 2 lịch: `sao-luu-hang-ngay` (19:00 UTC = 02:00 giờ VN) và `sao-luu-kiem-tra` (5 phút/lần, chỉ gọi khi có lần sao lưu
@@ -95,6 +96,11 @@ Trong dashboard dự án Supabase:
 - Nếu lần gần nhất lỗi hoặc quá hạn, admin sẽ thấy thông báo khi đăng nhập (tối đa 1 lần/ngày).
 - **Chạy tiếp lần bị lỗi**: chạy tiếp từ bảng/tệp đang dở, không chép lại từ đầu, không trùng dòng.
 - **Hủy lần đang chạy**: dừng lần đang chạy, thư mục dở dang chuyển vào Thùng rác.
+- **Lịch sao lưu tự động**: chọn giờ (giờ Việt Nam) → **Đổi giờ**; dòng dưới hiện lần tự động tiếp theo.
+  **Tắt sao lưu tự động** dừng lịch hằng ngày (hỏi xác nhận); nút Sao lưu ngay vẫn dùng được, bản cũ trên Drive giữ nguyên.
+  Khi đang tắt, trang hiện cảnh báo vàng; chọn giờ → **Bật lại với giờ này**. Sau 36 giờ không có bản mới, admin vẫn được nhắc.
+  Tương đương bằng SQL (pg_cron tính giờ UTC = giờ VN − 7):
+  `select cron.alter_job((select jobid from cron.job where jobname = 'sao-luu-hang-ngay'), schedule := '0 15 * * *', active := true);`
 - **Tải bản sao về máy (.zip)**: tải dữ liệu thô về máy ngay từ trình duyệt (không cần Drive), cùng định dạng tệp.
 
 ## Lỗi thường gặp
@@ -105,8 +111,9 @@ Trong dashboard dự án Supabase:
 | Chưa nhập đủ bí mật Google | Thiếu một trong 4 bí mật ở bước 2.4. |
 | Chưa triển khai Edge Function backup | Làm bước 3 (tên hàm phải là `backup`). |
 | Chưa cài sao lưu tự động … migration | Làm bước 4. |
+| Không đổi được lịch: Chưa chạy migration 20261223000300… | Chạy file migration thứ hai ở bước 4. |
 | 403 khi bấm Sao lưu | Tài khoản không phải admin, hoặc "Verify JWT" vẫn bật (bước 3.4). |
-| Lịch không chạy (không có bản mới lúc 02:00) | Kiểm tra cài đặt: pg_cron / pg_net / Vault. `BACKUP_CRON_SECRET` trong Vault và trong Secrets phải giống hệt. |
+| Lịch không chạy (không có bản mới đúng giờ đã chọn) | Xem mục Lịch sao lưu tự động có đang tắt không.  Kiểm tra cài đặt: pg_cron / pg_net / Vault. `BACKUP_CRON_SECRET` trong Vault và trong Secrets phải giống hệt. |
 
 ## Khôi phục
 
