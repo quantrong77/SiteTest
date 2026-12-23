@@ -15,8 +15,9 @@
   const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
   const vnTime = t => { const d = new Date(t); return isNaN(+d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
   const num = n => Number(n || 0).toLocaleString('vi-VN');
-  function dur(a, b) {
-    const s = Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 1000));
+  const dur = (a, b) => durMs(new Date(b || Date.now()) - new Date(a));
+  function durMs(ms) {
+    const s = Math.max(0, Math.round(ms / 1000));
     return s >= 3600 ? `${Math.floor(s / 3600)} giờ ${Math.round((s % 3600) / 60)} phút` : s >= 60 ? `${Math.floor(s / 60)} phút ${s % 60} giây` : `${s} giây`;
   }
 
@@ -78,10 +79,18 @@
     return h;
   }
 
+  // Đồng hồ máy này có thể lệch giờ máy chủ: không so heartbeat_at (giờ máy chủ) với Date.now(). Ghi lúc (giờ máy này) thấy
+  // heartbeat_at đổi; quá 3 phút không đổi → chậm. Thời gian chạy = (heartbeat − bắt đầu, cùng giờ máy chủ) + thời gian từ lúc thấy.
+  const seen = { id: '', hb: '', at: 0 };
+  function runClock(run) {
+    if (seen.id !== run.id || seen.hb !== run.heartbeat_at) { seen.id = run.id; seen.hb = run.heartbeat_at; seen.at = Date.now(); }
+    const since = Date.now() - seen.at;
+    return { ms: Math.max(0, new Date(run.heartbeat_at) - new Date(run.started_at)) + since, stale: since > 180000 };
+  }
   function runHTML(run) {
     const p = B().progressOf(run);
-    const stale = Date.now() - new Date(run.heartbeat_at) > 180000;
-    let h = `<div class="bl-run"><div class="bl-run-h"><b>Đang sao lưu… ${p.pct} %</b> <span class="note">${esc(B().KIND[run.kind] || run.kind)} · bắt đầu ${esc(vnTime(run.started_at))} · ${esc(dur(run.started_at))}</span></div>`
+    const clk = runClock(run), stale = clk.stale;
+    let h = `<div class="bl-run"><div class="bl-run-h"><b>Đang sao lưu… ${p.pct} %</b> <span class="note">${esc(B().KIND[run.kind] || run.kind)} · bắt đầu ${esc(vnTime(run.started_at))} · ${esc(durMs(clk.ms))}</span></div>`
       + `<progress class="bl-bar" max="100" value="${p.pct}" aria-label="Tiến trình sao lưu">${p.pct} %</progress>`
       + `<div>Bảng ${Math.min(p.i + 1, p.n)}/${p.n}: <b>${esc(p.current)}</b> — ${num(p.currentRows)} dòng · tổng ${num(run.n_rows)} dòng, ${esc(B().fmtBytes(run.n_bytes))}</div>`
       + (run.error ? `<div class="note">Bước vừa rồi lỗi, sẽ tự thử lại: ${esc(run.error)}</div>` : '')

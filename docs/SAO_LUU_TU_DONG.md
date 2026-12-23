@@ -23,6 +23,9 @@ Dùng chính tài khoản Gmail sẽ chứa bản sao lưu.
 2. **APIs & Services → Library** → tìm **Google Drive API** → **Enable**.
 3. **APIs & Services → OAuth consent screen** (hoặc **Google Auth Platform → Branding**):
    - User type: **External** → điền tên app, email hỗ trợ, email liên hệ → lưu.
+   - Mục **Branding**: nút Publish app chỉ mở khi có **Application home page** (ví dụ `https://sitetest.ptc3.workers.dev/`)
+     và **Application privacy policy link** (ví dụ link tệp hướng dẫn này trên GitHub), kèm tên miền của hai link trong
+     **Authorized domains** (`ptc3.workers.dev`, `github.com`) → **Save**. App không cần Google xác minh nên link chỉ cần hợp lệ.
    - Mục **Audience**: bấm **Publish app** để chuyển sang **In production**.
      *Quan trọng:* nếu để **Testing**, khóa lấy ở bước 5 sẽ hết hạn sau 7 ngày và sao lưu ngừng chạy.
      Google có thể báo "app chưa được xác minh" — không sao, vì chỉ mình bạn dùng.
@@ -50,7 +53,8 @@ Trong dashboard dự án Supabase:
    select vault.create_secret('<BACKUP_CRON_SECRET>', 'backup_cron_secret');
    ```
 
-   `<mã-dự-án>` xem ở **Project Settings → General → Project ID** (hoặc đầu địa chỉ API).
+   `<mã-dự-án>` là mã dự án **Supabase** (không phải Project ID của Google Cloud): **Project Settings → General → Project ID**,
+   hoặc chép nguyên **Project URL** ở **Project Settings → API** (không có dấu `/` cuối).
 4. **Edge Functions → Secrets** (Project Settings → Edge Functions): thêm 4 bí mật
 
    | Tên | Giá trị |
