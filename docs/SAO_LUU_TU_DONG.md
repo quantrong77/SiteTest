@@ -1,0 +1,115 @@
+# Sao lưu tự động Supabase → Google Drive
+
+Hằng ngày lúc **02:00** (giờ Việt Nam), Supabase tự chép toàn bộ dữ liệu thô của Site Test Report (danh mục, biên bản,
+số đo, kết quả đánh giá, phân công hiện trường, tiêu chí, tài khoản…) thành các tệp JSON vào một thư mục trên Google Drive
+của bạn. Admin cũng có thể bấm **Sao lưu ngay** trong app bất cứ lúc nào và xem tiến trình từng bảng.
+
+- Không cần mở app hay bật máy: việc chạy nằm hoàn toàn trên Supabase (pg_cron gọi Edge Function `backup`).
+- Mỗi lần là một thư mục `yyyy-MM-dd_HHmm` (bấm tay có thêm `_tay`) trong thư mục gốc **Sao lưu Site Test Report**.
+  Trong đó: `<bảng>.0001.json`, `<bảng>.0002.json`… và `manifest.json` (số dòng từng bảng, giờ chạy).
+- Giữ lại: mọi bản trong 30 ngày gần nhất + bản đầu tiên của mỗi tháng trong 12 tháng. Bản cũ hơn chuyển vào Thùng rác Drive.
+- Không sao lưu tệp Word/PDF/ảnh đính kèm — chỉ dữ liệu thô (đúng yêu cầu).
+- App chỉ được quyền với các tệp do chính nó tạo trên Drive (quyền `drive.file`), không đọc được tệp khác của bạn.
+
+Bạn (admin) tự làm các bước dưới đây và tự nhập mọi khóa. Không gửi khóa cho ai, kể cả Claude.
+
+---
+
+## Bước 1. Google Cloud: tạo khóa cho Drive (khoảng 10 phút)
+
+Dùng chính tài khoản Gmail sẽ chứa bản sao lưu.
+
+1. Mở https://console.cloud.google.com → chọn **Select a project → New project**, đặt tên ví dụ `site-test-sao-luu` → **Create**.
+2. **APIs & Services → Library** → tìm **Google Drive API** → **Enable**.
+3. **APIs & Services → OAuth consent screen** (hoặc **Google Auth Platform → Branding**):
+   - User type: **External** → điền tên app, email hỗ trợ, email liên hệ → lưu.
+   - Mục **Audience**: bấm **Publish app** để chuyển sang **In production**.
+     *Quan trọng:* nếu để **Testing**, khóa lấy ở bước 5 sẽ hết hạn sau 7 ngày và sao lưu ngừng chạy.
+     Google có thể báo "app chưa được xác minh" — không sao, vì chỉ mình bạn dùng.
+4. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
+   - Application type: **Web application**.
+   - Authorized redirect URIs: thêm `https://developers.google.com/oauthplayground`.
+   - **Create** → ghi lại **Client ID** và **Client secret**.
+5. Lấy **refresh token**: mở https://developers.google.com/oauthplayground
+   - Bấm biểu tượng bánh răng (góc phải) → tích **Use your own OAuth credentials** → dán Client ID, Client secret.
+   - Ô bên trái "Input your own scopes": nhập `https://www.googleapis.com/auth/drive.file` → **Authorize APIs**.
+   - Chọn đúng Gmail → nếu thấy "Google hasn't verified this app" bấm **Advanced → Go to … (unsafe)** → **Continue**.
+   - **Exchange authorization code for tokens** → ghi lại **Refresh token**.
+
+## Bước 2. Supabase: bật tiện ích và lưu khóa
+
+Trong dashboard dự án Supabase:
+
+1. **Database → Extensions**: bật **pg_cron** và **pg_net**.
+2. Tạo một chuỗi bí mật bất kỳ, dài (ví dụ 40 ký tự ngẫu nhiên từ trình tạo mật khẩu) — gọi là **BACKUP_CRON_SECRET**.
+   Lịch chạy dùng chuỗi này để Edge Function biết lời gọi đến từ CSDL.
+3. **SQL Editor** → chạy (thay giá trị trong ngoặc nhọn, giữ dấu nháy):
+
+   ```sql
+   select vault.create_secret('https://<mã-dự-án>.supabase.co', 'backup_project_url');
+   select vault.create_secret('<BACKUP_CRON_SECRET>', 'backup_cron_secret');
+   ```
+
+   `<mã-dự-án>` xem ở **Project Settings → General → Project ID** (hoặc đầu địa chỉ API).
+4. **Edge Functions → Secrets** (Project Settings → Edge Functions): thêm 4 bí mật
+
+   | Tên | Giá trị |
+   |---|---|
+   | `GOOGLE_CLIENT_ID` | Client ID ở bước 1.4 |
+   | `GOOGLE_CLIENT_SECRET` | Client secret ở bước 1.4 |
+   | `GOOGLE_REFRESH_TOKEN` | Refresh token ở bước 1.5 |
+   | `BACKUP_CRON_SECRET` | đúng chuỗi ở bước 2.2 |
+
+## Bước 3. Triển khai Edge Function `backup`
+
+1. **Edge Functions → Deploy a new function → Via editor**.
+2. Tên hàm: `backup` (đúng chữ thường).
+3. Xóa mã mẫu, dán toàn bộ nội dung tệp `supabase/functions/backup/index.ts` trong repo → **Deploy**.
+4. Mở hàm vừa tạo → **Details** (hoặc Settings) → **tắt "Verify JWT"** (Enforce JWT verification) → lưu.
+   Hàm tự kiểm tra quyền: chỉ admin đã đăng nhập hoặc lịch chạy có BACKUP_CRON_SECRET mới gọi được.
+
+(Nếu dùng Supabase CLI: `supabase functions deploy backup --no-verify-jwt`.)
+
+## Bước 4. Chạy migration
+
+**SQL Editor** → dán và chạy nội dung `supabase/migrations/20261223000200_backup_runs.sql`.
+
+- Tạo bảng nhật ký `backup_runs` (chỉ admin xem), bảng `backup_settings`, hàm `backup_setup_status`.
+- Lên 2 lịch: `sao-luu-hang-ngay` (19:00 UTC = 02:00 giờ VN) và `sao-luu-kiem-tra` (5 phút/lần, chỉ gọi khi có lần sao lưu
+  đang dở để chạy tiếp nếu bị gián đoạn).
+- Nếu chạy migration trước khi bật pg_cron / pg_net, nó chỉ báo NOTICE và bỏ qua phần lịch. Bật xong thì chạy lại migration
+  (chạy lại nhiều lần không sao).
+
+## Bước 5. Kiểm tra trong app
+
+1. Đăng nhập tài khoản admin → menu tài khoản → **Sao lưu dữ liệu**.
+2. Mở **Kiểm tra cài đặt** → bấm **Kiểm tra**. Tất cả phải ✓:
+   pg_cron, pg_net, khóa trong Vault, 2 lịch chạy, Edge Function đã triển khai, 4 bí mật, kết nối Google Drive.
+   Dòng nào ✗ có ghi cách sửa.
+3. Bấm **Sao lưu ngay lên Drive** → thanh tiến trình hiện từng bảng và số dòng. Có thể đóng app; việc vẫn chạy trên Supabase.
+4. Xong: bấm **Mở thư mục trên Drive** để xem các tệp.
+
+## Dùng hằng ngày
+
+- Trang **Sao lưu dữ liệu**: trạng thái lần gần nhất (xanh = ổn; vàng = quá 36 giờ chưa có bản mới; đỏ = lỗi), lịch sử các lần.
+- Nếu lần gần nhất lỗi hoặc quá hạn, admin sẽ thấy thông báo khi đăng nhập (tối đa 1 lần/ngày).
+- **Chạy tiếp lần bị lỗi**: chạy tiếp từ bảng/tệp đang dở, không chép lại từ đầu, không trùng dòng.
+- **Hủy lần đang chạy**: dừng lần đang chạy, thư mục dở dang chuyển vào Thùng rác.
+- **Tải bản sao về máy (.zip)**: tải dữ liệu thô về máy ngay từ trình duyệt (không cần Drive), cùng định dạng tệp.
+
+## Lỗi thường gặp
+
+| Thông báo | Cách xử lý |
+|---|---|
+| `invalid_grant … In production` | Màn hình xin quyền còn ở Testing hoặc bạn đã thu hồi quyền. Làm lại bước 1.3 (Publish app) và 1.5, cập nhật `GOOGLE_REFRESH_TOKEN`. |
+| Chưa nhập đủ bí mật Google | Thiếu một trong 4 bí mật ở bước 2.4. |
+| Chưa triển khai Edge Function backup | Làm bước 3 (tên hàm phải là `backup`). |
+| Chưa cài sao lưu tự động … migration | Làm bước 4. |
+| 403 khi bấm Sao lưu | Tài khoản không phải admin, hoặc "Verify JWT" vẫn bật (bước 3.4). |
+| Lịch không chạy (không có bản mới lúc 02:00) | Kiểm tra cài đặt: pg_cron / pg_net / Vault. `BACKUP_CRON_SECRET` trong Vault và trong Secrets phải giống hệt. |
+
+## Khôi phục
+
+Mỗi tệp `<bảng>.NNNN.json` là mảng các dòng đúng như trong bảng Supabase; `manifest.json` liệt kê thứ tự bảng
+(theo thứ tự nạp lại được: danh mục → thiết bị → biên bản → số đo → …). Công cụ nạp lại vào một dự án Supabase mới
+sẽ làm ở bước sau.

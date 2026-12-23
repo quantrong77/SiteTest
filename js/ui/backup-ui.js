@@ -1,0 +1,212 @@
+// Trang "Sao lưu dữ liệu" (X43, admin; menu tài khoản → Quản trị): tình trạng sao lưu tự động sang Google Drive,
+// Sao lưu ngay / Hủy / Chạy tiếp, tiến trình theo bảng (tự cập nhật khi đang chạy), lịch sử, kiểm tra cài đặt,
+// tải bản sao về máy (.zip, cùng định dạng). Admin đăng nhập: lâu chưa có bản thành công → thông báo nhắc.
+// Edge Function supabase/functions/backup/index.ts làm việc sao lưu; quy tắc ở js/domain/backup.js.
+(function () {
+  'use strict';
+  const esc = s => App.esc(s);
+  const B = () => window.Backup;
+  const LS_NAG = 'bbtn-mba.backupNag';
+  const POLL_MS = 3000;
+  /** @type {{ runs: any[]|null, err: any, setup: any, setupErr: string, checking: boolean, busy: string, zip: any, timer: any }} */
+  const S = { runs: null, err: null, setup: null, setupErr: '', checking: false, busy: '', zip: null, timer: null };
+
+  const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
+  const vnTime = t => { const d = new Date(t); return isNaN(+d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  const num = n => Number(n || 0).toLocaleString('vi-VN');
+  function dur(a, b) {
+    const s = Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 1000));
+    return s >= 3600 ? `${Math.floor(s / 3600)} giờ ${Math.round((s % 3600) / 60)} phút` : s >= 60 ? `${Math.floor(s / 60)} phút ${s % 60} giây` : `${s} giây`;
+  }
+
+  async function load() {
+    if (!isAdmin()) return;
+    try { S.runs = await DB.backupRuns(30); S.err = null; } catch (err) { S.runs = []; S.err = err; }
+    paint();
+    schedule();
+  }
+  function schedule() {
+    clearTimeout(S.timer);
+    const running = (S.runs || []).some(r => r.status === 'running');
+    if (running && App.currentSection() === 'backup') S.timer = setTimeout(load, POLL_MS);
+  }
+  function paint() {
+    if (App.currentSection() !== 'backup') return;
+    const box = document.getElementById('blBody');
+    if (box) box.innerHTML = bodyHTML(); else App.renderMain();
+  }
+
+  // ---------------------------------------------------------------- vẽ trang
+  const HEAD = '<div class="panel-head"><span class="secno">SL</span><h2>Sao lưu dữ liệu</h2><span class="en">Backup</span></div>';
+  function render() {
+    if (!isAdmin()) return `<section class="panel">${HEAD}${States.empty('Chỉ tài khoản Quản trị xem và chạy sao lưu.')}</section>`;
+    return `<section class="panel bl">${HEAD}<p>Mỗi ngày lúc 2 giờ sáng, CSDL tự sao lưu toàn bộ dữ liệu thô (danh mục, biên bản, số đo, đánh giá…) thành tệp JSON vào Google Drive của chủ dự án. `
+      + 'Không gồm tệp .docx / .pdf. Giữ mọi bản 30 ngày gần nhất và bản đầu tiên mỗi tháng trong 12 tháng.</p>'
+      + `<div id="blBody">${bodyHTML()}</div>${setupHTML()}${zipHTML()}</section>`;
+  }
+
+  function bodyHTML() {
+    if (S.err) {
+      const miss = /backup_runs|does not exist|schema cache/i.test(S.err.message || '');
+      return miss ? '<div class="callout warn" role="alert"><b>Chưa cài sao lưu tự động.</b> Chạy migration 20261223000200_backup_runs.sql và làm theo hướng dẫn cài đặt (mục Kiểm tra cài đặt bên dưới).</div>'
+        : States.error('Không tải được nhật ký sao lưu', S.err, { action: { label: 'Thử lại', attrs: 'data-bl="reload"' } });
+    }
+    if (!S.runs) return States.loading('Đang tải nhật ký sao lưu…');
+    const st = B().statusOf(S.runs, new Date());
+    const last = st.last, run = st.running, lastErr = S.runs[0] && S.runs[0].status === 'error' ? S.runs[0] : null;
+    let h = `<div class="bl-status st-${st.tone}" role="status"><div class="bl-status-v">${esc(st.text)}</div>`;
+    if (last) {
+      h += `<div class="bl-status-s">Lần thành công gần nhất: <b>${esc(vnTime(last.finished_at))}</b> · ${num(last.n_rows)} dòng · ${esc(B().fmtBytes(last.n_bytes))} · ${esc(B().KIND[last.kind] || last.kind)}`
+        + (last.folder_url ? ` · <a href="${esc(last.folder_url)}" target="_blank" rel="noopener">Mở thư mục trên Drive</a>` : '') + '</div>';
+    }
+    h += '</div>';
+    if (run) h += runHTML(run);
+    else if (lastErr) h += `<div class="callout warn" role="alert"><b>Lần sao lưu ${esc(vnTime(lastErr.started_at))} bị lỗi:</b> ${esc(lastErr.error || 'không rõ')}. Bấm Chạy tiếp để làm nốt từ chỗ dừng.</div>`;
+    h += '<div class="row-actions">'
+      + (run ? `<button type="button" class="btn" data-bl="cancel" data-id="${esc(run.id)}" ${S.busy ? 'disabled' : ''}>Hủy lần đang chạy</button>`
+        : `<button type="button" class="btn primary" data-bl="start" ${S.busy ? 'disabled' : ''}>${S.busy === 'start' ? 'Đang bắt đầu…' : 'Sao lưu ngay lên Drive'}</button>`
+          + (lastErr ? `<button type="button" class="btn" data-bl="retry" data-id="${esc(lastErr.id)}" ${S.busy ? 'disabled' : ''}>Chạy tiếp lần bị lỗi</button>` : ''))
+      + '<button type="button" class="btn small" data-bl="reload">Làm mới</button></div>';
+    h += historyHTML();
+    return h;
+  }
+
+  function runHTML(run) {
+    const p = B().progressOf(run);
+    const stale = Date.now() - new Date(run.heartbeat_at) > 180000;
+    let h = `<div class="bl-run"><div class="bl-run-h"><b>Đang sao lưu… ${p.pct} %</b> <span class="note">${esc(B().KIND[run.kind] || run.kind)} · bắt đầu ${esc(vnTime(run.started_at))} · ${esc(dur(run.started_at))}</span></div>`
+      + `<progress class="bl-bar" max="100" value="${p.pct}" aria-label="Tiến trình sao lưu">${p.pct} %</progress>`
+      + `<div>Bảng ${Math.min(p.i + 1, p.n)}/${p.n}: <b>${esc(p.current)}</b> — ${num(p.currentRows)} dòng · tổng ${num(run.n_rows)} dòng, ${esc(B().fmtBytes(run.n_bytes))}</div>`
+      + (run.error ? `<div class="note">Bước vừa rồi lỗi, sẽ tự thử lại: ${esc(run.error)}</div>` : '')
+      + (stale ? '<div class="note">Chưa thấy cập nhật hơn 3 phút — CSDL tự kiểm tra 5 phút một lần và chạy tiếp.</div>' : '');
+    h += '<ul class="bl-tasks">' + p.tasks.map(k => `<li class="${k.now ? 'now' : k.skipped ? 'skip' : ''}"><span>${esc(k.label)}</span><span>${k.skipped ? 'bỏ qua' : k.done ? `✓ ${num(k.rows)}` : k.now ? `… ${num(k.rows)}` : ''}</span></li>`).join('') + '</ul></div>';
+    return h;
+  }
+
+  function historyHTML() {
+    if (!S.runs.length) return '<p class="note">Chưa có lần sao lưu nào.</p>';
+    return `<h3>Lịch sử (${S.runs.length} lần gần nhất)</h3><ul class="bl-hist">` + S.runs.map(r => `<li><div><b>${esc(vnTime(r.started_at))}</b> · ${esc(B().KIND[r.kind] || r.kind)} · `
+      + `<span class="badge st-${r.status === 'done' ? 'pass' : r.status === 'running' ? 'info' : r.status === 'error' ? 'fail' : 'warn'}">${esc(B().STATUS[r.status] || r.status)}</span>`
+      + `<div class="note">${num(r.n_rows)} dòng · ${esc(B().fmtBytes(r.n_bytes))}${r.finished_at ? ` · ${esc(dur(r.started_at, r.finished_at))}` : ''}${r.error && r.status !== 'done' ? ` · ${esc(r.error)}` : ''}</div></div>`
+      + (r.folder_url && r.status === 'done' ? `<a class="btn small" href="${esc(r.folder_url)}" target="_blank" rel="noopener">Drive</a>` : '') + '</li>').join('') + '</ul>';
+  }
+
+  // ---------------------------------------------------------------- kiểm tra cài đặt
+  function setupHTML() {
+    let h = '<details class="bl-setup"><summary>Kiểm tra cài đặt</summary><p class="note">Các bước cài một lần: docs/SAO_LUU_TU_DONG.md. Trang chỉ báo đã có hay chưa, không hiện giá trị khóa.</p>'
+      + `<div class="row-actions"><button type="button" class="btn small" data-bl="check" ${S.checking ? 'disabled' : ''}>${S.checking ? 'Đang kiểm tra…' : 'Kiểm tra'}</button></div>`;
+    if (S.setupErr) h += `<div class="callout warn">${esc(S.setupErr)}</div>`;
+    if (S.setup) {
+      const o = S.setup, db = o.db || {}, fn = o.fn || {}, sec = fn.secrets || {};
+      const jobs = (db.jobs || []).map(j => j.name);
+      const item = (ok, text, hint) => `<li class="${ok ? 'ok' : 'bad'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span> ${esc(text)}${!ok && hint ? `<div class="note">${esc(hint)}</div>` : ''}</li>`;
+      h += '<ul class="bl-check">'
+        + item(db.cron, 'Tiện ích pg_cron', 'Database → Extensions → bật pg_cron, rồi chạy lại migration')
+        + item(db.net, 'Tiện ích pg_net', 'Database → Extensions → bật pg_net, rồi chạy lại migration')
+        + item(db.url && db.secret, 'Bí mật Vault: backup_project_url, backup_cron_secret', 'Tạo trong SQL Editor theo hướng dẫn')
+        + item(jobs.includes('sao-luu-hang-ngay') && jobs.includes('sao-luu-kiem-tra'), 'Lịch chạy: hằng ngày 2:00 và kiểm tra 5 phút', 'Chạy lại migration sau khi bật pg_cron, pg_net')
+        + item(!o.fnErr, 'Edge Function backup đã triển khai', o.fnErr || '')
+        + item(sec.GOOGLE_CLIENT_ID && sec.GOOGLE_CLIENT_SECRET && sec.GOOGLE_REFRESH_TOKEN, 'Bí mật Google: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN', 'Edge Functions → Secrets')
+        + item(sec.BACKUP_CRON_SECRET, 'Bí mật BACKUP_CRON_SECRET (giống backup_cron_secret trong Vault)', 'Edge Functions → Secrets')
+        + item(fn.google, 'Kết nối Google Drive', fn.googleError || '')
+        + '</ul>';
+      if (fn.root) h += `<p><a href="${esc(fn.root)}" target="_blank" rel="noopener">Mở thư mục “Sao lưu Site Test Report” trên Drive</a></p>`;
+    }
+    return h + '</details>';
+  }
+  async function check() {
+    S.checking = true; S.setupErr = ''; App.renderMain();
+    const o = {};
+    try { o.db = await DB.backupSetup(); } catch (err) { o.db = {}; S.setupErr = /backup_setup_status|does not exist|schema cache/i.test(err.message) ? 'Chưa chạy migration 20261223000200_backup_runs.sql' : err.message; }
+    try { o.fn = await DB.backupCall('check'); } catch (err) { o.fn = {}; o.fnErr = err.message; }
+    S.setup = o; S.checking = false;
+    App.renderMain();
+    const d = document.querySelector('.bl-setup'); if (d) d.setAttribute('open', '');
+  }
+
+  // ---------------------------------------------------------------- tải bản sao về máy (.zip)
+  function zipHTML() {
+    const z = S.zip;
+    let h = '<details class="bl-zip"' + (z ? ' open' : '') + '><summary>Tải bản sao về máy (.zip)</summary>'
+      + '<p class="note">Đọc toàn bộ dữ liệu bằng tài khoản đang đăng nhập rồi tải một tệp .zip (cùng định dạng thư mục trên Drive). Dùng khi chưa cài Drive hoặc cần một bản cầm tay. Có thể mất vài phút.</p>';
+    if (z && z.running) h += `<progress class="bl-bar" max="${z.n}" value="${z.i}" aria-label="Tiến trình tải bản sao">${z.i}/${z.n}</progress><div>Đang đọc <b>${esc(z.label)}</b> — ${num(z.rows)} dòng</div>`;
+    else if (z && z.err) h += `<div class="callout warn">Không tạo được bản sao: ${esc(z.err)}</div>`;
+    else if (z && z.done) h += `<div class="callout">Đã tải ${esc(z.name)} — ${num(z.total)} dòng.</div>`;
+    return h + `<div class="row-actions"><button type="button" class="btn small" data-bl="zip" ${z && z.running ? 'disabled' : ''}>Tải bản sao .zip</button></div></details>`;
+  }
+  async function zip() {
+    if (!window.JSZip) throw new Error('Thiếu thư viện nén .zip');
+    const zf = new JSZip(), list = B().TABLES, man = { app: 'site-test-report', kind: 'supabase-raw-backup', version: 1, source: 'app-zip', started: new Date().toISOString(), tables: [] };
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
+    S.zip = { running: true, i: 0, n: list.length, label: '', rows: 0 };
+    let total = 0;
+    for (let i = 0; i < list.length; i++) {
+      const spec = list[i];
+      S.zip.i = i; S.zip.label = spec.label; S.zip.rows = 0; App.renderMain();
+      let rows = [], skipped = '';
+      try {
+        rows = await DB.backupReadTable(spec, n => { S.zip.rows = n; if (n % 5000 < 1000) App.renderMain(); });
+      } catch (err) {
+        if (/does not exist|schema cache|PGRST205|42P01/i.test(err.message)) skipped = 'Chưa có trên CSDL'; else throw err;
+      }
+      const name = `${spec.t}.0001.json`;
+      if (!skipped) zf.file(`${stamp}/${name}`, JSON.stringify(rows));
+      man.tables.push({ table: spec.t, rows: rows.length, files: skipped ? [] : [name], skipped: skipped || undefined });
+      total += rows.length;
+    }
+    man.finished = new Date().toISOString();
+    zf.file(`${stamp}/manifest.json`, JSON.stringify(man, null, 1));
+    S.zip.label = 'nén tệp'; App.renderMain();
+    const blob = await zf.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const fname = `SaoLuu_SiteTest_${stamp}.zip`;
+    App.download(blob, fname);
+    S.zip = { done: true, name: fname, total };
+  }
+
+  // ---------------------------------------------------------------- sự kiện
+  async function action(act, b) {
+    if (act === 'reload') { await load(); return; }
+    if (act === 'check') { await check(); return; }
+    if (act === 'zip') {
+      try { await zip(); } catch (err) { S.zip = { err: err.message }; }
+      App.renderMain(); return;
+    }
+    if (act === 'start' || act === 'retry') {
+      S.busy = act; paint();
+      try {
+        const r = act === 'start' ? await DB.backupCall('start') : await DB.backupCall('retry', { id: b.dataset.id });
+        App.toast(r && r.existing ? 'Đang có lần sao lưu chạy — hiện tiến trình lần đó' : 'Đã bắt đầu sao lưu lên Google Drive');
+      } catch (err) { App.toast('Không bắt đầu được sao lưu: ' + err.message, true); }
+      S.busy = ''; await load(); return;
+    }
+    if (act === 'cancel') {
+      if (!(await AppDialog.confirm('Hủy lần sao lưu đang chạy? Thư mục dở dang trên Drive chuyển vào Thùng rác. Bản sao lưu cũ không bị ảnh hưởng.', { ok: 'Hủy sao lưu', danger: true }))) return;
+      S.busy = 'cancel'; paint();
+      try { await DB.backupCall('cancel', { id: b.dataset.id }); App.toast('Đã hủy lần sao lưu'); } catch (err) { App.toast('Không hủy được: ' + err.message, true); }
+      S.busy = ''; await load();
+    }
+  }
+  document.addEventListener('click', e => {
+    const b = /** @type {HTMLElement|null} */ (e.target instanceof Element ? e.target.closest('[data-bl]') : null);
+    if (!b || !b.dataset.bl) return;
+    action(b.dataset.bl, b).catch(err => App.toast('Lỗi: ' + err.message, true));
+  });
+  function afterRender() { if (!S.runs && isAdmin()) load(); else schedule(); }
+  function reset() { clearTimeout(S.timer); S.runs = null; S.err = null; S.setup = null; S.setupErr = ''; }
+
+  /** Admin đăng nhập: quá hạn sao lưu → nhắc (mỗi ngày tối đa một lần trên máy này); chưa cài thì im lặng */
+  async function nag() {
+    if (!isAdmin()) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (LocalStore.get(LS_NAG) === today) return;
+    let runs;
+    try { runs = await DB.backupRuns(5); } catch (e) { return; }
+    const st = B().statusOf(runs, new Date());
+    if (st.tone !== 'fail' || !runs.length) return;
+    LocalStore.set(LS_NAG, today);
+    Notify.show({ type: 'warn', title: 'Sao lưu dữ liệu', msg: st.text, timeout: 0, action: { label: 'Xem', run: () => App.go('backup') } });
+  }
+  document.addEventListener('auth:changed', () => { reset(); setTimeout(nag, 1500); });
+
+  window.BackupUI = { render, afterRender, reset, nag, _state: S };
+})();

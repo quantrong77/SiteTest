@@ -1129,7 +1129,7 @@
   }
 
   // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
-  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet', 'equipment', 'labels'];
+  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet', 'equipment', 'labels', 'backup'];
   // trang chủ trên dòng đường dẫn / thanh bên
   const HOME_TITLE = 'Trang chủ';
   let lastMain = '';
@@ -1169,6 +1169,7 @@
     else if (current === 'fieldTrip') html = FieldTripUI.pageHTML(); // Lưu nháp & giao hiện trường (bước 3)
     else if (current === 'equipment') html = EquipProfileUI.render(); // Hồ sơ thiết bị (quét mã QR trên tem)
     else if (current === 'labels') html = EquipProfileUI.renderLabels(); // In tem mã QR
+    else if (current === 'backup') html = BackupUI.render(); // Sao lưu dữ liệu (admin)
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
     else if (current === 'criteria') html = CriteriaUI.render();
@@ -1228,6 +1229,7 @@
     if (current === 'guidecfg') GuideUI.afterRenderConfig();
     if (window.FieldSyncUI) FieldSyncUI.afterRender(current, main); // thanh trạng thái phiếu hiện trường
     if (current === 'equipment' || current === 'labels') EquipProfileUI.afterRender(current);
+    if (current === 'backup') BackupUI.afterRender();
   }
 
   function clearPdfReview() {
@@ -2110,6 +2112,7 @@
       if (!window.DB || !DB.user) return;
       renderNav();
       if (DB.role === 'admin') UsersUI.load(true); // số tài khoản chờ duyệt (load tự vẽ lại thanh bên)
+      if (DB.role === 'admin') BackupUI.nag(); // lâu chưa có bản sao lưu thành công → nhắc
       // thư viện tài liệu (tiêu chuẩn, quy trình, mạch nội bộ) cho khung Tài liệu tham khảo của hạng mục:
       // lần mở trang có phiên sẵn không phát auth:changed → tải ở đây; load(false) bỏ qua nếu đã tải
       StandardsUI.load(false).then(() => App.render()).catch(e => console.warn('Không tải được thư viện tài liệu:', e));

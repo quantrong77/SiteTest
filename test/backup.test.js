@@ -1,0 +1,75 @@
+// Sao lưu tự động (X43): tình trạng (quá hạn 36 giờ), tiến trình, danh sách bảng khớp Edge Function và mọi bảng trong migration.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { load, ROOT } = require('./harness');
+
+const J = x => JSON.parse(JSON.stringify(x));
+const B = () => load(['js/domain/backup.js']).Backup;
+function fnCtx() {
+  const ctx = { console, URLSearchParams, setTimeout, Response: class { constructor(b, o) { this.body = b; this.status = (o || {}).status || 200; } } };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'supabase/functions/backup/index.ts'), 'utf8'), ctx);
+  return ctx.__backup;
+}
+
+test('danh sách bảng của app và Edge Function giống nhau (tên, khóa, thứ tự)', () => {
+  const a = B().TABLES.map(x => [x.t, x.key || x.order, !!x.heavy]);
+  const b = fnCtx().TABLES.map(x => [x.t, x.key || x.order, !!x.heavy]);
+  assert.deepStrictEqual(J(a), J(b));
+});
+
+test('mọi bảng tạo trong migration đều được sao lưu (trừ bảng của chính việc sao lưu) — thêm bảng mới phải thêm vào danh sách', () => {
+  const dir = path.join(ROOT, 'supabase/migrations');
+  const made = new Set();
+  fs.readdirSync(dir).filter(f => f.endsWith('.sql')).forEach(f => {
+    const sql = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const m of sql.matchAll(/create table (?:if not exists )?public\.(\w+)/gi)) made.add(m[1]);
+  });
+  const listed = new Set(B().TABLES.map(x => x.t));
+  const skip = new Set(['backup_runs', 'backup_settings']);
+  const missing = [...made].filter(t => !listed.has(t) && !skip.has(t));
+  assert.deepStrictEqual(missing, [], 'bảng chưa có trong danh sách sao lưu');
+  const extra = [...listed].filter(t => !made.has(t));
+  assert.deepStrictEqual(extra, [], 'bảng trong danh sách sao lưu không có trong migration');
+});
+
+test('tình trạng: chưa có bản nào / đang chạy / đã sao lưu / quá 36 giờ / lần gần nhất lỗi', () => {
+  const b = B(), now = new Date('2026-12-23T08:00:00Z');
+  assert.strictEqual(b.statusOf([], now).tone, 'fail');
+  const ok = { status: 'done', kind: 'auto', started_at: '2026-12-22T19:00:00Z', finished_at: '2026-12-22T19:04:00Z' };
+  assert.deepStrictEqual([b.statusOf([ok], now).tone, b.statusOf([ok], now).text], ['pass', 'Đã sao lưu']);
+  assert.strictEqual(b.statusOf([{ status: 'running', started_at: '2026-12-23T07:59:00Z' }, ok], now).tone, 'run');
+  const old = Object.assign({}, ok, { finished_at: '2026-12-20T19:04:00Z' });
+  assert.match(b.statusOf([old], now).text, /Quá hạn: .*2 ngày/);
+  assert.strictEqual(b.statusOf([{ status: 'error', started_at: '2026-12-23T07:00:00Z' }, ok], now).tone, 'warn');
+});
+
+test('tiến trình: phần trăm theo số bảng xong, bảng đang chạy, tên tiếng Việt', () => {
+  const b = B();
+  const tasks = b.TABLES.map((x, i) => ({ t: x.t, rows: i < 8 ? 10 : i === 8 ? 3000 : 0, done: i < 8 }));
+  const p = b.progressOf({ status: 'running', progress: { i: 8, tasks } });
+  assert.strictEqual(p.pct, Math.round((100 * 8) / b.TABLES.length));
+  assert.strictEqual(p.current, 'Số đo');
+  assert.strictEqual(p.currentRows, 3000);
+  assert.strictEqual(p.tasks[8].now, true);
+  assert.strictEqual(b.progressOf({ status: 'done', progress: { i: 19, tasks } }).pct, 100);
+  assert.strictEqual(b.fmtBytes(15 * 1048576), '15,0 MB');
+});
+
+test('Edge Function, hàm thuần: đường dẫn trang, ghép trang không phân tích, tên thư mục theo giờ VN, dọn bản cũ', () => {
+  const f = fnCtx();
+  const spec = t => f.TABLES.find(x => x.t === t);
+  assert.strictEqual(f.pagePath(spec('measurements'), { last: 1000 }), 'measurements?select=*&order=id.asc&limit=1000&id=gt.1000');
+  assert.strictEqual(f.pagePath(spec('test_sessions'), { last: null }, 'id'), 'test_sessions?select=id&order=id.asc&limit=20');
+  assert.strictEqual(f.pagePath(spec('field_assignments'), { off: 2000 }), 'field_assignments?select=*&order=session_id.asc,user_id.asc&limit=1000&offset=2000');
+  assert.strictEqual(f.joinPages(['[{"a":1},{"a":2}]', '[]', ' [ {"a":3} ] ']), '[{"a":1},{"a":2},{"a":3}]');
+  assert.strictEqual(f.stampOf(new Date('2026-12-22T19:00:00Z')), '2026-12-23_0200');
+  const now = new Date('2026-12-22T20:00:00Z'); // 3:00 sáng 23/12 giờ VN
+  const names = ['2026-12-21_0200', '2026-11-25_0200', '2026-11-20_0200', '2026-11-01_0200', '2026-11-02_0200', '2026-10-05_0200', '2026-10-06_1015',
+    '2025-12-01_0200', '2025-11-30_0200', 'khac'];
+  assert.deepStrictEqual(J(f.pruneList(names, now)).sort(), ['2025-11-30_0200', '2026-10-06_1015', '2026-11-02_0200', '2026-11-20_0200'].sort());
+});

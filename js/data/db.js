@@ -419,6 +419,35 @@
   const equipmentSessions = async id => chk(await need().from('v_session_list').select('*').eq('equipment_id', id).order('test_date', { ascending: false }).limit(200));
   const sessionFindings = async sessionId => chk(await need().from('test_findings').select('section, item, location, status, measured, limit_text').eq('session_id', sessionId).in('status', ['fail', 'warn', 'pass']));
   const equipmentDocs = async id => chk(await need().from('documents').select('*').eq('equipment_id', id).order('created_at', { ascending: false }).limit(100));
+  // Sao lưu tự động (X43, admin): nhật ký backup_runs, trạng thái cài đặt (lịch, Vault), gọi Edge Function backup
+  const backupRuns = async (limit = 30) => chk(await need().from('backup_runs').select('id, kind, status, started_at, finished_at, heartbeat_at, folder_name, folder_url, progress, n_rows, n_bytes, steps, error').order('started_at', { ascending: false }).limit(limit));
+  const backupSetup = async () => chk(await need().rpc('backup_setup_status'));
+  // Đọc cả bảng để tải bản sao .zip: duyệt theo khóa (spec.key) hoặc offset (spec.order khóa ghép); onPage(số dòng đã đọc)
+  async function backupReadTable(spec, onPage) {
+    const rows = [], page = spec.heavy ? 20 : 1000;
+    let last = null;
+    for (;;) {
+      let q = need().from(spec.t).select('*').limit(page);
+      if (spec.key) { q = q.order(spec.key, { ascending: true }); if (last !== null) q = q.gt(spec.key, last); }
+      else { spec.order.split(',').forEach(c => { q = q.order(c, { ascending: true }); }); q = q.range(rows.length, rows.length + page - 1); }
+      const data = chk(await q);
+      rows.push(...data);
+      if (spec.key && data.length) last = data[data.length - 1][spec.key];
+      if (onPage) onPage(rows.length);
+      if (data.length < page) return rows;
+    }
+  }
+  async function backupCall(action, extra) {
+    const { data, error } = await need().functions.invoke('backup', { body: Object.assign({ action }, extra || {}) });
+    if (error) {
+      let msg = error.message;
+      try { const j = error.context && await error.context.json(); if (j && j.error) msg = j.error; } catch (e) { /* không có nội dung */ }
+      if (/Failed to send|NOT_FOUND|404/i.test(msg)) msg = 'Chưa triển khai Edge Function backup trên Supabase (xem hướng dẫn cài đặt)';
+      throw new Error(msg);
+    }
+    if (data && data.ok === false) throw new Error(data.error || 'Không thực hiện được');
+    return data;
+  }
 
   // ---------- Danh mục Trạm / Ngăn / Thiết bị (CRUD)
   const listSubstations = async () => pageAll(() => need().from('v_substations').select('*').order('name').order('id'));
@@ -570,7 +599,7 @@
     fieldStatus, fieldPeople, fieldJobs, fieldSetPhase, fieldSetAssignees, fieldPull, fieldPush, fieldUpload,
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentById, equipmentSessions, sessionFindings, equipmentDocs, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentById, equipmentSessions, sessionFindings, equipmentDocs, backupRuns, backupSetup, backupCall, backupReadTable, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',

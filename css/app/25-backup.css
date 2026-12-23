@@ -1,0 +1,31 @@
+/* Trang Sao lưu dữ liệu (admin) — js/ui/backup-ui.js */
+.bl-status { margin: 0 0 var(--sp-5); padding: var(--sp-5) var(--sp-6); border: 1px solid var(--line); border-left-width: 6px; border-radius: var(--r-lg); background: var(--surface-2); }
+.bl-status-v { font-size: var(--fs-lg); font-weight: 700; }
+.bl-status-s { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.bl-status.st-pass { border-color: var(--pass); background: var(--pass-bg); }
+.bl-status.st-pass .bl-status-v { color: var(--pass); }
+.bl-status.st-warn { border-color: var(--warn-line); background: var(--warn-bg); }
+.bl-status.st-warn .bl-status-v { color: var(--warn); }
+.bl-status.st-fail { border-color: var(--fail); background: var(--fail-bg); }
+.bl-status.st-fail .bl-status-v { color: var(--fail); }
+.bl-status.st-run { border-color: var(--accent); background: var(--brand-50); }
+.bl-status.st-run .bl-status-v { color: var(--accent); }
+
+.bl-run { margin: 0 0 var(--sp-5); padding: var(--sp-5); border: 1px solid var(--line); border-radius: var(--r-lg); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.bl-run-h { margin-bottom: var(--sp-3); }
+.bl-bar { display: block; width: 100%; height: 10px; margin: var(--sp-3) 0; accent-color: var(--accent); }
+.bl-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 0 var(--sp-6); margin: var(--sp-4) 0 0; padding: 0; list-style: none; font-size: var(--fs-xs); }
+.bl-tasks li { display: flex; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-1) 0; border-bottom: 1px dotted var(--line); }
+.bl-tasks li.now { color: var(--accent); font-weight: 700; }
+.bl-tasks li.skip { color: var(--faint); }
+
+.bl-hist { margin: 0 0 var(--sp-5); padding: 0; list-style: none; font-size: var(--fs-sm); }
+.bl-hist li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line-soft); }
+.bl-hist li > div { min-width: 0; overflow-wrap: anywhere; }
+
+.bl-setup, .bl-zip { margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.bl-setup summary, .bl-zip summary { cursor: pointer; font-weight: 700; }
+.bl-check { margin: var(--sp-4) 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.bl-check li { padding: var(--sp-2) 0; overflow-wrap: anywhere; }
+.bl-check li.ok > span { color: var(--pass); font-weight: 700; }
+.bl-check li.bad > span { color: var(--fail); font-weight: 700; }

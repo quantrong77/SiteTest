@@ -120,7 +120,7 @@
             <span>${DB.role === 'none' ? 'Tài khoản đang chờ quản trị viên duyệt — chưa xem được số liệu trong CSDL.' : DB.role === 'viewer' ? 'Bạn xem được số liệu nhưng chưa lưu được. Đề nghị quản trị viên cấp quyền Nhập liệu.' : DB.role === 'admin' ? 'Toàn quyền danh mục, biên bản và người dùng.' : DB.role === 'field' ? 'Nhập số ở hiện trường vào biên bản được giao. Văn phòng lưu và chốt biên bản.' : 'Lưu biên bản, nhập Test report, quản lý danh mục.'}</span>
             <span class="am-via">Đăng nhập bằng ${p.provider === 'google' ? 'Google' : 'email'}</span></div></div>
           <button class="am-item" role="menuitem" data-auth="db">Biên bản đã lưu</button>
-          ${DB.role === 'admin' ? `<div class="am-sec">Quản trị</div><button class="am-item" role="menuitem" data-auth="users">Người dùng & phân quyền${pend ? ` <span class="am-badge">${pend} chờ duyệt</span>` : ''}</button>` : ''}
+          ${DB.role === 'admin' ? `<div class="am-sec">Quản trị</div><button class="am-item" role="menuitem" data-auth="users">Người dùng & phân quyền${pend ? ` <span class="am-badge">${pend} chờ duyệt</span>` : ''}</button><button class="am-item" role="menuitem" data-auth="backup">Sao lưu dữ liệu</button>` : ''}
           <button class="am-item" role="menuitem" data-auth="signout">Đăng xuất</button>
         </div>`;
     } else {
@@ -351,6 +351,7 @@
     else if (a === 'signout') signOut();
     else if (a === 'db') { toggleMenu(false); App.go('db'); }
     else if (a === 'users') { toggleMenu(false); if (DB.role === 'admin') App.go('users'); }
+    else if (a === 'backup') { toggleMenu(false); if (DB.role === 'admin') App.go('backup'); }
     else if (a === 'close') closeDialog();
     else if (a === 'pw') {
       const i = $('#adPass'), show = i.type === 'password';
