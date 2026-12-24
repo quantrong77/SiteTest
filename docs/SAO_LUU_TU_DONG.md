@@ -121,6 +121,37 @@ Trong dashboard dự án Supabase:
 
 ## Khôi phục
 
-Mỗi tệp `<bảng>.NNNN.json` là mảng các dòng đúng như trong bảng Supabase; `manifest.json` liệt kê thứ tự bảng
-(theo thứ tự nạp lại được: danh mục → thiết bị → biên bản → số đo → …). Công cụ nạp lại vào một dự án Supabase mới
-sẽ làm ở bước sau.
+Mỗi tệp `<bảng>.NNNN.json` là mảng các dòng đúng như trong bảng Supabase; `manifest.json` liệt kê các bảng và số dòng.
+
+**Nguyên tắc:** khôi phục **chỉ thêm dòng còn thiếu**. Dòng đã có trong CSDL (trùng khóa) giữ nguyên — không ghi đè,
+không xóa. Chạy lại nhiều lần không sinh dòng trùng. Giữ nguyên id cũ của mọi dòng.
+
+**Cài một lần:** SQL Editor → chạy `supabase/migrations/20261224000100_backup_restore.sql` (hàm `backup_restore_rows`, chỉ admin gọi được).
+
+**Các bước** (tài khoản admin, trang **Sao lưu dữ liệu** → mục **Khôi phục từ bản sao lưu**):
+
+1. Lấy bản sao lưu: trên Drive mở thư mục **Sao lưu Site Test Report**, bấm chuột phải thư mục ngày cần dùng → **Tải xuống**
+   (Drive tự nén thành .zip). Hoặc dùng tệp .zip từ nút **Tải bản sao .zip**.
+2. Ở ô **Tệp bản sao lưu** chọn tệp .zip (hoặc chọn nhiều tệp .json). Trang hiện ngày của bản sao và số dòng từng bảng.
+3. Bấm **Xem trước**: số dòng sẽ thêm / đã có của từng bảng. Bước này không ghi gì.
+4. Bấm **Khôi phục** → xác nhận. Trang nạp lần lượt từng bảng (bảng cha trước), có thanh tiến trình. Giữ trang mở tới khi xong.
+5. Xong: trang báo số dòng đã thêm và các dòng không nạp được (nếu có, kèm lý do). Tải lại trang (F5) để thấy dữ liệu.
+   Nếu bị ngắt giữa chừng (mất mạng), chạy lại bước 4 — chỉ phần còn thiếu được thêm.
+
+**Dựng lại trên dự án Supabase mới** (khi dự án cũ hỏng hẳn):
+
+1. Tạo dự án Supabase mới, chạy lần lượt mọi tệp trong `supabase/migrations/` (theo thứ tự tên).
+2. Cập nhật địa chỉ và khóa anon của dự án mới cho app (như lúc cài app ban đầu), đăng ký tài khoản của bạn,
+   rồi cấp vai trò admin cho tài khoản đó trong SQL Editor:
+   `update public.app_users set role = 'admin' where user_id = (select id from auth.users where email = '<email của bạn>');`
+3. Làm theo các bước khôi phục ở trên.
+4. Mọi người đăng ký lại tài khoản; admin cấp lại vai trò và giao lại biên bản hiện trường.
+5. Muốn tiếp tục sao lưu tự động: làm lại Bước 2–5 ở đầu hướng dẫn này cho dự án mới.
+
+**Giới hạn:**
+- Tài khoản đăng nhập không nằm trong bản sao lưu (mật khẩu do Supabase giữ riêng). Khi khôi phục sang dự án mới:
+  vai trò và phân công hiện trường của tài khoản chưa có bị bỏ qua (trang báo số dòng); ô "người sửa" của tài khoản chưa có để trống.
+- Tệp Word / PDF / ảnh đính kèm không có trong bản sao lưu, nên không khôi phục được.
+- Bản sao lưu đọc lần lượt từng bảng trong khoảng nửa phút, không phải ảnh chụp tức thời: nếu có người sửa đúng lúc sao lưu,
+  một vài dòng con có thể thiếu dòng cha — trang báo "thiếu dòng cha" cho các dòng đó.
+- Trong lúc nạp, trigger của bảng tạm tắt (để giữ dữ liệu đúng như lúc sao lưu) rồi bật lại ngay; ràng buộc khóa vẫn kiểm tra.

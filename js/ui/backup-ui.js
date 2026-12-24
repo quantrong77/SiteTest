@@ -50,7 +50,7 @@
     if (!isAdmin()) return `<section class="panel">${HEAD}${States.empty('Chỉ tài khoản Quản trị xem và chạy sao lưu.')}</section>`;
     return `<section class="panel bl">${HEAD}<p>Mỗi ngày (giờ chọn ở mục Lịch sao lưu tự động), CSDL tự sao lưu toàn bộ dữ liệu thô (danh mục, biên bản, số đo, đánh giá…) thành tệp JSON vào Google Drive của chủ dự án. `
       + 'Không gồm tệp .docx / .pdf. Giữ mọi bản 30 ngày gần nhất và bản đầu tiên mỗi tháng trong 12 tháng.</p>'
-      + `<div id="blBody">${bodyHTML()}</div>${schedHTML()}${setupHTML()}${zipHTML()}</section>`;
+      + `<div id="blBody">${bodyHTML()}</div>${schedHTML()}${setupHTML()}${zipHTML()}${restoreHTML()}</section>`;
   }
 
   function bodyHTML() {
@@ -217,10 +217,122 @@
     S.zip = { done: true, name: fname, total };
   }
 
+  // ---------------------------------------------------------------- khôi phục từ bản sao lưu .zip / .json (X44)
+  // Chỉ thêm dòng còn thiếu (hàm backup_restore_rows): dòng đã có giữ nguyên. Xem trước chỉ đếm, không ghi.
+  /** src: tên tệp → đọc chữ; plan: Backup.restorePlan; man: manifest; phase: đang chạy ('read' | 'dry' | 'run'); done: lần chạy xong gần nhất;
+   * res: { bảng: tổng (Backup.addResult) }; cur: { i, n, label, rows } */
+  const R = { src: null, plan: null, man: null, name: '', phase: '', done: '', res: {}, cur: null, err: '' };
+  const rsSum = k => Object.values(R.res).reduce((a, x) => a + (Number(x[k]) || 0), 0);
+  function restoreHTML() {
+    const busy = !!R.phase, open = R.plan || R.err || busy ? ' open' : '';
+    let h = `<details class="bl-restore"${open}><summary>Khôi phục từ bản sao lưu (.zip / .json)</summary>`
+      + '<p class="note">Chọn tệp .zip của một bản sao lưu (nút Tải bản sao .zip ở trên, hoặc trên Drive bấm Tải xuống thư mục bản sao — Drive tự nén .zip), '
+      + 'hoặc chọn các tệp .json của bản sao. <b>Chỉ thêm dòng còn thiếu</b>: dòng đã có trong CSDL giữ nguyên, không ghi đè, không xóa. '
+      + 'Không khôi phục tệp Word / PDF và tài khoản đăng nhập.</p>'
+      + `<label class="field"><span>Tệp bản sao lưu</span><input type="file" id="blRestoreFile" accept=".zip,.json,application/zip,application/json" multiple${busy ? ' disabled' : ''}></label>`;
+    if (R.err) h += `<div class="callout warn" role="alert">${esc(R.err)}</div>`;
+    if (R.phase === 'read') h += '<p class="note">Đang đọc tệp…</p>';
+    if (R.plan && !R.err) {
+      const m = R.man || {}, rowsOf = t => { const x = (m.tables || []).find(y => y.table === t); return x ? x.rows : null; };
+      h += `<p>Bản sao lưu: <b>${esc(m.started ? vnTime(m.started) : R.name)}</b>${m.source === 'app-zip' ? ' (tải từ app)' : m.started ? ' (Drive)' : ''} · ${R.plan.tables.length} bảng`
+        + (R.plan.unknown.length ? ` · bỏ qua ${R.plan.unknown.length} tệp không phải dữ liệu bảng` : '') + '</p>';
+      if (R.cur && busy) h += `<progress class="bl-bar" max="${R.cur.n}" value="${R.cur.i}" aria-label="Tiến trình khôi phục">${R.cur.i}/${R.cur.n}</progress>`
+        + `<div>${R.phase === 'dry' ? 'Đang xem trước' : 'Đang khôi phục'} <b>${esc(R.cur.label)}</b> — ${num(R.cur.rows)} dòng</div>`;
+      const verb = R.done === 'run' || R.phase === 'run' ? 'đã thêm' : 'sẽ thêm';
+      h += '<ul class="bl-hist bl-rs">' + R.plan.tables.map(x => {
+        const r = R.res[x.t], n = rowsOf(x.t);
+        const detail = r ? `${verb} <b>${num(r.inserted)}</b> · đã có ${num(r.existing)}`
+          + (r.nouser ? ` · bỏ qua ${num(r.nouser)} (tài khoản không còn)` : '') + (r.nulled ? ` · ${num(r.nulled)} ô người sửa để trống` : '')
+          + (r.failed ? ` · <span class="st-fail">${num(r.failed)} dòng thiếu dòng cha</span>` : '')
+          + Object.entries(r.errors).map(([e, c]) => ` · <span class="st-fail">${num(c)} lỗi: ${esc(e)}</span>`).join('')
+          : (n != null ? `${num(n)} dòng trong bản sao` : `${x.files.length} tệp`);
+        return `<li><div><b>${esc(x.label)}</b><div class="note">${detail}</div></div></li>`;
+      }).join('') + '</ul>';
+      if (R.done && !busy) {
+        const fail = rsSum('failed') + Object.values(R.res).reduce((a, x) => a + Object.values(x.errors).reduce((p, c) => p + c, 0), 0);
+        h += R.done === 'dry'
+          ? `<div class="callout">Xem trước: sẽ thêm <b>${num(rsSum('inserted'))}</b> dòng, ${num(rsSum('existing'))} dòng đã có (giữ nguyên). Chưa ghi gì vào CSDL.</div>`
+          : `<div class="callout${fail ? ' warn' : ''}">Đã khôi phục: thêm <b>${num(rsSum('inserted'))}</b> dòng, ${num(rsSum('existing'))} dòng đã có giữ nguyên${fail ? `, <b>${num(fail)} dòng không nạp được</b> (xem từng bảng)` : ''}. Tải lại trang (F5) để thấy dữ liệu.</div>`;
+      }
+      h += `<div class="row-actions"><button type="button" class="btn small" data-bl="rs-dry"${busy ? ' disabled' : ''}>Xem trước</button>`
+        + `<button type="button" class="btn small primary" data-bl="rs-run"${busy ? ' disabled' : ''}>Khôi phục</button>`
+        + `<button type="button" class="btn small" data-bl="rs-clear"${busy ? ' disabled' : ''}>Bỏ chọn tệp</button></div>`;
+    }
+    return h + '</details>';
+  }
+  async function rsPick(files) {
+    Object.assign(R, { src: null, plan: null, man: null, name: '', done: '', res: {}, cur: null, err: '', phase: 'read' });
+    App.renderMain();
+    try {
+      const list = Array.from(files || []);
+      if (!list.length) throw new Error('Chưa chọn tệp');
+      const src = {};
+      for (const f of list) {
+        if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) throw new Error('Thiếu thư viện đọc .zip');
+          const z = await JSZip.loadAsync(f);
+          Object.values(z.files).forEach(e => { if (!e.dir) src[e.name] = () => e.async('string'); });
+        } else if (/\.json$/i.test(f.name)) src[f.name] = () => f.text();
+      }
+      const plan = B().restorePlan(Object.keys(src));
+      if (plan.error) throw new Error(plan.error);
+      if (!plan.tables.length) throw new Error('Không thấy tệp dữ liệu bảng (<bảng>.0001.json) trong tệp đã chọn');
+      R.src = src; R.plan = plan; R.name = list.map(f => f.name).join(', ');
+      if (plan.manifest) { try { R.man = JSON.parse(await src[plan.manifest]()); } catch (e) { R.man = null; } }
+    } catch (err) { R.err = err.message; }
+    R.phase = '';
+    App.renderMain();
+  }
+  async function rsGo(dry) {
+    if (!dry) {
+      const msg = `Khôi phục ${R.plan.tables.length} bảng từ bản sao lưu ${R.man && R.man.started ? vnTime(R.man.started) : R.name}? `
+        + 'Chỉ thêm các dòng còn thiếu; dòng đã có trong CSDL giữ nguyên, không bị ghi đè hay xóa.';
+      if (!(await AppDialog.confirm(msg, { ok: 'Khôi phục' }))) return;
+    }
+    R.phase = dry ? 'dry' : 'run'; R.done = ''; R.res = {}; R.err = '';
+    const n = R.plan.tables.length;
+    try {
+      for (let i = 0; i < n; i++) {
+        const x = R.plan.tables[i];
+        R.cur = { i, n, label: x.label, rows: 0 }; App.renderMain();
+        let acc = B().addResult(null, {}), retry = [];
+        for (const f of x.files) {
+          const rows = JSON.parse(await R.src[f]());
+          if (!Array.isArray(rows)) throw new Error(`Tệp ${f} không phải danh sách dòng`);
+          for (const part of B().chunkRows(rows)) {
+            const r = await DB.backupRestoreRows(x.t, part, dry);
+            acc = B().addResult(acc, r); retry = retry.concat(r.retry || []);
+            R.cur.rows += part.length; R.res[x.t] = acc; App.renderMain();
+          }
+        }
+        // Dòng thiếu dòng cha (vd máy con nằm trước máy mẹ trong tệp): gửi lại tới khi không thêm được nữa
+        while (retry.length && !dry) {
+          let more = [], added = 0;
+          for (const part of B().chunkRows(retry)) {
+            const r = await DB.backupRestoreRows(x.t, part, false);
+            added += Number(r.inserted) || 0; acc.inserted += Number(r.inserted) || 0; acc.existing += Number(r.existing) || 0; more = more.concat(r.retry || []);
+          }
+          retry = more;
+          if (!added) break;
+        }
+        acc.failed = retry.length; R.res[x.t] = acc;
+      }
+      R.done = dry ? 'dry' : 'run';
+      if (!dry) App.toast(`Đã khôi phục: thêm ${num(rsSum('inserted'))} dòng`);
+    } catch (err) {
+      R.err = (dry ? 'Xem trước dừng: ' : 'Khôi phục dừng giữa chừng (các dòng đã thêm vẫn giữ; chạy lại sẽ chỉ thêm phần còn thiếu): ')
+        + (/backup_restore_rows|PGRST202|schema cache/i.test(err.message) ? 'Chưa chạy migration 20261224000100_backup_restore.sql' : err.message);
+    }
+    R.phase = ''; R.cur = null;
+    App.renderMain();
+  }
+
   // ---------------------------------------------------------------- sự kiện
   async function action(act, b) {
     if (act === 'reload') { await load(); return; }
     if (act === 'check') { await check(); return; }
+    if (act === 'rs-dry' || act === 'rs-run') { if (R.plan && !R.phase) await rsGo(act === 'rs-dry'); return; }
+    if (act === 'rs-clear') { Object.assign(R, { src: null, plan: null, man: null, name: '', done: '', res: {}, cur: null, err: '' }); App.renderMain(); return; }
     if (act === 'sched-save' || act === 'sched-off') { await saveSched(act === 'sched-save'); return; }
     if (act === 'zip') {
       try { await zip(); } catch (err) { S.zip = { err: err.message }; }
@@ -246,6 +358,10 @@
     if (!b || !b.dataset.bl) return;
     action(b.dataset.bl, b).catch(err => App.toast('Lỗi: ' + err.message, true));
   });
+  document.addEventListener('change', e => {
+    const t = /** @type {HTMLInputElement} */ (e.target);
+    if (t && t.id === 'blRestoreFile' && t.files) rsPick(t.files).catch(err => App.toast('Lỗi: ' + err.message, true));
+  });
   function afterRender() { if (!S.runs && isAdmin()) load(); else schedule(); }
   function reset() { clearTimeout(S.timer); S.runs = null; S.err = null; S.setup = null; S.setupErr = ''; S.sched = undefined; S.schedDb = null; }
 
@@ -263,5 +379,5 @@
   }
   document.addEventListener('auth:changed', () => { reset(); setTimeout(nag, 1500); });
 
-  window.BackupUI = { render, afterRender, reset, nag, _state: S };
+  window.BackupUI = { render, afterRender, reset, nag, _state: S, _restore: R };
 })();

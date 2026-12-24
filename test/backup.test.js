@@ -94,3 +94,37 @@ test('lần sao lưu tự động kế tiếp theo giờ Việt Nam', () => {
   assert.strictEqual(b.nextRun(10, now).toISOString(), '2026-12-24T03:00:00.000Z');
   assert.strictEqual(b.nextRun(0, now).toISOString(), '2026-12-23T17:00:00.000Z');
 });
+
+test('khôi phục: lập kế hoạch từ tên tệp (zip của Drive / app, tệp .json lẻ), thứ tự bảng cha trước', () => {
+  const b = B();
+  const p = b.restorePlan(['2026-12-23_0200/', '2026-12-23_0200/measurements.0002.json', '2026-12-23_0200/measurements.0001.json',
+    '2026-12-23_0200/equipment.0001.json', '2026-12-23_0200/manifest.json', '2026-12-23_0200/ghi-chu.txt', '__MACOSX/._x.json']);
+  assert.strictEqual(p.manifest, '2026-12-23_0200/manifest.json');
+  assert.deepStrictEqual(J(p.tables.map(x => [x.t, x.files])), [['equipment', ['2026-12-23_0200/equipment.0001.json']],
+    ['measurements', ['2026-12-23_0200/measurements.0001.json', '2026-12-23_0200/measurements.0002.json']]]);
+  assert.deepStrictEqual(J(p.unknown), ['2026-12-23_0200/ghi-chu.txt']);
+  const lẻ = b.restorePlan(['test_sessions.0001.json', 'substations.0001.json', 'bang_la.0001.json']);
+  assert.strictEqual(lẻ.manifest, null);
+  assert.deepStrictEqual(J(lẻ.tables.map(x => x.t)), ['substations', 'test_sessions']);
+  assert.deepStrictEqual(J(lẻ.unknown), ['bang_la.0001.json']);
+  assert.match(b.restorePlan(['a/manifest.json', 'b/manifest.json']).error, /nhiều bản sao lưu/);
+});
+
+test('khôi phục: chia đợt theo số dòng và dung lượng; dòng lớn đi một mình; cộng kết quả', () => {
+  const b = B();
+  const rows = Array.from({ length: 1200 }, (_, i) => ({ id: i }));
+  assert.deepStrictEqual(J(b.chunkRows(rows).map(c => c.length)), [500, 500, 200]);
+  const big = [{ x: 'a'.repeat(900) }, { x: 'b' }, { x: 'c'.repeat(900) }];
+  assert.deepStrictEqual(J(b.chunkRows(big, 1000, 500).map(c => c.length)), [2, 1]);
+  assert.deepStrictEqual(J(b.chunkRows([])), []);
+  let a = b.addResult(null, { total: 3, inserted: 2, existing: 1, errors: { 'lỗi x': 1 } });
+  a = b.addResult(a, { total: 2, inserted: 1, nouser: 1, errors: { 'lỗi x': 2 } });
+  assert.deepStrictEqual(J(a), { total: 5, inserted: 3, existing: 1, nouser: 1, nulled: 0, failed: 0, errors: { 'lỗi x': 3 } });
+});
+
+test('khôi phục: hàm SQL cho phép đúng các bảng được sao lưu', () => {
+  const sql = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261224000100_backup_restore.sql'), 'utf8');
+  const m = /allowed constant text\[\] := array\[([^\]]+)\]/.exec(sql);
+  const allowed = m[1].match(/'([a-z_]+)'/g).map(x => x.slice(1, -1));
+  assert.deepStrictEqual(allowed, J(B().TABLES.map(x => x.t)));
+});

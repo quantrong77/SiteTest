@@ -80,5 +80,44 @@
     return d;
   }
 
-  window.Backup = { TABLES, OVERDUE_H, KIND, STATUS, labelOf, fmtBytes, statusOf, progressOf, scheduleOf, nextRun };
+  // ---------------------------------------------------------------- khôi phục (X44)
+  /** Lập kế hoạch khôi phục từ tên các tệp (trong .zip của Drive / của app, hoặc các tệp .json chọn lẻ):
+   * `<bảng>.<nnnn>.json` xếp theo thứ tự nạp (bảng cha trước), `manifest.json` nếu có.
+   * @param {string[]} names @returns {{ manifest: string|null, tables: { t: string, label: string, files: string[] }[], unknown: string[], error?: string }} */
+  function restorePlan(names) {
+    const list = (names || []).filter(n => n && !/\/$/.test(n) && !/(^|\/)(__MACOSX|\.)/.test(n));
+    const mans = list.filter(n => /(^|\/)manifest\.json$/.test(n));
+    if (mans.length > 1) return { manifest: null, tables: [], unknown: [], error: 'Tệp có nhiều bản sao lưu (nhiều manifest.json) — chọn một bản' };
+    const by = {}, unknown = [];
+    list.forEach(n => {
+      if (mans[0] === n) return;
+      const m = /(?:^|\/)([a-z_]+)\.(\d{4})\.json$/.exec(n);
+      if (m && TABLES.some(x => x.t === m[1])) (by[m[1]] = by[m[1]] || []).push(n);
+      else unknown.push(n);
+    });
+    const tables = TABLES.filter(x => by[x.t]).map(x => ({ t: x.t, label: x.label, files: by[x.t].sort() }));
+    return { manifest: mans[0] || null, tables, unknown };
+  }
+  /** Chia các dòng thành từng đợt gửi lên CSDL (giới hạn số dòng và dung lượng; dòng lớn hơn giới hạn đi một mình)
+   * @param {any[]} rows @param {number} [maxBytes] @param {number} [maxRows] @returns {any[][]} */
+  function chunkRows(rows, maxBytes = 800000, maxRows = 500) {
+    const out = [];
+    let cur = [], size = 0;
+    (rows || []).forEach(r => {
+      const b = JSON.stringify(r).length + 1;
+      if (cur.length && (cur.length >= maxRows || size + b > maxBytes)) { out.push(cur); cur = []; size = 0; }
+      cur.push(r); size += b;
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  /** Cộng kết quả một đợt (backup_restore_rows) vào tổng của bảng */
+  function addResult(acc, res) {
+    const a = acc || { total: 0, inserted: 0, existing: 0, nouser: 0, nulled: 0, failed: 0, errors: {} };
+    ['total', 'inserted', 'existing', 'nouser', 'nulled'].forEach(k => { a[k] += Number(res && res[k]) || 0; });
+    Object.entries((res && res.errors) || {}).forEach(([m, n]) => { a.errors[m] = (a.errors[m] || 0) + Number(n); });
+    return a;
+  }
+
+  window.Backup = { TABLES, OVERDUE_H, KIND, STATUS, labelOf, fmtBytes, statusOf, progressOf, scheduleOf, nextRun, restorePlan, chunkRows, addResult };
 })();

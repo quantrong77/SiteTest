@@ -423,6 +423,8 @@
   const backupRuns = async (limit = 30) => chk(await need().from('backup_runs').select('id, kind, status, started_at, finished_at, heartbeat_at, folder_name, folder_url, progress, n_rows, n_bytes, steps, error').order('started_at', { ascending: false }).limit(limit));
   const backupSetup = async () => chk(await need().rpc('backup_setup_status'));
   // Giờ sao lưu hằng ngày (giờ Việt Nam 0–23, null: giữ giờ cũ) và bật / tắt sao lưu tự động — admin
+  // Khôi phục (X44, admin): nạp một đợt dòng của một bảng — chỉ thêm dòng còn thiếu; dry: chỉ đếm
+  const backupRestoreRows = async (table, rows, dry) => chk(await need().rpc('backup_restore_rows', { p_table: table, p_rows: rows, p_dry: !!dry }));
   const backupSetSchedule = async (enabled, hour) => chk(await need().rpc('backup_set_schedule', { p_enabled: enabled, p_hour: hour == null ? null : hour }));
   // Đọc cả bảng để tải bản sao .zip: duyệt theo khóa (spec.key) hoặc offset (spec.order khóa ghép); onPage(số dòng đã đọc)
   async function backupReadTable(spec, onPage) {
@@ -601,7 +603,7 @@
     fieldStatus, fieldPeople, fieldJobs, fieldSetPhase, fieldSetAssignees, fieldPull, fieldPush, fieldUpload,
     connect, cfgGet, checkConfig, siteCfg, refreshUser, signIn, signUp, signOut, signInWithGoogle, resetPassword, updatePassword, onAuthChange, authInit, saveField, importFactory, findExisting, uploadDoc, downloadDoc,
     listSessions, listFactorySessions, factoryMeasurements, updateFactory, deleteFactory,
-    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentById, equipmentSessions, sessionFindings, equipmentDocs, backupRuns, backupSetup, backupSetSchedule, backupCall, backupReadTable, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
+    latestForm, findSessions, listLocations, updateLocation, listGroups, listGroupMembers, createGroup, replaceGroupMember, replaceComponent, loadSession, deleteSession, deleteDraft, listDocs, listEquipment, equipmentById, equipmentSessions, sessionFindings, equipmentDocs, backupRuns, backupSetup, backupSetSchedule, backupRestoreRows, backupCall, backupReadTable, equipmentRated, trend, trendForSerials, abnormalData, listSubstations, listBays, listClasses, listKTables, listCriteria, saveCriteria, deleteCriteria, listMakerCriteria, saveMakerCriteria, deleteMakerCriteria, listLibrary, saveLibraryDoc, deleteLibraryDoc, uploadLibraryFile, removeLibraryFile, libraryFileUrl, listGuides, saveGuide, deleteGuide, uploadGuideImage, guideImageUrls, crud, listUsers, setUserRole,
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',
