@@ -126,14 +126,29 @@ function foldText(x) { return String(x == null ? '' : x).normalize('NFD').replac
 
 // Một hàng bảng: vals (chữ theo cột), labels (tên cột), ref (hàng tham chiếu cùng bảng), fields (ô một giá trị), fopts (lựa chọn của ô)
 // → { status: 'pass'|'warn'|'fail'|'info', text } ; hàng chưa nhập → null
-function evalRule(rule, vals, labels, ref, fields, fopts) {
+// Lý do thí nghiệm "Sau lắp đặt" / "Sau sửa chữa, đại tu" → ngưỡng thiết bị mới (như app)
+function isNewReason(fields) { return /^\s*sau\s+lắp\s+đặt|sửa\s+chữa|đại\s+tu/i.test(String((fields || {})['meta.reason'] || '')); }
+// Mọi số trong một ô (vd "0,5 / 0,62") → mảng số
+function numsOf(x) { return (String(x == null ? '' : x).match(/\d+(?:[.,]\d+)?/g) || []).map(parseNum).filter(function (v) { return !isNaN(v); }); }
+
+// keys: mã cột của các ô trong vals (cùng thứ tự) — dùng cho quy tắc so hai cột (ratio)
+function evalRule(rule, vals, labels, ref, fields, fopts, keys) {
   var idx = [];
   vals.forEach(function (v, i) { if (String(v == null ? '' : v).trim() !== '') idx.push(i); });
   if (!rule || !idx.length) return null;
+  fields = fields || {}; fopts = fopts || {}; keys = keys || [];
   var checks = [];
-  var add = function (status, text) { checks.push({ status: status, text: text }); };
+  // review: kết quả chỉ ở mức "Cần xem xét" (số hiện trường chưa quy đổi, tiêu chí tham khảo)
+  var add = function (status, text, review) { checks.push({ status: status, text: text, review: !!review }); };
   var n = function (i) { return parseNum(vals[i]); };
-  var bad = idx.filter(function (i) { return rule.ok === undefined && isNaN(n(i)); });
+  // ngưỡng [thiết bị mới, đang vận hành] theo ô Lý do thí nghiệm
+  var noReason = false;
+  var pickNO = function (x) {
+    if (!Array.isArray(x)) return x;
+    if (!String(fields['meta.reason'] || '').trim()) noReason = true;
+    return isNewReason(fields) ? x[0] : x[1];
+  };
+  var bad = idx.filter(function (i) { return rule.ok === undefined && !rule.auxR && isNaN(n(i)); });
   if (bad.length) add('info', 'không đọc được số ở ' + bad.map(function (i) { return labels[i]; }).join(', '));
   var good = idx.filter(function (i) { return !isNaN(n(i)); });
   var u = rule.unit ? ' ' + rule.unit : '';
@@ -142,13 +157,86 @@ function evalRule(rule, vals, labels, ref, fields, fopts) {
     if (ng.length) add('fail', 'không đạt ở ' + ng.map(function (i) { return labels[i]; }).join(', '));
     else add('pass', 'kiểm tra đạt');
   }
-  var limit = function (lim, isMin, what) {
-    var out = good.filter(function (i) { return isMin ? n(i) < lim : n(i) > lim; });
-    if (out.length) add('fail', out.map(function (i) { return labels[i] + ' ' + fmtNum(n(i)); }).join(', ') + (isMin ? ' < ' : ' > ') + fmtNum(lim) + u + (what || ''));
-    else if (good.length) add('pass', (isMin ? '≥ ' : '≤ ') + fmtNum(lim) + u + (what || ''));
+  var failSt = rule.soft ? 'warn' : 'fail';
+  // strict: đạt khi lớn hơn hẳn (min) / nhỏ hơn hẳn (max) giới hạn
+  var limit = function (lim, isMin, what, strict) {
+    var out = good.filter(function (i) { return strict ? (isMin ? n(i) <= lim : n(i) >= lim) : (isMin ? n(i) < lim : n(i) > lim); });
+    var sign = isMin ? (strict ? ' ≤ ' : ' < ') : (strict ? ' ≥ ' : ' > ');
+    if (out.length) add(failSt, out.map(function (i) { return labels[i] + ' ' + fmtNum(n(i)); }).join(', ') + sign + fmtNum(lim) + u + (what || ''), rule.soft);
+    else if (good.length) add('pass', (isMin ? (strict ? '> ' : '≥ ') : (strict ? '< ' : '≤ ')) + fmtNum(lim) + u + (what || ''));
   };
-  if (rule.min !== undefined) limit(rule.min, true);
-  if (rule.max !== undefined) limit(rule.max, false);
+  if (rule.min !== undefined) limit(pickNO(rule.min), true, rule.what, rule.strict);
+  if (rule.max !== undefined) limit(pickNO(rule.max), false, rule.what, rule.strict);
+  if (rule.warnAt !== undefined) {
+    var mx = pickNO(rule.max);
+    var hi = good.filter(function (i) { return n(i) >= rule.warnAt && !(mx !== undefined && n(i) > mx); });
+    if (hi.length) add('warn', hi.map(function (i) { return labels[i] + ' ' + fmtNum(n(i)); }).join(', ') + ' ≥ ' + fmtNum(rule.warnAt) + u + ': đo 1 năm/lần để đánh giá xu hướng', true);
+  }
+  if (rule.minField) {
+    var lm = parseNum(fields[rule.minField]);
+    if (!isNaN(lm)) limit(lm, true, ' (NSX)');
+    else add('info', 'chưa nhập giới hạn NSX — tham khảo');
+  }
+  if (rule.maxByField) { // vd tgδ C1 sứ theo loại cách điện (Bảng 52): đạt khi nhỏ hơn hẳn
+    var ft = String(fields[rule.maxByField.field] || '').trim(), lb = rule.maxByField.map[ft];
+    if (lb !== undefined) limit(lb, false, ' (' + (rule.maxByField.label || '') + ft + ')', true);
+    else add('info', 'chọn ' + (rule.maxByField.ask || 'loại') + ' ở ô phía trên để đánh giá');
+  }
+  if (rule.ratio && good.length) { // vd Kht = R60/R15 cùng hàng
+    var iN = keys.indexOf(rule.ratio.num), iD = keys.indexOf(rule.ratio.den);
+    var vN = iN >= 0 ? n(iN) : NaN, vD = iD >= 0 ? n(iD) : NaN;
+    if (!isNaN(vN) && !isNaN(vD) && vD > 0) {
+      var q = vN / vD;
+      if (q >= rule.ratio.min) add('pass', rule.ratio.label + ' = ' + fmtNum(q) + ' ≥ ' + fmtNum(rule.ratio.min));
+      else add('warn', rule.ratio.label + ' = ' + fmtNum(q) + ' < ' + fmtNum(rule.ratio.min) + (rule.ratio.why || ''), true);
+    }
+  }
+  if (rule.spreadAvg !== undefined && good.length >= 2) { // ΔR = (max − min) / trung bình × 100
+    var zs = good.map(n), z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
+    var avg = zs.reduce(function (a, x) { return a + x; }, 0) / zs.length;
+    var da = avg > 0 ? (z1 - z0) / avg * 100 : NaN;
+    if (!isNaN(da)) add(da <= rule.spreadAvg + 1e-9 ? 'pass' : failSt, 'lệch giữa các pha ' + fmtNum(da) + ' %' + (da <= rule.spreadAvg + 1e-9 ? ' ≤ ' : ' > ') + fmtNum(rule.spreadAvg) + ' %', rule.soft);
+  }
+  if (rule.rise && !isNewReason(fields)) { // tgδ tăng so với giá trị nhãn / xuất xưởng (hàng tham chiếu cùng bảng)
+    var rf = [], rw = [], rn = 0;
+    good.forEach(function (i) {
+      var b0 = parseNum((ref || [])[i]);
+      if (isNaN(b0) || b0 <= 0) return;
+      rn++;
+      var rr = (n(i) - b0) / b0 * 100;
+      if (rr > rule.rise.fail) rf.push(labels[i] + ' +' + fmtNum(rr) + ' %'); else if (rr >= rule.rise.warn) rw.push(labels[i] + ' +' + fmtNum(rr) + ' %');
+    });
+    if (rf.length) add('fail', rf.join(', ') + ' > ' + rule.rise.fail + ' % so với nhãn / xuất xưởng');
+    if (rw.length) add('warn', rw.join(', ') + ' tăng ' + rule.rise.warn + '–' + rule.rise.fail + ' % so với nhãn / xuất xưởng: đo thêm ở 15 Hz / 400 Hz', true);
+    if (rn && !rf.length && !rw.length) add('pass', 'tăng < ' + rule.rise.warn + ' % so với nhãn / xuất xưởng');
+  }
+  if (rule.devRef) { // lệch so với hàng tham chiếu (nhãn / định mức) cùng bảng; không có → ô thông tin chung
+    var D = rule.devRef, symm = D.symField ? /±\s*5/.test(String(fields[D.symField] || '')) : D.up === undefined;
+    var lo = symm ? -(D.sym !== undefined ? D.sym : D.tol) : (D.lo || 0), up = symm ? (D.sym !== undefined ? D.sym : D.tol) : D.up;
+    var dOut = [], dN = 0;
+    good.forEach(function (i) {
+      var r0 = parseNum((ref || [])[i]);
+      if (isNaN(r0) && D.refField && (D.refFieldAll || i === vals.length - 1)) r0 = parseNum(fields[D.refField]);
+      if (isNaN(r0) || r0 === 0) return;
+      dN++;
+      var dv = (n(i) - r0) / Math.abs(r0) * 100;
+      if (dv < lo - 1e-9 || dv > up + 1e-9) dOut.push(labels[i] + ' ' + (dv >= 0 ? '+' : '') + fmtNum(dv) + ' %');
+    });
+    var rng = symm ? '±' + fmtNum(up) + ' %' : '−' + fmtNum(-lo) + '/+' + fmtNum(up) + ' %';
+    if (dOut.length) add('fail', dOut.join(', ') + ' ngoài ' + rng + ' so với ' + (D.name || 'định mức'));
+    else if (dN) add('pass', 'trong ' + rng + ' so với ' + (D.name || 'định mức'));
+    else add('info', 'chưa có ' + (D.name || 'giá trị định mức') + ' để so');
+  }
+  if (rule.auxR) { // tiếp điểm phụ: ≤ 1 Ω mọi loại; ≤ 50 Ω chỉ với loại 2–10 A
+    var a1 = rule.auxR[0], a2 = rule.auxR[1], mxs = idx.map(function (i) { var xs = numsOf(vals[i]); return xs.length ? Math.max.apply(null, xs) : NaN; })
+      .filter(function (x) { return !isNaN(x); });
+    if (mxs.length) {
+      var am = Math.max.apply(null, mxs);
+      if (am > a2) add('fail', fmtNum(am) + ' Ω > ' + a2 + ' Ω');
+      else if (am > a1) add('pass', fmtNum(am) + ' Ω ≤ ' + a2 + ' Ω (tiếp điểm loại 2–10 A; loại 200 mA phải ≤ ' + a1 + ' Ω)');
+      else add('pass', '≤ ' + a1 + ' Ω');
+    } else add('info', 'không đọc được số');
+  }
   if (rule.maxField) {
     var lf = parseNum(fields[rule.maxField]);
     if (!isNaN(lf)) limit(lf, false, ' (NSX)');
@@ -190,12 +278,54 @@ function evalRule(rule, vals, labels, ref, fields, fopts) {
     else if (noRef.length < good.length) add('pass', '≤ ' + rule.times + ' lần giá trị khởi đầu');
     if (noRef.length) add('info', 'chưa có giá trị khởi đầu ' + noRef.join(', '));
   }
+  if (noReason && checks.length) add('info', 'chưa chọn Lý do thí nghiệm: đang lấy ngưỡng thiết bị đang vận hành');
+  return evalOut(checks);
+}
+function evalOut(checks) {
   if (!checks.length) return null;
   var rank = { info: 0, pass: 1, warn: 2, fail: 3 };
   var worst = checks.reduce(function (w, c) { return rank[c.status] > rank[w] ? c.status : w; }, 'info');
   var shown = worst === 'pass' ? checks : checks.filter(function (c) { return c.status !== 'pass'; });
   var text = shown.map(function (c) { return c.text; }).join('; ');
-  return { status: worst, text: (EV_WORD[worst] ? EV_WORD[worst] + ': ' : '') + text };
+  var word = worst === 'warn' && shown.every(function (c) { return c.status !== 'warn' || c.review; }) ? 'Cần xem xét' : EV_WORD[worst];
+  return { status: worst, text: (word ? word + ': ' : '') + text };
+}
+
+// So một cột giữa nhiều hàng của bảng (máy cắt: R tiếp xúc giữa các pha; độ không đồng thời trong pha / giữa các pha — Bảng 20).
+// rule.across = { rows: [[mã hàng, pha, chỗ cắt]], breaks, rc: giới hạn %, sync: [[mã cột, tên, trong pha (ms), giữa pha (ms)]] }
+// cell(mã hàng, mã cột) → chữ trong ô
+function evalAcross(A, cell) {
+  var checks = [];
+  var add = function (status, text) { checks.push({ status: status, text: text }); };
+  var num = function (rk, ck) { return parseNum(cell(rk, ck)); };
+  var lbl = function (r) { return A.breaks > 1 ? r[1] + r[2] : 'pha ' + r[1]; };
+  var any = A.rows.some(function (r) { return (A.sync || []).concat([['rc']]).some(function (s) { return String(cell(r[0], s[0]) || '').trim() !== ''; }); });
+  if (!any) return null;
+  if (A.rc !== undefined) {
+    for (var b = 1; b <= A.breaks; b++) {
+      var xs = A.rows.filter(function (r) { return r[2] === b; }).map(function (r) { return num(r[0], 'rc'); }).filter(function (x) { return !isNaN(x); });
+      if (xs.length < 2) continue;
+      var mn = Math.min.apply(null, xs), mx = Math.max.apply(null, xs), d = mn > 0 ? (mx - mn) / mn * 100 : NaN;
+      if (isNaN(d)) continue;
+      add(d <= A.rc + 1e-9 ? 'pass' : 'fail', 'R tiếp xúc lệch giữa các pha' + (A.breaks > 1 ? ' (chỗ cắt ' + b + ')' : '') + ' ' + fmtNum(d) + ' %' + (d <= A.rc + 1e-9 ? ' ≤ ' : ' > ') + A.rc + ' %');
+    }
+  }
+  (A.sync || []).forEach(function (s) {
+    var ck = s[0], name = s[1], inL = s[2], phL = s[3], all = [];
+    ['A', 'B', 'C'].forEach(function (ph) {
+      var pts = A.rows.filter(function (r) { return r[1] === ph; }).map(function (r) { return { x: num(r[0], ck), at: lbl(r) }; }).filter(function (p) { return !isNaN(p.x); });
+      all = all.concat(pts);
+      if (A.breaks > 1 && pts.length === A.breaks) {
+        var sp = Math.max.apply(null, pts.map(function (p) { return p.x; })) - Math.min.apply(null, pts.map(function (p) { return p.x; }));
+        add(sp <= inL + 1e-9 ? 'pass' : 'fail', 'không đồng thời ' + name + ' trong pha ' + ph + ' ' + fmtNum(sp) + ' ms' + (sp <= inL + 1e-9 ? ' ≤ ' : ' > ') + fmtNum(inL) + ' ms');
+      }
+    });
+    if (all.length === A.rows.length && all.length > 1) {
+      var sa = Math.max.apply(null, all.map(function (p) { return p.x; })) - Math.min.apply(null, all.map(function (p) { return p.x; }));
+      add(sa <= phL + 1e-9 ? 'pass' : 'fail', 'không đồng thời ' + name + ' giữa các pha ' + fmtNum(sa) + ' ms' + (sa <= phL + 1e-9 ? ' ≤ ' : ' > ') + fmtNum(phL) + ' ms');
+    }
+  });
+  return evalOut(checks);
 }
 
 function templateHasRules(t) {
@@ -230,13 +360,17 @@ function sheetEval(t, values) {
     if (!on || a.indexOf('#R|') !== 0) return null;
     var p = a.split('|'), rule = rules[p[1] + '|' + p[2]];
     if (!rule) return null;
-    var vals = rowVals[p[1] + '|' + p[2]], lbls = labels[p[1]] || [], ref = rule.ref ? rowVals[p[1] + '|' + rule.ref] : null;
-    if (rule.cols) { // quy tắc chỉ xét một số cột (vd bỏ cột điện áp đo, hàng kẹp)
-      var keep = (gkeys[p[1]] || []).map(function (k, i) { return rule.cols.indexOf(k) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
-      var pick = function (a) { return a ? keep.map(function (i) { return a[i]; }) : a; };
-      vals = pick(vals); lbls = pick(lbls); ref = pick(ref);
+    if (rule.across) {
+      var gk = gkeys[p[1]] || [];
+      return evalAcross(rule.across, function (rk, ck) { var rv = rowVals[p[1] + '|' + rk], ci = gk.indexOf(ck); return rv && ci >= 0 ? rv[ci] : ''; });
     }
-    return evalRule(rule, vals, lbls, ref, fields, fopts);
+    var vals = rowVals[p[1] + '|' + p[2]], lbls = labels[p[1]] || [], ref = rule.ref ? rowVals[p[1] + '|' + rule.ref] : null, keys = gkeys[p[1]] || [];
+    if (rule.cols) { // quy tắc chỉ xét một số cột (vd bỏ cột điện áp đo, hàng kẹp)
+      var keep = keys.map(function (k, i) { return rule.cols.indexOf(k) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+      var pick = function (a) { return a ? keep.map(function (i) { return a[i]; }) : a; };
+      vals = pick(vals); lbls = pick(lbls); ref = pick(ref); keys = pick(keys);
+    }
+    return evalRule(rule, vals, lbls, ref, fields, fopts, keys);
   });
 }
 
@@ -620,5 +754,5 @@ function capNhatTienDo() {
 // Node (test): xuất hàm thuần; trên Apps Script không có `module`
 if (typeof module !== 'undefined') {
   module.exports = { layoutRows: layoutRows, progressOf: progressOf, sheetName: sheetName, sectionSpan: sectionSpan, sectionInCycle: sectionInCycle,
-    cycleCode: cycleCode, templateById: templateById, parseNum: parseNum, evalRule: evalRule, sheetEval: sheetEval, NV: NV, C0: C0, EV: EV };
+    cycleCode: cycleCode, templateById: templateById, parseNum: parseNum, evalRule: evalRule, evalAcross: evalAcross, sheetEval: sheetEval, NV: NV, C0: C0, EV: EV };
 }

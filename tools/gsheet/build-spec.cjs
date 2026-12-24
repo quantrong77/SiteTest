@@ -9,6 +9,7 @@ const path = require('path');
 const h = require('../../test/harness.js');
 
 const OUT = path.join(__dirname, 'apps-script', 'Spec.gs');
+const { makeRules } = require('./rules.cjs');
 
 // Danh sách mẫu phiếu và chu kỳ lấy từ js/domain/field-sheet.js (app dùng chung khi nhập phiếu)
 const strip = s => String(s == null ? '' : s).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
@@ -28,7 +29,8 @@ function fieldRow(f) {
   return r;
 }
 
-function gridRows(g) {
+// rule(g, r, cols): quy tắc đánh giá nhanh của loại không khai báo sheetRule trong biểu mẫu (tools/gsheet/rules.cjs)
+function gridRows(g, rule) {
   if (g.readonly) return [];
   const cols = g.cols.filter(c => !c.calc && !c.auto && !c.read && !c.ref);
   const rows = g.rows.filter(r => !r.auto);
@@ -40,20 +42,21 @@ function gridRows(g) {
     const mask = cols.map(c => (g.skip && g.skip(r.k, c.k) ? '0' : '1')).join('');
     // sheetRule: quy tắc đánh giá nhanh của phiếu (cột L), khai báo ở hàng bảng của biểu mẫu app (chỉ ngưỡng QĐ 1901)
     // hàng chữ (vd kiểu loại, số chế tạo sứ): phần tử thứ 7 = 't' (phần tử thứ 6 là quy tắc hoặc null)
-    if (mask.includes('1')) out.push(['R', g.id, r.k, strip(r.label || r.defLabel || r.k), mask].concat(r.sheetRule || r.text ? [r.sheetRule || null] : [], r.text ? ['t'] : []));
+    const sr = r.sheetRule || (rule ? rule(g, r, cols) : null);
+    if (mask.includes('1')) out.push(['R', g.id, r.k, strip(r.label || r.defLabel || r.k), mask].concat(sr || r.text ? [sr || null] : [], r.text ? ['t'] : []));
   });
   return out.length > 1 ? out : [];
 }
 
-function sectionRows(sec) {
+function sectionRows(sec, rule) {
   const rows = [];
   const add = r => { if (r) rows.push(r); };
   (sec.fields || []).forEach(f => add(fieldRow(f)));
-  (sec.grids || []).forEach(g => rows.push(...gridRows(g)));
+  (sec.grids || []).forEach(g => rows.push(...gridRows(g, rule)));
   (sec.groups || []).forEach(gr => {
     const inner = [];
     (gr.fields || []).forEach(f => { const r = fieldRow(f); if (r) inner.push(r); });
-    (gr.grids || []).forEach(g => inner.push(...gridRows(g)));
+    (gr.grids || []).forEach(g => inner.push(...gridRows(g, rule)));
     if (inner.length) rows.push(['P', strip(gr.title)], ...inner);
   });
   return rows;
@@ -63,12 +66,15 @@ function buildSpec() {
   const ctx = h.load(h.CORE.concat(h.TI, h.TU, h.KH, h.MC, h.DCL, h.CSV, h.KK));
   const ET = ctx.EquipmentTypes;
   const { TEMPLATES, CYCLES } = ctx.FieldSheet;
+  const ruleFor = makeRules(ctx);
   const templates = TEMPLATES.map(t => {
     const T = ET.get(t.type);
     const cfg = T.normalizeCfg(Object.assign(T.defaultCfg(), t.cfg));
     const schema = T.buildSchema(cfg);
     const head = schema.head.map(fieldRow).filter(Boolean);
-    const sections = schema.sections.map(sec => ({ id: sec.id, no: sec.no, title: strip(sec.title), rows: sectionRows(sec) }))
+    const tpl = { type: t.type, cfg, schema };
+    const rule = (g, r, cols) => ruleFor(tpl, g, r, cols);
+    const sections = schema.sections.map(sec => ({ id: sec.id, no: sec.no, title: strip(sec.title), rows: sectionRows(sec, rule) }))
       .filter(s => s.rows.length);
     const remark = (schema.tail || []).filter(f => f.k === 'meta.remark').map(fieldRow).filter(Boolean);
     return {

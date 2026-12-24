@@ -311,14 +311,14 @@ Nên tạo phiếu khi còn có mạng; mất mạng vẫn nhập được nhưn
 - Tạo phiếu ở hiện trường thay cho bước 1–3 khi văn phòng chưa tạo. Thiết bị đã có phiếu chưa lấy vào app thì form hỏi **Mở phiếu đã có** hay **Vẫn tạo phiếu mới**: cùng lần thí nghiệm thì mở phiếu đã có. Thiết bị chưa có trong danh mục: bấm **Thiết bị không có trong danh mục**, gõ tên, chọn mẫu, và nhập số chế tạo trên phiếu để app khớp đúng thiết bị.
 - **Xóa phiếu** (cuối màn hình phiếu): form hỏi lại, nêu số ô đã nhập. Phiếu chuyển vào mục **Đã xóa** của danh sách: tab bị ẩn và đổi tên `XOA_…` trên Google Sheet, số liệu còn nguyên, HOME gạch ngang dòng phiếu, app không đọc tab này khi nhập .xlsx. Bấm **Khôi phục** để dùng lại. Chủ file xóa hẳn bằng menu **Phiếu hiện trường → Xóa hẳn các phiếu đã xóa** trên máy tính (không khôi phục được nữa, trừ lịch sử phiên bản của file).
 - Bỏ tích mục đã có số: form hỏi lại. Phiếu đã "Đã lấy vào app": form cảnh báo, phải bấm **Vẫn sửa**.
-- Dòng **Đánh giá nhanh** (CSV, DCL) tính theo số đã lưu của cả hàng.
+- Dòng **Đánh giá nhanh** tính theo số đã lưu của cả hàng (mọi mẫu).
 
 Nhập thẳng trên Google Sheet vẫn được, theo các quy tắc dưới đây.
 
 4. **Nhập số đo.**
    - Chỉ nhập vào **ô vàng**; ô xám là không áp dụng. Số thập phân gõ dấu phẩy, ví dụ `1,25`.
    - Hạng mục không làm: bỏ tích **Thực hiện**; các hàng của hạng mục ẩn đi và không tính vào tiến độ.
-   - Mẫu CSV, DCL có cột **Đánh giá nhanh** (cột L): tự ghi Đạt / Cảnh báo / Không đạt theo ngưỡng QĐ 1901 ngay khi nhập. Đây chỉ là đánh giá nhanh; kết luận BBTN vẫn xét tổng thể trong app.
+   - Mọi mẫu có cột **Đánh giá nhanh** (cột L): tự ghi Đạt / Cần xem xét / Cảnh báo / Không đạt theo ngưỡng QĐ 1901 ngay khi nhập (danh sách ngưỡng: `tools/gsheet/README.md`). Phiếu không so với số xuất xưởng, lần trước. Đây chỉ là đánh giá nhanh; kết luận BBTN vẫn xét tổng thể trong app.
    - Nơi đo hay mất sóng: trên app Google Sheets, menu ⋮ của file → bật **Khả dụng khi không có mạng**. Số nhập lúc mất mạng tự đồng bộ khi có mạng lại.
    - Nên dùng máy tính bảng hoặc laptop; điện thoại thì xoay ngang.
 5. **Báo xong.** Đổi **Trạng thái** ở đầu phiếu thành **Xong hiện trường**.

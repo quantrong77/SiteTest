@@ -139,6 +139,34 @@ Mẫu **Chống sét van** (QĐ 1901 Điều 15, Bảng 26 mục II) và **Dao c
 | R tiếp điểm phụ DCL | ≤ 50 Ω (loại 2–10 A) hoặc ≤ 1 Ω (loại 200 mA) |
 | Kiểm tra bên ngoài, thao tác, liên động, cao áp | chọn Đạt / Không đạt |
 
+### Đánh giá nhanh các mẫu khác (MBA, kháng dầu, máy cắt, TU, TI, kháng khô)
+
+Quy tắc khai báo ở [rules.cjs](rules.cjs), ngưỡng lấy đúng từ phần đánh giá của app. Phiếu chỉ thấy số của lần đo này, nên **không** có các tiêu chí so với giá trị khởi đầu / lần trước (R một chiều ±5 %, điện dung ±5 %, R60 giảm > 30 %), không quy đổi nhiệt độ, không tra Bảng 5, 10, 15 theo cấp điện áp. Ngưỡng "mới / vận hành" lấy theo ô **Lý do thí nghiệm** (Sau lắp đặt, Sau sửa chữa = mới); ô trống thì lấy ngưỡng vận hành và ghi chú.
+
+| Mẫu | Hạng mục | Ngưỡng |
+|---|---|---|
+| MBA, kháng dầu | Cách điện cuộn dây | Kht = R60/R15 ≥ 1,3; thấp hơn: **Cần xem xét** |
+| | Cách điện lõi từ, gông từ (MBA) | > 500 MΩ (mới), > 100 MΩ (vận hành) |
+| | tgδ cuộn dây | ≤ 1 %; vượt: **Cần xem xét** (số đo chưa quy về 20 °C) |
+| | R một chiều từng nấc | (Rmax − Rmin)/RTB ≤ 2 % giữa các pha |
+| | Tỷ số biến từng nấc (MBA) | lệch giữa các pha ≤ 0,5 % |
+| | tgδ C1 sứ | < Bảng 52 theo ô loại cách điện sứ; kháng dầu vận hành: tăng 70–100 % so với nhãn **Cần xem xét**, > 100 % Không đạt |
+| | Điện dung C1 sứ (kháng dầu) | ±5 % so với nhãn / xuất xưởng |
+| Máy cắt | Cách điện | sơ cấp – đất ≥ 1000 MΩ; mạch điều khiển, cuộn, động cơ ≥ 2 MΩ |
+| | Bảng thời gian (hàng cuối) | R tiếp xúc cùng chỗ cắt lệch giữa các pha ≤ 50 %; không đồng thời (Bảng 20): cắt ≤ 2,5 ms trong pha, ≤ 3,3 ms giữa pha; đóng ≤ 3,3 / ≤ 5 ms; tiếp điểm điện trở đóng trước ≤ 6,7 / ≤ 10 ms |
+| | Tiếp điểm phụ | ≤ 1 Ω đạt mọi loại; ≤ 50 Ω chỉ đạt với loại 2–10 A; > 50 Ω không đạt |
+| | Khí SF6 | độ ẩm < 200 ppmv; điểm sương ≤ −5 °C; tinh khiết > 98,5 % (mới) / > 97 %; SO2 < 2 (mới) / < 12 ppmv |
+| | Thao tác | chọn Đạt / Không đạt |
+| TU | Cách điện | sơ cấp TU kiểu tụ > 50 MΩ; thứ cấp > 200 MΩ (NSX không quy định) |
+| | tgδ toàn bộ TU (sơ đồ 1) | ≤ 1 %; ≥ 0,7 %: **Cần xem xét** (đo 1 năm/lần) |
+| TI | Cách điện thứ cấp | ≥ 200 MΩ (NSX không quy định) |
+| | tgδ | ≤ 0,5 % (mới), ≤ 1 % (vận hành); ≥ 0,7 %: **Cần xem xét** |
+| | Thử AC cuộn thứ cấp | chọn Đạt / Không đạt |
+| Kháng khô | Trở kháng | so hàng định mức (trống: ô trở kháng định mức chung): −0/+10 % hoặc ±5 % theo ô dung sai |
+| | Cách điện | ≥ giới hạn NSX nếu nhập; không nhập: tham khảo |
+
+Cập nhật: dán Code.gs, Spec.gs mới, chạy **Cài đặt / dựng lại mẫu**, rồi cập nhật lại bản triển khai Web App (giữ link cũ). Phiếu đã tạo trước bản này vẫn được đánh giá ở cột L khi sửa số, nhưng không có dòng tiêu đề "Đánh giá nhanh"; muốn đủ tiêu đề thì tạo phiếu mới.
+
 Đây là đánh giá nhanh tại hiện trường. Kết luận của BBTN vẫn phải xét tổng thể theo Điều 3: hướng dẫn NSX, số liệu xuất xưởng, các lần trước.
 
 ## Lấy số liệu (văn phòng)
