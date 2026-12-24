@@ -60,7 +60,8 @@
 
   // ------------------------------------------------------------------ trạng thái
   const WINDOWS = [['base', 'Từ mốc khởi đầu'], ['all', 'Tất cả các lần đo'], ['y3', '3 năm gần nhất'], ['y6', '6 năm gần nhất'], ['y10', '10 năm gần nhất'], ['custom', 'Tự chọn từ – đến']];
-  const LVL_FILTER = [['', 'Tất cả mức'], ['attn', 'Cần chú ý (vượt, dự báo, xu hướng)'], ['exceeded', 'Đã vượt ngưỡng'], ['predicted', 'Dự báo chạm ngưỡng'], ['trend', 'Có xu hướng'], ['stable', 'Ổn định'], ['insufficient', 'Chưa đủ số liệu']];
+  const LVL_FILTER = [['', 'Tất cả mức'], ['attn', 'Cần chú ý (vượt, xem xét, dự báo, xu hướng)'], ['exceeded', 'Đã vượt ngưỡng'], ['review', 'Cần xem xét'], ['predicted', 'Dự báo chạm ngưỡng'],
+    ['trend', 'Có xu hướng'], ['stable', 'Ổn định'], ['ref', 'Tham khảo (chưa có ngưỡng xu hướng)'], ['insufficient', 'Chưa đủ số liệu'], ['phase', 'Lệch giữa các pha vượt tiêu chí']];
   const T = {
     equipment: null, eqErr: null, eqId: '', eqQ: '', withChildren: true, data: null, dataErr: null, loadedFor: '',
     win: 'base', from: '', to: '', fcOn: true, fcYears: 3, axis: 'value', items: null, phases: null, lvl: '',
@@ -83,8 +84,9 @@
     h += `<div class="field"><label for="trAxis">Trục giá trị</label><select id="trAxis"><option value="value" ${T.axis === 'value' ? 'selected' : ''}>Giá trị đo (quy đổi)</option><option value="pct" ${T.axis === 'pct' ? 'selected' : ''}>% so với giá trị khởi đầu</option></select></div>`;
     h += '</div>';
     h += '<div class="callout">So sánh theo giá trị quy đổi chuẩn khi có (R cách điện, tgδ @20 °C; R một chiều @75 °C). % thay đổi tính so với giá trị khởi đầu: '
-      + 'lần sau sửa chữa được lấy làm khởi đầu mới → xuất xưởng → sau lắp đặt → lần đo sớm nhất. Ngưỡng xu hướng chỉ có ở các hạng mục QĐ 1901 quy định so với giá trị khởi đầu; '
-      + 'hạng mục khác chỉ kiểm định có xu hướng hay không. Đánh giá cuối cùng vẫn phải xét tổng thể theo Điều 3 QĐ 1901.</div>';
+      + 'lần sau sửa chữa được lấy làm khởi đầu mới → xuất xưởng → sau lắp đặt → lần đo xa nhất (cột “So với” ghi rõ đang so với lần nào). Ngưỡng xu hướng chỉ có ở các hạng mục QĐ 1901 quy định so với giá trị khởi đầu; '
+      + 'hạng mục chưa có quy định ghi “Tham khảo” (vẫn hiện hướng tăng / giảm) và chờ bổ sung ngưỡng. Cột “Giữa các pha” so các pha cùng lần đo theo tiêu chí QĐ 1901 nếu có. '
+      + 'Đánh giá cuối cùng vẫn phải xét tổng thể theo Điều 3 QĐ 1901.</div>';
     return `<section class="panel tr">${h}<div id="trBody">${bodyHTML()}</div></section>`;
   }
   function eqLabel(e) { return `${e.class_code || ''} · ${e.serial_no || ''}${e.name ? ' — ' + e.name : ''}`; }
@@ -183,39 +185,52 @@
     return `<span class="badge st-${L.tone}">${esc(L.text)}</span>`;
   }
   function crossText(e) {
+    if (!e.limited) return '<span class="muted">Chưa có ngưỡng xu hướng</span>';
     if (!e.fc || !e.fc.ok) return '';
     // cảnh báo dự báo: hiện đúng phương pháp đã sinh cảnh báo (Sen hoặc hồi quy tuyến tính)
     if (e.warn && e.warn.status === 'predicted') return `${esc(vn(e.warn.date))} (~${esc(fmt(e.warn.yearsFromLast, 1))} năm)${e.warn.method === 'ols' ? ' <span class="muted">— theo hồi quy tuyến tính</span>' : ''}`;
     const sen = e.fc.methods.sen, ols = e.fc.methods.ols, c = (sen && sen.crossing) || (ols && ols.crossing);
     if (!c) return '<span class="muted">Không có ngưỡng</span>';
-    if (c.status === 'already_exceeded') return '<b>Đã vượt</b>';
+    if (c.status === 'already_exceeded') return c.limit && c.limit.soft ? `<b>Quá ${esc(fmt(c.limit.pct, 0))} %</b> <span class="muted">(cần xem xét)</span>` : '<b>Đã vượt</b>';
     if (c.status === 'not_toward') return 'Không đi về phía ngưỡng';
     const when = c.yearsFromLast > 50 ? 'Sau hơn 50 năm' : `${esc(vn(c.date))} (~${esc(fmt(c.yearsFromLast, 1))} năm)`;
     return `${when}${c.significant ? '' : ' <span class="muted">— chưa có ý nghĩa</span>'}`;
   }
   const pct = x => (x === null || x === undefined ? '' : `${x > 0 ? '+' : ''}${fmt(x, 2)} %`);
+  const phaseBad = e => !!(e.phaseCmp && e.phaseCmp.status === 'fail');
+  function phaseHTML(e) {
+    const c = e.phaseCmp;
+    if (!c) return '<span class="muted">—</span>';
+    const vals = c.vals.map(v => `${v.phase} ${fmt(v.v)}`).join(' · ');
+    const badge = c.status === 'fail' ? ` <span class="badge st-fail">&gt; ${esc(fmt(c.limit, 0))} %</span>` : c.status === 'pass' ? ` <span class="badge st-pass">≤ ${esc(fmt(c.limit, 0))} %</span>` : ' <span class="muted">(tham khảo)</span>';
+    return `<b>${esc(fmt(c.spread, 2))} %</b>${badge}<br><span class="muted" title="${esc(c.howText)}${c.src ? ' · QĐ 1901 ' + esc(c.src) : ''}">${esc(vals)}</span>`;
+  }
   function evalHTML(ctx) {
     const LV = E().LEVELS;
     const count = {};
     ctx.table.forEach(r => { count[r.e.level] = (count[r.e.level] || 0) + 1; });
-    const want = r => !T.lvl || (T.lvl === 'attn' ? LV[r.e.level].rank >= 2 : r.e.level === T.lvl);
+    const want = r => !T.lvl || (T.lvl === 'attn' ? LV[r.e.level].rank >= E().ATTN_RANK || phaseBad(r.e) : T.lvl === 'phase' ? phaseBad(r.e) : r.e.level === T.lvl);
+    const nPhase = ctx.table.filter(r => phaseBad(r.e)).length;
     const rows = ctx.table.filter(want);
     let h = `<h3 class="tr-h3">Đánh giá xu hướng · ${esc(ctx.range.label.toLowerCase())}${ctx.years ? ` · dự báo ${ctx.years} năm` : ' · không dự báo'}</h3>`;
-    h += `<div class="tr-sum">${Object.keys(LV).filter(k => count[k]).map(k => `${levelBadge(k)} <b>${count[k]}</b>`).join('<span class="tr-sep"></span>')}</div>`;
+    h += `<div class="tr-sum">${Object.keys(LV).filter(k => count[k]).map(k => `${levelBadge(k)} <b>${count[k]}</b>`).join('<span class="tr-sep"></span>')}`
+      + `${nPhase ? `<span class="tr-sep"></span><span class="badge st-fail">Lệch giữa các pha vượt tiêu chí</span> <b>${nPhase}</b>` : ''}</div>`;
     h += `<div class="tr-bar"><div class="field"><label for="trLvl">Hiện</label><select id="trLvl">${LVL_FILTER.map(([v, t]) => `<option value="${v}" ${v === T.lvl ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`
       + `<span class="tr-n">${rows.length} / ${ctx.table.length} dòng</span><span class="spacer"></span>`
       + `<button type="button" class="btn small" data-tr="xlsx" ${ctx.table.length ? '' : 'disabled'}>Xuất bảng .xlsx</button></div>`;
     if (!rows.length) return h + '<div class="empty">Không có dòng nào ở mức đã chọn.</div>';
     h += '<div class="table-scroll tr-eval"><table class="ftable"><thead><tr><th>Hạng mục · chuỗi</th><th>Thiết bị / pha</th><th>Số lần đo</th><th>Lần gần nhất</th>'
-      + '<th>So khởi đầu</th><th>So lần trước</th><th>Xu hướng (Mann–Kendall)</th><th>Tốc độ / năm</th><th>Chạm ngưỡng QĐ 1901</th><th>Mức</th><th>Đồ thị</th></tr></thead><tbody>';
+      + '<th>So với giá trị khởi đầu</th><th>So lần trước</th><th>Giữa các pha (lần gần nhất)</th><th>Xu hướng (Mann–Kendall)</th><th>Tốc độ / năm</th><th>Chạm ngưỡng QĐ 1901</th><th>Mức</th><th>Căn cứ QĐ 1901</th><th>Đồ thị</th></tr></thead><tbody>';
     rows.forEach(r => {
       const e = r.e, on = T.picked.includes(r.key);
       h += `<tr><td>${esc(r.itemLabel)} · ${esc(r.series)}</td><td>${esc(e.line)}</td>`
         + `<td class="num">${e.n}${e.nOut ? ` <span class="muted">(+${e.nOut} ngoài khung)</span>` : ''}</td>`
         + `<td class="num">${e.last ? `${esc(fmt(e.last.value_cmp))} ${esc(r.unit)} <span class="muted">${esc(vn(e.last.test_date))}</span>` : ''}</td>`
-        + `<td class="num">${esc(pct(e.changeBase))}</td><td class="num">${esc(pct(e.changePrev))}</td>`
+        + `<td class="tr-base">${e.changeBase !== null ? `<b>${esc(pct(e.changeBase))}</b> ` : ''}<span class="muted">${esc(e.baseInfo ? e.baseInfo.text : '')}</span></td>`
+        + `<td class="num">${esc(pct(e.changePrev))}</td><td class="tr-ph">${phaseHTML(e)}</td>`
         + `<td>${esc(E().dirText(e.dir))}${e.p !== null ? ` <span class="muted">p = ${esc(fmt(e.p, 3))}</span>` : ''}</td>`
         + `<td class="num">${e.ratePerYear !== null ? esc(fmt(e.ratePerYear)) : ''}</td><td>${crossText(e)}</td><td>${levelBadge(e.level)}</td>`
+        + `<td>${e.source ? esc(e.source) : '<span class="muted">—</span>'}</td>`
         + `<td><button type="button" class="btn small" data-tr="pick" data-v="${esc(r.key)}" aria-pressed="${on}">${on ? 'Đang xem' : 'Xem'}</button></td></tr>`;
     });
     return h + '</tbody></table></div>';
@@ -231,6 +246,7 @@
       const evals = ctx.evals[k] || E().evaluate(ctx.bySeries[k], { range: ctx.range, fcYears: ctx.years, limits: window.Criteria ? Criteria.limits() : null });
       const lvl = E().worstLevel(evals);
       h += `<figure class="tr-fig" data-key="${esc(k)}" id="trFig${i}"><figcaption class="tr-figh"><span class="tr-figt">${esc(s.label)} · ${esc(s.series.label)}${s.series.unit ? ` (${esc(s.series.unit)})` : ''}</span>${levelBadge(lvl)}`
+        + `<span class="tr-src">${s.series.limited ? `Ngưỡng xu hướng: QĐ 1901 ${esc(s.series.source)}` : 'Chưa có ngưỡng xu hướng — tham khảo'}</span>`
         + `<span class="spacer"></span><button type="button" class="btn small" data-tr="png" data-v="${i}">Tải ảnh .png</button><button type="button" class="btn small" data-tr="unpick" data-v="${esc(k)}" aria-label="Bỏ đồ thị ${esc(s.series.label)}">Bỏ</button></figcaption>`
         + chartHTML(pts, evals, ctx) + '</figure>';
     });
@@ -304,7 +320,7 @@
       if (names.length <= 3) (f.limits || []).forEach(l => {
         const lc = names.length > 1 ? col : '', ly = sy(yv(n, l.value));
         svg += `<line x1="${L}" x2="${W - R}" y1="${ly}" y2="${ly}" ${lc ? `stroke="${lc}"` : 'class="tc-limit"'} stroke-width="1.2" stroke-dasharray="3 3"><title>Ngưỡng QĐ 1901: ${esc(fmt(l.value))} ${esc(unit0)} (${esc(n)})</title></line>`;
-        limLabels.push({ y: ly - 4, col: lc, text: `${l.pct > 0 ? '+' : ''}${fmt(l.pct, 0)}% khởi đầu${names.length > 1 ? ` (${tagOf(n)})` : ''}` });
+        limLabels.push({ y: ly - 4, col: lc, text: `${l.pct > 0 ? '+' : ''}${fmt(l.pct, 0)}% khởi đầu${l.soft ? ' (xem xét)' : ''}${names.length > 1 ? ` (${tagOf(n)})` : ''}` });
       });
       if (e.reset && t(e.reset) >= x0) svg += `<line x1="${sx(t(e.reset))}" x2="${sx(t(e.reset))}" y1="${Tp}" y2="${H - B}" class="tc-reset" stroke-dasharray="4 3"><title>Giá trị khởi đầu sau sửa chữa ${esc(vn(e.reset))}</title></line>`;
     });
@@ -473,17 +489,20 @@
     const head = [['Đánh giá xu hướng số liệu thí nghiệm (tham khảo, không thay đánh giá tổng hợp theo Điều 3 QĐ 1901)'],
       ['Thiết bị', eqLabel(eq)], ['Trạm · ngăn', eqGroup(eq)], ['Khung thời gian', ctx.range.label], ['Dự báo', ctx.years ? `${ctx.years} năm` : 'Tắt'], ['Ngày xuất', vn(stamp())], []];
     const cols = ['Hạng mục', 'Chuỗi', 'Đơn vị', 'Thiết bị / pha', 'Số lần đo trong khung', 'Ngày gần nhất', 'Giá trị gần nhất', 'Giá trị khởi đầu', 'Ngày khởi đầu',
-      'So khởi đầu (%)', 'So lần trước (%)', 'Xu hướng', 'p (Mann–Kendall)', 'Tốc độ Sen / năm', 'Chạm ngưỡng QĐ 1901', 'Mức'];
+      'So khởi đầu (%)', 'So với', 'So lần trước (%)', 'Lệch giữa các pha (%)', 'Cách tính lệch pha', 'Tiêu chí lệch pha (%)', 'Đánh giá lệch pha',
+      'Xu hướng', 'p (Mann–Kendall)', 'Tốc độ Sen / năm', 'Chạm ngưỡng QĐ 1901', 'Mức', 'Căn cứ QĐ 1901'];
     const plain = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const body = ctx.table.map(r => {
-      const e = r.e;
+      const e = r.e, pc = e.phaseCmp;
       return [r.itemLabel, r.series, r.unit, e.line, e.n, e.last ? vn(e.last.test_date) : '', e.last ? round(e.last.value_cmp) : '', round(e.base), vn(e.baseDate),
-        round(e.changeBase, 2), round(e.changePrev, 2), E().dirText(e.dir), round(e.p, 4), round(e.ratePerYear), plain(crossText(e)), LV[e.level].text];
+        round(e.changeBase, 2), e.baseInfo ? e.baseInfo.text : '', round(e.changePrev, 2),
+        pc ? round(pc.spread, 2) : '', pc ? pc.howText : '', pc && pc.limit !== null ? pc.limit : '', pc ? ({ pass: 'Đạt', fail: 'Vượt', info: 'Tham khảo' })[pc.status] : '',
+        E().dirText(e.dir), round(e.p, 4), round(e.ratePerYear), plain(crossText(e)), LV[e.level].text, e.source ? `QĐ 1901 ${e.source}` : 'Chưa có ngưỡng xu hướng'];
     });
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(head.concat([cols], body));
     ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: head.length, c: 0 }, e: { r: head.length + body.length, c: cols.length - 1 } }) };
-    ws['!cols'] = cols.map((c, i) => ({ wch: i < 2 ? 28 : i === 3 ? 22 : 14 }));
+    ws['!cols'] = cols.map((c, i) => ({ wch: i < 2 || i === 10 ? 28 : i === 3 ? 22 : 14 }));
     XLSX.utils.book_append_sheet(wb, ws, 'Danh gia');
     const dcols = ['Hạng mục', 'Chuỗi', 'Thiết bị', 'Pha', 'Ngày', 'Lần thí nghiệm', 'Giá trị đo', 'Đơn vị', 'Nhiệt độ (°C)', 'Giá trị so sánh', 'Giá trị khởi đầu', '% thay đổi'];
     const drows = [];

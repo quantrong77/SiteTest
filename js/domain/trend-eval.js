@@ -39,10 +39,103 @@
   const day = s => String(s || '').slice(0, 10);
 
   /** Khóa chuỗi (cùng đại lượng, sơ đồ, nấc) — giống trang Xu hướng cũ; khóa đường (máy · pha) */
-  const seriesKey = r => [r.item, r.param, r.config, r.tap].map(x => (x === null || x === undefined ? '' : x)).join('|');
+  // sơ đồ đo ghi theo pha ("AN", "BN" hoặc "A"): bỏ pha để các pha vào cùng một chuỗi (so sánh giữa các pha)
+  const cfgOf = r => {
+    const c = r.config === null || r.config === undefined ? '' : String(r.config), p = String(r.phase || '').trim().toUpperCase();
+    if (!p) return c;
+    if (c.toUpperCase() === p + 'N') return 'N';
+    return c.toUpperCase() === p ? '' : c;
+  };
+  const seriesKey = r => [r.item, r.param, cfgOf(r), r.tap].map(x => (x === null || x === undefined ? '' : x)).join('|');
   const lineKey = r => `${r.serial_no || ''}${r.phase ? ' · pha ' + r.phase : ''}`;
   /** Nhãn chuỗi: "R60″ · HV-LV+E · nấc 9a" */
-  const seriesLabel = r => [paramLabel(r.param), r.config || '', r.tap ? 'nấc ' + r.tap : ''].filter(Boolean).join(' · ');
+  const seriesLabel = r => [paramLabel(r.param), cfgOf(r), r.tap ? 'nấc ' + r.tap : ''].filter(Boolean).join(' · ');
+
+  /** Ngưỡng xu hướng ngoài MBA (chủ dự án duyệt 24/12/2026, X46 GĐ2): so với giá trị khởi đầu, giá trị lấy từ Criteria.limits() (qd1901.js).
+   * kind: abs (lệch hai chiều) | drop | rise | times (≤ n lần giá trị khởi đầu); soft: vượt thì "Cần xem xét" (không phải "vượt ngưỡng") */
+  const RULES = {
+    'TI_DCR:R': { src: 'Điều 10', lim: [['TI_DCR_DEV', 'abs']] },
+    'TU_DCR:R': { src: 'Điều 11', lim: [['TU_DCR_DEV', 'abs']] },
+    'TU_TGD:C': { src: 'Điều 11', lim: [['TU_C_DEV', 'abs']] },
+    'KH_WTGD:C': { src: 'Điều 9 mục 5', lim: [['WINDING_C_DEV', 'abs']] },
+    'KH_BUSHING:C1': { src: 'Điều 62 → Điều 38 mục 3c', lim: [['BUSHING_C1_DEV', 'abs']] },
+    'KH_BUSHING:TGD1': { src: 'Điều 62 → Điều 38 mục 3a', lim: [['BUSHING_TGD_RISE_FAIL', 'rise'], ['BUSHING_TGD_RISE_WARN', 'rise', true]] },
+    'KH_IR:R60': { src: 'Điều 9 Bảng 3 ghi chú d', lim: [['IR_DROP', 'drop', true]] },
+    'CSV_LEAK:I_RES': { src: 'Điều 15', lim: [['CSV_IR_RES_X', 'times']] },
+  };
+  // căn cứ các ngưỡng MBA có sẵn trong TrendForecast.LIMIT_RULES
+  const MBA_SOURCES = { 'IR:R60': 'Điều 9 mục 4', 'WTGD:TGD': 'Điều 30', 'WTGD:C': 'Điều 9 mục 5', 'BUSHING:C1': 'Điều 38 mục 3c', 'BUSHING:TGD1': 'Điều 38 mục 3a', 'DCR:R': 'Điều 9 mục 7', 'NOLOAD:P0': 'Điều 34' };
+  const mbaRule = k => !!(window.TrendForecast && TrendForecast.LIMIT_RULES[k]);
+  const hasRule = (item, param) => !!RULES[`${item}:${param}`] || mbaRule(`${item}:${param}`);
+  const sourceOf = (item, param) => { const k = `${item}:${param}`; return (RULES[k] && RULES[k].src) || (mbaRule(k) && MBA_SOURCES[k]) || ''; };
+  /** Ngưỡng tuyệt đối theo giá trị khởi đầu → [{ value, dir, pct, key, soft? }] */
+  function limitsFor(item, param, base, L, config) {
+    const k = `${item}:${param}`;
+    if (mbaRule(k)) return TrendForecast.limitsFor(item, param, base, L, config);
+    const R = RULES[k], b = num(base);
+    if (!R || !Number.isFinite(b) || b === 0 || !L) return [];
+    const out = [];
+    R.lim.forEach(([key, kind0, soft]) => {
+      let pct = num(L[key]), kind = kind0;
+      if (!Number.isFinite(pct)) return;
+      if (kind === 'times') { pct = (pct - 1) * 100; kind = 'rise'; }
+      const extra = soft ? { soft: true } : {};
+      if (kind === 'drop' || kind === 'abs') out.push(Object.assign({ value: b * (1 - pct / 100), dir: 'down', pct: -pct, key }, extra));
+      if (kind === 'rise' || kind === 'abs') out.push(Object.assign({ value: b * (1 + pct / 100), dir: 'up', pct, key }, extra));
+    });
+    return out;
+  }
+
+  /** So sánh giữa các pha (cùng chuỗi, cùng ngày đo). how: avg = (max − min) / trung bình; min = (max − min) / min; mean = lệch lớn nhất so với trung bình.
+   * Hạng mục không có tiêu chí giữa các pha: tính (max − min) / trung bình để tham khảo. */
+  const PHASE_RULES = {
+    'DCR:R': { key: 'DCR_DEV', how: 'avg', src: 'Điều 9 mục 7' },
+    'KH_DCR:R': { key: 'DCR_DEV', how: 'avg', src: 'Điều 9 mục 7' },
+    'RATIO:K': { key: 'RATIO_DEV', how: 'avg', src: 'Điều 9 mục 6; Điều 33' },
+    'KH_IMP:Z': { key: 'KH_IMP_PHASE', how: 'mean', src: 'Điều 9 Bảng 3 ghi chú c' },
+    'MC_RC:R': { key: 'MC_RC_PHASE', how: 'min', src: 'Điều 12' },
+    'DCL_RC:R': { key: 'DCL_RC_PHASE', how: 'min', src: 'Điều 13' },
+  };
+  const PHASE_TEXT = { avg: '(max − min) / trung bình', min: '(max − min) / min', mean: 'lệch lớn nhất so với trung bình' };
+  /** @param {any[]} rows dòng của một chuỗi (đã lọc khung) @param {any} L @returns {any[]} nhóm: { date, serial, vals: [{ phase, serial, v }], mean, spread, how, limit, status, src } */
+  function phaseGroups(rows, L) {
+    const by = {};
+    (rows || []).forEach(r => {
+      const ph = String(r.phase || '').trim().toUpperCase(), v = num(r.value_cmp);
+      if (!['A', 'B', 'C'].includes(ph) || !Number.isFinite(v)) return;
+      (by[day(r.test_date)] = by[day(r.test_date)] || []).push({ phase: ph, serial: r.serial_no || '', v, r });
+    });
+    const out = [];
+    Object.keys(by).forEach(d => {
+      const list = by[d], phs = list.map(x => x.phase);
+      // trùng pha trong cùng ngày (nhiều máy): so trong từng máy
+      const parts = new Set(phs).size === phs.length ? [list] : Object.values(list.reduce((m, x) => { (m[x.serial] = m[x.serial] || []).push(x); return m; }, {}));
+      parts.forEach(g => {
+        if (new Set(g.map(x => x.phase)).size < 2 || new Set(g.map(x => x.phase)).size !== g.length) return;
+        const r0 = g[0].r, rule = PHASE_RULES[`${r0.item}:${r0.param}`] || null, how = rule ? rule.how : 'avg';
+        const vs = g.map(x => x.v), mx = Math.max(...vs), mn = Math.min(...vs), mean = vs.reduce((a, b) => a + b, 0) / vs.length;
+        const spread = how === 'min' ? (mn > 0 ? (mx - mn) / mn * 100 : NaN) : how === 'mean' ? Math.max(...vs.map(v => Math.abs(v - mean))) / Math.abs(mean) * 100 : (mx - mn) / Math.abs(mean) * 100;
+        const limit = rule && L ? num(L[rule.key]) : NaN;
+        let status = 'info';
+        if (Number.isFinite(limit) && Number.isFinite(spread)) status = spread <= limit + 1e-9 ? 'pass' : 'fail';
+        out.push({ date: d, serial: new Set(g.map(x => x.serial)).size === 1 ? g[0].serial : '', vals: g.map(x => ({ phase: x.phase, serial: x.serial, v: x.v })).sort((a, b) => a.phase.localeCompare(b.phase)),
+          mean, spread, how, howText: PHASE_TEXT[how], limit: Number.isFinite(limit) ? limit : null, status, src: rule ? rule.src : '' });
+      });
+    });
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  /** Đang so với gì: giá trị khởi đầu (xuất xưởng / sau lắp đặt / sau sửa chữa / lần đo xa nhất) hoặc chưa có gì để so */
+  function baseInfo(last, nAll, reset) {
+    const KL = (window.Common && Common.KIND_LABEL) || {}, b = num(last.base_value), d = last.base_date ? day(last.base_date) : '';
+    const dd = d ? d.split('-').reverse().join('/') : '';
+    if (!Number.isFinite(b)) return { kind: 'none', text: 'Chưa có giá trị khởi đầu — chưa so được' };
+    if (nAll < 2) return { kind: 'single', text: 'Mới có 1 lần đo — chưa có số liệu để so' };
+    if (reset || last.base_kind === 'AFTER_REPAIR') return { kind: 'repair', text: `Sau sửa chữa ${dd}` };
+    if (last.base_kind === 'FAT') return { kind: 'fat', text: `Xuất xưởng ${dd}` };
+    if (last.base_kind === 'SAT') return { kind: 'sat', text: `Sau lắp đặt ${dd}` };
+    return { kind: 'earliest', text: `Lần đo xa nhất ${dd}${last.base_kind ? ` (${KL[last.base_kind] || last.base_kind})` : ''} — chưa có số liệu xuất xưởng / sau lắp đặt` };
+  }
 
   /** Hạng mục → chuỗi có số liệu (chỉ dòng có value_cmp), mỗi chuỗi: số lần đo khác ngày, đơn vị, khoảng ngày.
    * Hạng mục xếp theo số lần đo nhiều nhất; chuỗi theo nhãn (nấc theo số).
@@ -53,7 +146,7 @@
       if (!Number.isFinite(num(r.value_cmp))) return;
       const it = items[r.item] = items[r.item] || { item: r.item, label: itemLabel(r.item), series: {}, dates: new Set() };
       const k = seriesKey(r);
-      const s = it.series[k] = it.series[k] || { key: k, label: seriesLabel(r), param: r.param || '', config: r.config || '', tap: r.tap || '', unit: r.unit || '', dates: new Set(), lines: new Set(), from: day(r.test_date), to: day(r.test_date) };
+      const s = it.series[k] = it.series[k] || { key: k, label: seriesLabel(r), param: r.param || '', config: cfgOf(r), tap: r.tap || '', unit: r.unit || '', dates: new Set(), lines: new Set(), from: day(r.test_date), to: day(r.test_date) };
       s.dates.add(day(r.test_date)); s.lines.add(lineKey(r)); it.dates.add(day(r.test_date));
       if (day(r.test_date) < s.from) s.from = day(r.test_date);
       if (day(r.test_date) > s.to) s.to = day(r.test_date);
@@ -62,7 +155,7 @@
     return Object.values(items).map(it => ({
       item: it.item, label: it.label, n: it.dates.size,
       series: Object.values(it.series).map(s => ({ key: s.key, label: s.label, param: s.param, config: s.config, tap: s.tap, unit: s.unit, n: s.dates.size, lines: s.lines.size, from: s.from, to: s.to,
-        limited: !!(window.TrendForecast && TrendForecast.LIMIT_RULES[`${it.item}:${s.param}`]) }))
+        limited: hasRule(it.item, s.param), source: sourceOf(it.item, s.param) }))
         .sort((a, b) => a.param.localeCompare(b.param) || a.config.localeCompare(b.config) || ((tapNum(a.tap) - tapNum(b.tap)) || 0) || a.tap.localeCompare(b.tap)),
     })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
   }
@@ -102,13 +195,17 @@
   }
 
   /** Mức đánh giá (thứ tự cần chú ý giảm dần) */
+  // ref: hạng mục chưa có ngưỡng xu hướng trong QĐ 1901 — chỉ tham khảo (vẫn hiện hướng tăng / giảm), chờ có quy định
   const LEVELS = {
-    exceeded: { rank: 4, text: 'Đã vượt ngưỡng', tone: 'fail' },
-    predicted: { rank: 3, text: 'Dự báo chạm ngưỡng', tone: 'warn' },
-    trend: { rank: 2, text: 'Có xu hướng', tone: 'info' },
-    stable: { rank: 1, text: 'Ổn định', tone: 'pass' },
+    exceeded: { rank: 6, text: 'Đã vượt ngưỡng', tone: 'fail' },
+    review: { rank: 5, text: 'Cần xem xét', tone: 'warn' },
+    predicted: { rank: 4, text: 'Dự báo chạm ngưỡng', tone: 'warn' },
+    trend: { rank: 3, text: 'Có xu hướng', tone: 'info' },
+    stable: { rank: 2, text: 'Ổn định', tone: 'pass' },
+    ref: { rank: 1, text: 'Tham khảo', tone: 'none' },
     insufficient: { rank: 0, text: 'Chưa đủ số liệu', tone: 'missing' },
   };
+  const ATTN_RANK = 3;
 
   /** Đánh giá các đường (máy · pha) của một chuỗi trong khung thời gian.
    * @param {any[]} rows dòng v_trend_delta của chuỗi (một seriesKey) @param {{ range?: any, fcYears?: number, limits?: any }} opts
@@ -116,8 +213,9 @@
    * @returns {any[]} mỗi đường: { line, phase, serial, unit, n, nOut, first, last, base, baseDate, baseKind, changeBase, changePrev, fc, warn, level, dir, p, ratePerYear } */
   function evaluate(rows, opts = {}) {
     const rg = opts.range || null, years = Number(opts.fcYears) || 0, F = window.TrendForecast;
-    const by = {};
-    (rows || []).filter(r => Number.isFinite(num(r.value_cmp))).forEach(r => { (by[lineKey(r)] = by[lineKey(r)] || []).push(r); });
+    const by = {}, numRows = (rows || []).filter(r => Number.isFinite(num(r.value_cmp)));
+    numRows.forEach(r => { (by[lineKey(r)] = by[lineKey(r)] || []).push(r); });
+    const groups = phaseGroups(windowRows(numRows, rg), opts.limits || null);
     return Object.keys(by).sort().map(name => {
       const all = by[name].slice().sort((a, b) => day(a.test_date).localeCompare(day(b.test_date)));
       const last = all[all.length - 1];
@@ -130,19 +228,27 @@
         first: inn[0] || null, last: lastIn, base: Number.isFinite(base) ? base : null, baseDate: last.base_date ? day(last.base_date) : null, baseKind: last.base_kind || null,
         changeBase: lastIn && Number.isFinite(num(lastIn.change_pct)) ? num(lastIn.change_pct) : null,
         changePrev: lastIn && prev && num(prev.value_cmp) !== 0 ? (num(lastIn.value_cmp) - num(prev.value_cmp)) / Math.abs(num(prev.value_cmp)) * 100 : null,
-        fc: null, warn: null, level: 'insufficient', dir: 'insufficient', p: null, ratePerYear: null, reset: null };
-      if (!F || !lastIn) return out;
-      const limits = F.limitsFor(last.item, last.param, last.base_value, opts.limits || null, last.config);
-      out.fc = F.forecast(inn.map(r => ({ date: day(r.test_date), value: num(r.value_cmp) })), years, limits);
+        fc: null, warn: null, level: 'insufficient', dir: 'insufficient', p: null, ratePerYear: null, reset: null,
+        limited: hasRule(last.item, last.param), source: sourceOf(last.item, last.param), baseInfo: null, phaseCmp: null };
       out.reset = inn.find(r => r.baseline_reset && day(r.test_date) === out.baseDate) ? out.baseDate : null;
+      out.baseInfo = baseInfo(last, new Set(same.map(r => day(r.test_date))).size, out.reset);
+      if (lastIn) {
+        const g = groups.filter(x => x.date === day(lastIn.test_date) && x.vals.some(v => v.phase === out.phase && (!x.serial || v.serial === out.serial)));
+        if (g.length) out.phaseCmp = Object.assign({}, g[0], { dev: g[0].mean ? (num(lastIn.value_cmp) - g[0].mean) / Math.abs(g[0].mean) * 100 : null });
+      }
+      if (!F || !lastIn) return out;
+      const limits = limitsFor(last.item, last.param, last.base_value, opts.limits || null, last.config);
+      out.fc = F.forecast(inn.map(r => ({ date: day(r.test_date), value: num(r.value_cmp) })), years, limits);
       if (!out.fc.ok) return out;
       const mk = out.fc.trend, sen = out.fc.methods.sen || out.fc.methods.ols;
       out.dir = mk.direction; out.p = mk.direction === 'insufficient' ? null : mk.p; out.ratePerYear = sen ? sen.ratePerYear : null;
       out.warn = F.warning(out.fc);
-      out.level = out.warn && out.warn.status === 'exceeded' ? 'exceeded'
-        : out.warn && out.warn.status === 'predicted' && years > 0 ? 'predicted'
-          : mk.direction === 'increasing' || mk.direction === 'decreasing' ? 'trend'
-            : mk.direction === 'insufficient' ? 'insufficient' : 'stable';
+      const w = out.warn;
+      if (w && w.status === 'exceeded') out.level = w.limit && w.limit.soft ? 'review' : 'exceeded';
+      else if (w && w.status === 'predicted' && years > 0) out.level = 'predicted';
+      else if (!limits.length) out.level = 'ref';
+      else if (mk.direction === 'increasing' || mk.direction === 'decreasing') out.level = 'trend';
+      else out.level = mk.direction === 'insufficient' ? 'insufficient' : 'stable';
       return out;
     });
   }
@@ -158,5 +264,5 @@
     return out.sort((a, b) => LEVELS[b.e.level].rank - LEVELS[a.e.level].rank || a.itemLabel.localeCompare(b.itemLabel) || a.series.localeCompare(b.series) || a.e.line.localeCompare(b.e.line));
   }
 
-  window.TrendEval = { ITEM_LABELS, PARAM_LABELS, LEVELS, itemLabel, paramLabel, seriesKey, lineKey, seriesLabel, catalog, range, inRange, windowRows, evaluate, worstLevel, dirText, table };
+  window.TrendEval = { ITEM_LABELS, PARAM_LABELS, LEVELS, ATTN_RANK, RULES, PHASE_RULES, limitsFor, hasRule, sourceOf, phaseGroups, baseInfo, cfgOf, itemLabel, paramLabel, seriesKey, lineKey, seriesLabel, catalog, range, inRange, windowRows, evaluate, worstLevel, dirText, table };
 })();

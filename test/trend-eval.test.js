@@ -53,9 +53,11 @@ test('mức đánh giá: ổn định, có xu hướng, dự báo chạm ngưỡ
   const ex = J(E.evaluate(ir([1000, 900, 800, 700, 650]), { fcYears: 0, limits: L }))[0];
   assert.equal(ex.level, 'exceeded');
   assert.equal(J(E.evaluate(ir([1000, 990]), { fcYears: 3, limits: L }))[0].level, 'insufficient');
-  // không có ngưỡng (hạng mục ngoài LIMIT_RULES): chỉ còn xu hướng
+  // chưa có ngưỡng xu hướng trong QĐ 1901: chỉ tham khảo (vẫn ghi hướng tăng)
   const mc = J(E.evaluate(ir([40, 42, 44, 46, 48, 50], { item: 'MC_RC', param: 'R', base_value: 40 }), { fcYears: 3, limits: L }))[0];
-  assert.equal(mc.level, 'trend');
+  assert.equal(mc.level, 'ref');
+  assert.equal(mc.dir, 'increasing');
+  assert.equal(mc.limited, false);
 });
 
 test('khung thời gian cắt đường; thay đổi so với lần trước; tách đường theo máy · pha; bảng xếp theo mức', () => {
@@ -74,4 +76,56 @@ test('khung từ mốc khởi đầu: lấy mốc theo lần đo mới nhất c�
   assert.deepEqual(J(E.windowRows(rows, rg)).map(r => r.test_date), ['2018-01-10', '2019-01-10', '2020-01-10']);
   const e = J(E.evaluate(rows, { range: rg, fcYears: 0, limits: L }))[0];
   assert.equal(e.n, 3); assert.equal(e.nOut, 3); assert.equal(e.reset, '2018-01-10');
+});
+
+const L2 = Object.assign({}, L, { TI_DCR_DEV: 5, TU_DCR_DEV: 5, TU_C_DEV: 5, BUSHING_C1_DEV: 5, BUSHING_TGD_RISE_FAIL: 100, BUSHING_TGD_RISE_WARN: 70, CSV_IR_RES_X: 4, DCR_DEV: 2, KH_IMP_PHASE: 2, MC_RC_PHASE: 50 });
+
+test('ngưỡng xu hướng ngoài MBA (đã duyệt): TI/TU R một chiều ±5 %, CSV ≤ 4 lần khởi đầu; MBA giữ nguyên', () => {
+  assert.deepEqual(J(E.limitsFor('TI_DCR', 'R', 2, L2)).map(l => [l.dir, +l.value.toFixed(3)]), [['down', 1.9], ['up', 2.1]]);
+  assert.deepEqual(J(E.limitsFor('CSV_LEAK', 'I_RES', 50, L2)).map(l => [l.dir, l.pct, l.value]), [['up', 300, 200]]);
+  assert.deepEqual(J(E.limitsFor('IR', 'R60', 1000, L2)), J(W.TrendForecast.limitsFor('IR', 'R60', 1000, L2)));
+  assert.equal(E.limitsFor('MC_RC', 'R', 40, L2).length, 0);
+  assert.equal(E.sourceOf('TU_TGD', 'C'), 'Điều 11');
+  const ti = J(E.evaluate(ir([2, 2.02, 2.05, 2.08, 2.12], { item: 'TI_DCR', param: 'R', base_value: 2, unit: 'Ω' }), { fcYears: 0, limits: L2 }))[0];
+  assert.equal(ti.level, 'exceeded');
+});
+
+test('kháng dầu: R60 giảm > 30 % và tgδ sứ tăng 70–100 % là "Cần xem xét"; tgδ sứ tăng > 100 % là vượt ngưỡng', () => {
+  const kir = J(E.evaluate(ir([1000, 900, 800, 650], { item: 'KH_IR', config: 'W-E' }), { fcYears: 0, limits: L2 }))[0];
+  assert.equal(kir.level, 'review');
+  const tg = v => J(E.evaluate(ir([0.3, 0.35, 0.4, v], { item: 'KH_BUSHING', param: 'TGD1', config: 'C1', base_value: 0.3 }), { fcYears: 0, limits: L2 }))[0].level;
+  assert.equal(tg(0.54), 'review');
+  assert.equal(tg(0.65), 'exceeded');
+});
+
+test('đang so với gì: xuất xưởng, sau lắp đặt, sau sửa chữa, lần đo xa nhất, chưa có số liệu', () => {
+  const info = o => J(E.evaluate(ir([1000, 990, 980], o), { limits: L2 }))[0].baseInfo;
+  assert.equal(info({}).kind, 'fat');
+  assert.match(info({ base_kind: 'SAT' }).text, /^Sau lắp đặt 10\/01\/2015/);
+  assert.equal(info({ base_kind: 'PERIODIC' }).kind, 'earliest');
+  assert.match(info({ base_kind: 'PERIODIC' }).text, /chưa có số liệu xuất xưởng/);
+  assert.equal(info({ base_value: null }).kind, 'none');
+  assert.equal(J(E.evaluate(ir([1000]), { limits: L2 }))[0].baseInfo.kind, 'single');
+});
+
+test('so sánh giữa các pha: R một chiều MBA (max − min)/TB ≤ 2 %; kháng dầu sơ đồ "AN/BN/CN" gộp một chuỗi; MC (max − min)/min ≤ 50 %', () => {
+  const rows = ['A', 'B', 'C'].flatMap((ph, k) => ir([100, 100 + k * 1.5], { item: 'DCR', param: 'R', config: 'HV', phase: ph, base_value: 100, unit: 'mΩ' }));
+  const ev = J(E.evaluate(rows, { limits: L2 }));
+  const pc = ev[0].phaseCmp;
+  assert.equal(pc.date, '2016-01-10');
+  assert.ok(Math.abs(pc.spread - 3 / 101.5 * 100) < 1e-9);
+  assert.equal(pc.status, 'fail'); assert.equal(pc.limit, 2); assert.equal(pc.src, 'Điều 9 mục 7');
+  assert.ok(ev[2].phaseCmp.dev > 0);
+  const kh = ['A', 'B', 'C'].flatMap(ph => ir([10, 10.1], { item: 'KH_DCR', param: 'R', config: ph + 'N', phase: ph, base_value: 10 }));
+  assert.equal(new Set(kh.map(E.seriesKey)).size, 1);
+  assert.equal(J(E.catalog(kh))[0].series[0].label, 'R · N');
+  assert.equal(J(E.evaluate(kh, { limits: L2 }))[0].phaseCmp.status, 'pass');
+  const mc = ['A', 'B', 'C'].flatMap((ph, k) => ir([40 + k * 25], { item: 'MC_RC', param: 'R', config: 'B1', phase: ph, base_value: 40 }));
+  const m = J(E.evaluate(mc, { limits: L2 }))[0].phaseCmp;
+  assert.equal(m.how, 'min'); assert.equal(m.spread, 125); assert.equal(m.status, 'fail');
+  const rt = ['A', 'B', 'C'].flatMap((ph, k) => ir([1.706 * (1 + k * 0.004)], { item: 'RATIO', param: 'K', config: 'HV/MV', tap: '1', phase: ph }));
+  assert.equal(J(E.evaluate(rt, { limits: Object.assign({ RATIO_DEV: 0.5 }, L2) }))[0].phaseCmp.status, 'fail');
+  // không có tiêu chí giữa các pha: tham khảo
+  const ti = ['A', 'B'].flatMap((ph, k) => ir([1 + k * 0.1], { item: 'TI_TGD', param: 'TGD', phase: ph, serial_no: 'TI-' + ph }));
+  assert.equal(J(E.evaluate(ti, { limits: L2 }))[0].phaseCmp.status, 'info');
 });
