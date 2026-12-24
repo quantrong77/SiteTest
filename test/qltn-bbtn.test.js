@@ -21,6 +21,7 @@ const SUBS = [
   { name: 'Trạm 220kV Hòa Bình Mới', voltage_kv: 220, owner_unit: 'TTĐ Thử Hai' },
   { name: 'TBA 110kV Đồng Xoài', voltage_kv: 110, owner_unit: '' },
   { name: 'Trạm Bến Lức', voltage_kv: 220 },
+  { name: 'NMTĐ Suối Gia 4' },
 ];
 const CASES = [
   ['MBA AT1#Trạm 220kV Gia Lâm#AT1', 'Trạm 220kV Gia Lâm'],
@@ -35,13 +36,14 @@ const CASES = [
   ['MBA T1#Không tìm thấy', null],
   ['MBA T1', null],
   ['MC 173#Trạm 220kV Gia#173', null],
+  ['MBA T1#Suối Gia 4#T1', 'NMTĐ Suối Gia 4'],
 ];
 
 test('stationKeys: tên ngắn, từ khóa không dấu, cấp điện áp; trùng từ khóa → cần cấp điện áp', () => {
   const k = J(Q().stationKeys(SUBS));
   assert.deepStrictEqual(k.map(x => [x.short, x.kw, x.kv, x.needKv]), [
     ['Gia Lâm', 'gia lam', '220', true], ['Gia Lâm', 'gia lam', '500', true], ['Hòa Bình', 'hoa binh', '220', false],
-    ['Hòa Bình Mới', 'hoa binh moi', '220', false], ['Đồng Xoài', 'dong xoai', '110', false], ['Bến Lức', 'ben luc', '220', false]]);
+    ['Hòa Bình Mới', 'hoa binh moi', '220', false], ['Đồng Xoài', 'dong xoai', '110', false], ['Bến Lức', 'ben luc', '220', false], ['Suối Gia 4', 'suoi gia 4', '', false]]);
   assert.strictEqual(k[0].org, 'TTĐ Thử Một');
 });
 
@@ -67,7 +69,7 @@ test('config: trạm chọn, trạm còn lại (để nhận "ngoài danh sách"
   assert.strictEqual(c.mark, 'SITETEST-BBTN');
   assert.deepStrictEqual(c.stations.map(s => s.name), ['Trạm 500kV Gia Lâm', 'Trạm 220kV Hòa Bình']);
   assert.strictEqual(c.stations[0].needKv, true); // vẫn cần cấp điện áp dù trạm 220kV Gia Lâm không được chọn
-  assert.deepStrictEqual(c.others, ['Gia Lâm', 'Hòa Bình Mới', 'Đồng Xoài', 'Bến Lức']);
+  assert.deepStrictEqual(c.others, ['Gia Lâm', 'Hòa Bình Mới', 'Đồng Xoài', 'Bến Lức', 'Suối Gia 4']);
   assert.deepStrictEqual(c.cats, ['MBA', 'TI']);
   assert.strictEqual(c.deleted, true);
   assert.strictEqual(c.out, 'D:\\BB');

@@ -30,9 +30,9 @@
     return String(s || '').normalize('NFC').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/\s+/g, ' ').trim();
   }
-  /** Tên ngắn của trạm (bỏ "Trạm / TBA / Trạm biến áp" và cấp điện áp), vd "Trạm 220kV Gia Lâm" → "Gia Lâm" */
+  /** Tên ngắn của trạm (bỏ "Trạm / TBA / Trạm biến áp / NMTĐ / Nhà máy điện" và cấp điện áp), vd "Trạm 220kV Gia Lâm" → "Gia Lâm" */
   function shortName(name) {
-    return String(name || '').normalize('NFC').replace(/^\s*(trạm biến áp|trạm|tba)\s*/i, '').replace(/^\d+\s*kv\s*/i, '')
+    return String(name || '').normalize('NFC').replace(/^\s*(trạm biến áp|trạm|tba|nmtđ|nmnđ|nmđ|nhà máy (thủy |nhiệt )?điện)\s*/i, '').replace(/^\d+\s*kv\s*/i, '')
       .replace(/\s*\d+\s*kv\s*$/i, '').replace(/\s+/g, ' ').trim();
   }
   /** Cấp điện áp trong tên trạm hoặc cột voltage_kv */
