@@ -39,15 +39,16 @@
 
   /** Tình trạng chung: lần thành công gần nhất, có đang chạy không, quá hạn
    * @param {{ status: string, started_at: string, finished_at?: string|null, kind: string }[]} runs mới nhất trước @param {Date} now
+   * @param {number} [limitH] mốc quá hạn (giờ) — Backup.overdueH(lịch); mặc định OVERDUE_H
    * @returns {{ tone: 'pass'|'warn'|'fail'|'run', text: string, last: any, running: any }} */
-  function statusOf(runs, now) {
+  function statusOf(runs, now, limitH) {
     const list = runs || [];
     const running = list.find(r => r.status === 'running') || null;
     const last = list.find(r => r.status === 'done') || null;
     if (running) return { tone: 'run', text: 'Đang sao lưu', last, running };
     if (!last) return { tone: 'fail', text: 'Chưa có bản sao lưu thành công nào', last, running };
     const h = (now - new Date(last.finished_at || last.started_at)) / 3600000;
-    if (h > OVERDUE_H) return { tone: 'fail', text: `Quá hạn: lần thành công gần nhất cách đây ${Math.floor(h / 24) ? `${Math.floor(h / 24)} ngày` : `${Math.round(h)} giờ`}`, last, running };
+    if (h > (limitH || OVERDUE_H)) return { tone: 'fail', text: `Quá hạn: lần thành công gần nhất cách đây ${Math.floor(h / 24) ? `${Math.floor(h / 24)} ngày` : `${Math.round(h)} giờ`}`, last, running };
     const lastErr = list[0] && list[0].status === 'error' ? list[0] : null;
     if (lastErr) return { tone: 'warn', text: 'Lần gần nhất bị lỗi — bản thành công trước đó vẫn còn', last, running };
     return { tone: 'pass', text: 'Đã sao lưu', last, running };
@@ -62,23 +63,51 @@
       tasks: tasks.map((k, j) => ({ t: k.t, label: labelOf(k.t), rows: k.rows || 0, done: !!k.done, skipped: k.skipped || '', now: j === i && run.status === 'running' })) };
   }
 
-  /** Lịch sao lưu hằng ngày từ danh sách lịch pg_cron (backup_setup_status().jobs). pg_cron tính giờ UTC; Việt Nam = UTC+7.
+  /** Lịch sao lưu từ danh sách lịch pg_cron (backup_setup_status().jobs). pg_cron tính giờ UTC; Việt Nam = UTC+7.
+   * Dạng "0 H * * *" (hằng ngày) hoặc "0 H d1,d2 * *" (các ngày trong tháng, do backup_set_schedule đặt): giờ Việt Nam trước 07:00
+   * thuộc ngày UTC hôm trước — ngày VN d ↔ ngày UTC d−1, ngày VN 1 ↔ ngày UTC 28–31.
    * @param {{ name: string, schedule: string, active?: boolean }[]} jobs
-   * @returns {{ enabled: boolean, hour: number|null, raw: string }|null} null: chưa có lịch; hour null: lịch đặt tay khác dạng "0 H * * *" */
+   * @returns {{ enabled: boolean, hour: number|null, days: number[]|null, raw: string }|null}
+   *   null: chưa có lịch; hour null: lịch đặt tay khác dạng trên; days null: hằng ngày */
   function scheduleOf(jobs) {
     const j = (jobs || []).find(x => x && x.name === 'sao-luu-hang-ngay');
     if (!j) return null;
-    const m = /^0 (\d{1,2}) \* \* \*$/.exec(String(j.schedule || '').trim());
-    const h = m ? Number(m[1]) : NaN;
-    return { enabled: j.active !== false, hour: h >= 0 && h <= 23 ? (h + 7) % 24 : null, raw: String(j.schedule || '') };
+    const raw = String(j.schedule || '');
+    const m = /^0 (\d{1,2}) (\*|\d{1,2}(?:,\d{1,2})*) \* \*$/.exec(raw.trim());
+    const u = m ? Number(m[1]) : NaN;
+    if (!(u >= 0 && u <= 23)) return { enabled: j.active !== false, hour: null, days: null, raw };
+    const hour = (u + 7) % 24;
+    let days = null;
+    if (m[2] !== '*') {
+      const ud = m[2].split(',').map(Number);
+      const set = new Set(hour < 7 ? ud.map(d => (d >= 28 ? 1 : d + 1)) : ud);
+      days = [...set].filter(d => d >= 1 && d <= 31).sort((a, b) => a - b);
+      if (!days.length) return { enabled: j.active !== false, hour: null, days: null, raw };
+    }
+    return { enabled: j.active !== false, hour, days, raw };
   }
-  /** Lần chạy tự động kế tiếp (giờ Việt Nam `hour`) sau thời điểm `now` @param {number} hour @param {Date} now */
-  function nextRun(hour, now) {
-    const d = new Date(now.getTime());
-    d.setUTCHours((hour + 17) % 24, 0, 0, 0);
-    if (d <= now) d.setUTCDate(d.getUTCDate() + 1);
-    return d;
+  /** Lần chạy tự động kế tiếp (giờ Việt Nam `hour`, chỉ các ngày `days` nếu có) sau thời điểm `now`
+   * @param {number} hour @param {Date} now @param {number[]|null} [days] */
+  function nextRun(hour, now, days) {
+    const vn = new Date(now.getTime() + 7 * 3600000);
+    for (let i = 0; i < 70; i++) {
+      const t = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + i, hour) - 7 * 3600000;
+      if (t <= now.getTime()) continue;
+      if (!days || !days.length || days.includes(new Date(t + 7 * 3600000).getUTCDate())) return new Date(t);
+    }
+    return null;
   }
+  /** Mốc "quá hạn" (giờ) theo lịch: khoảng cách dài nhất giữa hai lần chạy liền nhau (tháng 31 ngày) + 12 giờ; hằng ngày = OVERDUE_H
+   * @param {{ enabled: boolean, days: number[]|null }|null|undefined} sched */
+  function overdueH(sched) {
+    const ds = sched && sched.enabled && sched.days && sched.days.length ? [...sched.days].sort((a, b) => a - b) : null;
+    if (!ds) return OVERDUE_H;
+    let gap = 31 - ds[ds.length - 1] + ds[0];
+    for (let i = 1; i < ds.length; i++) gap = Math.max(gap, ds[i] - ds[i - 1]);
+    return gap * 24 + 12;
+  }
+  /** Mô tả lịch, vd "Ngày 1, 10, 20 hằng tháng" / "Mỗi ngày" @param {number[]|null} days */
+  const daysText = days => (days && days.length ? `Ngày ${days.join(', ')} hằng tháng` : 'Mỗi ngày');
 
   // ---------------------------------------------------------------- khôi phục (X44)
   /** Lập kế hoạch khôi phục từ tên các tệp (trong .zip của Drive / của app, hoặc các tệp .json chọn lẻ):
@@ -119,5 +148,5 @@
     return a;
   }
 
-  window.Backup = { TABLES, OVERDUE_H, KIND, STATUS, labelOf, fmtBytes, statusOf, progressOf, scheduleOf, nextRun, restorePlan, chunkRows, addResult };
+  window.Backup = { TABLES, OVERDUE_H, KIND, STATUS, labelOf, fmtBytes, statusOf, progressOf, scheduleOf, nextRun, overdueH, daysText, restorePlan, chunkRows, addResult };
 })();

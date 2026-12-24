@@ -71,10 +71,11 @@ test('backup_set_schedule: báo lỗi rõ khi chưa có pg_cron', async () => {
 test('backup_set_schedule: admin đổi giờ (giờ VN → UTC), tắt, bật lại; người khác bị chặn; giờ sai bị từ chối', async () => {
   await db.exec(`
     create schema if not exists cron;
-    create table cron.job (jobid bigserial primary key, jobname text, schedule text, active boolean not null default true);
+    create table cron.job (jobid bigserial primary key, jobname text, schedule text, command text, active boolean not null default true);
     create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null,
                                    username text default null, active boolean default null) returns void language sql as
-      $f$ update cron.job set schedule = coalesce(alter_job.schedule, job.schedule), active = coalesce(alter_job.active, job.active) where jobid = job_id $f$;`);
+      $f$ update cron.job set schedule = coalesce(alter_job.schedule, job.schedule), command = coalesce(alter_job.command, job.command),
+                 active = coalesce(alter_job.active, job.active) where jobid = job_id $f$;`);
   await assert.rejects(asUser(db, ADMIN, () => db.query('select public.backup_set_schedule(true, 2)')), /lịch sao lưu hằng ngày/);
   await db.query(`insert into cron.job (jobname, schedule) values ('sao-luu-hang-ngay', '0 19 * * *'), ('sao-luu-kiem-tra', '*/5 * * * *')`);
   const set = (u, en, h) => asUser(db, u, async () => (await db.query('select public.backup_set_schedule($1, $2) as j', [en, h])).rows[0].j);
@@ -87,4 +88,30 @@ test('backup_set_schedule: admin đổi giờ (giờ VN → UTC), tắt, bật l
   await assert.rejects(set(VIEWER, true, 5), /admin/);
   const k = await db.query(`select schedule, active from cron.job where jobname = 'sao-luu-kiem-tra'`);
   assert.deepEqual(k.rows[0], { schedule: '*/5 * * * *', active: true });
+});
+
+test('backup_set_schedule: các ngày trong tháng — giờ VN từ 07:00 giữ ngày; trước 07:00 lùi một ngày UTC, ngày 1 → 28–31 kèm điều kiện ngày VN', async () => {
+  const set = (u, en, h, d) => asUser(db, u, async () => (await db.query('select public.backup_set_schedule($1, $2, $3) as j', [en, h, d])).rows[0].j);
+  const cmd = async () => (await db.query(`select command from cron.job where jobname = 'sao-luu-hang-ngay'`)).rows[0].command;
+  assert.deepEqual(await set(ADMIN, true, 9, [20, 1, 10, 10]), { name: 'sao-luu-hang-ngay', schedule: '0 2 1,10,20 * *', active: true });
+  assert.match(await cmd(), /net\.http_post[\s\S]*"kind":"auto"[\s\S]*Asia\/Ho_Chi_Minh[\s\S]*'\{1,10,20\}'::int\[\]/);
+  assert.deepEqual(await set(ADMIN, true, 2, [1, 15]), { name: 'sao-luu-hang-ngay', schedule: '0 19 14,28,29,30,31 * *', active: true });
+  assert.match(await cmd(), /'\{1,15\}'::int\[\]/);
+  assert.deepEqual(await set(ADMIN, true, 6, [5, 28]), { name: 'sao-luu-hang-ngay', schedule: '0 23 4,27 * *', active: true });
+  // Tắt giữ nguyên lịch và lệnh; hằng ngày bỏ điều kiện ngày
+  assert.deepEqual(await set(ADMIN, false, null, null), { name: 'sao-luu-hang-ngay', schedule: '0 23 4,27 * *', active: false });
+  assert.match(await cmd(), /'\{5,28\}'/);
+  assert.deepEqual(await set(ADMIN, true, 2, []), { name: 'sao-luu-hang-ngay', schedule: '0 19 * * *', active: true });
+  const c = await cmd();
+  assert.match(c, /net\.http_post/);
+  assert.doesNotMatch(c, /where extract/);
+  await assert.rejects(set(ADMIN, true, 2, [29]), /1 đến 28/);
+  await assert.rejects(set(ADMIN, true, 2, [0]), /1 đến 28/);
+  await assert.rejects(set(ADMIN, true, null, [3]), /giờ/);
+  await assert.rejects(set(EDITOR, true, 2, [3]), /admin/);
+  // Điều kiện ngày trong lệnh là SQL hợp lệ
+  await set(ADMIN, true, 9, [3]);
+  const where = /where (extract[\s\S]*)$/.exec(await cmd())[1];
+  const r = await db.query(`select (${where}) as ok, extract(day from now() at time zone 'Asia/Ho_Chi_Minh')::int as d`);
+  assert.equal(r.rows[0].ok, r.rows[0].d === 3);
 });

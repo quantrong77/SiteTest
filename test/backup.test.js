@@ -78,7 +78,7 @@ test('lịch sao lưu: đọc giờ Việt Nam từ lịch pg_cron (UTC), bật 
   const b = B();
   assert.strictEqual(b.scheduleOf([]), null);
   assert.deepStrictEqual(J(b.scheduleOf([{ name: 'sao-luu-kiem-tra', schedule: '*/5 * * * *' }, { name: 'sao-luu-hang-ngay', schedule: '0 19 * * *', active: true }])),
-    { enabled: true, hour: 2, raw: '0 19 * * *' });
+    { enabled: true, hour: 2, days: null, raw: '0 19 * * *' });
   assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 15 * * *', active: false }]).enabled, false);
   assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 15 * * *' }]).hour, 22);
   assert.strictEqual(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: '0 17 * * *' }]).hour, 0);
@@ -127,4 +127,35 @@ test('khôi phục: hàm SQL cho phép đúng các bảng được sao lưu', ()
   const m = /allowed constant text\[\] := array\[([^\]]+)\]/.exec(sql);
   const allowed = m[1].match(/'([a-z_]+)'/g).map(x => x.slice(1, -1));
   assert.deepStrictEqual(allowed, J(B().TABLES.map(x => x.t)));
+});
+
+test('scheduleOf: các ngày trong tháng — đảo ngược cách backup_set_schedule đổi sang UTC', () => {
+  const b = B();
+  const of = sch => J(b.scheduleOf([{ name: 'sao-luu-hang-ngay', schedule: sch }]));
+  assert.deepStrictEqual(of('0 2 1,10,20 * *'), { enabled: true, hour: 9, days: [1, 10, 20], raw: '0 2 1,10,20 * *' });
+  assert.deepStrictEqual(of('0 19 14,28,29,30,31 * *').days, [1, 15]);
+  assert.deepStrictEqual(of('0 19 14,28,29,30,31 * *').hour, 2);
+  assert.deepStrictEqual(of('0 23 4,27 * *').days, [5, 28]);
+  assert.strictEqual(of('0 19 * * *').days, null);
+  assert.strictEqual(of('0 19 1-5 * *').hour, null);
+});
+
+test('nextRun theo ngày trong tháng; overdueH theo khoảng cách dài nhất; daysText', () => {
+  const b = B();
+  const now = new Date('2026-12-24T03:00:00Z'); // 10:00 24/12 giờ VN
+  assert.strictEqual(b.nextRun(2, now, [1, 15]).toISOString(), '2026-12-31T19:00:00.000Z'); // 02:00 1/1 VN
+  assert.strictEqual(b.nextRun(9, now, [24]).toISOString(), '2027-01-24T02:00:00.000Z');
+  assert.strictEqual(b.nextRun(11, now, [24]).toISOString(), '2026-12-24T04:00:00.000Z');
+  assert.strictEqual(b.nextRun(2, now, null).toISOString(), '2026-12-24T19:00:00.000Z');
+  assert.strictEqual(b.nextRun(2, now, []).toISOString(), '2026-12-24T19:00:00.000Z');
+  assert.strictEqual(b.overdueH(null), b.OVERDUE_H);
+  assert.strictEqual(b.overdueH({ enabled: true, days: null }), 36);
+  assert.strictEqual(b.overdueH({ enabled: true, days: [1, 10, 20] }), 12 * 24 + 12); // 20 → 1 tháng sau: 12 ngày
+  assert.strictEqual(b.overdueH({ enabled: true, days: [15] }), 31 * 24 + 12);
+  assert.strictEqual(b.overdueH({ enabled: false, days: [15] }), 36);
+  const runs = [{ status: 'done', kind: 'auto', started_at: '2026-12-20T19:00:00Z', finished_at: '2026-12-20T19:01:00Z' }];
+  assert.strictEqual(b.statusOf(runs, now).tone, 'fail');
+  assert.strictEqual(b.statusOf(runs, now, b.overdueH({ enabled: true, days: [1, 10, 20] })).tone, 'pass');
+  assert.strictEqual(b.daysText([1, 10]), 'Ngày 1, 10 hằng tháng');
+  assert.strictEqual(b.daysText(null), 'Mỗi ngày');
 });

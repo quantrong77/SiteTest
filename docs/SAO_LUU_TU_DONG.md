@@ -77,7 +77,8 @@ Trong dashboard dự án Supabase:
 ## Bước 4. Chạy migration
 
 **SQL Editor** → dán và chạy lần lượt `supabase/migrations/20261223000200_backup_runs.sql`, rồi
-`supabase/migrations/20261223000300_backup_schedule.sql` (hàm `backup_set_schedule` để đổi giờ / tắt từ app).
+`supabase/migrations/20261223000300_backup_schedule.sql` (hàm `backup_set_schedule` để đổi giờ / tắt từ app), rồi
+`supabase/migrations/20261224000200_backup_schedule_days.sql` (chọn các ngày trong tháng thay cho hằng ngày).
 
 - Tạo bảng nhật ký `backup_runs` (chỉ admin xem), bảng `backup_settings`, hàm `backup_setup_status`.
 - Lên 2 lịch: `sao-luu-hang-ngay` (19:00 UTC = 02:00 giờ VN) và `sao-luu-kiem-tra` (5 phút/lần, chỉ gọi khi có lần sao lưu
@@ -96,15 +97,18 @@ Trong dashboard dự án Supabase:
 
 ## Dùng hằng ngày
 
-- Trang **Sao lưu dữ liệu**: trạng thái lần gần nhất (xanh = ổn; vàng = quá 36 giờ chưa có bản mới; đỏ = lỗi), lịch sử các lần.
+- Trang **Sao lưu dữ liệu**: trạng thái lần gần nhất (xanh = ổn; đỏ = quá hạn — lịch hằng ngày: quá 36 giờ chưa có bản mới; lịch theo ngày trong tháng: quá khoảng cách dài nhất giữa hai ngày chạy + 12 giờ; vàng = lần gần nhất lỗi), lịch sử các lần.
 - Nếu lần gần nhất lỗi hoặc quá hạn, admin sẽ thấy thông báo khi đăng nhập (tối đa 1 lần/ngày).
 - **Chạy tiếp lần bị lỗi**: chạy tiếp từ bảng/tệp đang dở, không chép lại từ đầu, không trùng dòng.
 - **Hủy lần đang chạy**: dừng lần đang chạy, thư mục dở dang chuyển vào Thùng rác.
-- **Lịch sao lưu tự động**: chọn giờ (giờ Việt Nam) → **Đổi giờ**; dòng dưới hiện lần tự động tiếp theo.
-  **Tắt sao lưu tự động** dừng lịch hằng ngày (hỏi xác nhận); nút Sao lưu ngay vẫn dùng được, bản cũ trên Drive giữ nguyên.
-  Khi đang tắt, trang hiện cảnh báo vàng; chọn giờ → **Bật lại với giờ này**. Sau 36 giờ không có bản mới, admin vẫn được nhắc.
-  Tương đương bằng SQL (pg_cron tính giờ UTC = giờ VN − 7):
-  `select cron.alter_job((select jobid from cron.job where jobname = 'sao-luu-hang-ngay'), schedule := '0 15 * * *', active := true);`
+- **Lịch sao lưu tự động**: chọn **Tần suất** — **Mỗi ngày**, hoặc **Các ngày trong tháng** rồi bấm chọn ngày (1–28, ví dụ 1, 10, 20) —
+  và giờ (giờ Việt Nam) → **Lưu lịch**; dòng trên hiện lịch đang đặt và lần tự động tiếp theo. Không có ngày 29–31 vì tháng thiếu ngày đó sẽ bị bỏ qua.
+  Lịch thưa hơn chỉ làm Drive có ít bản hơn; quy tắc giữ (30 ngày + bản đầu mỗi tháng trong 12 tháng) không đổi.
+  **Tắt sao lưu tự động** dừng lịch tự động (hỏi xác nhận); nút Sao lưu ngay vẫn dùng được, bản cũ trên Drive giữ nguyên.
+  Khi đang tắt, trang hiện cảnh báo vàng; chọn lịch → **Bật lại với lịch này**. Mốc nhắc quá hạn lúc đó trở về 36 giờ.
+  Cách đặt lịch theo ngày: pg_cron tính giờ UTC (= giờ VN − 7). Giờ VN trước 07:00 thuộc ngày UTC hôm trước, nên ngày d (VN) đặt thành ngày d−1 (UTC);
+  riêng ngày 1 đặt thành các ngày 28–31 (UTC) và lệnh của lịch chỉ gửi yêu cầu sao lưu khi ngày theo giờ VN nằm trong danh sách đã chọn.
+  Nên đổi lịch trên trang (hàm `backup_set_schedule` tự đổi cả lịch lẫn lệnh); đổi tay bằng `cron.alter_job` thì trang chỉ đọc được dạng `0 H * * *` và `0 H d1,d2 * *`.
 - **Tải bản sao về máy (.zip)**: tải dữ liệu thô về máy ngay từ trình duyệt (không cần Drive), cùng định dạng tệp.
 
 ## Lỗi thường gặp
@@ -116,6 +120,7 @@ Trong dashboard dự án Supabase:
 | Chưa triển khai Edge Function backup | Làm bước 3 (tên hàm phải là `backup`). |
 | Chưa cài sao lưu tự động … migration | Làm bước 4. |
 | Không đổi được lịch: Chưa chạy migration 20261223000300… | Chạy file migration thứ hai ở bước 4. |
+| Không đổi được lịch: Chưa chạy migration 20261224000200… | Chạy file migration thứ ba ở bước 4 (cần để chọn các ngày trong tháng). |
 | 403 khi bấm Sao lưu | Tài khoản không phải admin, hoặc "Verify JWT" vẫn bật (bước 3.4). |
 | Lịch không chạy (không có bản mới đúng giờ đã chọn) | Xem mục Lịch sao lưu tự động có đang tắt không.  Kiểm tra cài đặt: pg_cron / pg_net / Vault. `BACKUP_CRON_SECRET` trong Vault và trong Secrets phải giống hệt. |
 

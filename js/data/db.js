@@ -425,7 +425,9 @@
   // Giờ sao lưu hằng ngày (giờ Việt Nam 0–23, null: giữ giờ cũ) và bật / tắt sao lưu tự động — admin
   // Khôi phục (X44, admin): nạp một đợt dòng của một bảng — chỉ thêm dòng còn thiếu; dry: chỉ đếm
   const backupRestoreRows = async (table, rows, dry) => chk(await need().rpc('backup_restore_rows', { p_table: table, p_rows: rows, p_dry: !!dry }));
-  const backupSetSchedule = async (enabled, hour) => chk(await need().rpc('backup_set_schedule', { p_enabled: enabled, p_hour: hour == null ? null : hour }));
+  /** days: các ngày trong tháng (1–28) — chỉ gửi khi có (hằng ngày / tắt vẫn chạy được với hàm cũ, chưa chạy migration 20261224000200) */
+  const backupSetSchedule = async (enabled, hour, days) => chk(await need().rpc('backup_set_schedule',
+    Object.assign({ p_enabled: enabled, p_hour: hour == null ? null : hour }, days && days.length ? { p_days: days } : {})));
   // Đọc cả bảng để tải bản sao .zip: duyệt theo khóa (spec.key) hoặc offset (spec.order khóa ghép); onPage(số dòng đã đọc)
   async function backupReadTable(spec, onPage) {
     const rows = [], page = spec.heavy ? 20 : 1000;
