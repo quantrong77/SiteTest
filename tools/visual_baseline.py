@@ -92,9 +92,9 @@ def trend(series):
     def prep(pg):
         pg.evaluate(DB_STUB)
         go(pg, 'trend')
-        pg.wait_for_selector('#trChart svg', timeout=10000)
-        pg.select_option('#trSeries', series)
-        pg.wait_for_selector('#trChart svg', timeout=10000)
+        pg.wait_for_selector('#trCharts svg', timeout=10000)
+        pg.evaluate("k => { TrendUI._state.picked = []; TrendUI.pick(k); }", series)
+        pg.wait_for_selector('#trCharts svg', timeout=10000)
         pg.wait_for_timeout(300)
     return prep
 

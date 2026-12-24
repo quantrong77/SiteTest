@@ -53,7 +53,7 @@ SHOTS = [
     ('18-thanh-buoc', "() => { Workflow.setStep('ir', 'data'); App.go('ir'); }", 'nav.wf-steps', None),
     ('19-giong-noi', "() => { Workflow.setStep('ir', 'data'); App.go('ir'); }", '.panel-head', None),
     ('20-doi-chieu', "() => App.go('compare')", 'panel', None),
-    ('21-xu-huong', "async () => { App.go('trend'); await new Promise(r => setTimeout(r, 800)); const s = document.getElementById('trEq'); s.value = 'eA'; s.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 1200)); document.getElementById('trChart').scrollIntoView(); }", '#trChart', None),
+    ('21-xu-huong', "async () => { App.go('trend'); await new Promise(r => setTimeout(r, 800)); const s = document.getElementById('trEq'); s.value = 'eA'; s.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 1200)); document.getElementById('trCharts').scrollIntoView(); }", '#trCharts', None),
     ('22-bao-cao', "() => App.go('siteReport')", 'panel', None),
     ('23-nguoi-dung', "() => App.go('users')", 'panel', None),
     ('24-lan-truoc', "async () => { App.go('ir'); await new Promise(r => setTimeout(r, 2000)); App.go('history'); }", 'panel', None),
