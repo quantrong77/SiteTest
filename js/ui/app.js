@@ -1129,7 +1129,7 @@
   }
 
   // Trang dùng chung (không thuộc biên bản đang mở): không có dòng đường dẫn Thí nghiệm hiện trường › Loại › Thiết bị
-  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet', 'equipment', 'labels', 'backup'];
+  const SHARED_PAGES = ['home', 'db', 'catalog', 'abnormal', 'users', 'kconf', 'criteria', 'guidecfg', 'standards', 'schematics', 'help', 'fieldSheet', 'equipment', 'labels', 'backup', 'qltnBbtn'];
   // trang chủ trên dòng đường dẫn / thanh bên
   const HOME_TITLE = 'Trang chủ';
   let lastMain = '';
@@ -1170,6 +1170,7 @@
     else if (current === 'equipment') html = EquipProfileUI.render(); // Hồ sơ thiết bị (quét mã QR trên tem)
     else if (current === 'labels') html = EquipProfileUI.renderLabels(); // In tem mã QR
     else if (current === 'backup') html = BackupUI.render(); // Sao lưu dữ liệu (admin)
+    else if (current === 'qltnBbtn') html = QltnBbtnUI.render(); // Tải BBTN từ QLTN (admin, trang ẩn: bấm 3 lần tiêu đề Sao lưu)
     else if (current === 'kconf') html = KConf.render();
     else if (current === 'appendix') html = AppendixUI.render(App);
     else if (current === 'criteria') html = CriteriaUI.render();
@@ -1230,6 +1231,7 @@
     if (window.FieldSyncUI) FieldSyncUI.afterRender(current, main); // thanh trạng thái phiếu hiện trường
     if (current === 'equipment' || current === 'labels') EquipProfileUI.afterRender(current);
     if (current === 'backup') BackupUI.afterRender();
+    if (current === 'qltnBbtn') QltnBbtnUI.afterRender();
   }
 
   function clearPdfReview() {

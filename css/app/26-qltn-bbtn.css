@@ -1,0 +1,13 @@
+/* Tải BBTN từ QLTN (X45, trang ẩn admin): chọn trạm, loại biên bản */
+.qb h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-md); }
+.qb-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2) var(--sp-3); }
+.qb-q { flex: 1 1 14rem; min-width: 0; }
+.qb-n { font-size: var(--fs-sm); color: var(--muted); }
+.qb-subs, .qb-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-3); }
+.qb-subs { max-height: 22rem; overflow: auto; padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); }
+.qb-sub { display: flex; align-items: flex-start; gap: var(--sp-2); padding: 2px 0; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.qb-sub input { margin-top: 3px; flex: none; }
+.qb-sub small { color: var(--muted); }
+.qb-out { max-width: 36rem; }
+.qb-steps li { margin-bottom: var(--sp-2); }
+.qb-steps code, .qb code { overflow-wrap: anywhere; }
