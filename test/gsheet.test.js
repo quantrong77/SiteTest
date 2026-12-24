@@ -108,6 +108,7 @@ function fakeSheets() {
     const set = (r, c, v) => { s.cells.set(`${r},${c}`, v); };
     const display = v => { const m = /^=HYPERLINK\(".*","(.*)"\)$/.exec(String(v)); return m ? m[1] : (v instanceof Date ? v.toISOString() : String(v)); };
     const range = (r, c, nr = 1, nc = 1) => {
+      if (c + nc - 1 > s.maxCols) throw new Error('Phạm vi vượt quá số cột của trang tính');
       const grid = f => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => f(r + i, c + j)));
       return chain({
         getRow: () => r, getColumn: () => c, getSheet: () => sheet,
@@ -297,6 +298,35 @@ test('luồng CSV trên bảng tính giả: nhập dòng rò → cột Đánh gi
   g.onEdit({ range: ph.getRange(sec, 3) });
   assert.strictEqual(ph.getRange(ri, g.EV).getValue(), '');
   assert.match(String(ph.getRange(rm, g.EV).getValue()), /^Không đạt/);
+
+});
+
+
+
+test('phiếu tạo trước bản có Đánh giá nhanh (chỉ đến cột K): sửa số không lỗi, tự thêm cột L', () => {
+  const f = fakeSheets();
+  const g = loadGs({ SpreadsheetApp: f.SpreadsheetApp, Utilities: f.Utilities });
+  g.caiDat();
+  const mc = g.templateById('MC_SF6');
+  f.ss.getSheetByName('DM_THIETBI').getRange(3, 1, 1, 9).setValues([['TBA Giả', 'MC 172', mc.label, 'Hãng Giả', 'K-1', 'SN-GIA-172', '2020', '', 'eq-gia-172']]);
+  const home = f.ss.getSheetByName('HOME');
+  const edit = (r, c, v) => { home.getRange(r, c).setValue(v); g.onEdit({ range: home.getRange(r, c) }); };
+  edit(3, 2, 'TBA Giả'); edit(4, 2, 'MC 172');
+  home.getRange(6, 2).setValue('Định kỳ 6 năm'); home.getRange(7, 2).setValue(new Date(2026, 11, 21));
+  edit(9, 2, true);
+  const ph = f.ss.getSheetByName('TBA Giả_MC 172_2026-12-21');
+  // giả lập phiếu cũ: bỏ cột L
+  for (let r = 1; r <= ph.getLastRow(); r++) ph._s.cells.delete(r + ',' + g.EV);
+  ph._s.maxCols = g.EV - 1;
+  const vals = ph.getRange(1, 1, ph.getLastRow(), 10).getValues();
+  const rs = vals.findIndex(v => /^#R\|[^|]*sf6[^|]*\|/i.test(String(v[0])) && /ppm|ẩm/i.test(String(v[1]))) + 1;
+  assert.ok(rs > 0, 'có hàng độ ẩm SF6');
+  ph.getRange(rs, 3).setValue('250');
+  assert.doesNotThrow(() => g.onEdit({ range: ph.getRange(rs, 3) }));
+  assert.ok(ph._s.maxCols >= g.EV, 'đã thêm cột L');
+  assert.strictEqual(ph.getRange(1, g.EV).getValue(), 'Đánh giá nhanh');
+  assert.match(String(ph.getRange(rs, g.EV).getValue()), /^Không đạt/);
+  assert.strictEqual(ph.getRange(rs, 3).getValue(), '250', 'không đổi số đã nhập');
 });
 
 test('mẫu MC 2 / 4 chỗ cắt: bảng thời gian tách từng chỗ cắt, có cột PIR, mục tụ phân áp, áp lực; hai trụ tách cuộn theo trụ', () => {

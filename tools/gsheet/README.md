@@ -165,7 +165,7 @@ Quy tắc khai báo ở [rules.cjs](rules.cjs), ngưỡng lấy đúng từ ph�
 | Kháng khô | Trở kháng | so hàng định mức (trống: ô trở kháng định mức chung): −0/+10 % hoặc ±5 % theo ô dung sai |
 | | Cách điện | ≥ giới hạn NSX nếu nhập; không nhập: tham khảo |
 
-Cập nhật: dán Code.gs, Spec.gs mới, chạy **Cài đặt / dựng lại mẫu**, rồi cập nhật lại bản triển khai Web App (giữ link cũ). Phiếu đã tạo trước bản này vẫn được đánh giá ở cột L khi sửa số, nhưng không có dòng tiêu đề "Đánh giá nhanh"; muốn đủ tiêu đề thì tạo phiếu mới.
+Cập nhật: dán Code.gs, Spec.gs mới, chạy **Cài đặt / dựng lại mẫu**, rồi cập nhật lại bản triển khai Web App (giữ link cũ). Phiếu đã tạo trước bản này (chỉ đến cột K): lần sửa số đầu tiên tự thêm cột L "Đánh giá nhanh" rồi đánh giá, số đã nhập giữ nguyên; tiêu đề "Đánh giá nhanh" ở từng bảng chỉ có trên phiếu tạo mới.
 
 Đây là đánh giá nhanh tại hiện trường. Kết luận của BBTN vẫn phải xét tổng thể theo Điều 3: hướng dẫn NSX, số liệu xuất xưởng, các lần trước.
 

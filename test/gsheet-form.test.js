@@ -92,7 +92,7 @@ test('apiOpen / apiSave trên bảng tính giả: ghi đúng tab phiếu, tiến
   function makeSheet(name, values) {
     const cells = values.map(r => r.slice());
     const sh = chain({
-      getName: () => name, getType: () => 'GRID', getLastRow: () => cells.length, getParent: () => ss,
+      getName: () => name, getType: () => 'GRID', getMaxColumns: () => 26, getLastRow: () => cells.length, getParent: () => ss,
       getRange: (r, c, nr = 1, nc = 1) => { const rg = chain({
         getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((cells[r - 1 + i] || [])[c - 1 + j] ?? ''))),
         getValue: () => ((cells[r - 1] || [])[c - 1] ?? ''),
@@ -174,7 +174,7 @@ test('apiCreate trên bảng tính giả: tạo tab từ mẫu, điền thông t
   function makeSheet(name, values) {
     const cells = values.map(r => r.slice());
     const sh = chain({
-      getName: () => name, setName: n => { name = n; return sh; }, getType: () => 'GRID', getLastRow: () => cells.length, getSheetId: () => 1,
+      getName: () => name, setName: n => { name = n; return sh; }, getType: () => 'GRID', getMaxColumns: () => 26, getLastRow: () => cells.length, getSheetId: () => 1,
       copyTo: () => makeSheet(name + ' (bản sao)', cells),
       getRange: (r, c, nr = 1, nc = 1) => { const get = () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((cells[r - 1 + i] || [])[c - 1 + j] ?? '')));
         const rg = chain({

@@ -581,6 +581,12 @@ function writeEval(sh) {
   var t = templateById(String(sh.getRange(1, 1).getValue()).split('|')[1]);
   if (!t || !templateHasRules(t)) return;
   var n = sh.getLastRow();
+  if (sh.getMaxColumns() < EV) { // phiếu tạo trước bản có Đánh giá nhanh: thêm cột L, không đụng ô số liệu
+    sh.insertColumnsAfter(sh.getMaxColumns(), EV - sh.getMaxColumns());
+    sh.getRange(1, EV).setValue('Đánh giá nhanh').setFontWeight('bold');
+    sh.setColumnWidth(EV, 260);
+    sh.getRange(1, EV, n, 1).setWrap(true);
+  }
   var values = sh.getRange(1, 1, n, C0 - 1 + NV).getValues();
   var res = sheetEval(t, values);
   var heads = sh.getRange(1, EV, n, 1).getValues();
@@ -588,7 +594,7 @@ function writeEval(sh) {
   res.forEach(function (r, i) {
     var a = String(values[i][0] || '');
     var keep = i === 0 || a.indexOf('#H|') === 0; // ô tiêu đề cột
-    out.push([keep ? heads[i][0] : (r ? r.text : '')]);
+    out.push([i === 0 ? 'Đánh giá nhanh' : keep ? heads[i][0] : (r ? r.text : '')]); // hàng 1 luôn là tiêu đề cột L
     bg.push([keep ? (i > 0 && heads[i][0] ? COLOR.head : null) : (r && COLOR[r.status] ? COLOR[r.status] : null)]);
   });
   sh.getRange(1, EV, n, 1).setValues(out).setBackgrounds(bg);
