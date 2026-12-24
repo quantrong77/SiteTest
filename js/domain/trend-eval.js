@@ -71,7 +71,12 @@
   /** Ngưỡng tuyệt đối theo giá trị khởi đầu → [{ value, dir, pct, key, soft? }] */
   function limitsFor(item, param, base, L, config) {
     const k = `${item}:${param}`;
-    if (mbaRule(k)) return TrendForecast.limitsFor(item, param, base, L, config);
+    if (mbaRule(k)) {
+      const out = TrendForecast.limitsFor(item, param, base, L, config), b = num(base), w = L ? num(L.BUSHING_TGD_RISE_WARN) : NaN;
+      // sứ MBA: tgδ C1 tăng 70–100 % so với khởi đầu → cần xem xét (Điều 38 mục 3a; chủ dự án duyệt 24/12/2026)
+      if (k === 'BUSHING:TGD1' && out.length && Number.isFinite(w)) out.push({ value: b * (1 + w / 100), dir: 'up', pct: w, key: 'BUSHING_TGD_RISE_WARN', soft: true });
+      return out;
+    }
     const R = RULES[k], b = num(base);
     if (!R || !Number.isFinite(b) || b === 0 || !L) return [];
     const out = [];

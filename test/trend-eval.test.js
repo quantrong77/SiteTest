@@ -96,6 +96,10 @@ test('kháng dầu: R60 giảm > 30 % và tgδ sứ tăng 70–100 % là "Cần 
   const tg = v => J(E.evaluate(ir([0.3, 0.35, 0.4, v], { item: 'KH_BUSHING', param: 'TGD1', config: 'C1', base_value: 0.3 }), { fcYears: 0, limits: L2 }))[0].level;
   assert.equal(tg(0.54), 'review');
   assert.equal(tg(0.65), 'exceeded');
+  // sứ MBA: cùng mức theo Điều 38
+  const tgM = v => J(E.evaluate(ir([0.3, 0.35, 0.4, v], { item: 'BUSHING', param: 'TGD1', config: 'C1', base_value: 0.3 }), { fcYears: 0, limits: L2 }))[0].level;
+  assert.equal(tgM(0.54), 'review');
+  assert.equal(tgM(0.65), 'exceeded');
 });
 
 test('đang so với gì: xuất xưởng, sau lắp đặt, sau sửa chữa, lần đo xa nhất, chưa có số liệu', () => {
