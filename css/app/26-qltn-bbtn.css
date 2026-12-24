@@ -1,10 +1,23 @@
 /* Tải BBTN từ QLTN (X45, trang ẩn admin): chọn trạm, loại biên bản */
 .qb h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-md); }
-.qb-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2) var(--sp-3); }
-.qb-q { flex: 1 1 14rem; min-width: 0; }
-.qb-n { font-size: var(--fs-sm); color: var(--muted); }
-.qb-subs, .qb-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-3); }
-.qb-subs { max-height: 22rem; overflow: auto; padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-md); }
+.qb-lbl { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 3px; }
+/* ô tìm và hai nút cùng một hàng, cùng chiều cao */
+.qb-bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--sp-3); }
+.qb-q { flex: 1 1 16rem; min-width: 0; }
+.qb-q input { width: 100%; height: 100%; }
+.qb-bar > .btn { white-space: nowrap; }
+.qb-n { align-self: center; margin-left: auto; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+/* danh sách trạm: mỗi trạm một dòng (tên trái, đơn vị phải), 2 cột khi màn rộng */
+.qb-list { list-style: none; margin: var(--sp-4) 0 0; padding: 0 var(--sp-4); max-height: 24rem; overflow-y: auto; overflow-x: hidden;
+  border: 1px solid var(--line); border-radius: var(--r-md); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-7); align-content: start; }
+.qb-list li { min-width: 0; border-bottom: 1px solid var(--line-soft); }
+.qb-row { display: flex; align-items: center; gap: var(--sp-4); min-height: 2.25rem; padding: var(--sp-2) var(--sp-2); cursor: pointer; }
+.qb-row:hover { background: var(--surface-2); }
+.qb-row.on .qb-name { font-weight: 600; }
+.qb-row input { flex: none; margin: 0; }
+.qb-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.qb-unit { flex: 0 1 auto; max-width: 45%; font-size: var(--fs-xs); color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qb-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--sp-1) var(--sp-4); margin-top: var(--sp-3); }
 .qb-sub { display: flex; align-items: flex-start; gap: var(--sp-2); padding: 2px 0; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
 .qb-sub input { margin-top: 3px; flex: none; }
 .qb-sub small { color: var(--muted); }

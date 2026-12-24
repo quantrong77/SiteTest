@@ -27,14 +27,15 @@
     if (S.subs === undefined) return h + States.loading('Đang tải danh mục trạm…') + '</section>';
     if (S.err) h += `<div class="callout warn" role="alert">Không tải được danh mục trạm: ${esc(S.err)}</div>`;
     const list = shown(), n = S.picked.size, total = (S.subs || []).length;
-    h += '<h3>1. Chọn trạm</h3><div class="qb-bar">'
-      + `<label class="field qb-q"><span>Tìm trạm</span><input type="search" id="qbQ" value="${esc(S.q)}" placeholder="Tên trạm hoặc đơn vị"></label>`
-      + '<button type="button" class="btn small" data-qb="all">Chọn tất cả</button><button type="button" class="btn small" data-qb="none">Bỏ chọn</button>'
+    h += '<h3>1. Chọn trạm</h3><label class="qb-lbl" for="qbQ">Tìm trạm</label><div class="qb-bar">'
+      + `<div class="field qb-q"><input type="search" id="qbQ" value="${esc(S.q)}" placeholder="Tên trạm hoặc đơn vị"></div>`
+      + `<button type="button" class="btn" data-qb="all">${S.q ? 'Chọn các trạm đang hiện' : 'Chọn tất cả'}</button><button type="button" class="btn" data-qb="none">Bỏ chọn</button>`
       + `<span class="qb-n" role="status">Đã chọn <b>${n}</b>/${total} trạm</span></div>`;
-    h += list.length ? '<div class="qb-subs">' + list.map(s => {
+    h += list.length ? '<ul class="qb-list">' + list.map(s => {
       const on = S.picked.has(String(s.name).normalize('NFC').trim());
-      return `<label class="qb-sub"><input type="checkbox" data-qb-sub="${esc(s.name)}"${on ? ' checked' : ''}><span>${esc(s.name)}${s.owner_unit ? ` <small>${esc(s.owner_unit)}</small>` : ''}</span></label>`;
-    }).join('') + '</div>' : `<p class="note">${total ? 'Không có trạm khớp ô tìm.' : 'Danh mục chưa có trạm (Danh mục thiết bị → thêm trạm).'}</p>`;
+      return `<li><label class="qb-row${on ? ' on' : ''}"><input type="checkbox" data-qb-sub="${esc(s.name)}"${on ? ' checked' : ''}>`
+        + `<span class="qb-name">${esc(s.name)}</span>${s.owner_unit ? `<span class="qb-unit" title="${esc(s.owner_unit)}">${esc(s.owner_unit)}</span>` : ''}</label></li>`;
+    }).join('') + '</ul>' : `<p class="note">${total ? 'Không có trạm khớp ô tìm.' : 'Danh mục chưa có trạm (Danh mục thiết bị → thêm trạm).'}</p>`;
     h += '<h3>2. Loại biên bản</h3><div class="qb-cats">' + Q().CATS.map(c =>
       `<label class="qb-sub"><input type="checkbox" data-qb-cat="${esc(c.c)}"${S.cats.has(c.c) ? ' checked' : ''}><span>${esc(c.label)}</span></label>`).join('') + '</div>'
       + `<label class="qb-sub"><input type="checkbox" id="qbDel"${S.deleted ? ' checked' : ''}><span>Gồm phiếu của thiết bị đã xóa trên QLTN (“#Không tìm thấy”, kho) — bbtn.py đọc tên trạm trong PDF</span></label>`;
