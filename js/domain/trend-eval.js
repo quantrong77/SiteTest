@@ -269,5 +269,31 @@
     return out.sort((a, b) => LEVELS[b.e.level].rank - LEVELS[a.e.level].rank || a.itemLabel.localeCompare(b.itemLabel) || a.series.localeCompare(b.series) || a.e.line.localeCompare(b.e.line));
   }
 
-  window.TrendEval = { ITEM_LABELS, PARAM_LABELS, LEVELS, ATTN_RANK, RULES, PHASE_RULES, limitsFor, hasRule, sourceOf, phaseGroups, baseInfo, cfgOf, itemLabel, paramLabel, seriesKey, lineKey, seriesLabel, catalog, range, inRange, windowRows, evaluate, worstLevel, dirText, table };
+  // Mã hạng mục (measurements.item) → mục trong cycleMatrix của loại thiết bị (EquipmentTypes) để lấy chu kỳ định kỳ
+  const ITEM_SEC = {
+    MC_IR: 'ir', MC_COIL: 'coil', MC_MOTOR: 'motor', MC_RC: 'timing', MC_T: 'timing', MC_SYNC: 'timing', MC_AUX: 'aux', MC_SF6: 'sf6', MC_CAP: 'cap', MC_HYD: 'hyd', MC_HV: 'hv',
+    TI_IR: 'ir', TI_TGD: 'tgd', TI_EXC: 'ex', TI_RATIO: 'ratio', TI_DCR: 'dcr', TI_HV: 'hv', TI_POL: 'pol',
+    TU_IR: 'ir', TU_DCR: 'dcr', TU_RATIO: 'ratio', TU_TGD: 'tgd', TU_POL: 'pol',
+    KH_IR: 'ir', KH_WTGD: 'wtgd', KH_DCR: 'dcr', KH_IMP: 'imp', KH_CORE: 'core', KH_MOIST: 'moisture', KH_BUSHING: 'bushing',
+    KH_BCT_IR: 'bct', KH_BCT_RATIO: 'bct', KH_BCT_DCR: 'bct',
+    DCL_OP: 'op', DCL_TIME: 'op', DCL_IR: 'ir', DCL_RC: 'rc', DCL_MOTOR: 'motor', DCL_HV: 'hv', DCL_AUX: 'aux',
+    CSV_VISUAL: 'visual', CSV_TEMP: 'visual', CSV_IR: 'ir', CSV_LEAK: 'leak', CSV_REF: 'ref', CSV_CNT: 'counter', CSV_LOSS: 'loss',
+    KK_IR: 'ir', KK_DCR: 'dcr', KK_IMP: 'imp',
+  };
+  const CYCLE_YEARS = { P1: 1, P3: 3, P6: 6 };
+  const DEFAULT_FC_YEARS = 3;
+  /** Số năm dự báo theo chu kỳ thí nghiệm định kỳ ngắn nhất của hạng mục (QĐ 1901; ma trận chu kỳ trong gói loại thiết bị).
+   *  MBA (Điều 9 Bảng 1: định kỳ 1 năm / 3 năm theo hạng mục) và hạng mục không có chu kỳ định kỳ → 3 năm.
+   *  `matrixOf(typeCode)` trả cycleMatrix; không truyền → đọc window.EquipmentTypes nếu có. */
+  function cycleYears(item, matrixOf) {
+    const m = /^([A-Z]+)_/.exec(item || '');
+    const type = m && ITEM_SEC[item] ? m[1] : 'MBA';
+    if (type === 'MBA') return { years: DEFAULT_FC_YEARS, type, cycle: null, src: 'MBA: định kỳ 3 năm (Điều 9 Bảng 1)' };
+    const get = matrixOf || (code => { const T = window.EquipmentTypes; try { return T && T.has(code) ? T.get(code).cycleMatrix : null; } catch (e) { return null; } });
+    const cyc = ((get(type) || {})[ITEM_SEC[item]] || []).filter(c => CYCLE_YEARS[c]).sort((a, b) => CYCLE_YEARS[a] - CYCLE_YEARS[b])[0];
+    if (!cyc) return { years: DEFAULT_FC_YEARS, type, cycle: null, src: 'Không thí nghiệm định kỳ — mặc định 3 năm' };
+    return { years: CYCLE_YEARS[cyc], type, cycle: cyc, src: `Chu kỳ định kỳ ${CYCLE_YEARS[cyc]} năm` };
+  }
+
+  window.TrendEval = { ITEM_LABELS, ITEM_SEC, cycleYears, PARAM_LABELS, LEVELS, ATTN_RANK, RULES, PHASE_RULES, limitsFor, hasRule, sourceOf, phaseGroups, baseInfo, cfgOf, itemLabel, paramLabel, seriesKey, lineKey, seriesLabel, catalog, range, inRange, windowRows, evaluate, worstLevel, dirText, table };
 })();

@@ -63,10 +63,12 @@
   const LVL_FILTER = [['', 'Tất cả mức'], ['attn', 'Cần chú ý (vượt, xem xét, dự báo, xu hướng)'], ['exceeded', 'Đã vượt ngưỡng'], ['review', 'Cần xem xét'], ['predicted', 'Dự báo chạm ngưỡng'],
     ['trend', 'Có xu hướng'], ['stable', 'Ổn định'], ['ref', 'Tham khảo (chưa có ngưỡng xu hướng)'], ['insufficient', 'Chưa đủ số liệu'], ['phase', 'Lệch giữa các pha vượt tiêu chí']];
   const T = {
-    equipment: null, eqErr: null, eqId: '', eqQ: '', withChildren: true, data: null, dataErr: null, loadedFor: '',
-    win: 'base', from: '', to: '', fcOn: true, fcYears: 3, axis: 'value', items: null, phases: null, lvl: '',
+    equipment: null, eqErr: null, eqId: '', eqQ: '', sub: '', bay: '', withChildren: true, data: null, dataErr: null, loadedFor: '',
+    win: 'base', from: '', to: '', fcOn: true, fcYears: 'cycle', axis: 'value', items: null, phases: null, lvl: '',
     picked: [], autoPick: true, pending: null, back: null, current: null, ctx: null,
   };
+  // Số năm dự báo: theo chu kỳ thí nghiệm định kỳ của hạng mục (mặc định) hoặc chọn 1 / 3 / 6 năm cho mọi chuỗi
+  const FC_YEARS = [['cycle', 'Theo chu kỳ QĐ 1901'], [1, '1 năm'], [3, '3 năm'], [6, '6 năm']];
   const E = () => window.TrendEval;
 
   // ------------------------------------------------------------------ dựng trang
@@ -74,13 +76,18 @@
     let h = `<div class="panel-head"><span class="secno">↗</span><h2>Xu hướng số liệu thí nghiệm</h2><span class="en">FAT → sau lắp đặt → định kỳ</span>`
       + (T.back ? `<span class="spacer"></span><button type="button" class="btn small" data-act="dbTrendBack">← Về ô vừa xem (${esc(T.back.label)})</button>` : '') + '</div>';
     if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để xem xu hướng.</div></section>`;
+    h += '<div class="tr-loc">'
+      + `<div class="field"><label for="trEqQ">Tìm</label><input type="search" id="trEqQ" placeholder="Số chế tạo, trạm, ngăn…" value="${esc(T.eqQ)}"></div>`
+      + `<div class="field"><label for="trSub">Trạm</label><select id="trSub">${subOptions()}</select></div>`
+      + `<div class="field"><label for="trBay">Ngăn</label><select id="trBay">${bayOptions()}</select></div>`
+      + `<div class="field tr-eqf"><label for="trEq">Thiết bị</label><select id="trEq">${eqOptions()}</select>${kidsHTML()}</div>`
+      + `<div class="field" id="trPhF" ${phaseList().length > 1 ? '' : 'hidden'}><label for="trPh">Pha</label><select id="trPh">${phOptions()}</select></div>`
+      + '</div>';
     h += '<div class="fields tr-ctl">';
-    h += `<div class="field wide"><label for="trEq">Thiết bị</label><div class="tr-eq"><input type="search" id="trEqQ" placeholder="Tìm số chế tạo, trạm, ngăn…" value="${esc(T.eqQ)}" aria-label="Tìm thiết bị"><select id="trEq">${eqOptions()}</select></div></div>`;
-    h += `<div class="field"><label class="tr-check"><input type="checkbox" id="trKids" ${T.withChildren ? 'checked' : ''}> Gồm sứ / OLTC đi kèm</label></div>`;
     h += `<div class="field"><label for="trWin">Khung thời gian</label><select id="trWin">${WINDOWS.map(([v, t]) => `<option value="${v}" ${v === T.win ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
     h += `<div class="field tr-dates" ${T.win === 'custom' ? '' : 'hidden'}><label for="trFrom">Từ ngày – đến ngày</label><div class="tr-eq"><input type="date" id="trFrom" value="${esc(T.from)}" aria-label="Từ ngày"><input type="date" id="trTo" value="${esc(T.to)}" aria-label="Đến ngày"></div></div>`;
-    h += `<div class="field"><label for="trYears">Dự báo</label><div class="tr-eq"><label class="tr-check"><input type="checkbox" id="trFc" ${T.fcOn ? 'checked' : ''}> Bật</label>`
-      + `<select id="trYears" ${T.fcOn ? '' : 'disabled'} aria-label="Số năm dự báo">${[1, 3, 5, 10].map(v => `<option value="${v}" ${v === T.fcYears ? 'selected' : ''}>${v} năm</option>`).join('')}</select></div></div>`;
+    h += `<div class="field"><div class="tr-lblrow"><label for="trYears">Dự báo</label><label class="tr-check"><input type="checkbox" id="trFc" ${T.fcOn ? 'checked' : ''}> Bật</label></div>`
+      + `<select id="trYears" ${T.fcOn ? '' : 'disabled'} aria-label="Số năm dự báo">${FC_YEARS.map(([v, t]) => `<option value="${v}" ${String(v) === String(T.fcYears) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
     h += `<div class="field"><label for="trAxis">Trục giá trị</label><select id="trAxis"><option value="value" ${T.axis === 'value' ? 'selected' : ''}>Giá trị đo (quy đổi)</option><option value="pct" ${T.axis === 'pct' ? 'selected' : ''}>% so với giá trị khởi đầu</option></select></div>`;
     h += '</div>';
     h += '<div class="callout">So sánh theo giá trị quy đổi chuẩn khi có (R cách điện, tgδ @20 °C; R một chiều @75 °C). % thay đổi tính so với giá trị khởi đầu: '
@@ -91,19 +98,86 @@
   }
   function eqLabel(e) { return `${e.class_code || ''} · ${e.serial_no || ''}${e.name ? ' — ' + e.name : ''}`; }
   function eqGroup(e) { return e.bay_code ? `${e.substation_name || ''} · ${e.bay_code}` : 'Chưa gắn ngăn lộ'; }
+  // Trạm → ngăn → thiết bị: mỗi ô chỉ hiện lựa chọn khớp ô tìm và các ô phía trước
+  const NO_SUB = '(Chưa gắn trạm)', NO_BAY = '(Chưa gắn ngăn)';
+  const subOf = e => e.substation_name || NO_SUB, bayOf = e => e.bay_code || NO_BAY;
+  const fold = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+  const byVi = (a, b) => String(a).localeCompare(String(b), 'vi', { numeric: true });
+  function mains(level) {
+    const q = fold(T.eqQ);
+    return (T.equipment || []).filter(e => !e.parent_id)
+      .filter(e => !q || fold(`${eqLabel(e)} ${subOf(e)} ${bayOf(e)} ${e.bay_name || ''}`).includes(q))
+      .filter(e => level < 1 || !T.sub || subOf(e) === T.sub)
+      .filter(e => level < 2 || !T.bay || bayOf(e) === T.bay);
+  }
+  const uniq = a => [...new Set(a)].sort(byVi);
+  function subOptions() {
+    if (!T.equipment) return '<option>Đang tải…</option>';
+    const subs = uniq(mains(0).map(subOf).concat(T.sub ? [T.sub] : []));
+    return `<option value="">Tất cả trạm (${subs.length})</option>` + subs.map(v => `<option value="${esc(v)}" ${v === T.sub ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  }
+  function bayOptions() {
+    if (!T.equipment) return '<option>Đang tải…</option>';
+    const bays = uniq(mains(1).map(bayOf).concat(T.bay ? [T.bay] : []));
+    const name = {}; (T.equipment || []).forEach(e => { if (e.bay_code && e.bay_name) name[e.bay_code] = e.bay_name; });
+    return `<option value="">Tất cả ngăn (${bays.length})</option>` + bays.map(v => `<option value="${esc(v)}" ${v === T.bay ? 'selected' : ''}>${esc(v)}${name[v] && name[v] !== v ? ' — ' + esc(name[v]) : ''}</option>`).join('');
+  }
   function eqOptions() {
     if (T.eqErr) return '<option value="">Không tải được danh sách thiết bị</option>';
     if (!T.equipment) return '<option>Đang tải…</option>';
-    const fold = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
-    const q = fold(T.eqQ);
+    const list = mains(2).sort((a, b) => byVi(subOf(a), subOf(b)) || byVi(bayOf(a), bayOf(b)) || byVi(eqLabel(a), eqLabel(b)));
+    const cur = (T.equipment || []).find(e => e.id === T.eqId);
+    const keep = cur && !list.includes(cur) ? `<option value="${cur.id}" selected>${esc(eqLabel(cur))} (đang xem)</option>` : '';
+    if (!list.length) return keep + '<option value="" disabled>Không có thiết bị khớp</option>';
     const groups = {};
-    T.equipment.filter(e => !e.parent_id).filter(e => e.id === T.eqId || !q || fold(eqLabel(e) + ' ' + eqGroup(e)).includes(q)).forEach(e => {
-      (groups[eqGroup(e)] = groups[eqGroup(e)] || []).push(e);
-    });
-    const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'vi'));
-    if (!keys.length) return '<option value="">Không có thiết bị khớp</option>';
-    return (T.eqId ? '' : '<option value="">— Chọn thiết bị —</option>') + keys.map(g => `<optgroup label="${esc(g)}">${groups[g].map(e =>
-      `<option value="${e.id}" ${e.id === T.eqId ? 'selected' : ''}>${esc(eqLabel(e))}</option>`).join('')}</optgroup>`).join('');
+    list.forEach(e => { const g = T.bay ? '' : T.sub ? bayOf(e) : `${subOf(e)} · ${bayOf(e)}`; (groups[g] = groups[g] || []).push(e); });
+    const opt = e => `<option value="${e.id}" ${e.id === T.eqId ? 'selected' : ''}>${esc(eqLabel(e))}</option>`;
+    return (keep || (cur ? '' : '<option value="">— Chọn thiết bị —</option>'))
+      + Object.keys(groups).map(g => (g ? `<optgroup label="${esc(g)}">${groups[g].map(opt).join('')}</optgroup>` : groups[g].map(opt).join(''))).join('');
+  }
+  // Thiết bị phụ thuộc (sứ, OLTC, TI chân sứ…) của thiết bị đang chọn; không có → ẩn ô chọn
+  const KID_NAMES = { SU: 'sứ', OLTC: 'OLTC', BCT: 'TI chân sứ' };
+  const kidsOf = id => (T.equipment || []).filter(e => id && e.parent_id === id);
+  function kidsHTML() {
+    const kids = kidsOf(T.eqId);
+    if (!kids.length) return '';
+    const names = uniq(kids.map(e => KID_NAMES[e.class_code] || String(e.class_name || e.class_code || 'thiết bị').toLowerCase()));
+    return `<label class="tr-check tr-kids"><input type="checkbox" id="trKids" ${T.withChildren ? 'checked' : ''}> Gồm ${esc(names.join(', '))} đi kèm (${kids.length})</label>`;
+  }
+  const phaseList = () => (T.ctx && T.ctx.phasesAll) || [];
+  function phOptions() {
+    const cur = T.phases && T.phases.size === 1 ? [...T.phases][0] : null;
+    return `<option value="*" ${cur === null ? 'selected' : ''}>Tất cả pha</option>`
+      + phaseList().map(p => `<option value="${esc(p)}" ${p === cur ? 'selected' : ''}>${p ? `Pha ${esc(p)}` : 'Không gắn pha'}</option>`).join('');
+  }
+  // vẽ lại các ô chọn (phần điều khiển nằm ngoài #trBody)
+  function syncLoc() {
+    const set = (id, html) => { const el = $('#' + id); if (el) el.innerHTML = html; };
+    set('trSub', subOptions()); set('trBay', bayOptions()); set('trEq', eqOptions());
+    const f = $('.tr-eqf');
+    if (f) { const old = f.querySelector('.tr-kids'); if (old) old.remove(); f.insertAdjacentHTML('beforeend', kidsHTML()); }
+    syncPhase();
+  }
+  function syncPhase() {
+    const f = $('#trPhF'); if (!f) return;
+    f.hidden = phaseList().length <= 1;
+    const sel = $('#trPh'); if (sel) sel.innerHTML = phOptions();
+  }
+  // đặt ô trạm / ngăn theo thiết bị được mở từ trang khác
+  function locate(id) {
+    const e = (T.equipment || []).find(x => x.id === id);
+    if (!e) return;
+    T.eqQ = ''; T.sub = subOf(e); T.bay = bayOf(e);
+    const q = $('#trEqQ'); if (q) q.value = '';
+  }
+  // sau khi đổi ô tìm / trạm / ngăn: thiết bị đang chọn không còn khớp → chọn thiết bị đầu tiên khớp
+  function relocate() {
+    const list = mains(2);
+    syncLoc();
+    if (!list.some(e => e.id === T.eqId)) {
+      const first = list.sort((a, b) => byVi(bayOf(a), bayOf(b)) || byVi(eqLabel(a), eqLabel(b)))[0];
+      if (first && (T.sub || T.bay)) { eqChanged(first.id); syncLoc(); }
+    }
   }
 
   // Điểm của biên bản đang nhập: thay dòng CSDL cùng lần thí nghiệm, mốc khởi đầu theo các lần đã lưu của cùng máy · pha
@@ -135,18 +209,20 @@
     const spec = T.win === 'custom' ? { kind: 'custom', from: T.from, to: T.to } : /^y\d+$/.test(T.win) ? { kind: 'years', years: Number(T.win.slice(1)) } : { kind: T.win };
     const range = E().range(spec, lastDate);
     const L = window.Criteria ? Criteria.limits() : null, years = T.fcOn ? T.fcYears : 0;
+    const yearsOf = item => (!years ? 0 : years === 'cycle' ? E().cycleYears(item).years : Number(years) || 3);
     const bySeries = {};
     rowsPh.forEach(r => { (bySeries[E().seriesKey(r)] = bySeries[E().seriesKey(r)] || []).push(r); });
     const shown = cat.filter(it => !T.items || T.items.has(it.item));
     const evals = {}, picked = [];
     shown.forEach(it => it.series.forEach(s => {
-      evals[s.key] = E().evaluate(bySeries[s.key], { range, fcYears: years, limits: L });
+      evals[s.key] = E().evaluate(bySeries[s.key], { range, fcYears: yearsOf(it.item), limits: L });
       picked.push({ item: it.item, label: it.label, series: s });
     }));
     const table = E().table(picked, evals);
     const seriesOf = {};
     cat.forEach(it => it.series.forEach(s => { seriesOf[s.key] = { item: it.item, label: it.label, series: s }; }));
-    return { rows: rowsPh, phasesAll, cat, range, years, bySeries, evals, table, seriesOf };
+    const fcText = !years ? 'Tắt' : years === 'cycle' ? 'Theo chu kỳ thí nghiệm định kỳ của từng hạng mục (QĐ 1901)' : `${years} năm`;
+    return { rows: rowsPh, phasesAll, cat, range, years, yearsOf, fcText, bySeries, evals, table, seriesOf };
   }
 
   function bodyHTML() {
@@ -171,12 +247,6 @@
     h += chip('items-all', '', !T.items, 'Tất cả');
     h += ctx.cat.map(it => chip('item', it.item, !!(T.items && T.items.has(it.item)), `${esc(it.label)} <small>${it.n}</small>`, ` title="${esc(it.item)} · ${it.series.length} chuỗi · ${it.n} lần đo"`)).join('');
     h += '</div></div>';
-    if (ctx.phasesAll.length > 1) {
-      h += '<div class="tr-filter"><span class="tr-flbl" id="trPhLbl">Pha</span><div class="tr-chips" role="group" aria-labelledby="trPhLbl">';
-      h += chip('phases-all', '', !T.phases, 'Tất cả');
-      h += ctx.phasesAll.map(p => chip('phase', p, !!(T.phases && T.phases.has(p)), p ? `Pha ${esc(p)}` : 'Không gắn pha')).join('');
-      h += '</div></div>';
-    }
     return h;
   }
 
@@ -212,7 +282,7 @@
     const want = r => !T.lvl || (T.lvl === 'attn' ? LV[r.e.level].rank >= E().ATTN_RANK || phaseBad(r.e) : T.lvl === 'phase' ? phaseBad(r.e) : r.e.level === T.lvl);
     const nPhase = ctx.table.filter(r => phaseBad(r.e)).length;
     const rows = ctx.table.filter(want);
-    let h = `<h3 class="tr-h3">Đánh giá xu hướng · ${esc(ctx.range.label.toLowerCase())}${ctx.years ? ` · dự báo ${ctx.years} năm` : ' · không dự báo'}</h3>`;
+    let h = `<h3 class="tr-h3">Đánh giá xu hướng · ${esc(ctx.range.label.toLowerCase())}${!ctx.years ? ' · không dự báo' : ctx.years === 'cycle' ? ' · dự báo theo chu kỳ thí nghiệm' : ` · dự báo ${ctx.years} năm`}</h3>`;
     h += `<div class="tr-sum">${Object.keys(LV).filter(k => count[k]).map(k => `${levelBadge(k)} <b>${count[k]}</b>`).join('<span class="tr-sep"></span>')}`
       + `${nPhase ? `<span class="tr-sep"></span><span class="badge st-fail">Lệch giữa các pha vượt tiêu chí</span> <b>${nPhase}</b>` : ''}</div>`;
     h += `<div class="tr-bar"><div class="field"><label for="trLvl">Hiện</label><select id="trLvl">${LVL_FILTER.map(([v, t]) => `<option value="${v}" ${v === T.lvl ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`
@@ -229,7 +299,7 @@
         + `<td class="tr-base">${e.changeBase !== null ? `<b>${esc(pct(e.changeBase))}</b> ` : ''}<span class="muted">${esc(e.baseInfo ? e.baseInfo.text : '')}</span></td>`
         + `<td class="num">${esc(pct(e.changePrev))}</td><td class="tr-ph">${phaseHTML(e)}</td>`
         + `<td>${esc(E().dirText(e.dir))}${e.p !== null ? ` <span class="muted">p = ${esc(fmt(e.p, 3))}</span>` : ''}</td>`
-        + `<td class="num">${e.ratePerYear !== null ? esc(fmt(e.ratePerYear)) : ''}</td><td>${crossText(e)}</td><td>${levelBadge(e.level)}</td>`
+        + `<td class="num">${e.ratePerYear !== null ? esc(fmt(e.ratePerYear)) : ''}</td><td>${crossText(e)}${ctx.years === 'cycle' && !(e.warn && e.warn.status === 'exceeded') ? ` <span class="muted">(dự báo ${ctx.yearsOf(r.item)} năm)</span>` : ''}</td><td>${levelBadge(e.level)}</td>`
         + `<td>${e.source ? esc(e.source) : '<span class="muted">—</span>'}</td>`
         + `<td><button type="button" class="btn small" data-tr="pick" data-v="${esc(r.key)}" aria-pressed="${on}">${on ? 'Đang xem' : 'Xem'}</button></td></tr>`;
     });
@@ -243,18 +313,19 @@
     T.picked.forEach((k, i) => {
       const s = ctx.seriesOf[k];
       const pts = E().windowRows(ctx.bySeries[k] || [], ctx.range);
-      const evals = ctx.evals[k] || E().evaluate(ctx.bySeries[k], { range: ctx.range, fcYears: ctx.years, limits: window.Criteria ? Criteria.limits() : null });
+      const yrs = ctx.yearsOf(s.item);
+      const evals = ctx.evals[k] || E().evaluate(ctx.bySeries[k], { range: ctx.range, fcYears: yrs, limits: window.Criteria ? Criteria.limits() : null });
       const lvl = E().worstLevel(evals);
       h += `<figure class="tr-fig" data-key="${esc(k)}" id="trFig${i}"><figcaption class="tr-figh"><span class="tr-figt">${esc(s.label)} · ${esc(s.series.label)}${s.series.unit ? ` (${esc(s.series.unit)})` : ''}</span>${levelBadge(lvl)}`
         + `<span class="tr-src">${s.series.limited ? `Ngưỡng xu hướng: QĐ 1901 ${esc(s.series.source)}` : 'Chưa có ngưỡng xu hướng — tham khảo'}</span>`
         + `<span class="spacer"></span><button type="button" class="btn small" data-tr="png" data-v="${i}">Tải ảnh .png</button><button type="button" class="btn small" data-tr="unpick" data-v="${esc(k)}" aria-label="Bỏ đồ thị ${esc(s.series.label)}">Bỏ</button></figcaption>`
-        + chartHTML(pts, evals, ctx) + '</figure>';
+        + chartHTML(pts, evals, ctx, yrs) + '</figure>';
     });
     return h + '</div>';
   }
 
   // Một đồ thị: các đường (máy · pha), dự báo Sen + dải 95% OLS (khi bật), ngưỡng QĐ 1901, mốc khởi đầu sau sửa chữa; bảng dự báo, bảng số liệu
-  function chartHTML(pts, evals, ctx) {
+  function chartHTML(pts, evals, ctx, years) {
     if (!pts.length) return '<div class="empty">Không có lần đo nào trong khung thời gian này.</div>';
     const lines = {};
     pts.forEach(r => { const k = E().lineKey(r); (lines[k] = lines[k] || []).push(r); });
@@ -268,7 +339,7 @@
     const yv = (n, v) => (pctMode ? (Number(v) - evOf[n].base) / Math.abs(evOf[n].base) * 100 : Number(v));
     const unit = pctMode ? '% so với khởi đầu' : unit0;
     const t = s => new Date(s + 'T00:00:00').getTime();
-    const showFc = ctx.years > 0;
+    const showFc = years > 0;
     const xs = pts.map(r => t(r.test_date)), ys = pts.map(r => yv(E().lineKey(r), r.value_cmp));
     names.forEach(n => {
       const f = evOf[n] && evOf[n].fc;
@@ -349,9 +420,9 @@
       + (showFc ? '<span>— — dự báo (độ dốc Sen) · vùng mờ: khoảng dự báo 95%</span>' : '')
       + (hasLim ? `<span class="tc-limit-key">- - ngưỡng QĐ 1901${names.length > 1 ? ' (màu theo pha)' : ''}</span>` : '')
       + (T.axis === 'pct' && !pctMode ? '<span>Chưa có giá trị khởi đầu cho mọi đường — đang hiện giá trị đo.</span>' : '') + '</div>';
-    return svg + legend + (showFc ? forecastTableHTML(names, evOf, unit0, ctx.years, positive) : '') + dataTableHTML(pts);
+    return svg + legend + (showFc ? forecastTableHTML(names, evOf, unit0, years, positive, ctx.years === 'cycle' ? E().cycleYears(evals[0] && evals[0].last ? evals[0].last.item : '').src : '') : '') + dataTableHTML(pts);
   }
-  function forecastTableHTML(names, evOf, unit, years, positive) {
+  function forecastTableHTML(names, evOf, unit, years, positive, why) {
     const fv = v => (positive && Number(v) <= 0 ? '≤ 0' : fmt(v));
     const rows = names.filter(n => evOf[n]).map(n => {
       const e = evOf[n], fc = e.fc;
@@ -363,7 +434,7 @@
         + `<td>${crossText(e)}</td><td>${levelBadge(e.level)}</td></tr>`;
     }).join('');
     return `<div class="table-scroll"><table class="ftable"><thead><tr><th>Thiết bị / pha</th><th>Số lần đo</th><th>Tốc độ Sen (${esc(unit)}/năm) [KTC 95%]</th>`
-      + `<th>Dự báo sau ${years} năm [khoảng 95%]</th><th>Chạm ngưỡng QĐ 1901</th><th>Mức</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      + `<th>Dự báo sau ${years} năm${why ? ` <span class="muted">(${esc(why)})</span>` : ''} [khoảng 95%]</th><th>Chạm ngưỡng QĐ 1901</th><th>Mức</th></tr></thead><tbody>${rows}</tbody></table></div>`
       + '<div class="hint-text">Chỉ cảnh báo “dự báo chạm ngưỡng” khi xu hướng có ý nghĩa thống kê (p &lt; 0,05) và mốc chạm nằm trong số năm dự báo. '
       + 'Dự báo giả định tốc độ thay đổi không đổi, chỉ để <b>tham khảo</b>.</div>';
   }
@@ -397,10 +468,11 @@
     const b = $('#trBody'); if (!b) return;
     const y = window.scrollY;
     b.innerHTML = bodyHTML();
+    syncPhase();
     if (window.scrollY !== y) window.scrollTo(0, y);
   }
   function eqChanged(id) {
-    T.eqId = id; T.picked = []; T.autoPick = true; T.items = null; T.phases = null;
+    T.eqId = id; T.picked = []; T.autoPick = true; T.items = null; T.phases = null; T.ctx = null;
     loadTrend();
   }
 
@@ -412,7 +484,8 @@
       try { T.equipment = await DB.listEquipment(); } catch (e) { T.equipment = []; T.eqErr = e; refresh(); }
       const main = T.equipment.find(e => !e.parent_id && e.serial_no === App.state.v['meta.serial']);
       if (!T.eqId) T.eqId = main ? main.id : ((T.equipment.find(e => !e.parent_id) || {}).id || '');
-      const sel = $('#trEq'); if (sel) sel.innerHTML = eqOptions();
+      locate(T.eqId);
+      syncLoc();
     }
     // mở từ icon xu hướng của một ô: chọn máy theo số chế tạo của cột pha và chuỗi số liệu của ô đó
     if (T.pending) {
@@ -420,7 +493,7 @@
       const eq = T.equipment.find(e => !e.parent_id && String(e.serial_no || '').trim() === String(p.serial_no || '').trim());
       if (eq) {
         T.eqId = eq.id; T.picked = [p.series]; T.autoPick = false; T.items = null; T.phases = null; T.lvl = '';
-        const sel = $('#trEq'); if (sel) sel.innerHTML = eqOptions();
+        locate(eq.id); syncLoc();
       } else App.toast(`Chưa có thiết bị số chế tạo ${p.serial_no} trong CSDL`, true);
     }
     if (!$('#trEq')) return; // đã chuyển trang trong lúc tải danh sách thiết bị
@@ -431,19 +504,22 @@
   document.addEventListener('change', e => {
     const id = e.target && e.target.id;
     if (!id || !/^tr/.test(id) || !$('#trBody')) return;
-    if (id === 'trEq') eqChanged(e.target.value);
+    if (id === 'trEq') { eqChanged(e.target.value); syncLoc(); }
+    else if (id === 'trSub') { T.sub = e.target.value; T.bay = ''; relocate(); }
+    else if (id === 'trBay') { T.bay = e.target.value; relocate(); }
+    else if (id === 'trPh') { T.phases = e.target.value === '*' ? null : new Set([e.target.value]); refresh(); }
     else if (id === 'trKids') { T.withChildren = e.target.checked; loadTrend(); }
     else if (id === 'trWin') { T.win = e.target.value; const d = $('.tr-dates'); if (d) d.hidden = T.win !== 'custom'; refresh(); }
     else if (id === 'trFrom' || id === 'trTo') { T[id === 'trFrom' ? 'from' : 'to'] = e.target.value; if (T.win === 'custom') refresh(); }
     else if (id === 'trFc') { T.fcOn = e.target.checked; const y = $('#trYears'); if (y) y.disabled = !T.fcOn; refresh(); }
-    else if (id === 'trYears') { T.fcYears = Number(e.target.value) || 3; refresh(); }
+    else if (id === 'trYears') { T.fcYears = e.target.value === 'cycle' ? 'cycle' : Number(e.target.value) || 3; refresh(); }
     else if (id === 'trAxis') { T.axis = e.target.value; refresh(); }
     else if (id === 'trLvl') { T.lvl = e.target.value; refresh(); }
   });
   document.addEventListener('input', e => {
     if (!e.target || e.target.id !== 'trEqQ') return;
     T.eqQ = e.target.value;
-    const sel = $('#trEq'); if (sel) sel.innerHTML = eqOptions();
+    syncLoc();
   });
   function toggle(set, v, all) {
     const s = set ? new Set(set) : new Set();
@@ -487,17 +563,17 @@
     const eq = eqOf(), LV = E().LEVELS;
     const round = (x, d = 4) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '' : Number(Number(x).toFixed(d)));
     const head = [['Đánh giá xu hướng số liệu thí nghiệm (tham khảo, không thay đánh giá tổng hợp theo Điều 3 QĐ 1901)'],
-      ['Thiết bị', eqLabel(eq)], ['Trạm · ngăn', eqGroup(eq)], ['Khung thời gian', ctx.range.label], ['Dự báo', ctx.years ? `${ctx.years} năm` : 'Tắt'], ['Ngày xuất', vn(stamp())], []];
+      ['Thiết bị', eqLabel(eq)], ['Trạm · ngăn', eqGroup(eq)], ['Khung thời gian', ctx.range.label], ['Dự báo', ctx.fcText], ['Ngày xuất', vn(stamp())], []];
     const cols = ['Hạng mục', 'Chuỗi', 'Đơn vị', 'Thiết bị / pha', 'Số lần đo trong khung', 'Ngày gần nhất', 'Giá trị gần nhất', 'Giá trị khởi đầu', 'Ngày khởi đầu',
       'So khởi đầu (%)', 'So với', 'So lần trước (%)', 'Lệch giữa các pha (%)', 'Cách tính lệch pha', 'Tiêu chí lệch pha (%)', 'Đánh giá lệch pha',
-      'Xu hướng', 'p (Mann–Kendall)', 'Tốc độ Sen / năm', 'Chạm ngưỡng QĐ 1901', 'Mức', 'Căn cứ QĐ 1901'];
+      'Xu hướng', 'p (Mann–Kendall)', 'Tốc độ Sen / năm', 'Số năm dự báo', 'Chạm ngưỡng QĐ 1901', 'Mức', 'Căn cứ QĐ 1901'];
     const plain = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     const body = ctx.table.map(r => {
       const e = r.e, pc = e.phaseCmp;
       return [r.itemLabel, r.series, r.unit, e.line, e.n, e.last ? vn(e.last.test_date) : '', e.last ? round(e.last.value_cmp) : '', round(e.base), vn(e.baseDate),
         round(e.changeBase, 2), e.baseInfo ? e.baseInfo.text : '', round(e.changePrev, 2),
         pc ? round(pc.spread, 2) : '', pc ? pc.howText : '', pc && pc.limit !== null ? pc.limit : '', pc ? ({ pass: 'Đạt', fail: 'Vượt', info: 'Tham khảo' })[pc.status] : '',
-        E().dirText(e.dir), round(e.p, 4), round(e.ratePerYear), plain(crossText(e)), LV[e.level].text, e.source ? `QĐ 1901 ${e.source}` : 'Chưa có ngưỡng xu hướng'];
+        E().dirText(e.dir), round(e.p, 4), round(e.ratePerYear), ctx.years ? ctx.yearsOf(r.item) : '', plain(crossText(e)), LV[e.level].text, e.source ? `QĐ 1901 ${e.source}` : 'Chưa có ngưỡng xu hướng'];
     });
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet(head.concat([cols], body));
@@ -555,7 +631,7 @@
   /** Mở trang cho một thiết bị (nút "Xem xu hướng" ở Danh mục / Hồ sơ thiết bị / Biên bản đã lưu) */
   function openEquipment(id) {
     if (id !== T.eqId) { T.picked = []; T.autoPick = true; T.items = null; T.phases = null; }
-    T.eqId = id; T.loadedFor = ''; App.go('trend');
+    T.eqId = id; T.loadedFor = ''; locate(id); App.go('trend');
   }
   /** Mở chuỗi số liệu của một ô (icon xu hướng tại ô): target { item, param, config, tap, serial_no, phase } */
   function openSeries(target, back, current) {

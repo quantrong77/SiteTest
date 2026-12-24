@@ -133,3 +133,17 @@ test('so sánh giữa các pha: R một chiều MBA (max − min)/TB ≤ 2 %; kh
   const ti = ['A', 'B'].flatMap((ph, k) => ir([1 + k * 0.1], { item: 'TI_TGD', param: 'TGD', phase: ph, serial_no: 'TI-' + ph }));
   assert.equal(J(E.evaluate(ti, { limits: L2 }))[0].phaseCmp.status, 'info');
 });
+
+test('số năm dự báo theo chu kỳ thí nghiệm định kỳ ngắn nhất của hạng mục (ma trận giả)', () => {
+  const M = { CSV: { leak: ['SAT', 'Y1', 'P1', 'P3', 'P6'], ref: ['SAT'] }, TI: { ratio: ['SAT', 'Y1', 'P6'], dcr: ['SAT', 'P3', 'P6'] } };
+  const y = (item) => E.cycleYears(item, c => M[c] || null);
+  assert.equal(y('CSV_LEAK').years, 1);
+  assert.equal(y('TI_RATIO').years, 6);
+  assert.equal(y('TI_DCR').years, 3);
+  assert.equal(y('CSV_REF').years, 3);
+  assert.equal(y('CSV_REF').cycle, null);
+  assert.equal(y('IR').years, 3);
+  assert.equal(y('IR').type, 'MBA');
+  assert.equal(y('MC_RC').years, 3);
+  assert.equal(E.cycleYears('TU_TGD').years, 3);
+});

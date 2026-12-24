@@ -43,3 +43,23 @@
 .tr-src { font-size: var(--fs-xs); color: var(--muted); }
 .tr-data { margin: var(--sp-2) 0; }
 .tr-data > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--muted); }
+
+/* Chọn trạm → ngăn → thiết bị → pha và các tùy chọn: lưới cân theo bề rộng khung (container query), ô thiết bị rộng hơn */
+.tr { container-type: inline-size; }
+.tr-loc, .tr.panel .tr-ctl { display: grid; gap: 10px 14px; align-items: start; }
+.tr-loc { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, .8fr); margin: 6px 0 10px; }
+.tr.panel .tr-ctl { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 12px; }
+.tr-loc .field, .tr-ctl .field { min-width: 0; }
+.tr-loc select, .tr-loc input[type="search"], .tr-ctl .field > select { width: 100%; min-width: 0; max-width: 100%; margin: 0; }
+.tr-loc .field[hidden] { display: none; }
+.tr-lblrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.tr-lblrow .tr-check { font-size: var(--fs-sm); }
+.tr-kids { font-size: var(--fs-sm); color: var(--ink-2); margin-top: 2px; white-space: normal; }
+@container (max-width: 1100px) {
+  .tr-loc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tr-loc .tr-eqf { grid-column: span 2; }
+}
+@container (max-width: 560px) {
+  .tr-loc, .tr.panel .tr-ctl { grid-template-columns: minmax(0, 1fr); }
+  .tr-loc .tr-eqf { grid-column: auto; }
+}
