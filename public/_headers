@@ -3,13 +3,14 @@
 # vi phạm thì đổi tên header thành Content-Security-Policy (docs/KE_HOACH_PRODUCTION.md, GĐ 9).
 # Nguồn ngoài được phép:
 #   *.supabase.co     — cơ sở dữ liệu, đăng nhập, file trong Storage (URL Supabase người dùng nhập phải là *.supabase.co)
-#   cdn.jsdelivr.net  — PDF.js, Tesseract.js (+ lõi wasm, dữ liệu ngôn ngữ), three.js; tải khi dùng lần đầu
+#   cdn.jsdelivr.net  — chỉ dữ liệu ngôn ngữ OCR (fetch, không phải mã). PDF.js, Tesseract.js (+ lõi wasm), three.js nằm
+#                       cùng app trong lib/ — script chỉ chạy từ 'self', CDN bị chiếm cũng không chèn được mã.
 # 'wasm-unsafe-eval' cho lõi WebAssembly của Tesseract; blob: cho worker của PDF.js / Tesseract và khung xem PDF.
 # microphone=(self): chỉ chính app được dùng micro — đọc số bằng giọng nói (js/ui/voice-input.js, trang Nhập hiện trường);
 #   trang khác nhúng app (khung) không được dùng micro của người dùng.
 # style-src cần 'unsafe-inline': chuỗi HTML của js/ui còn style="--biến:…" cho giá trị động (độ rộng, màu chuỗi).
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(self), payment=(), usb=()
@@ -33,3 +34,6 @@
   Cache-Control: no-cache
 /docs/*
   Cache-Control: no-cache
+# Thư viện tải khi dùng: phiên bản nằm trong tên thư mục (lib/pdfjs-dist@3.11.174/…) → nội dung không đổi
+/lib/*
+  Cache-Control: public, max-age=31536000, immutable

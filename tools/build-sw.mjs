@@ -10,6 +10,7 @@ const SKIP = [
   /^_headers$/, /^\.nojekyll$/, /^sw\.js$/, // cấu hình máy chủ, chính service worker
   /\.map$/,                                 // source map: chỉ cho công cụ nhà phát triển
   /^docs\/img\//,                           // ảnh Hướng dẫn: lưu khi xem
+  /^lib\//,                                 // PDF.js, Tesseract, three.js (~15 MB): lưu khi dùng lần đầu (src/sw.js)
 ];
 
 async function walk(dir) {

@@ -151,12 +151,13 @@ test('thư viện CDN có số phiên bản: lưu lần đầu, mất mạng v�
   assert.equal(await request(env, 'https://cdn.jsdelivr.net/npm/pdfjs-dist@latest/build/pdf.min.js'), null, '@latest đổi nội dung');
 });
 
-test('thư viện CDN: nhận đủ dạng số phiên bản mà OCR dùng (worker, lõi wasm, dữ liệu ngôn ngữ)', async () => {
+test('thư viện tải khi dùng (lib/ cùng app) và dữ liệu ngôn ngữ trên CDN: lưu lần đầu, mất mạng vẫn dùng được', async () => {
   const urls = [
-    'https://cdn.jsdelivr.net/npm/tesseract.js@v7.0.0/dist/worker.min.js',
-    'https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/tesseract-core-relaxedsimd-lstm.wasm.js',
+    SCOPE + 'lib/pdfjs-dist@3.11.174/pdf.worker.min.js',
+    SCOPE + 'lib/tesseract.js@7.0.0/worker.min.js',
+    SCOPE + 'lib/tesseract.js-core@7.0.0/tesseract-core-relaxedsimd-lstm.wasm.js',
+    SCOPE + 'lib/three@0.160.0/three.module.js',
     'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
-    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
   ];
   const env = await installed(Object.fromEntries(urls.map(u => [u, 'x'])));
   for (const u of urls) assert.equal((await request(env, u)).body, 'x', u);
@@ -198,12 +199,12 @@ function fakeDist() {
   const put = (f, s) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), s); };
   put('src/sw.js', SRC);
   for (const f of ['index.html', 'assets/app-1.js', 'assets/app-1.js.map', 'assets/f.woff2', '_headers', '.nojekyll',
-    'docs/HUONG_DAN_SU_DUNG.md', 'docs/img/a.webp', 'js/config.js', 'manifest.webmanifest']) put('dist/' + f, f);
+    'docs/HUONG_DAN_SU_DUNG.md', 'docs/img/a.webp', 'js/config.js', 'manifest.webmanifest', 'lib/three@0.160.0/three.module.js']) put('dist/' + f, f);
   return { root, put };
 }
 const loadBuild = () => import(pathToFileURL(path.join(ROOT, 'tools/build-sw.mjs')).href);
 
-test('build-sw: lưu sẵn vỏ app, gói, phông, cấu hình; bỏ source map, _headers, ảnh Hướng dẫn', async () => {
+test('build-sw: lưu sẵn vỏ app, gói, phông, cấu hình; bỏ source map, _headers, ảnh Hướng dẫn, thư viện lib/', async () => {
   const { buildSw } = await loadBuild();
   const { root } = fakeDist();
   const { list, version } = await buildSw(root);

@@ -1,9 +1,13 @@
 // Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu.
-// Thư viện và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB) chỉ tải khi dùng lần đầu, sau đó trình duyệt lưu đệm.
+// Thư viện (public/lib, cùng app) và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB, từ cdn.jsdelivr.net) chỉ tải khi dùng lần đầu, sau đó lưu đệm.
 // Ảnh được phóng to, chuyển xám, giãn độ tương phản trước khi đọc để chữ nhỏ trên nameplate rõ hơn.
 (function () {
   'use strict';
-  const LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+  // thư viện tải khi dùng nằm cùng app (public/lib, ghim phiên bản trong tên thư mục): không phụ thuộc CDN ngoài
+  const libUrl = p => new URL('lib/' + p, document.baseURI).href;
+  const LIB = libUrl('tesseract.js@7.0.0/tesseract.min.js');
+  // OEM 1 (chỉ LSTM): Tesseract tự chọn lõi relaxedsimd / simd / thường trong thư mục corePath
+  const PATHS = { workerPath: libUrl('tesseract.js@7.0.0/worker.min.js'), corePath: libUrl('tesseract.js-core@7.0.0') };
   let libLoading = null, worker = null;
 
   function loadLib() {
@@ -101,6 +105,7 @@
     if (!worker) {
       say('Đang tải dữ liệu nhận dạng chữ (lần đầu ~10 MB)…', 0);
       const w = Tesseract.createWorker('eng', 1, {
+        ...PATHS,
         logger: m => { if (m.status === 'recognizing text') say('Đang đọc chữ trên ảnh…', m.progress); },
       });
       worker = await withTimeout(w, 120000, NET).catch(e => { w.then(x => x.terminate()).catch(() => {}); throw e; });

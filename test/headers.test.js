@@ -58,11 +58,12 @@ test('_headers: mọi máy chủ ngoài mà mã nạp script / gọi tới đề
       hosts.add(m[2]);
     }
   }
-  assert.ok(hosts.has('cdn.jsdelivr.net'), 'không tìm thấy URL CDN — kiểm lại biểu thức quét');
-  for (const h of hosts) {
-    assert.ok(csp['script-src'].includes(`https://${h}`), `script-src thiếu https://${h}`);
-    assert.ok(csp['connect-src'].includes(`https://${h}`), `connect-src thiếu https://${h}`);
-  }
+  // mã chỉ chạy từ 'self': thư viện tải khi dùng nằm trong public/lib, không nạp script từ máy chủ ngoài
+  assert.deepEqual(csp['script-src'].filter(s => /^https?:/.test(s)), [], 'script-src không được có máy chủ ngoài');
+  assert.deepEqual(csp['worker-src'].filter(s => /^https?:/.test(s)), [], 'worker-src không được có máy chủ ngoài');
+  for (const h of hosts) assert.ok(csp['connect-src'].includes(`https://${h}`), `connect-src thiếu https://${h}`);
+  // dữ liệu ngôn ngữ OCR (Tesseract tự tải từ cdn.jsdelivr.net, không có URL trong mã của app)
+  assert.ok(csp['connect-src'].includes('https://cdn.jsdelivr.net'), 'connect-src thiếu CDN dữ liệu ngôn ngữ OCR');
   // Supabase: REST / Storage (https) và realtime (wss); ảnh từ Storage
   for (const d of ['connect-src', 'img-src']) assert.ok(csp[d].includes('https://*.supabase.co'), `${d} thiếu Supabase`);
   assert.ok(csp['connect-src'].includes('wss://*.supabase.co'));
@@ -72,6 +73,7 @@ test('_headers: mọi máy chủ ngoài mà mã nạp script / gọi tới đề
 
 test('_headers: cache dài cho tệp có mã băm, luôn hỏi lại cho vỏ app', () => {
   assert.match(rules['/assets/*']['cache-control'], /max-age=31536000.*immutable/);
+  assert.match(rules['/lib/*']['cache-control'], /max-age=31536000.*immutable/);
   for (const p of ['/', '/index.html', '/js/*', '/sw.js']) assert.equal(rules[p]?.['cache-control'], 'no-cache', p);
 });
 
@@ -83,4 +85,28 @@ test('index.html: tiêu đề và theme-color khớp manifest, manifest không q
   assert.equal(theme, manifest.theme_color);
   assert.ok(!fs.existsSync(path.join(ROOT, 'manifest.webmanifest')), 'manifest phải nằm trong public/');
   for (const i of manifest.icons) assert.ok(fs.existsSync(path.join(ROOT, i.src)), `thiếu icon ${i.src}`);
+});
+
+test('thư viện tải khi dùng: mã nạp từ lib/ (cùng app), tệp có trong public/lib, không nạp script từ CDN', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const files = ['js/data/ocr.js', 'js/data/pdf-text.js', 'js/ui/types/mba/model3d-ui.js'];
+  for (const f of files) assert.ok(!/https:\/\/cdn\.jsdelivr\.net/.test(read(f)), `${f} còn nạp từ CDN`);
+  const need = ['pdfjs-dist@3.11.174/pdf.min.js', 'pdfjs-dist@3.11.174/pdf.worker.min.js', 'tesseract.js@7.0.0/tesseract.min.js',
+    'tesseract.js@7.0.0/worker.min.js', 'three@0.160.0/three.module.js',
+    // OEM 1 (chỉ LSTM): Tesseract chọn một trong ba lõi theo trình duyệt
+    'tesseract.js-core@7.0.0/tesseract-core-lstm.wasm.js', 'tesseract.js-core@7.0.0/tesseract-core-simd-lstm.wasm.js',
+    'tesseract.js-core@7.0.0/tesseract-core-relaxedsimd-lstm.wasm.js'];
+  for (const f of need) assert.ok(fs.existsSync(path.join(ROOT, 'public/lib', f)), `thiếu public/lib/${f}`);
+  const all = files.map(read).join('\n');
+  for (const d of ['pdfjs-dist@3.11.174/', 'tesseract.js@7.0.0/tesseract.min.js', 'tesseract.js@7.0.0/worker.min.js', 'tesseract.js-core@7.0.0', 'lib/three@0.160.0/three.module.js'])
+    assert.ok(all.includes(d), `mã không trỏ tới ${d}`);
+  assert.match(read('js/data/ocr.js'), /createWorker\('eng', 1,/, 'OCR ảnh dùng OEM 1 (lõi LSTM)');
+  assert.match(read('js/data/pdf-text.js'), /createWorker\(\['vie', 'eng'\], 1,/, 'OCR PDF dùng OEM 1 (lõi LSTM)');
+});
+
+test('SheetJS trong js/vendor đủ mới (CVE-2023-30533, CVE-2024-22363 sửa ở 0.19.3 / 0.20.2)', () => {
+  const v = fs.readFileSync(path.join(ROOT, 'js/vendor/xlsx.full.min.js'), 'utf8').match(/version="(\d+)\.(\d+)\.(\d+)"/);
+  assert.ok(v, 'không đọc được phiên bản SheetJS');
+  const [a, b, c] = v.slice(1).map(Number);
+  assert.ok(a > 0 || b > 20 || (b === 20 && c >= 2), `SheetJS ${v.slice(1).join('.')} còn lỗ hổng đã biết`);
 });

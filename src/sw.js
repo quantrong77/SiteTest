@@ -9,8 +9,8 @@
  *  - Vỏ app (trang gốc hoặc index.html — lưu một bản theo trang gốc) và tệp trong PRECACHE: lấy từ bộ nhớ của đúng phiên bản này trước — vỏ app và gói JS
  *    luôn cùng một bản, mở được khi mất mạng. Bản mới chỉ dùng khi người dùng bấm Tải lại.
  *  - Tệp khác cùng nguồn (ảnh trong Hướng dẫn…): mạng trước, lưu bản sao; mất mạng thì dùng bản đã lưu.
- *  - Thư viện trên cdn.jsdelivr.net có số phiên bản trong đường dẫn (PDF.js, Tesseract, three.js): lưu lần đầu dùng, sau đó
- *    lấy từ bộ nhớ.
+ *  - Thư viện tải khi dùng trong lib/ (PDF.js, Tesseract, three.js — ~15 MB, không lưu sẵn) và tệp có số phiên bản trên
+ *    cdn.jsdelivr.net (dữ liệu ngôn ngữ OCR): lưu lần đầu dùng, sau đó lấy từ bộ nhớ.
  *  - Supabase và mọi yêu cầu khác (POST, máy chủ khác): không chặn, đi thẳng mạng — số liệu CSDL không bao giờ lấy từ bộ nhớ.
  * Số liệu đang nhập vẫn ở LocalStore (localStorage) và FileStore (IndexedDB) như trước; service worker không đụng tới.
  */
@@ -22,8 +22,8 @@ const APP_CACHE = `${PREFIX}app-${VERSION}`;
 const RUNTIME_CACHE = `${PREFIX}runtime`;
 const CDN_CACHE = `${PREFIX}cdn`;
 const CDN_HOST = 'cdn.jsdelivr.net';
-// đường dẫn có số phiên bản → nội dung cố định: pdfjs-dist@3.11.174/…, tesseract.js@v7.0.0/… (worker, lõi wasm của
-// Tesseract), @tesseract.js-data/eng/4.0.0_best_int/… (dữ liệu ngôn ngữ: phiên bản nằm ở tên thư mục)
+// đường dẫn có số phiên bản → nội dung cố định: lib/pdfjs-dist@3.11.174/…, lib/tesseract.js-core@7.0.0/… (lõi wasm),
+// @tesseract.js-data/eng/4.0.0_best_int/… trên CDN (dữ liệu ngôn ngữ: phiên bản nằm ở tên thư mục)
 const VERSIONED = /@v?\d+\.\d+|\/v?\d+\.\d+\.\d+[\w.-]*\//;
 // vỏ app lưu theo đường dẫn gốc của app ('' = phạm vi): Cloudflare chuyển /index.html → / (307), và trình duyệt không nhận
 // phản hồi đã chuyển hướng cho yêu cầu mở trang
@@ -114,5 +114,9 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (path === 'sw.js') return;
+  if (path.startsWith('lib/') && VERSIONED.test(path)) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
   event.respondWith(networkFirst(request));
 });

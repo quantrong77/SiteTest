@@ -2,8 +2,11 @@
 // bằng Tesseract.js tải theo yêu cầu; PDF và ảnh từng trang không được gửi lên dịch vụ OCR.
 (function () {
   'use strict';
-  const BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
-  const OCR_SCRIPT = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+  // thư viện tải khi dùng nằm cùng app (public/lib, ghim phiên bản trong tên thư mục): không phụ thuộc CDN ngoài
+  const libUrl = p => new URL('lib/' + p, document.baseURI).href;
+  const BASE = libUrl('pdfjs-dist@3.11.174/');
+  const OCR_SCRIPT = libUrl('tesseract.js@7.0.0/tesseract.min.js');
+  const OCR_PATHS = { workerPath: libUrl('tesseract.js@7.0.0/worker.min.js'), corePath: libUrl('tesseract.js-core@7.0.0') };
   let loading = null;
   let ocrLoading = null;
 
@@ -35,7 +38,7 @@
           if (window.Tesseract) resolve(window.Tesseract);
           else { ocrLoading = null; reject(new Error('Tesseract.js không khởi động được')); }
         };
-        s.onerror = () => { ocrLoading = null; reject(new Error('Không tải được Tesseract.js từ CDN')); };
+        s.onerror = () => { ocrLoading = null; reject(new Error('Không tải được Tesseract.js (cần kết nối mạng lần đầu)')); };
         document.head.appendChild(s);
       });
     }
@@ -93,6 +96,7 @@
     const confidences = [];
     try {
       const workerPromise = lib.createWorker(['vie', 'eng'], 1, {
+        ...OCR_PATHS,
         logger: m => {
           if (!onProgress) return;
           onProgress({ status: m.status || 'Đang nhận dạng', page: completed + 1, total: missing.length, progress: m.progress || 0 });
