@@ -74,6 +74,9 @@ Trong dashboard dự án Supabase:
 
 (Nếu dùng Supabase CLI: `supabase functions deploy backup --no-verify-jwt`.)
 
+Hàm chỉ trả CORS cho trang của app (`https://sitetest.ptc3.workers.dev`, `https://quantrong77.github.io`, localhost). Mở app ở địa chỉ khác
+thì thêm bí mật `APP_ORIGINS` (vd `https://ten-khac.example`, nhiều địa chỉ cách nhau dấu phẩy). Sửa `index.ts` thì dán lại và **Deploy** lại.
+
 ## Bước 4. Chạy migration
 
 **SQL Editor** → dán và chạy lần lượt `supabase/migrations/20261223000200_backup_runs.sql`, rồi

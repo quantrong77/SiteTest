@@ -94,7 +94,7 @@ function makeDrive() {
 function setup(tables, opts = {}) {
   const db = makeDb(tables), drive = makeDrive();
   const pending = [];
-  const ctx = { console: { warn() {}, log() {} }, URL, URLSearchParams, setTimeout: (f) => setTimeout(f, 0), Request, Response, Headers,
+  const ctx = { console: { warn() {}, log() {}, error() {} }, URL, URLSearchParams, TextEncoder, setTimeout: (f) => setTimeout(f, 0), Request, Response, Headers,
     Deno: { env: { get: k => (opts.env || ENV)[k] } }, EdgeRuntime: { waitUntil: p => pending.push(p) } };
   const res = (r) => new Response(r.body, { status: r.status });
   ctx.fetch = async (url, o = {}) => {

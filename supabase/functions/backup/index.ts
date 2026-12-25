@@ -44,11 +44,27 @@ const CFG = {
 };
 const DRIVE = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+// CORS: chỉ trang của app gọi từ trình duyệt (admin bấm Sao lưu). Thêm nguồn khác: bí mật APP_ORIGINS (cách nhau dấu phẩy).
+// pg_cron gọi từ máy chủ, không qua CORS. Hàm vẫn bắt buộc JWT admin hoặc x-backup-secret dù nguồn nào.
+const APP_ORIGINS = ['https://sitetest.ptc3.workers.dev', 'https://quantrong77.github.io'];
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+function corsFor(origin) {
+  const extra = (env('APP_ORIGINS') || '').split(',').map(s => s.trim()).filter(Boolean);
+  const ok = !!origin && (APP_ORIGINS.includes(origin) || extra.includes(origin) || LOCAL_ORIGIN.test(origin));
+  return Object.assign({ 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' },
+    ok ? { 'Access-Control-Allow-Origin': origin } : {});
+}
+// So bí mật theo thời gian không đổi (không lộ độ dài phần khớp qua thời gian trả lời)
+function sameSecret(a, b) {
+  const x = new TextEncoder().encode(String(a || '')), y = new TextEncoder().encode(String(b || ''));
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0);
+  return d === 0;
+}
 
 const env = k => (globalThis.Deno && Deno.env.get(k)) || '';
 const now = () => Date.now();
-const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, CORS) });
+const json = (o, status = 200, cors = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });
 const later = p => { const w = globalThis.EdgeRuntime; if (w && w.waitUntil) w.waitUntil(p); return p; };
 
 // ---------------------------------------------------------------- hàm thuần
@@ -290,55 +306,60 @@ async function adminOf(req) {
   const row = ((await dbJson(`app_users?user_id=eq.${u.id}&select=role`)) || [])[0];
   return row && row.role === 'admin' ? u.id : null;
 }
-const isCron = req => { const s = env('BACKUP_CRON_SECRET'); return !!s && req.headers.get('x-backup-secret') === s; };
+const isCron = req => { const s = env('BACKUP_CRON_SECRET'); return !!s && sameSecret(req.headers.get('x-backup-secret'), s); };
 
 async function handler(req) {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'POST' }, 405);
+  // header CORS theo nguồn gọi, gắn vào mọi phản hồi
+  const cors = corsFor(req.headers.get('origin'));
+  const reply = (o, status = 200) => json(o, status, cors);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return reply({ error: 'POST' }, 405);
   let body = {};
   try { body = await req.json(); } catch (e) { body = {}; }
   const cron = isCron(req);
   const admin = cron ? null : await adminOf(req);
-  if (!cron && !admin) return json({ error: 'Chỉ admin (hoặc lịch chạy của CSDL) gọi được hàm sao lưu' }, 403);
+  if (!cron && !admin) return reply({ error: 'Chỉ admin (hoặc lịch chạy của CSDL) gọi được hàm sao lưu' }, 403);
   try {
     if (body.action === 'start') {
       const { run, existing } = await startRun(cron ? 'auto' : 'manual', admin);
       later(chain(run.id));
-      return json({ id: run.id, existing });
+      return reply({ id: run.id, existing });
     }
-    if (body.action === 'step' && cron) { later(chain(body.id)); return json({ ok: true }, 202); }
+    if (body.action === 'step' && cron) { later(chain(body.id)); return reply({ ok: true }, 202); }
     if (body.action === 'resume') {
       const runs = (await dbJson(`backup_runs?status=eq.running&heartbeat_at=lt.${encodeURIComponent(new Date(now() - CFG.STALE_MS).toISOString())}&select=id`)) || [];
       runs.forEach(r => later(chain(r.id)));
-      return json({ resumed: runs.length });
+      return reply({ resumed: runs.length });
     }
     if (body.action === 'retry' && admin) {
       // lần bị Lỗi: chạy tiếp từ chỗ dừng (vị trí đã lưu sau mỗi tệp)
       const run = await getRun(body.id);
-      if (!run || run.status !== 'error') return json({ ok: false, error: 'Chỉ chạy tiếp được lần sao lưu đang ở trạng thái Lỗi' });
+      if (!run || run.status !== 'error') return reply({ ok: false, error: 'Chỉ chạy tiếp được lần sao lưu đang ở trạng thái Lỗi' });
       const busy = ((await dbJson('backup_runs?status=eq.running&select=id&limit=1')) || [])[0];
-      if (busy) return json({ ok: false, error: 'Đang có lần sao lưu khác chạy' });
+      if (busy) return reply({ ok: false, error: 'Đang có lần sao lưu khác chạy' });
       await patchRun(body.id, { status: 'running', finished_at: null, lease_until: null, progress: Object.assign({}, run.progress, { fails: 0 }) }, '&status=eq.error');
       later(chain(body.id));
-      return json({ ok: true, id: body.id });
+      return reply({ ok: true, id: body.id });
     }
     if (body.action === 'cancel' && admin) {
       const run = await getRun(body.id);
-      if (!run || run.status !== 'running') return json({ ok: false, error: 'Lần sao lưu không còn chạy' });
+      if (!run || run.status !== 'running') return reply({ ok: false, error: 'Lần sao lưu không còn chạy' });
       await patchRun(body.id, { status: 'cancelled', finished_at: new Date().toISOString(), lease_until: null, error: 'Admin hủy — thư mục dở dang chuyển vào Thùng rác Drive' });
       if (run.folder_id) await g(`${DRIVE}/files/${run.folder_id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }).catch(() => {});
-      return json({ ok: true });
+      return reply({ ok: true });
     }
     if (body.action === 'check' && admin) {
       const o = { secrets: { GOOGLE_CLIENT_ID: !!env('GOOGLE_CLIENT_ID'), GOOGLE_CLIENT_SECRET: !!env('GOOGLE_CLIENT_SECRET'), GOOGLE_REFRESH_TOKEN: !!env('GOOGLE_REFRESH_TOKEN'), BACKUP_CRON_SECRET: !!env('BACKUP_CRON_SECRET') }, google: false, root: '' };
       try { await gToken(); o.google = true; o.root = folderUrl(await rootFolder()); } catch (e) { o.googleError = String(e.message || e); }
-      return json(o);
+      return reply(o);
     }
-    return json({ error: 'Lệnh không hợp lệ' }, 400);
+    return reply({ error: 'Lệnh không hợp lệ' }, 400);
   } catch (e) {
-    return json({ error: String(e && e.message || e) }, 500);
+    // chỉ admin / lịch chạy tới được đây (đã qua kiểm tra quyền): trả lời nhắn lỗi để admin xử lý, chi tiết ghi nhật ký hàm
+    console.error('backup', e);
+    return reply({ error: String(e && e.message || e).slice(0, 500) }, 500);
   }
 }
 
-globalThis.__backup = { handler, pagePath, joinPages, pruneList, stampOf, step, chain, CFG, TABLES };
+globalThis.__backup = { handler, corsFor, sameSecret, pagePath, joinPages, pruneList, stampOf, step, chain, CFG, TABLES };
 if (globalThis.Deno && Deno.serve) Deno.serve(handler);

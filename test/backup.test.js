@@ -159,3 +159,25 @@ test('nextRun theo ngày trong tháng; overdueH theo khoảng cách dài nhất;
   assert.strictEqual(b.daysText([1, 10]), 'Ngày 1, 10 hằng tháng');
   assert.strictEqual(b.daysText(null), 'Mỗi ngày');
 });
+
+test('Edge Function: CORS chỉ trả cho trang của app; bí mật lịch chạy so đúng từng byte; OPTIONS / GET không cần quyền mà không lộ dữ liệu', async () => {
+  const ctx = { console, URLSearchParams, setTimeout, TextEncoder,
+    Response: class { constructor(b, o) { this.body = b; this.status = (o || {}).status || 200; this.headers = new Map(Object.entries((o || {}).headers || {})); } } };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'supabase/functions/backup/index.ts'), 'utf8'), ctx);
+  const f = ctx.__backup;
+  const allow = o => f.corsFor(o)['Access-Control-Allow-Origin'];
+  assert.strictEqual(allow('https://sitetest.ptc3.workers.dev'), 'https://sitetest.ptc3.workers.dev');
+  assert.strictEqual(allow('https://quantrong77.github.io'), 'https://quantrong77.github.io');
+  assert.strictEqual(allow('http://localhost:5199'), 'http://localhost:5199');
+  for (const o of ['https://evil.test', 'https://sitetest.ptc3.workers.dev.evil.test', 'http://localhost.evil.test', null, ''])
+    assert.strictEqual(allow(o), undefined, String(o));
+  assert.strictEqual(f.sameSecret('abc123', 'abc123'), true);
+  for (const [a, b] of [['abc123', 'abc124'], ['abc', 'abc123'], ['', 'x'], [null, 'x']]) assert.strictEqual(f.sameSecret(a, b), false, `${a} / ${b}`);
+  const req = (method, origin) => ({ method, headers: { get: k => (k === 'origin' ? origin : null) } });
+  const pre = await f.handler(req('OPTIONS', 'https://evil.test'));
+  assert.strictEqual(pre.headers.get('Access-Control-Allow-Origin'), undefined);
+  const get = await f.handler(req('GET', 'https://sitetest.ptc3.workers.dev'));
+  assert.strictEqual(get.status, 405);
+  assert.strictEqual(get.headers.get('Access-Control-Allow-Origin'), 'https://sitetest.ptc3.workers.dev');
+});
