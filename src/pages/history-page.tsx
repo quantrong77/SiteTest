@@ -71,10 +71,9 @@ export function HistoryPage({ serial, date, rows, loggedIn, sessionId, loading, 
 
   return (
     <>
-      <div className="panel-head">
+      <div className="panel-head ph">
         <PageIcon page="history" />
-        <h2>Lịch sử thí nghiệm</h2>
-        <span className="en">{serial ? `S/N ${serial}` : 'Test history'}</span>
+        <div className="ph-title"><h2>Lịch sử thí nghiệm</h2><span className="en">{serial ? `S/N ${serial}` : 'Test history'}</span></div>
       </div>
       {!serial ? (
         <div className="callout warn">

@@ -62,7 +62,7 @@ Tài khoản vai trò **Hiện trường** chỉ thấy Trang chủ, Khởi tạ
 | Ký hiệu máy cắt cạnh hạng mục (vùng **Biên bản đang mở**) | hở: chưa nhập · xanh: Đạt · vàng: Cần xem xét · đỏ gạch: Không đạt; chấm tròn: trang không có kết quả đánh giá |
 | Thanh bên | **«** / **Ctrl+B** thu gọn; kéo mép để đổi rộng; bấm tên nhóm để đóng / mở; **Tra cứu & công cụ** mặc định thu gọn, bấm tiêu đề để mở |
 | Thanh công cụ | **+** Mới (về trang chính, chọn loại) · **Mở ▾** · **Lưu ▾** · **Xuất BBTN** (.docx) · nút bảng tính = **Xuất khác ▾**. Màn rộng: một hàng cùng thanh biên bản; màn hẹp: xuống hàng thứ hai |
-| Dòng đường dẫn (đầu trang của biên bản) | **Trang chủ › Loại › S/N – Trạm**; bấm **Trang chủ** để về trang chủ |
+| Dòng đường dẫn (đầu trang của biên bản) | **Trang chủ › Bước N · tên bước** — cho biết đang ở bước nào; loại thiết bị và S/N xem ở thanh biên bản đầu trang. Bấm **Trang chủ** để về trang chủ |
 | Thanh **biên bản đang lập** (đầu trang) | Thiết bị · S/N · ngày · loại · **Đã lưu / Chưa lưu** (CSDL) trên một dòng; di chuột lên để xem tên trường; bấm để sửa thông tin chung |
 | Nút đồng hồ (**Phiên khác**) | Mở phiên khác của cùng thiết bị (hỏi lại nếu bản đang lập chưa lưu) |
 | **Trước / Tiếp** cuối trang | Dính đáy màn hình khi cuộn; dòng nhỏ là hướng, dòng dưới là tên mục (di chuột để xem đủ) |
@@ -442,7 +442,7 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
    - Lưu luôn ghi đè lần đã tự lưu, không tạo lần mới. Sửa mà chưa lưu thì chỉ giữ trên máy — đừng mở file khác trước khi lưu.
 5. Máy không có test report: tích **Chưa có số liệu xuất xưởng**.
    - Bỏ file vừa nạp nhầm: chưa lưu → **Xóa** (chỉ bỏ khỏi danh sách); đã tự lưu nháp → **Xóa nháp** (xóa lần thí nghiệm nháp và file đính kèm khỏi CSDL, hỏi xác nhận; thiết bị trong danh mục giữ nguyên); đã chốt → **Ẩn** (giữ trong CSDL).
-6. **Sửa số chế tạo / thông số kỹ thuật của BBTN đã lưu**: trang CSDL → **Biên bản đã lưu** → **Mở cùng PDF** (hoặc **Mở**) → mục **0** bước ① (số chế tạo) / ② (thông số: hãng, kiểu, năm SX, điện áp, dòng…) / ③ (lý do, ngày) → **Lưu** (thanh soát) hoặc trang CSDL → **Lưu & chốt**. Ghi đè đúng lần thí nghiệm đó; thông số mới cập nhật vào thiết bị trong danh mục.
+6. **Sửa số chế tạo / thông số kỹ thuật của BBTN đã lưu**: trang CSDL → **Biên bản đã lưu** → nút **⋯** của dòng → **Mở cùng PDF** (hoặc **Mở**) → mục **0** bước ① (số chế tạo) / ② (thông số: hãng, kiểu, năm SX, điện áp, dòng…) / ③ (lý do, ngày) → **Lưu** (thanh soát) hoặc trang CSDL → **Lưu & chốt**. Ghi đè đúng lần thí nghiệm đó; thông số mới cập nhật vào thiết bị trong danh mục.
    - Đổi số chế tạo: lần thí nghiệm chuyển sang thiết bị số mới (đã có thì gắn vào, chưa có thì tạo). Thiết bị số cũ vẫn còn trong danh mục — tạo nhầm do đọc sai thì xóa ở **Trạm – Ngăn – Thiết bị**.
    - Chỉ sửa thông tin thiết bị (không sửa biên bản): **Trạm – Ngăn – Thiết bị** → chọn thiết bị, hoặc **XX** → chuột phải → **Sửa thông tin thiết bị**.
 

@@ -20,10 +20,11 @@
     if (c.fromSite) {
       h += `<h3>Kết nối</h3><div class="callout">Trang này đã được cấu hình sẵn kết nối tới <b>${esc(c.url)}</b>.</div>`;
     } else {
-      h += '<h3>Kết nối</h3><div class="fields">';
+      // đã cấu hình: thu gọn (chỉ cần khi đổi máy chủ); chưa cấu hình: mở sẵn
+      h += `<details class="db-conn"${DB.client ? '' : ' open'}><summary><h3>Kết nối</h3><span class="hint-text">${DB.client ? 'Đã cấu hình' : 'Chưa kết nối'}</span></summary><div class="fields">`;
       h += `<div class="field wide"><label for="dbUrl">Supabase URL</label><input id="dbUrl" value="${esc(c.url || '')}" placeholder="https://xxxx.supabase.co"></div>`;
       h += `<div class="field wide"><label for="dbKey">Anon (publishable) key</label><input id="dbKey" value="${esc(c.key || '')}" placeholder="eyJhbGciOi…"></div>`;
-      h += `</div><div class="row-actions"><button class="btn" data-act="dbConnect">Kết nối</button><span class="hint-text">${DB.client ? 'Đã cấu hình kết nối.' : 'Chưa kết nối — app vẫn dùng được ở chế độ offline.'}</span></div>`;
+      h += `</div><div class="row-actions"><button class="btn" data-act="dbConnect">Kết nối</button><span class="hint-text">${DB.client ? 'Đã cấu hình kết nối.' : 'Chưa kết nối — app vẫn dùng được ở chế độ offline.'}</span></div></details>`;
     }
     if (DB.client && !DB.user) {
       h += `<h3>Tài khoản</h3><div class="callout">Đăng nhập để lưu biên bản, nhập Test report và xem xu hướng.
@@ -37,7 +38,7 @@
     }
     if (DB.user) {
       const saved = st.db && st.db.sessionId;
-      h += `<h3>Biên bản đang mở</h3><div class="callout">${esc(st.v['meta.serial'] || '—')} · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}
+      h += `<h3>Biên bản đang mở</h3><div class="callout">${esc(st.v['meta.serial'] || 'Chưa có số chế tạo')} · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}
         — ${saved ? `đã lưu CSDL (id <code>${esc(st.db.sessionId.slice(0, 8))}</code>${st.db.savedAt ? ', ' + esc(new Date(st.db.savedAt).toLocaleString('vi-VN')) : ''})` : 'chưa lưu CSDL'}
         <div class="hint-text gap-top">Gắn thiết bị vào ngăn lộ (áp dụng khi thiết bị chưa thuộc ngăn nào):</div><div id="bayPicker">${Catalog.bayPickerHTML()}</div>
         <div class="row-actions">
@@ -138,6 +139,8 @@
     h += `</div>${F.sub || F.bay || sel || F.q ? '<div class="row-actions flush-top"><button class="btn small" data-act="dbFilterClear">Bỏ lọc</button></div>' : ''}`;
     return h + `<div id="dbSessList">${sessionsListHTML()}</div>`;
   }
+  // ngày CSDL (yyyy-mm-dd) → dd/mm/yyyy như các trang khác
+  const viDate = d => (/^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? String(d).split('-').reverse().join('/') : String(d || ''));
   function sessionsListHTML() {
     const shown = shownSessions();
     const filtered = !!(F.sub || F.bay || eqSelected() || F.q);
@@ -150,16 +153,18 @@
     shown.forEach(s => {
       const cur = App.state.db && App.state.db.sessionId === s.id, sup = s.status === 'superseded';
       const stBadge = sup ? '<span class="badge st-missing">Đã thay thế</span>' : `<span class="badge ${s.status === 'final' ? 'st-pass' : 'st-info'}">${s.status === 'final' ? 'Đã chốt' : 'Nháp'}</span>`;
-      h += `<tr class="${s.n_fail && !sup ? 'st-fail' : ''}${sup ? ' sess-sup' : ''}"><td class="num">${esc(s.test_date)}${s.report_no ? `<div class="note">Số ${esc(s.report_no)}</div>` : ''}</td>`
+      h += `<tr class="${s.n_fail && !sup ? 'st-fail' : ''}${sup ? ' sess-sup' : ''}"><td class="num">${esc(viDate(s.test_date))}${s.report_no ? `<div class="note">Số ${esc(s.report_no)}</div>` : ''}</td>`
         + (seqCol ? `<td>${(s.day_seq || 1) > 1 ? `<b>${s.day_seq}</b>${s.same_day_reason ? `<div class="note">${esc(s.same_day_reason)}</div>` : ''}` : '1'}</td>` : '') + `<td>${esc(Common.KIND_LABEL[s.kind] || s.kind)}</td>
         <td>${esc(s.serial_no)}${s.equipment_name ? `<div class="note">${esc(s.equipment_name)}</div>` : ''}${s.bay_code ? `<div class="note">${esc(s.substation_name || '')} · ${esc(s.bay_code)}</div>` : ''}</td>
         <td>${stBadge}${cur ? ' <span class="badge st-missing">đang mở</span>' : ''}${sup ? '<div class="note">Không tính trong xu hướng</div>' : ''}</td>
         <td class="num">${s.n_values}</td><td class="num">${s.n_fail || ''}</td><td>${s.source === 'factory_import' ? 'Test report' : s.source === 'manual' ? 'BBTN cũ' : 'Hiện trường'}</td>
         <td><div class="row-actions flush">
-          ${s.has_form ? `<button class="btn small" data-act="dbOpen" data-id="${s.id}">Mở</button><button class="btn small" data-act="dbReviewPdf" data-id="${s.id}">Mở cùng PDF</button><button class="btn small" data-act="dbExport" data-id="${s.id}">Xuất BBTN .docx</button>` : ''}
-          <button class="btn small" data-act="dbDocs" data-id="${s.id}">Tài liệu</button>
+          ${s.has_form ? `<button class="btn small" data-act="dbOpen" data-id="${s.id}">Mở</button>` : ''}
           <button class="btn small" data-act="dbTrendOf" data-eq="${s.equipment_id}">Xu hướng</button>
-          <button class="btn small" data-act="dbDelete" data-id="${s.id}">Xóa</button></div>
+          <details class="row-more"><summary class="btn small" aria-label="Thao tác khác: ${esc(s.serial_no)} ${esc(viDate(s.test_date))}" title="Thao tác khác">${Icons.svg('ellipsis')}</summary><div class="row-more-pop" role="group">
+          ${s.has_form ? `<button class="btn small" data-act="dbReviewPdf" data-id="${s.id}">Mở cùng PDF</button><button class="btn small" data-act="dbExport" data-id="${s.id}">Xuất BBTN .docx</button>` : ''}
+          <button class="btn small" data-act="dbDocs" data-id="${s.id}">Tài liệu</button>
+          <button class="btn small danger" data-act="dbDelete" data-id="${s.id}">Xóa</button></div></details></div>
           ${docs[s.id] ? docsHTML(docs[s.id]) : ''}</td></tr>`;
     });
     return h + '</tbody></table></div>';

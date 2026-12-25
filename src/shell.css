@@ -906,6 +906,7 @@ button.bg-primary { font-weight: 600; }
 .sess-f.sess-reason { flex-shrink: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
 .sess-f + .sess-f::before { content: '·'; margin: 0 7px; color: var(--faint); }
 .sess-f.sess-sn { flex-shrink: 0; font-weight: 700; color: var(--evn-navy); }
+.sess-f.sess-sn.is-empty { font-weight: 500; color: var(--muted); }
 .record .chip-sn { padding-left: 7px; }
 .sess-db { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: var(--fs-xs); font-weight: 600; }
 .sess-db::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

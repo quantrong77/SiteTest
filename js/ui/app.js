@@ -306,7 +306,8 @@
     // dính đáy màn hình khi cuộn; nhãn hai tầng: hướng (Trước / Tiếp) + tên mục cắt bằng dấu … (title đủ tên)
     const btn = (it, dir, cls, ic) => `<button type="button" class="btn${cls}" data-nav="${esc(it.id)}" title="${esc(lbl(it))}">`
       + `${dir === 'Trước' ? Icons.svg(ic) : ''}<span class="pg-txt"><span class="pg-dir">${dir}</span><span class="pg-t">${esc(lbl(it))}</span></span>${dir === 'Tiếp' ? Icons.svg(ic) : ''}</button>`;
-    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? btn(prev, 'Trước', ' pg-prev', 'chevron-left') : '<span></span>'}`
+    // trang Nhập hiện trường có nút Trước / Tiếp chuyển ô riêng: thanh chuyển bước không dính đáy (tránh hai cặp nút chồng nhau)
+    return `<nav class="flow-pager${current === 'field' ? ' is-static' : ''}" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? btn(prev, 'Trước', ' pg-prev', 'chevron-left') : '<span></span>'}`
       + `${next ? btn(next, 'Tiếp', ' primary pg-next', 'chevron-right') : '<span></span>'}</nav>`;
   }
   function renderNav() {
@@ -365,7 +366,7 @@
     // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
     const sn = schema && schema.layout === Schema.LAYOUT_3P
       ? ['A', 'B', 'C'].map(p => f(`S/N pha ${p}`, esc(ps[p] || (p === 'A' ? serial : '') || '—'), ' sess-sn chip-sn', ` data-ph="${p}"`)).join('')
-      : f(`Số chế tạo${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, esc(serial || '—'), ' sess-sn');
+      : f(`Số chế tạo${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, serial ? esc(serial) : 'chưa có S/N', serial ? ' sess-sn' : ' sess-sn is-empty');
     const saved = !!(state.db && state.db.sessionId);
     const wrap = $('#recordChip');
     const wasOpen = !!(wrap.querySelector('details.sess-menu') || {}).open;
@@ -1164,13 +1165,15 @@
   // trang chủ trên dòng đường dẫn / thanh bên
   const HOME_TITLE = 'Trang chủ';
   let lastMain = '';
-  // Trang con của loại thiết bị: Thí nghiệm hiện trường › <Loại> › <Thiết bị – Trạm>
+  // Trang con của biên bản: Trang chủ › Bước N · <tên bước>. Loại thiết bị, số chế tạo đã có ở thanh biên bản đầu trang,
+  // tên trang ở đầu khung — dòng đường dẫn chỉ cho biết đang ở bước nào của luồng công việc.
   function crumbsHTML() {
-    const serial = String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim();
-    const site = String(state.v['meta.project'] || '').trim();
-    const dev = [serial, site].filter(Boolean).join(' – ') || 'biên bản mới';
+    const items = navItems();
+    const it = items.find(x => x.id === current);
+    const step = it ? stepLabel(it.groupId, stepNos(items)) : '';
+    const sep = Icons.svg('chevron-right', 'ic-sm crumb-sep');
     return `<nav class="crumbs" aria-label="Đường dẫn"><button type="button" class="crumb-link" data-nav="home">${HOME_TITLE}</button>`
-      + `${Icons.svg('chevron-right', 'ic-sm crumb-sep')}<span>${esc(T().label)}</span>${Icons.svg('chevron-right', 'ic-sm crumb-sep')}<span class="crumb-dev">${esc(dev)}</span></nav>`;
+      + `${sep}<span class="crumb-dev">${esc(step ? `Bước ${step}` : T().label)}</span></nav>`;
   }
 
   function renderMain() {
@@ -1762,7 +1765,7 @@
   }
 
   async function onClick(e) {
-    document.querySelectorAll('details.sess-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.sess-item')) d.open = false; });
+    document.querySelectorAll('details.sess-menu[open], details.row-more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.sess-item, .row-more-pop .btn')) d.open = false; });
     const clamp = e.target.closest('.clamp');
     if (clamp) { clamp.classList.toggle('open'); return; } // ghi chú dài trong bảng đánh giá: mở / thu gọn
     const b = e.target.closest('button');

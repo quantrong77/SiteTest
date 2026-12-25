@@ -99,3 +99,45 @@ table.ftable tr.st-missing td:first-child { box-shadow: inset 3px 0 var(--missin
   .sec-do input[role="switch"], .sec-do input[role="switch"]::before { transition: none; }
 }
 .field-err .ic { flex: none; margin-top: 1px; }
+
+/* ---------- U7: rà từng trang ---------- */
+/* Trang chủ: điện thoại xếp 2 cột thẻ loại thiết bị gọn */
+@container page (max-width: 600px) {
+  .home-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .home-tile { min-height: 58px; gap: 8px; padding: 8px 10px; }
+  .home-tile .home-ico { width: 30px; height: 30px; }
+  .home-tile b { font-size: var(--fs-sm); line-height: 1.25; }
+}
+/* CSDL: khung kết nối thu gọn khi đã cấu hình; bộ lọc một hàng; thao tác phụ của dòng trong menu ⋯ */
+details.db-conn > summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; }
+details.db-conn > summary::-webkit-details-marker { display: none; }
+details.db-conn > summary::before { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s; align-self: center; }
+details.db-conn[open] > summary::before { transform: rotate(45deg); }
+details.db-conn > summary h3 { margin: 12px 0 8px; }
+details.db-conn > summary .hint-text { margin: 0; }
+.db-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr); align-items: end; }
+.db-filters .field.wide { grid-column: auto; }
+@container page (max-width: 900px) { .db-filters { grid-template-columns: 1fr 1fr; } }
+@container page (max-width: 520px) { .db-filters { grid-template-columns: 1fr; } }
+/* menu ⋯ mở ngay trong ô (bảng nằm trong khung cuộn ngang: khung nổi sẽ bị cắt) */
+details.row-more { display: contents; }
+details.row-more > summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; }
+details.row-more > summary::-webkit-details-marker { display: none; }
+details.row-more[open] > summary { background: var(--brand-50); border-color: var(--brand-200); }
+.row-more-pop { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+@media (prefers-reduced-motion: reduce) { details.db-conn > summary::before { transition: none; } }
+/* Nhập hiện trường trên điện thoại: dải hạng mục một hàng cuộn ngang — ô nhập hiện ngay màn đầu */
+@container page (max-width: 700px) {
+  .fe-secbar { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 8px; scrollbar-width: thin; }
+  .fe-sec { flex: none; scroll-snap-align: start; white-space: nowrap; }
+}
+/* Dấu trạng thái ở góc ô / sau nhãn: icon SVG (mặt nạ) thay ký tự ✕ / ! — cùng nét với icon khác, căn giữa đúng */
+.grid td:has(> [data-k].st-fail)::after, .grid td:has(> [data-k].st-warn)::after,
+.field:has([data-k].st-fail) > label::after, .field:has([data-k].st-warn) > label::after, .fe-chip.st-fail::after {
+  content: ''; background: currentColor; -webkit-mask: var(--ic-fail) center / contain no-repeat; mask: var(--ic-fail) center / contain no-repeat; }
+.grid td:has(> [data-k].st-fail)::after, .grid td:has(> [data-k].st-warn)::after { width: 11px; height: 11px; top: 3px; right: 3px; }
+.field:has([data-k].st-fail) > label::after, .field:has([data-k].st-warn) > label::after, .fe-chip.st-fail::after {
+  display: inline-block; width: .95em; height: .95em; margin-left: 5px; vertical-align: -.12em; }
+.grid td:has(> [data-k].st-warn)::after, .field:has([data-k].st-warn) > label::after { -webkit-mask-image: var(--ic-warn); mask-image: var(--ic-warn); }
+.flow-pager.is-static { position: static; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

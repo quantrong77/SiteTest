@@ -1713,7 +1713,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 42,
+   "lines": 43,
    "exports": [
     "Icons"
    ],
@@ -1857,7 +1857,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 340,
+   "lines": 345,
    "exports": [
     "DbUI"
    ],
@@ -2275,7 +2275,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 200,
+   "lines": 203,
    "exports": [
     "FieldUI"
    ],
@@ -2385,7 +2385,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2278,
+   "lines": 2281,
    "exports": [
     "App"
    ],
@@ -2423,7 +2423,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 114,
+   "lines": 117,
    "exports": [
     "ReactPages"
    ],
@@ -2443,7 +2443,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 117,
+   "lines": 116,
    "exports": [],
    "desc": "Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị."
   },
@@ -2452,7 +2452,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 150,
+   "lines": 149,
    "exports": [],
    "desc": "Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại, hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào (lịch sử…"
   },
@@ -2461,7 +2461,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 95,
+   "lines": 94,
    "exports": [],
    "desc": "Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng…"
   },

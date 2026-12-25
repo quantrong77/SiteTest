@@ -84,6 +84,9 @@ window.addEventListener('resize', () => {
   if (window.matchMedia('(min-width: 1024px)').matches) closeNav();
 });
 
+// Nạp ES module (vd three.js) cho script cổ điển: lệnh import() đặt ở đây vì Vite dev chèn `import` vào đầu
+// mọi file .js có import() động — script cổ điển (không phải module) sẽ lỗi cú pháp
+(window as unknown as { importModule: (url: string) => Promise<unknown> }).importModule = url => import(/* @vite-ignore */ url);
 const scriptBase = import.meta.env.BASE_URL;
 const failedScripts: string[] = [];
 await Promise.all(legacyScripts.map(({ path, versioned, optional }) => new Promise<void>(resolve => {

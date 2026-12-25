@@ -54,10 +54,9 @@ export function ComparePage({ rows, error, noFactory }: ComparePageProps) {
 
   return (
     <>
-      <div className="panel-head">
+      <div className="panel-head ph">
         <PageIcon page="compare" />
-        <h2>Đối chiếu số liệu</h2>
-        <span className="en">Bước 5 · lần này / xuất xưởng / khởi đầu / lần trước</span>
+        <div className="ph-title"><h2>Đối chiếu số liệu</h2><span className="en">Bước 5 · lần này / xuất xưởng / khởi đầu / lần trước</span></div>
       </div>
       {error ? <div className="callout warn">{error}</div> : (
         <>

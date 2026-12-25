@@ -68,10 +68,9 @@ export function SiteReportPage({ input, separate, usingAuto, onField }: SiteRepo
 
   return (
     <>
-      <div className="panel-head">
+      <div className="panel-head ph">
         <PageIcon page="siteReport" />
-        <h2>Báo cáo đánh giá tại hiện trường</h2>
-        <span className="en">Bước 8 · một tệp .docx: báo cáo + BBTN (phụ lục)</span>
+        <div className="ph-title"><h2>Báo cáo đánh giá tại hiện trường</h2><span className="en">Bước 8 · một tệp .docx: báo cáo + BBTN (phụ lục)</span></div>
       </div>
       <p className="hint-text">
         Báo cáo tổng hợp từ biên bản đang lập: thông tin thiết bị, điều kiện so sánh, đánh giá theo tiêu chuẩn (bước 6), xu hướng (bước 7),

@@ -149,6 +149,9 @@
   function open(secId) { if (secId) { F.sec = secId; F.grid = ''; F.idx = 0; } save(); App.go('field'); }
 
   function afterRender() {
+    // điện thoại: dải hạng mục cuộn ngang một hàng — đưa hạng mục đang nhập vào tầm nhìn (chỉ cuộn dải, không cuộn trang)
+    const on = document.querySelector('#main .fe-sec.on'), bar = on && on.parentElement;
+    if (bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - bar.offsetLeft - 12);
     const inp = document.querySelector('#main input[data-fe="cell"]');
     if (inp && !matchMedia('(pointer: coarse)').matches) inp.focus({ preventScroll: true });
     if (inp) inp.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));

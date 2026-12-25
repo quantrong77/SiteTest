@@ -59,11 +59,11 @@
     const cur = EquipmentTypes.codeOf(A.state);
     const tiles = EquipmentTypes.catalog().map(t => (t.ready
       ? `<button type="button" class="type-opt home-tile" data-newtype="${esc(t.code)}" title="Lập biên bản ${esc(t.label)} mới">${iconOf(t.code)}`
-        + `<span class="home-txt"><b>${esc(t.label)}</b><span>${t.code === cur ? 'Giữ cấu hình của biên bản đang mở' : 'Lập biên bản mới'}</span></span></button>`
+        + `<span class="home-txt"><b>${esc(t.label)}</b>${t.code === cur ? '<span>Giữ cấu hình hiện tại</span>' : ''}</span></button>`
       : `<span class="type-opt home-tile off" aria-disabled="true" title="Đang phát triển — ${esc(t.qd1901 || '')}">${iconOf(t.code)}`
         + `<span class="home-txt"><b>${esc(t.label)}</b><span>${t.dev ? 'Đang phát triển' : 'Sắp có'}${t.qd1901 ? ` · QĐ 1901 ${esc(t.qd1901)}` : ''}</span></span></span>`)).join('');
     return '<h3>Lập biên bản mới</h3>'
-      + '<p class="hint-text">Chọn loại thiết bị. Biên bản đang mở chưa lưu file .json hoặc CSDL sẽ bị thay thế.</p>'
+      + '<p class="hint-text">Biên bản đang mở chưa lưu (file .json hoặc CSDL) sẽ bị thay thế.</p>'
       + `<div class="type-grid home-grid">${tiles}</div>`;
   }
 

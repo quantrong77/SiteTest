@@ -705,7 +705,7 @@
     canvasBox._started = true;
     note.textContent = 'Đang tải thư viện 3D…';
     try {
-      threePromise ||= import(new URL('lib/three@0.160.0/three.module.js', document.baseURI).href);
+      threePromise ||= window.importModule(new URL('lib/three@0.160.0/three.module.js', document.baseURI).href); // import() ở src/main.tsx
       const THREE = await threePromise;
       if (!canvasBox.isConnected) return;
       const camera = new THREE.PerspectiveCamera(36, 1, .1, 100);
