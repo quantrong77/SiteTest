@@ -399,7 +399,7 @@ Các giai đoạn 0–9 của [KE_HOACH_PRODUCTION.md](KE_HOACH_PRODUCTION.md) �
 
 | # | Mức | Vấn đề | Đề xuất |
 |---|---|---|---|
-| R1 | Cao | `public/_headers` đặt `Permissions-Policy: microphone=()` → trên bản Cloudflare, **nhập số bằng giọng nói trong app (`VoiceInput`, trang Nhập hiện trường) bị chặn**; GitHub Pages không đọc `_headers` nên vẫn chạy | Đổi thành `microphone=(self)` nếu giữ tính năng giọng nói; thử trên bản Cloudflare |
+| R1 | Đã xử lý | `public/_headers` từng đặt `Permissions-Policy: microphone=()` làm bản Cloudflare chặn nhập số bằng giọng nói (`VoiceInput`); nay là `microphone=(self)` (chỉ chính app dùng micro) | Sau triển khai: thử nút đọc số trên bản Cloudflare (điện thoại và máy tính) |
 | R2 | Trung bình | CSP còn ở chế độ *Report-Only* (chỉ báo, không chặn) | Xem console bản Cloudflare một tuần, không có vi phạm thì đổi sang `Content-Security-Policy` |
 | R3 | Trung bình | Không có giám sát lỗi tập trung: `States.errors` chỉ giữ trên máy người dùng | Cân nhắc ghi lỗi vào một bảng Supabase (có RLS, không chứa số liệu) hoặc dịch vụ giám sát được duyệt |
 | R4 | Trung bình | Hai nơi triển khai (Cloudflare, GitHub Pages) khác nhau về header; `main` chưa gộp | Chốt một URL chính thức cho người dùng; gộp `main` khi chủ dự án báo |

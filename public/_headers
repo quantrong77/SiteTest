@@ -5,12 +5,14 @@
 #   *.supabase.co     — cơ sở dữ liệu, đăng nhập, file trong Storage (URL Supabase người dùng nhập phải là *.supabase.co)
 #   cdn.jsdelivr.net  — PDF.js, Tesseract.js (+ lõi wasm, dữ liệu ngôn ngữ), three.js; tải khi dùng lần đầu
 # 'wasm-unsafe-eval' cho lõi WebAssembly của Tesseract; blob: cho worker của PDF.js / Tesseract và khung xem PDF.
+# microphone=(self): chỉ chính app được dùng micro — đọc số bằng giọng nói (js/ui/voice-input.js, trang Nhập hiện trường);
+#   trang khác nhúng app (khung) không được dùng micro của người dùng.
 # style-src cần 'unsafe-inline': chuỗi HTML của js/ui còn style="--biến:…" cho giá trị động (độ rộng, màu chuỗi).
 /*
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=()
+  Permissions-Policy: geolocation=(), microphone=(self), payment=(), usb=()
   X-Frame-Options: SAMEORIGIN
 
 # Tệp có mã băm trong tên: nội dung không bao giờ đổi
