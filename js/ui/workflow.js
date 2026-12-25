@@ -39,7 +39,7 @@
     const pct = n ? Math.round(done / n * 100) : 0;
     return `<div class="wf-progress" role="group" aria-label="Tiến trình biên bản">
       <div class="wf-progress-t"><b>${done}/${n}</b> hạng mục đã nhập${fail ? ` · <span class="wf-fail">${fail} không đạt</span>` : ''}</div>
-      <div class="wf-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${esc(`${done}/${n} hạng mục`)}"><span style="--pct:${pct}%"></span></div></div>`;
+      <div class="wf-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${esc(`${done}/${n} hạng mục`)}"><span data-sv="--pct:${pct}%"></span></div></div>`;
   }
 
   // Thanh 4 bước đầu mỗi hạng mục; bước Đánh giá kèm số mục cần chú ý

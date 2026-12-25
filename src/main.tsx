@@ -5,10 +5,32 @@ import { AppShell } from './app-shell';
 import { ReactPages } from './react-pages';
 import { watchHeads } from './nav-icons';
 import { registerServiceWorker } from './sw-register';
+import { watchStyleVars } from './style-vars';
 import './index.css';
 // danh sách script cổ điển: dev = từng file trong src/legacy-scripts.mjs; build = các gói của tools/legacy-bundle.mjs
 import legacyScripts from 'virtual:legacy-scripts';
 
+
+// Chống nhúng vào trang khác (clickjacking): Cloudflare gửi frame-ancestors / X-Frame-Options, GitHub Pages không gửi được
+// header → trang khác nhúng app vào khung thì không chạy app, chỉ hiện lối mở trong tab riêng. Cùng nguồn (khung xem PDF,
+// khung in) vẫn được.
+function framedByOtherSite() {
+  if (window.top === window.self) return false;
+  try { return window.top?.location.origin !== window.location.origin; } catch { return true; }
+}
+if (framedByOtherSite()) {
+  const link = document.createElement('a');
+  link.href = window.location.href; link.target = '_blank'; link.rel = 'noopener';
+  link.textContent = 'Mở Site Test Report trong tab riêng';
+  const p = document.createElement('p');
+  p.textContent = 'Vì an toàn, app không chạy khi bị nhúng trong trang khác. ';
+  p.append(link);
+  document.body.replaceChildren(p);
+  throw new Error('Site Test Report bị nhúng trong trang khác — dừng');
+}
+
+// biến CSS động của js/ui (data-sv) → element.style; bật trước khi vẽ shell và nạp mã cổ điển
+watchStyleVars();
 
 const rootElement = document.getElementById('app-root');
 if (!rootElement) throw new Error('Không tìm thấy vùng gắn ứng dụng #app-root');

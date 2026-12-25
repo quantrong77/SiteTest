@@ -93,7 +93,8 @@ Repo là **công khai**.
 - **Giao diện:**
   - Dùng các lớp CSS sẵn có (`.btn`, `.field`, `.callout`, `.badge st-*`, `.ftable`, `.grid`).
   - Màu lấy từ biến trên `:root`.
-  - Không viết `style="…"` trong HTML do JS dựng; giá trị động truyền qua biến CSS (`style="--pct:…"`).
+  - Không viết `style="…"` trong HTML do JS dựng (CSP `style-src 'self'` chặn); giá trị động truyền qua biến CSS ở `data-sv="--pct:…"`
+    (`src/style-vars.ts` chép sang `element.style`). Không chèn thẻ `<style>`; khung in dùng `CSSStyleSheet`.
   - Hỏi xác nhận / nhập bằng `await AppDialog.confirm(msg, { ok: 'Xóa thiết bị', danger: true })` / `AppDialog.prompt(…)`,
     không dùng `alert` / `confirm` / `prompt` của trình duyệt (test chặn). Nhãn nút OK nêu đúng việc sẽ làm.
   - Đang tải / rỗng / lỗi dùng `States.loading(…)` / `States.empty(text, { label, nav })` / `States.error(việc, err, { retry })`

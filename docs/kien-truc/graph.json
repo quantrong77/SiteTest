@@ -1888,7 +1888,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 390,
+   "lines": 397,
    "exports": [
     "EquipProfileUI"
    ],
@@ -2399,7 +2399,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 89,
+   "lines": 111,
    "exports": [
     "ReactPages"
    ],
@@ -2449,6 +2449,15 @@
    "lines": 47,
    "exports": [],
    "desc": "Cầu nối: mã cổ điển (js/ui/app.js, vẽ trang bằng chuỗi HTML) nhúng trang React viết mới (C105, chuyển dần sang React + TS). app.js vẽ một khung trống rồi gọi window.ReactPages.mount(tên trang, khung, props). Mỗi lần vẽ lại trang, khung…"
+  },
+  {
+   "id": "src/style-vars.ts",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 32,
+   "exports": [],
+   "desc": "CSP không cho style=\"…\" trong HTML (style-src không có 'unsafe-inline'). Chuỗi HTML của js/ui ghi biến CSS động (độ rộng cột, mức thụt, phần trăm thanh tiến độ, góc xoay ảnh) ở data-sv=\"--tên:giá trị;--tên-2:…\"; hàm này chép sang…"
   },
   {
    "id": "src/sw-register.ts",
@@ -2509,7 +2518,7 @@
    "kind": "module",
    "layer": "edge",
    "type": null,
-   "lines": 344,
+   "lines": 365,
    "exports": [],
    "desc": "Edge Function `backup` (X43): sao lưu dữ liệu thô mọi bảng CSDL sang Google Drive của chủ dự án (Gmail thường, OAuth: khóa làm mới). Gọi bởi: lịch pg_cron mỗi ngày 2:00 + kiểm tra 5 phút / lần (đầu `x-backup-secret`), hoặc admin bấm…"
   },
@@ -6977,6 +6986,11 @@
   {
    "from": "src/main.tsx",
    "to": "src/react-pages.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/main.tsx",
+   "to": "src/style-vars.ts",
    "kind": "uses"
   },
   {

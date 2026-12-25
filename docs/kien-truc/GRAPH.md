@@ -9,16 +9,16 @@
 |---|---:|
 | Tệp Nghiệp vụ (`domain`) | 109 tệp · 22.260 dòng |
 | Tệp Dữ liệu (`data`) | 19 tệp · 3.333 dòng |
-| Tệp Giao diện cổ điển (`ui`) | 60 tệp · 15.640 dòng |
-| Tệp Vỏ React (`react`) | 11 tệp · 1.158 dòng |
+| Tệp Giao diện cổ điển (`ui`) | 60 tệp · 15.647 dòng |
+| Tệp Vỏ React (`react`) | 12 tệp · 1.212 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
-| Tệp Edge Function (`edge`) | 1 tệp · 344 dòng |
+| Tệp Edge Function (`edge`) | 1 tệp · 365 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
 | Tệp Cấu hình nhúng (`config`) | 2 tệp · 0 dòng |
 | Global `window.X` khai báo | 194 |
 | Loại thiết bị | 8 |
 | Bảng / view / hàm SQL | 21 / 9 / 32 |
-| Cạnh `uses` / `db` | 668 / 52 |
+| Cạnh `uses` / `db` | 669 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
 
@@ -310,7 +310,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/factory-ui.js` | 835 | `FactoryUI` | DB, HitachiBushing, Common, EquipmentTypes, FactoryTree, Records, Factory, Catalog, DbUI, States | 2 | Trang XX — số liệu xuất xưởng: cây Trạm → Ngăn → Thiết bị → Số chế tạo, tìm nhanh, danh sách các lần FAT đã lưu CSDL và máy trong file .xlsx chỉ nạp trên máy; chuột phải (hoặc nút ⋯, phím ContextMenu / Shift+F10) mở menu Xem · Sửa ·… |
 | `js/ui/setup-ui.js` | 369 | `SetupUI` | DB, Common, EquipmentSpecs, EquipmentTypes, Records, Report, Schema, Catalog, FactoryUI, States | 1 | Trình khởi tạo BBTN — bước ① Thiết bị: chọn Trạm → Ngăn (vị trí lắp đặt) → Thiết bị → Pha (tổ 3 máy 1 pha rời) từ danh mục CSDL, rồi áp: gắn ngăn, chọn template theo cấu hình / pha, số chế tạo các máy, tự nạp test report và thông số kỹ… |
 | `js/ui/catalog-ui.js` | 543 | `Catalog` | DB, LocalStore, CatalogTree, Common, EquipmentSpecs, EquipmentTypes, App, AppDialog, FieldSheetUI, States | 5 | Danh mục Trạm → Ngăn lộ → Thiết bị: cây xổ / thu gọn (thiết bị phụ thuộc xổ dưới máy chính), khung lọc (tìm không dấu, loại, trạng thái — js/domain/catalog-tree.js), thêm/sửa/xóa theo vai trò. Ô nhập có danh sách gợi ý (giá trị mặc định… |
-| `js/ui/equipment-profile-ui.js` | 390 | `EquipProfileUI` | DB, LocalStore, Common, EquipLabel, EquipmentTypes, App, AppDialog, States | 1 | Mã QR thiết bị (X41): trang "Hồ sơ thiết bị" mở khi quét tem (?tb=<id>) và trang "In tem mã QR" (tờ A4 dán tem 3 × 3 cm). Hồ sơ: thông tin, tình trạng kỹ thuật theo lần thí nghiệm gần nhất (Đạt / Cần xem xét / Không đạt), thông số định… |
+| `js/ui/equipment-profile-ui.js` | 397 | `EquipProfileUI` | DB, LocalStore, Common, EquipLabel, EquipmentTypes, App, AppDialog, States | 1 | Mã QR thiết bị (X41): trang "Hồ sơ thiết bị" mở khi quét tem (?tb=<id>) và trang "In tem mã QR" (tờ A4 dán tem 3 × 3 cm). Hồ sơ: thông tin, tình trạng kỹ thuật theo lần thí nghiệm gần nhất (Đạt / Cần xem xét / Không đạt), thông số định… |
 | `js/ui/backup-ui.js` | 417 | `BackupUI` | DB, LocalStore, Backup, App, AuthUI, AppDialog, States | 1 | Trang "Sao lưu dữ liệu" (X43, admin; menu tài khoản → Quản trị): tình trạng sao lưu tự động sang Google Drive, Sao lưu ngay / Hủy / Chạy tiếp, tiến trình theo bảng (tự cập nhật khi đang chạy), lịch sử, kiểm tra cài đặt, tải bản sao về… |
 | `js/ui/qltn-bbtn-page.js` | 247 | `QltnBbtnPage` | QltnBbtn | 1 | Tải BBTN từ QLTN (X45): mã chạy trong tab QLTN qua dấu trang "Tải BBTN từ SiteTest" — đọc lưới biên bản, lưu danh sách (QLTNPACK_manifest_*.json), tải bản xem biên bản thành gói QLTNPACK_*.zip. Nhận trạm / loại: js/domain/qltn-bbtn.js… |
 | `js/ui/qltn-bbtn-ui.js` | 126 | `QltnBbtnUI` | DB, QltnBbtn, App, QltnBbtnPage, States | 1 | Trang ẩn "Tải BBTN từ QLTN" (X45, chỉ admin): bấm 3 lần vào tiêu đề trang Sao lưu dữ liệu để mở. Chọn trạm (danh mục trạm trong CSDL) và loại biên bản → chép cấu hình, kéo dấu trang "Tải BBTN từ SiteTest", tải bbtn.py + cấu hình. Trên… |
@@ -362,12 +362,13 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `src/app-shell.tsx` | 358 | — | button.tsx, nav-icons.tsx | 1 |  |
 | `src/components/ui/button.tsx` | 39 | — | utils.ts | 1 |  |
 | `src/lib/utils.ts` | 6 | — |  | 1 |  |
-| `src/main.tsx` | 89 | `ReactPages` | app-shell.tsx, nav-icons.tsx, react-pages.tsx, sw-register.ts | 1 |  |
+| `src/main.tsx` | 111 | `ReactPages` | app-shell.tsx, nav-icons.tsx, react-pages.tsx, style-vars.ts, sw-register.ts | 1 |  |
 | `src/nav-icons.tsx` | 77 | — |  | 5 | Icon thay chữ viết tắt đầu mục (XX, LS, NB, DB, KT, HT, ĐC, BC, PL…) trên thanh bên và ở tiêu đề trang. Hạng mục thí nghiệm đánh số 1…13 giữ số như BBTN. Mã cổ điển (js/ui/*.js) vẫn ghi chữ viết tắt trong <span class="secno">;… |
 | `src/pages/compare-page.tsx` | 117 | — | nav-icons.tsx | 2 | Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị. |
 | `src/pages/history-page.tsx` | 150 | — | nav-icons.tsx | 2 | Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại, hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào (lịch sử… |
 | `src/pages/site-report-page.tsx` | 95 | — | nav-icons.tsx | 2 | Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng… |
 | `src/react-pages.tsx` | 47 | — | compare-page.tsx, history-page.tsx, site-report-page.tsx | 1 | Cầu nối: mã cổ điển (js/ui/app.js, vẽ trang bằng chuỗi HTML) nhúng trang React viết mới (C105, chuyển dần sang React + TS). app.js vẽ một khung trống rồi gọi window.ReactPages.mount(tên trang, khung, props). Mỗi lần vẽ lại trang, khung… |
+| `src/style-vars.ts` | 32 | — |  | 1 | CSP không cho style="…" trong HTML (style-src không có 'unsafe-inline'). Chuỗi HTML của js/ui ghi biến CSS động (độ rộng cột, mức thụt, phần trăm thanh tiến độ, góc xoay ảnh) ở data-sv="--tên:giá trị;--tên-2:…"; hàm này chép sang… |
 | `src/sw-register.ts` | 58 | — |  | 1 | Đăng ký service worker (dist/sw.js, sinh từ src/sw.js) và báo "Có bản mới" khi triển khai bản mới. Không tự tải lại trang: người dùng có thể đang nhập dở — chỉ tải lại khi họ bấm nút (số liệu đã lưu vào LocalStore lúc rời trang). Chạy… |
 | `src/sw.js` | 122 | — |  | — |  |
 
@@ -384,7 +385,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `supabase/functions/backup/index.ts` | 344 | — |  | — | Edge Function `backup` (X43): sao lưu dữ liệu thô mọi bảng CSDL sang Google Drive của chủ dự án (Gmail thường, OAuth: khóa làm mới). Gọi bởi: lịch pg_cron mỗi ngày 2:00 + kiểm tra 5 phút / lần (đầu `x-backup-secret`), hoặc admin bấm… |
+| `supabase/functions/backup/index.ts` | 365 | — |  | — | Edge Function `backup` (X43): sao lưu dữ liệu thô mọi bảng CSDL sang Google Drive của chủ dự án (Gmail thường, OAuth: khóa làm mới). Gọi bởi: lịch pg_cron mỗi ngày 2:00 + kiểm tra 5 phút / lần (đầu `x-backup-secret`), hoặc admin bấm… |
 
 ### Cấu hình nhúng (`config`)
 

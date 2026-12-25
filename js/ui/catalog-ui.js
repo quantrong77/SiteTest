@@ -102,7 +102,7 @@
     h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
     if (window.FieldSheetUI) h += FieldSheetUI.catalogButtonHTML(); // danh mục cho phiếu hiện trường (Google Sheet)
     const w = treeW();
-    h += `<div class="cat-wrap"${w ? ` style="--cat-tree-w:${w}px"` : ''}><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div>`
+    h += `<div class="cat-wrap"${w ? ` data-sv="--cat-tree-w:${w}px"` : ''}><div class="cat-tree-box">${filterHTML()}<div id="catCols">${colsHTML()}</div></div>`
       + `<div class="cat-split" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh bề rộng cột danh mục (nhấp đúp: về mặc định)" title="Kéo để chỉnh bề rộng · nhấp đúp: về mặc định" tabindex="0" aria-valuemin="${W_MIN}"${w ? ` aria-valuenow="${w}"` : ''}></div>`
       + `<div id="catForm" class="cat-form">${formHTML()}</div></div>`;
     return `<section class="panel">${h}</section>`;
@@ -201,7 +201,7 @@
         : '<span class="cat-tog-sp" aria-hidden="true"></span>';
       const sel = n.virtual ? `<span class="cat-node-lbl"><span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></span>`
         : `<button type="button" class="cat-node-lbl" data-cat="select" data-type="${typeOf[n.type]}" data-id="${esc(r.id)}"><span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></button>`;
-      let h = `<li role="treeitem" aria-level="${depth + 1}"${kids.length ? ` aria-expanded="${open}"` : ''}><div class="cat-node cat-${n.type}${active ? ' active' : ''}${n.hit ? ' hit' : ''}" style="--d:${depth}">${tog}${sel}${acts ? `<span class="cat-node-acts">${acts}</span>` : ''}</div>`;
+      let h = `<li role="treeitem" aria-level="${depth + 1}"${kids.length ? ` aria-expanded="${open}"` : ''}><div class="cat-node cat-${n.type}${active ? ' active' : ''}${n.hit ? ' hit' : ''}" data-sv="--d:${depth}">${tog}${sel}${acts ? `<span class="cat-node-acts">${acts}</span>` : ''}</div>`;
       if (open) h += `<ul role="group">${kids.map(k => row(k, depth + 1)).join('')}</ul>`;
       return h + '</li>';
     };

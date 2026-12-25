@@ -110,3 +110,33 @@ test('SheetJS trong js/vendor đủ mới (CVE-2023-30533, CVE-2024-22363 sửa 
   const [a, b, c] = v.slice(1).map(Number);
   assert.ok(a > 0 || b > 20 || (b === 20 && c >= 2), `SheetJS ${v.slice(1).join('.')} còn lỗ hổng đã biết`);
 });
+
+test('CSP chặn thật (không Report-Only); style không có unsafe-inline; js/ui không còn style="…" trong chuỗi HTML', () => {
+  assert.ok(all['content-security-policy'], 'CSP phải là Content-Security-Policy (chặn thật)');
+  assert.ok(!all['content-security-policy-report-only'], 'bỏ bản Report-Only');
+  assert.ok(!csp['style-src'].includes("'unsafe-inline'"), "style-src có 'unsafe-inline'");
+  // dấu trang QLTN (qltn-*.js) chạy trên trang QLTN, không theo CSP của app
+  const files = [...walk(path.join(ROOT, 'js')), ...walk(path.join(ROOT, 'src'))].filter(f => !/qltn-/.test(path.basename(f)));
+  for (const f of files) {
+    // bỏ chú thích trước khi quét
+    const src = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
+    assert.ok(!/\sstyle=\\?["'`]/.test(src), `${path.relative(ROOT, f)}: dùng data-sv="--biến:…" thay cho style="…"`);
+    // printDoc (tem QR) giữ thẻ <style> cho bản xem / test; khung in thật gắn CSS bằng CSSStyleSheet
+    if (!/equipment-profile-ui/.test(f)) assert.ok(!/<style[\s>]/.test(src), `${path.relative(ROOT, f)}: không chèn thẻ <style>`);
+  }
+});
+
+test('meta CSP cho GitHub Pages: chép từ _headers, bỏ chỉ thị meta không nhận', async () => {
+  const m = await import(require('node:url').pathToFileURL(path.join(ROOT, 'tools/csp-meta.mjs')).href);
+  const full = m.cspFromHeaders(text);
+  assert.equal(full, cspText);
+  const meta = m.cspForMeta(full);
+  assert.ok(!/frame-ancestors/.test(meta));
+  assert.match(meta, /script-src 'self' 'wasm-unsafe-eval'/);
+  assert.match(meta, /object-src 'none'/);
+  const vite = fs.readFileSync(path.join(ROOT, 'vite.config.mjs'), 'utf8');
+  assert.match(vite, /cspMeta\(rootDir\)/, 'vite.config dùng plugin csp-meta');
+  const main = fs.readFileSync(path.join(ROOT, 'src/main.tsx'), 'utf8');
+  assert.match(main, /framedByOtherSite\(\)/, 'chống nhúng trên GitHub Pages');
+  assert.match(main, /watchStyleVars\(\)/, 'chép biến CSS data-sv');
+});

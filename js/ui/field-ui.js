@@ -77,7 +77,7 @@
     h += secBarHTML(secs);
     h += `<div class="fe-top"><label class="field"><span>Bảng</span><select data-fe-sel="grid"><option value="">Tất cả bảng (${all.length} ô)</option>${grids.map(([id, t]) => `<option value="${esc(id)}" ${id === F.grid ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
     if (skipped) h += '<div class="callout warn">Hạng mục đang <b>không thực hiện</b> — số liệu nhập vẫn lưu nhưng không đánh giá. Tích “Thực hiện” ở trang đầy đủ của hạng mục.</div>';
-    h += `<div class="fe-progress"><span><b>${done}/${n}</b> ô đã nhập</span><span class="wf-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${done}/${n} ô"><span style="--pct:${n ? Math.round(done / n * 100) : 0}%"></span></span></div>`;
+    h += `<div class="fe-progress"><span><b>${done}/${n}</b> ô đã nhập</span><span class="wf-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}" aria-label="${done}/${n} ô"><span data-sv="--pct:${n ? Math.round(done / n * 100) : 0}%"></span></span></div>`;
     h += `<div class="fe-card">
       <div class="fe-pos">Ô <b data-fe-pos>${F.idx + 1}</b>/${n}<span class="fe-crumb" data-fe-crumb>${esc(c.grid ? `${c.group ? c.group + ' › ' : ''}${c.gridTitle}` : (c.group || sec.title))}</span></div>
       <div class="fe-label" data-fe-label>${c.kind === 'cell' ? `<span class="fe-row">${esc(c.rowLabel)}</span><span class="fe-col">${esc(c.colLabel)}</span>` : `<span class="fe-col">${esc(c.label)}</span>`}</div>

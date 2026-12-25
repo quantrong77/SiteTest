@@ -296,7 +296,8 @@
   }
 
   // Tài liệu in riêng (khung ẩn): CSS theo mm, không phụ thuộc giao diện app
-  function printDoc(items) {
+  // { css, body } của tài liệu in: print() gắn css bằng CSSStyleSheet (CSP không cho thẻ <style> trong khung in)
+  function printParts(items) {
     const G = L().SHEET;
     const css = `@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}`
       + `.sheet{width:210mm;height:297mm;padding:${G.marginYmm}mm ${G.marginXmm}mm;display:grid;grid-template-columns:repeat(${G.cols},${G.cellMm}mm);grid-auto-rows:${G.cellMm}mm;break-after:page;page-break-after:always;overflow:hidden}`
@@ -307,8 +308,10 @@
       + '.qr-name{margin-top:.3mm;font-size:6pt;line-height:1.12;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.qr-sub{font-size:5pt;line-height:1.12;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
     const pages = L().pages(items).map(p => `<div class="sheet">${p.map(tileHTML).join('')}</div>`).join('');
-    return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Tem mã QR thiết bị</title><style>${css}</style></head><body>${pages}</body></html>`;
+    return { css, body: pages };
   }
+  const printShell = (head, body) => `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Tem mã QR thiết bị</title>${head}</head><body>${body}</body></html>`;
+  function printDoc(items) { const d = printParts(items); return printShell(`<style>${d.css}</style>`, d.body); }
   function print() {
     const items = chosen();
     if (!items.length) return;
@@ -319,7 +322,11 @@
     document.body.appendChild(fr);
     const w = fr.contentWindow;
     if (!w) return;
-    w.document.open(); w.document.write(printDoc(items)); w.document.close();
+    const d = printParts(items);
+    w.document.open(); w.document.write(printShell('', d.body)); w.document.close();
+    const sheet = new w.CSSStyleSheet();
+    sheet.replaceSync(d.css);
+    w.document.adoptedStyleSheets = [sheet];
     setTimeout(() => { try { w.focus(); w.print(); } catch (err) { App.toast('Không mở được hộp thoại in: ' + err.message, true); } }, 150);
   }
 
@@ -386,5 +393,5 @@
   /** Đăng nhập có sẵn đã kiểm xong (AuthUI.init): trang Hồ sơ / In tem đang mở thì tải */
   function authReady() { const cur = App.currentSection(); if (cur === 'equipment' || cur === 'labels') { S.loadedFor = ''; redraw(); } }
 
-  window.EquipProfileUI = { boot, open, render, renderLabels, afterRender, labelsFor, authReady, printDoc, tileHTML, _state: S };
+  window.EquipProfileUI = { boot, open, render, renderLabels, afterRender, labelsFor, authReady, printDoc, printParts, tileHTML, _state: S };
 })();

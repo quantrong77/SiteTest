@@ -1,6 +1,6 @@
 # Header cho Cloudflare (Workers static assets / Pages). Vite chép nguyên tệp này vào dist/.
-# CSP đang ở chế độ Report-Only: vi phạm chỉ báo trên console, không chặn. Sau một tuần không thấy báo
-# vi phạm thì đổi tên header thành Content-Security-Policy (docs/KE_HOACH_PRODUCTION.md, GĐ 9).
+# CSP chặn thật (Content-Security-Policy). tools/csp-meta.mjs chép chính sách này vào <meta> của index.html khi build
+# (GitHub Pages bỏ qua tệp này); sửa ở đây là đủ cho cả hai nơi.
 # Nguồn ngoài được phép:
 #   *.supabase.co     — cơ sở dữ liệu, đăng nhập, file trong Storage (URL Supabase người dùng nhập phải là *.supabase.co)
 #   cdn.jsdelivr.net  — chỉ dữ liệu ngôn ngữ OCR (fetch, không phải mã). PDF.js, Tesseract.js (+ lõi wasm), three.js nằm
@@ -8,9 +8,10 @@
 # 'wasm-unsafe-eval' cho lõi WebAssembly của Tesseract; blob: cho worker của PDF.js / Tesseract và khung xem PDF.
 # microphone=(self): chỉ chính app được dùng micro — đọc số bằng giọng nói (js/ui/voice-input.js, trang Nhập hiện trường);
 #   trang khác nhúng app (khung) không được dùng micro của người dùng.
-# style-src cần 'unsafe-inline': chuỗi HTML của js/ui còn style="--biến:…" cho giá trị động (độ rộng, màu chuỗi).
+# Không 'unsafe-inline' cho cả script lẫn style: biến CSS động của js/ui ghi ở data-sv="--biến:…", src/style-vars.ts chép
+#   sang element.style (CSSOM); khung in tem QR gắn CSS bằng CSSStyleSheet.
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(self), payment=(), usb=()

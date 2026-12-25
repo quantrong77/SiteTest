@@ -95,7 +95,7 @@ flowchart LR
 
 **Mã bản build:** `__BUILD_ID__` = mã commit (CI) hoặc thời điểm build. Tệp không có mã băm trong tên được nạp kèm `?v=<mã>` để trình duyệt không chạy script cũ sau khi triển khai.
 
-**Header (chỉ Cloudflare đọc `_headers`; GitHub Pages bỏ qua):** CSP ở chế độ *Report-Only*, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, cache 1 năm cho `/assets/*`, luôn hỏi lại cho vỏ app. Xem rủi ro R1, R2 ở mục 11.
+**Header (chỉ Cloudflare đọc `_headers`; GitHub Pages bỏ qua):** CSP chặn thật (`script-src 'self'`, `style-src 'self'`, không `unsafe-inline`; `tools/csp-meta.mjs` chép cùng chính sách vào `<meta>` của `index.html` khi build để bản Pages cũng có), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, cache 1 năm cho `/assets/*`, luôn hỏi lại cho vỏ app. Xem rủi ro R1, R2 ở mục 11.
 
 **Offline:** `src/sw.js` lưu sẵn mọi tệp trong `dist/` (trừ source map, ảnh hướng dẫn) và thư viện CDN có số phiên bản trong URL. Không chặn Supabase hay POST, không cache số liệu CSDL. Bản mới chỉ chạy khi người dùng bấm "Tải lại" (`src/sw-register.ts`).
 
@@ -389,6 +389,7 @@ Test dùng **số liệu giả**; repo công khai nên không có số chế t�
 - Chỉ anon / publishable key ở trình duyệt; không bao giờ `service_role`. Bí mật sao lưu (Google OAuth, `BACKUP_CRON_SECRET`) nằm ở Supabase Secrets, chủ dự án tự nhập.
 - RLS cho mọi bảng; tài khoản mới chờ duyệt; xóa danh mục chỉ admin; vai trò Hiện trường chỉ đọc biên bản được giao và lịch sử của chính thiết bị đó (trạm, ngăn, thiết bị khác bị ẩn; test `field-read-scope-sql.test.js`).
 - Không script nội tuyến, không `onclick=`; CSP liệt kê nguồn ngoài; dữ liệu nhận qua `postMessage` được kiểm tra nguồn và làm sạch.
+- Edge Function `backup`: CORS chỉ trả cho trang của app (thêm nguồn bằng bí mật `APP_ORIGINS`), so `x-backup-secret` theo thời gian không đổi.
 - Mã chỉ chạy từ chính app (`script-src 'self'`): thư viện tải khi dùng nằm trong `public/lib/`, không nạp script từ CDN; CDN chỉ cấp dữ liệu ngôn ngữ OCR.
 - SheetJS ≥ 0.20.2 (lỗ hổng CVE-2023-30533, CVE-2024-22363 khi đọc file xlsx độc); PDF.js mở với `isEvalSupported: false` (CVE-2024-4367). `test/headers.test.js` kiểm cả hai.
 - Phiếu hiện trường (Apps Script): chữ có dạng công thức (`=…`, `@…`, `+A1`) được ghi kèm `'` để Sheets giữ là chữ (`cellSafe`, `Code.gs`).
@@ -404,9 +405,9 @@ Các giai đoạn 0–9 của [KE_HOACH_PRODUCTION.md](KE_HOACH_PRODUCTION.md) �
 | # | Mức | Vấn đề | Đề xuất |
 |---|---|---|---|
 | R1 | Đã xử lý | `public/_headers` từng đặt `Permissions-Policy: microphone=()` làm bản Cloudflare chặn nhập số bằng giọng nói (`VoiceInput`); nay là `microphone=(self)` (chỉ chính app dùng micro) | Sau triển khai: thử nút đọc số trên bản Cloudflare (điện thoại và máy tính) |
-| R2 | Trung bình | CSP còn ở chế độ *Report-Only* (chỉ báo, không chặn) | Xem console bản Cloudflare một tuần, không có vi phạm thì đổi sang `Content-Security-Policy` |
+| R2 | Đã xử lý | CSP từng ở chế độ *Report-Only* và cần `style-src 'unsafe-inline'` | Nay chặn thật; biến CSS động qua `data-sv` (`src/style-vars.ts`). Sau triển khai: mở các trang chính trên Cloudflare, xem console không có lỗi CSP |
 | R3 | Trung bình | Không có giám sát lỗi tập trung: `States.errors` chỉ giữ trên máy người dùng | Cân nhắc ghi lỗi vào một bảng Supabase (có RLS, không chứa số liệu) hoặc dịch vụ giám sát được duyệt |
-| R4 | Trung bình | Hai nơi triển khai (Cloudflare, GitHub Pages) khác nhau về header; `main` chưa gộp | Chốt một URL chính thức cho người dùng; gộp `main` khi chủ dự án báo |
+| R4 | Thấp | Hai nơi triển khai: GitHub Pages không gửi được header (CSP qua `<meta>`, chống nhúng bằng `framedByOtherSite` trong `src/main.tsx`; không có `X-Frame-Options`, `nosniff`); `main` chưa gộp | Dùng Cloudflare làm URL chính thức cho người dùng; gộp `main` khi chủ dự án báo |
 | R5 | Trung bình | Migration chạy tay; dễ lệch giữa môi trường thử và chính thức | Lập danh sách migration đã chạy cho từng dự án Supabase; trước phát hành so với `supabase/migrations/` |
 | R6 | Trung bình | Sao lưu đã chạy nhưng khôi phục cần diễn tập định kỳ | Diễn tập khôi phục vào dự án Supabase thử mỗi quý (theo [SAO_LUU_TU_DONG.md](SAO_LUU_TU_DONG.md)) |
 | R7 | Thấp | `js/ui/app.js` 2 239 dòng, là nơi hay xung đột giữa các agent | Tiếp tục tách trang sang React / tệp riêng khi chạm tới, không viết lại một lần |

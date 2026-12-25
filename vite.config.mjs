@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import legacyBundle from './tools/legacy-bundle.mjs';
+import cspMeta from './tools/csp-meta.mjs';
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 // Mã bản build gắn vào đường dẫn script không có mã băm trong tên (js/config.js, js/embedded.js; mọi file khi chạy dev) (?v=…): GitHub Pages cache file 10 phút, không có mã này thì sau khi
@@ -12,7 +13,7 @@ const buildId = (process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || ''
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), legacyBundle(rootDir)],
+  plugins: [react(), tailwindcss(), legacyBundle(rootDir), cspMeta(rootDir)],
   define: { __BUILD_ID__: JSON.stringify(buildId) },
   resolve: {
     alias: {

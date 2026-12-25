@@ -28,7 +28,7 @@
   }
 
   async function run() {
-    $('#npPanel').innerHTML = `<div class="ad-body cpc np"><h2 id="npTitle">Đọc ảnh nameplate</h2><div class="np-wait"><img src="${cur.url}" alt="Ảnh nameplate đã chọn" style="--rot:${cur.rotate}deg">
+    $('#npPanel').innerHTML = `<div class="ad-body cpc np"><h2 id="npTitle">Đọc ảnh nameplate</h2><div class="np-wait"><img src="${cur.url}" alt="Ảnh nameplate đã chọn" data-sv="--rot:${cur.rotate}deg">
       <div><p id="npStage">Đang chuẩn bị…</p><progress id="npProg" max="1"></progress><p class="hint-text">Đọc chữ chạy ngay trên máy này, ảnh không gửi đi đâu. Lần đầu cần mạng để tải dữ liệu nhận dạng.</p></div></div></div>`;
     try {
       const onProgress = pass => (stage, p) => { const s = $('#npStage'), g = $('#npProg'); if (s) s.textContent = pass + stage; if (g) { if (p) g.value = p; else g.removeAttribute('value'); } };
@@ -61,7 +61,7 @@
     let h = `<div class="ad-body cpc np"><h2 id="npTitle">Đọc ảnh nameplate</h2>
       <p class="ad-lead">Đọc rõ <b>${n.ok}</b> · cần kiểm tra <b>${n.check}</b> · không đọc được <b>${n.missing}</b> trên ${cur.rows.length} trường. Đối chiếu với ảnh, sửa giá trị nếu cần rồi bấm <i>Điền vào biểu mẫu</i>.
       Sau khi điền, ô chưa chắc chắn được tô vàng, ô không đọc được tô đỏ để anh/chị kiểm tra và nhập tay.</p>
-      <div class="np-grid"><figure class="np-img"><img src="${cur.url}" alt="Ảnh nameplate" style="--rot:${cur.rotate}deg"><figcaption><button class="btn small" data-np="rotate">Xoay 90° và đọc lại</button></figcaption></figure>
+      <div class="np-grid"><figure class="np-img"><img src="${cur.url}" alt="Ảnh nameplate" data-sv="--rot:${cur.rotate}deg"><figcaption><button class="btn small" data-np="rotate">Xoay 90° và đọc lại</button></figcaption></figure>
       <div class="np-tbl"><table class="ftable cpc-tbl"><thead><tr><th></th><th>Trường</th><th>Giá trị đọc được (sửa được)</th><th>Đang có trong biểu mẫu</th></tr></thead><tbody>`;
     cur.rows.forEach((r, i) => {
       const [cls, txt] = ST[r.f.status];
