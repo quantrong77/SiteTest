@@ -97,8 +97,8 @@
 
   // ------------------------------------------------------------------ render
   function render() {
-    let h = `<div class="panel-head"><span class="secno">≡</span><h2>Danh mục Trạm – Ngăn lộ – Thiết bị</h2><span class="en">Substation · Bay · Equipment</span></div>`;
-    if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để quản lý danh mục.</div></section>`;
+    let h = `<div class="panel-head ph"><span class="secno">≡</span><div class="ph-title"><h2>Danh mục Trạm – Ngăn lộ – Thiết bị</h2><span class="en">Substation · Bay · Equipment</span></div></div>`;
+    if (!DB.user) return `<section class="panel">${h}${States.empty('Đăng nhập CSDL để quản lý danh mục.', { label: 'Đăng nhập CSDL', nav: 'db' })}</section>`;
     h += `<div class="hint-text cat-perm" data-cat-perm>${esc(permText(perm()))}</div>`;
     if (window.FieldSheetUI) h += FieldSheetUI.catalogButtonHTML(); // danh mục cho phiếu hiện trường (Google Sheet)
     const w = treeW();

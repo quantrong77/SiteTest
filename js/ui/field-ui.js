@@ -73,7 +73,7 @@
     const skipped = App.res.sec && App.res.sec[F.sec] && App.res.sec[F.sec].skipped;
     const n = cells.length, done = FieldEntry.filled(cells, App.state.v);
     const voice = !!window.VoiceInput, on = voice && VoiceInput.active;
-    let h = `<div class="panel-head"><span class="secno">HT</span><h2>Nhập hiện trường</h2><span class="en">Field entry</span></div>`;
+    let h = `<div class="panel-head ph"><span class="secno">HT</span><div class="ph-title"><h2>Nhập hiện trường</h2><span class="en">Field entry</span></div></div>`;
     h += secBarHTML(secs);
     h += `<div class="fe-top"><label class="field"><span>Bảng</span><select data-fe-sel="grid"><option value="">Tất cả bảng (${all.length} ô)</option>${grids.map(([id, t]) => `<option value="${esc(id)}" ${id === F.grid ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
     if (skipped) h += '<div class="callout warn">Hạng mục đang <b>không thực hiện</b> — số liệu nhập vẫn lưu nhưng không đánh giá. Tích “Thực hiện” ở trang đầy đủ của hạng mục.</div>';

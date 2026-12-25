@@ -46,7 +46,7 @@
   }
   // Trang tra cứu mạch nội bộ: lọc theo loại thiết bị, hãng, cấp điện áp; Editor / Admin thêm bản vẽ (PDF) và tải tệp
   function renderSchematics() {
-    const head = '<div class="panel-head"><span class="secno">MN</span><h2>Mạch nội bộ thiết bị</h2><span class="en">Internal circuit diagrams</span></div>';
+    const head = '<div class="panel-head ph"><span class="secno">MN</span><div class="ph-title"><h2>Mạch nội bộ thiết bị</h2><span class="en">Internal circuit diagrams</span></div></div>';
     if (!DB.client) return `<section class="panel">${head}<div class="callout warn">Chưa cấu hình CSDL.</div></section>`;
     if (!DB.user || DB.role === 'none') return `<section class="panel">${head}<div class="callout warn">Cần đăng nhập tài khoản đã được cấp quyền xem tài liệu.</div></section>`;
     const f = S.schFilter, fc = Library.schematicFacets(S.docs);
@@ -77,7 +77,7 @@
     if (!DB.client) return '<section class="panel"><div class="panel-head"><span class="secno">TV</span><h2>Thư viện tài liệu</h2></div><div class="callout warn">Chưa cấu hình CSDL: cần cấu hình URL Supabase và anon key trong triển khai ứng dụng trước khi sử dụng thư viện.</div></section>';
     if (!DB.user || DB.role === 'none') return '<section class="panel"><div class="panel-head"><span class="secno">TV</span><h2>Thư viện tài liệu</h2></div><div class="callout warn">Cần đăng nhập tài khoản đã được cấp quyền xem tài liệu.</div></section>';
     const groups = [...new Set(S.docs.map(d => d.equipment_group).filter(Boolean))];
-    let h = '<div class="panel-head"><span class="secno">TV</span><h2>Thư viện tài liệu</h2><span class="en">Tài liệu đơn vị</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">TV</span><div class="ph-title"><h2>Thư viện tài liệu</h2><span class="en">Tài liệu đơn vị</span></div></div>';
     h += `<div class="lib-filters"><label class="field"><span>Loại tài liệu</span><select data-lib-filter="kind"><option value="">Tất cả</option>${Object.entries(kindName).map(([k,v]) => `<option value="${k}" ${S.filter.kind===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="field"><span>Nhóm thiết bị</span><select data-lib-filter="equipment_group"><option value="">Tất cả</option>${groups.map(x => `<option ${S.filter.equipment_group===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="field"><span>Trạng thái</span><select data-lib-filter="status"><option value="">Tất cả</option>${Object.entries(statusName).map(([k,v]) => `<option value="${k}" ${S.filter.status===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="field"><span>Tìm tài liệu</span><input data-lib-filter="q" value="${esc(S.filter.q)}" placeholder="Số hiệu, tên, nội dung…"></label></div>`;
     if (S.offline) h += '<div class="callout warn">Đang xem bản lưu tạm trên máy này (không tải được từ CSDL). Thêm, sửa, xóa tạm khóa cho đến khi kết nối lại.'
       + ' <button type="button" class="btn small" data-state-retry="library">Thử lại</button></div>';

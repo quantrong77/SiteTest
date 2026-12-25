@@ -115,7 +115,7 @@
   function renderConfig() {
     if (signedIn() && G.loaded !== classOf() && !G.loading) load(false).then(ok => { if (ok) App.renderMain(); });
     const T = typeGuide();
-    let h = '<div class="panel-head"><span class="secno">HD</span><h2>Cấu hình hướng dẫn đo</h2><span class="en">Measurement guides</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">HD</span><div class="ph-title"><h2>Cấu hình hướng dẫn đo</h2><span class="en">Measurement guides</span></div></div>';
     if (!T) return `<section class="panel">${h}<div class="empty">Loại thiết bị này chưa có hướng dẫn đo.</div></section>`;
     const admin = isAdmin(), used = usedBy(), imgs = Object.entries(T.IMAGES);
     h += '<div class="callout">Hướng dẫn đo hiện ở bước 2 của mỗi hạng mục. Hình lấy từ tài liệu nội bộ nên <b>không nằm trong mã nguồn</b> (repo công khai) mà lưu trong kho file riêng tư của CSDL; cần đăng nhập để xem. '

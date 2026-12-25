@@ -30,7 +30,7 @@
     const list = Criteria.list(type).map((c, i) => Object.assign(c, { i })).sort((a, b) => secIdx(a.sec) - secIdx(b.sec) || a.i - b.i);
     const secTitle = id => { const s = schema.sections.find(x => x.id === id); return s ? `${s.no}. ${s.title}` : id; };
     const src = { db: 'CSDL', cache: 'bản sao lưu trên máy (lần tải gần nhất từ CSDL)', default: 'giá trị QĐ 1901 có sẵn trong app' }[Criteria.source];
-    let h = '<div class="panel-head"><span class="secno">TC</span><h2>Bộ tiêu chí đánh giá</h2><span class="en">Assessment criteria</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">TC</span><div class="ph-title"><h2>Bộ tiêu chí đánh giá</h2><span class="en">Assessment criteria</span></div></div>';
     h += `<div class="callout">Ngưỡng dùng để đánh giá Đạt / Không đạt. Mặc định theo <b>QĐ 1901/QĐ-EVNNPT</b>; Admin chỉnh được khi đơn vị áp dụng ngưỡng khác
       (hướng dẫn NSX, văn bản của đơn vị). Ngưỡng đã chỉnh được tô màu và <b>ghi vào kết luận tự động của BBTN</b> kèm giá trị QĐ 1901. Đang dùng: ${esc(src)}.
       Các bảng tra (K1, K2, Bảng 5, PI, độ ẩm) giữ nguyên theo QĐ 1901.</div>`;
@@ -84,7 +84,7 @@
     if (!keys.length) return '';
     const src = MakerCriteriaRepo.missingTable ? 'bảng mặc định trong app (CSDL chưa có bảng maker_criteria)'
       : { db: 'CSDL', cache: 'bản sao lưu trên máy (lần tải gần nhất từ CSDL)', default: 'bảng mặc định trong app' }[MakerCriteria.source];
-    let h = '<div class="panel-head"><span class="secno">TC</span><h2>Tiêu chuẩn theo hãng</h2><span class="en">Manufacturer limits</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">TC</span><div class="ph-title"><h2>Tiêu chuẩn theo hãng</h2><span class="en">Manufacturer limits</span></div></div>';
     h += `<div class="callout">Giới hạn do nhà sản xuất quy định. App tra theo thứ tự: <b>giới hạn nhập riêng cho thiết bị</b> (bước Mẫu &amp; cấu hình) →
       <b>dòng khớp ở bảng này</b> (theo hãng, kiểu, cấp điện áp; dòng có kiểu được ưu tiên) → <b>ngưỡng QĐ 1901</b> ở bảng trên. Hãng: nhiều tên cách nhau dấu phẩy;
       Kiểu: các tiền tố kiểu máy cách nhau dấu phẩy, để trống = mọi kiểu của hãng. Đang dùng: ${esc(src)}.</div>`;
@@ -119,7 +119,7 @@
     const cell = list => list.map(s => `<div><b>${esc(s.code)}</b> — ${esc(s.scope)}<br><span class="muted">${s.ok ? `Dẫn chiếu tại ${esc(s.where)}` : `<span class="badge st-warn">cần xác nhận</span> chỉ có trong ${esc(s.where)}`}</span></div>`).join('');
     const rows = Object.keys(QD.STANDARDS).map(k => [QD.STANDARDS_LABEL[k] || k, QD.REF[k] || '', QD.STANDARDS[k].length ? cell(QD.STANDARDS[k]) : `<span class="muted">${esc(QD.STANDARDS_NOTE[k] || '—')}</span>`])
       .concat(QD.STANDARDS_EXTRA.map(x => [`${x.item} (chưa có trong BBTN)`, x.ref, cell(x.std)]));
-    let h = '<div class="panel-head"><span class="secno">TC</span><h2>Bảng tra tiêu chuẩn</h2><span class="en">Referenced standards</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">TC</span><div class="ph-title"><h2>Bảng tra tiêu chuẩn</h2><span class="en">Referenced standards</span></div></div>';
     h += '<div class="callout">Hạng mục → điều khoản QĐ 1901 → tiêu chuẩn IEC/IEEE mà QĐ 1901 dẫn chiếu. Chỉ để tra cứu: ngưỡng đánh giá vẫn theo QĐ 1901 và bộ tiêu chí ở trên, '
       + 'app <b>không</b> lấy ngưỡng từ các tiêu chuẩn này. Dòng <span class="badge st-warn">cần xác nhận</span>: tiêu chuẩn chỉ nằm trong danh mục tài liệu áp dụng của QĐ 1901, điều khoản của hạng mục không nêu — cần người có chuyên môn xác nhận trước khi viện dẫn.</div>';
     h += '<div class="grid-wrap"><table class="ftable std-tbl"><thead><tr><th>Hạng mục</th><th>Điều khoản QĐ 1901</th><th>Tiêu chuẩn dẫn chiếu</th></tr></thead><tbody>'

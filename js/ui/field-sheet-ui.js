@@ -241,7 +241,7 @@
       + `<div class="hint-text" id="fsLinkMsg-${k}" aria-live="polite"></div><div class="row-actions" id="fsLinkActs-${k}">${linkActs(k)}</div>`;
   }
   function page() {
-    return '<section class="panel"><div class="panel-head"><span class="secno">PH</span><h2>Phiếu hiện trường</h2><span class="en">Google Sheet</span></div>'
+    return '<section class="panel"><div class="panel-head ph"><span class="secno">PH</span><div class="ph-title"><h2>Phiếu hiện trường</h2><span class="en">Google Sheet</span></div></div>'
       + '<div class="hint-text">Nhập số đo tại hiện trường trên file Google Sheet dùng chung, rồi đưa vào biên bản. '
       + 'Cách làm từng bước và lưu đồ: bấm <b>?</b> ở góc trên (hoặc F1).</div>'
       + '<h3>Nhập trên điện thoại</h3><div class="hint-text">Form nhập từng ô cỡ lớn: chỉ hiện ô cần nhập, bàn phím số tự bật, '

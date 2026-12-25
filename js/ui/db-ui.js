@@ -16,7 +16,7 @@
   function renderDb() {
     const c = DB.cfgGet();
     const st = App.state;
-    let h = `<div class="panel-head"><span class="secno">DB</span><h2>Cơ sở dữ liệu thí nghiệm</h2><span class="en">Supabase</span></div>`;
+    let h = `<div class="panel-head ph"><span class="secno">DB</span><div class="ph-title"><h2>Cơ sở dữ liệu thí nghiệm</h2><span class="en">Supabase</span></div></div>`;
     if (c.fromSite) {
       h += `<h3>Kết nối</h3><div class="callout">Trang này đã được cấu hình sẵn kết nối tới <b>${esc(c.url)}</b>.</div>`;
     } else {

@@ -24,7 +24,7 @@
 
   // ------------------------------------------------------------------ render
   function render() {
-    let h = '<div class="panel-head"><span class="secno">K</span><h2>Hệ số quy đổi tgδ sứ về 20 °C</h2><span class="en">Bushing tgδ correction</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">K</span><div class="ph-title"><h2>Hệ số quy đổi tgδ sứ về 20 °C</h2><span class="en">Bushing tgδ correction</span></div></div>';
     const src = { db: 'CSDL', cache: 'bản sao lưu trên máy (lần tải gần nhất từ CSDL)', builtin: 'bảng QĐ 1901 có sẵn trong app' }[BushingK.source];
     h += `<div class="callout">Mục 5 “Cách quy đổi về 20 °C” chọn được: theo HD Hitachi, <b>theo QĐ 1901</b>, <b>theo bảng của hãng</b> cấu hình ở đây, hoặc nhập K.
       Bảng K tra theo loại cách điện sứ và nhiệt độ sứ (sứ đã lắp: nhiệt độ dầu MBA – Điều 38; sứ chưa lắp: nhiệt độ môi trường). Đang dùng: ${esc(src)}.</div>`;

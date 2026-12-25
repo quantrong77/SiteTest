@@ -614,12 +614,22 @@
     return n ? `<div class="callout warn">Đánh giá theo <b>bộ tiêu chí của đơn vị</b>: ${n} ngưỡng khác QĐ 1901. <button class="btn small" data-nav="criteria">Xem bộ tiêu chí</button></div>` : '';
   }
 
+  // Ô nhập số có nội dung không đọc được thành số (vd "12 MΩ", "1.234,5"): báo ngay tại ô thay vì bỏ qua im lặng.
+  // Ký hiệu "không đo" quen dùng (-, —, x, /) không tính là lỗi.
+  const NOT_MEASURED = /^(-|—|–|x|\/)$/i;
+  function notNumber(el) {
+    if (el.tagName !== 'INPUT' || el.getAttribute('inputmode') !== 'decimal') return false;
+    const v = String(el.value || '').trim();
+    return !!v && !NOT_MEASURED.test(v) && !Number.isFinite(Common.toNum(v));
+  }
   function headHTML(no, title, en, secId) {
     const S = secId && res.sec[secId];
     const badge = S ? `<span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span>` : '';
     // ô "Thực hiện": bỏ tích → hạng mục không thực hiện trong lần thí nghiệm này (ẩn vùng nhập liệu)
-    const doIt = S ? `<label class="sec-do"><input type="checkbox" data-skipsec="${secId}" ${S.skipped ? '' : 'checked'}> Thực hiện</label>` : '';
-    return `<div class="panel-head"><span class="secno">${esc(no)}</span><h2>${esc(title)}</h2><span class="en">${esc(en || '')}</span><span class="spacer"></span>${doIt}${secId && !(S && S.skipped) ? `<button type="button" class="btn small fe-open" data-fe-open="${secId}" title="Nhập từng ô cỡ lớn, có giọng nói — tiện trên điện thoại"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>Nhập từng ô</span></button>` + voiceHTML() : ''}${badge}</div>`;
+    const doIt = S ? `<label class="sec-do"><input type="checkbox" role="switch" data-skipsec="${secId}" ${S.skipped ? '' : 'checked'}> Thực hiện</label>` : '';
+    const entry = secId && !(S && S.skipped) ? `<button type="button" class="btn small fe-open" data-fe-open="${secId}" title="Nhập từng ô cỡ lớn, có giọng nói — tiện trên điện thoại"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>Nhập từng ô</span></button>` + voiceHTML() : '';
+    const tools = doIt || entry ? `<div class="ph-tools">${doIt}${entry}</div>` : '';
+    return `<div class="panel-head ph"><span class="secno">${esc(no)}</span><div class="ph-title"><h2>${esc(title)}</h2>${en ? `<span class="en">${esc(en)}</span>` : ''}</div>${badge}<span class="spacer"></span>${tools}</div>`;
   }
   // Cảnh báo xu hướng tại hiện trường (vd R60@20 giảm >30% so với giá trị khởi đầu / lần trước — QĐ 1901 Điều 29 mục 3):
   // hiện ngay đầu hạng mục khi vừa nhập số, kèm hướng xử lý của từng kết luận
@@ -1359,8 +1369,15 @@
     res.findings.forEach(f => (f.keys || []).forEach(k => {
       if (!byKey[k] || Common.RANK[f.status] > Common.RANK[byKey[k].status]) byKey[k] = f;
     }));
+    const nanKeys = new Set();
     $$('[data-k]', main).forEach(el => {
-      el.classList.remove('st-pass', 'st-warn', 'st-fail', 'st-missing', 'st-info');
+      el.classList.remove('st-pass', 'st-warn', 'st-fail', 'st-missing', 'st-info', 'inp-nan');
+      if (notNumber(el)) {
+        nanKeys.add(el.dataset.k);
+        el.classList.add('inp-nan'); el.setAttribute('aria-invalid', 'true');
+        el.title = `“${el.value.trim()}” không phải số: ô này không được tính và đánh giá. Ghi số với dấu phẩy thập phân, không kèm đơn vị.`;
+        return;
+      }
       const f = byKey[el.dataset.k];
       if (f && f.status !== 'info') el.classList.add('st-' + f.status);
       // Không đạt: báo cho trình đọc màn hình (kèm dấu ✕ ở góc ô — CSS), không chỉ bằng màu viền
@@ -1376,6 +1393,7 @@
       // dòng so sánh trên giá trị quy về 20 °C: % lệch hiện ở bảng quy đổi, không lặp ở ô số đo
       const alt = el.dataset.h.replace('.meas.', '.c20.');
       if (f && alt !== el.dataset.h && hintOn.has(alt) && (f.keys || []).includes(alt)) f = null;
+      if (nanKeys.has(el.dataset.h)) { el.className = 'hint st-nan'; el.textContent = 'không phải số'; return; }
       el.className = 'hint' + (f ? ' st-' + f.status : '');
       const tok = f && f.dev ? f.dev.trim().split(' ')[0] : '';
       el.textContent = tok ? (tok.endsWith('%') ? tok : tok + '%') : '';

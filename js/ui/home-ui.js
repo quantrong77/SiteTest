@@ -100,7 +100,7 @@
   }
 
   function render(A) {
-    const head = '<div class="panel-head"><span class="secno">TN</span><h2>Trang chủ</h2><span class="en">Thí nghiệm hiện trường</span></div>';
+    const head = '<div class="panel-head ph"><span class="secno">TN</span><div class="ph-title"><h2>Trang chủ</h2><span class="en">Thí nghiệm hiện trường</span></div></div>';
     return `<section class="panel home">${head}${window.FieldSyncUI ? FieldSyncUI.jobsHTML() : ''}${currentHTML(A)}${tilesHTML(A)}${recentHTML(A)}</section>`;
   }
 

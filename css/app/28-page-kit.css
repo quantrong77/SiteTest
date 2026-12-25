@@ -1,0 +1,100 @@
+/* Mẫu trang dùng chung (Giao diện v2 GĐ U5): đầu trang, tab bước, băng thông báo, trạng thái rỗng / tải / lỗi,
+   bảng nhập số liệu, lỗi tại ô. Nạp sau các file 01–27 (src/index.css): quy tắc ở đây thay các bản cũ cùng độ ưu tiên.
+   Icon băng thông báo là mặt nạ SVG data: (CSP img-src cho phép data:), tô bằng currentColor của từng loại. */
+
+:root {
+  --ic-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+  --ic-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E");
+  --ic-fail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E");
+  --ic-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+  --ic-empty: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-6l-2 3h-4l-2-3H2'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E");
+}
+
+/* ---------- đầu trang của hạng mục: số · tiêu đề (tên tiếng Anh dưới) · trạng thái … công cụ nhập ---------- */
+.panel-head.ph { align-items: center; gap: 8px 12px; }
+.panel-head.ph .secno { align-self: center; min-width: 1.1em; text-align: center; }
+.ph-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 0 1 auto; }
+@container page (max-width: 700px) { .ph-title { flex: 1 1 12rem; } }
+.ph-title h2 { line-height: 1.25; }
+.ph-title .en { font-size: var(--fs-xs); color: var(--faint); line-height: 1.3; }
+.panel-head.ph > .badge { align-self: center; }
+.ph-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
+.ph-tools .voice-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 10px; border-left: 1px solid var(--line); }
+.ph-tools .sec-do { margin: 0; }
+@container page (max-width: 700px) {
+  .ph-tools { width: 100%; justify-content: flex-start; }
+  .ph-tools .voice-controls { padding-left: 0; border-left: 0; }
+}
+
+/* Nhãn trạng thái: chấm màu trước chữ (không chỉ dựa vào màu nền) */
+.badge[class*="st-"]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
+  background: currentColor; vertical-align: 1px; }
+.badge.st-none::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* Công tắc "Thực hiện" hạng mục (ô checkbox role=switch) */
+.sec-do input[role="switch"] { appearance: none; position: relative; flex: none; width: 34px; height: 20px; margin: 0; border-radius: var(--r-pill);
+  background: var(--line-strong); cursor: pointer; transition: background-color .15s; }
+.sec-do input[role="switch"]::before { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--panel); box-shadow: var(--shadow-1); transition: transform .15s; }
+.sec-do input[role="switch"]:checked { background: var(--accent); }
+.sec-do input[role="switch"]:checked::before { transform: translateX(14px); }
+.sec-do input[role="switch"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* ---------- tab bước (4 bước của hạng mục, 4 bước khởi tạo): nhóm phân đoạn, bước đang mở nổi lên ---------- */
+.wf-steps { gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md); overflow: visible; }
+.wf-step { border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); padding: 6px 12px 6px 8px; }
+.wf-step:last-child { border-right: 0; }
+.wf-step:hover { background: var(--panel); color: var(--ink); }
+.wf-step.on { background: var(--panel); color: var(--accent); font-weight: 650; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); }
+.wf-step.on .wf-n { background: var(--accent); border-color: var(--accent); color: var(--on-dark); }
+.wf-step.on .wf-badge { background: var(--fail); color: var(--on-dark); }
+.wf-step:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+@container page (max-width: 580px) {
+  .wf-step, .wf-step:nth-child(2n), .wf-step:nth-child(n+3) { border: 0; }
+}
+
+/* ---------- băng thông báo: icon theo loại, viền trái theo mức ---------- */
+.callout { position: relative; padding: 10px 12px 10px 38px; border: 1px solid var(--brand-200); border-left-width: 3px; border-left-color: var(--accent);
+  border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.5; }
+.callout::before { content: ''; position: absolute; left: 12px; top: 12px; width: 17px; height: 17px; background: var(--accent);
+  -webkit-mask: var(--ic-info) center / contain no-repeat; mask: var(--ic-info) center / contain no-repeat; }
+.callout.warn { border-left-color: var(--warn-line); }
+.callout.warn::before { background: var(--warn); -webkit-mask-image: var(--ic-warn); mask-image: var(--ic-warn); }
+.callout.bad { border-left-color: var(--fail); }
+.callout.bad::before { background: var(--fail); -webkit-mask-image: var(--ic-fail); mask-image: var(--ic-fail); }
+.callout.ok { border-color: var(--pass-bg); border-left-color: var(--pass); background: var(--pass-tint); color: var(--ink-2); }
+.callout.ok::before { background: var(--pass); -webkit-mask-image: var(--ic-ok); mask-image: var(--ic-ok); }
+.callout > :first-child { margin-top: 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout .row-actions { margin: 8px 0 0; }
+
+/* ---------- trạng thái rỗng / đang tải ---------- */
+.empty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; padding: 14px 16px; border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md); background: var(--surface-2); color: var(--muted); font-size: var(--fs-sm); }
+.empty:not(.state-loading)::before { content: ''; flex: none; width: 18px; height: 18px; background: var(--faint);
+  -webkit-mask: var(--ic-empty) center / contain no-repeat; mask: var(--ic-empty) center / contain no-repeat; }
+.empty .btn { margin-left: 0; }
+.empty.state-loading { border-style: solid; border-color: var(--line); background: var(--panel); }
+td > .empty, .empty.inline { margin: 0; padding: 8px 10px; border: 0; background: transparent; }
+
+/* ---------- bảng nhập số liệu: cột tên hàng dính trái khi cuộn ngang ---------- */
+table.grid tbody th { position: sticky; left: 0; z-index: 1; box-shadow: inset -1px 0 var(--line); }
+table.grid thead tr:first-child > th:first-child { left: 0; z-index: 2; }
+table.grid tbody th.lbl-cell { background: var(--surface-2); }
+@container page (max-width: 600px) {
+  table.grid tbody th:not(.lbl-cell) { white-space: normal; min-width: 4.5rem; max-width: 9rem; }
+  table.grid input.lbl { min-width: 150px; }
+}
+
+/* Lỗi tại ô: ô số có chữ không đọc được — viền nét đứt, dòng nhắc dưới số */
+table.grid input.inp-nan { border-left-color: var(--warn-line); background: var(--warn-tint); box-shadow: inset 0 0 0 1px var(--warn-line); }
+table.grid .hint.st-nan { color: var(--warn); font-family: var(--font); font-weight: 600; }
+.field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border-color: var(--fail); box-shadow: 0 0 0 1px var(--fail); }
+.field-err { display: flex; gap: 5px; align-items: flex-start; margin-top: 4px; color: var(--fail); font-size: var(--fs-xs); font-weight: 600; }
+
+/* Bảng đánh giá: dòng thiếu dữ liệu cũng có vạch trái (không đạt / cần xem xét đã có ở 08) */
+table.ftable tr.st-missing td:first-child { box-shadow: inset 3px 0 var(--missing); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sec-do input[role="switch"], .sec-do input[role="switch"]::before { transition: none; }
+}

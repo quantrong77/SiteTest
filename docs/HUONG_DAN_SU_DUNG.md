@@ -97,7 +97,9 @@ Khung **Tài liệu tham khảo** bên phải (màn hình rộng): bấm **×** 
 | Ô xám | Tự tính, vẫn gõ đè được |
 | Viền xanh · đỏ ✕ · vàng ! | Đạt · Không đạt · Cần xem xét (rê chuột xem căn cứ) |
 | Ô tô vàng "Tự điền từ …" | App điền sẵn, cần kiểm tra; sửa là bỏ tô |
-| Bỏ tích **Thực hiện** | Không đánh giá, không ghi CSDL (vẫn giữ số) |
+| Ô viền vàng, dòng "không phải số" | Ô số có chữ không đọc được (vd "12 MΩ", "1.234,5"): ô này không được tính và đánh giá. Ghi số với dấu phẩy thập phân, không kèm đơn vị. Ký hiệu "-", "x", "/" (không đo) không bị báo |
+| Cột tên hàng | Giữ cố định bên trái khi cuộn ngang bảng rộng |
+| Tắt công tắc **Thực hiện** (đầu hạng mục) | Không đánh giá, không ghi CSDL (vẫn giữ số) |
 | Gõ vào tên hàng / đề mục cột (TI, TU, KH, MC) | Đổi tên đối tượng đo cho đúng máy (vd "Cuộn cắt 1 (TC1)"); in ra BBTN, không đổi số liệu và CSDL; để trống ô = dùng lại tên gốc |
 
 Bảng đánh giá: dòng tô xen kẽ; ô **Ghi chú** dài hiện 3 dòng, **bấm để xem đủ**.

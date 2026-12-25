@@ -371,7 +371,7 @@
   function locationsHTML() {
     const f = ui.form, e = eqById(f.eqId) || {}, can = DB.canEdit();
     let h = formHead(`Lịch sử vị trí lắp đặt — ${esc(e.serial_no || '')}${e.name ? ` (${esc(e.name)})` : ''}`, can && f.rows && f.rows.length, 'Lưu thay đổi');
-    if (!f.rows) return `<div class="fx-detail fx-form" id="fxDetailBox">${h}<div class="empty">Đang tải…</div></div>`;
+    if (!f.rows) return `<div class="fx-detail fx-form" id="fxDetailBox">${h}${States.loading()}</div>`;
     if (!f.rows.length) h += '<div class="callout">Chưa có lịch sử vị trí (CSDL chưa chạy migration G2, hoặc thiết bị chưa gắn ngăn).</div>';
     else {
       const val = (r, k) => (Object.prototype.hasOwnProperty.call(f.edits, `${r.id}|${k}`) ? f.edits[`${r.id}|${k}`] : (r[k] || ''));
@@ -493,7 +493,7 @@
     if (ui.form) return formHTML();
     const d = ui.detail;
     if (!d) return '';
-    if (d.loading) return '<div class="fx-detail"><div class="empty">Đang tải số liệu…</div></div>';
+    if (d.loading) return `<div class="fx-detail">${States.loading('Đang tải số liệu…')}</div>`;
     const s = d.session || {};
     const editing = d.mode === 'edit';
     const eqs = [...new Map(d.rows.map(r => [r.equipment_id, r])).values()];

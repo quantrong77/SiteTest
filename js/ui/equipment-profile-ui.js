@@ -101,7 +101,7 @@
   }
 
   // ---------------------------------------------------------------- trang Hồ sơ thiết bị
-  const HEAD = '<div class="panel-head"><span class="secno">HS</span><h2>Hồ sơ thiết bị</h2><span class="en">Equipment profile</span></div>';
+  const HEAD = '<div class="panel-head ph"><span class="secno">HS</span><div class="ph-title"><h2>Hồ sơ thiết bị</h2><span class="en">Equipment profile</span></div></div>';
   const vnDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
   const vnTime = t => { const d = new Date(t); return isNaN(+d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
   const RATED = { power_mva: 'Công suất (MVA)', voltage: 'Điện áp định mức', current_a: 'Dòng điện định mức (A)', vector_group: 'Tổ đấu dây', ratio: 'Tỷ số biến',
@@ -242,7 +242,7 @@
   }
 
   // ---------------------------------------------------------------- trang In tem mã QR
-  const LHEAD = '<div class="panel-head"><span class="secno">QR</span><h2>In tem mã QR</h2><span class="en">QR labels</span></div>';
+  const LHEAD = '<div class="panel-head ph"><span class="secno">QR</span><div class="ph-title"><h2>In tem mã QR</h2><span class="en">QR labels</span></div></div>';
   function subsOf(all) {
     const m = new Map();
     all.forEach(e => { if (e.substation_id && !m.has(e.substation_id)) m.set(e.substation_id, e.substation_name || '(trạm)'); });

@@ -180,7 +180,7 @@
   }
   function render(A) {
     const esc = A.esc;
-    let h = '<div class="panel-head"><span class="secno">NB</span><h2>Nhập BBTN cũ</h2><span class="en">Import reports</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">NB</span><div class="ph-title"><h2>Nhập BBTN cũ</h2><span class="en">Import reports</span></div></div>';
     h += A.type.importPdfReport
       ? `<p class="hint-text" data-notip>Chọn một/nhiều BBTN hoặc cả thư mục (.docx, .pdf); số liệu vào hạng mục tương ứng, lưu nháp để soát sau.${Tip.icon(`PDF scan được OCR tiếng Việt + tiếng Anh ngay trên máy này; lần đầu cần Internet để tải engine và dữ liệu ngôn ngữ. Mở “Soát cạnh PDF” để đối chiếu, bổ sung số liệu rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.`)}</p>`
       : `<p class="hint-text" data-notip>Chọn một/nhiều BBTN ${A.esc(A.type.label.toLowerCase())} hoặc cả thư mục (.docx); số liệu vào hạng mục tương ứng, lưu nháp để soát sau.${Tip.icon(`Loại này chưa đọc được PDF. Số cuộn, đầu phân dòng lấy theo bảng trong file. Mở từng biên bản để soát rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.`)}</p>`;

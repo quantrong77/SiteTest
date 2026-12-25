@@ -136,7 +136,7 @@
     const bridgeNote = bridge.note;
     const oilLabels = Object.fromEntries(Appendix.list(st).filter(a => a.kind === 'oil').map(a => [a.id, a.label]));
     const phases = Object.keys(osc).sort();
-    let h = '<div class="panel-head"><span class="secno">PL</span><h2>Phụ lục BBTN</h2><span class="en">Appendices</span></div>';
+    let h = '<div class="panel-head ph"><span class="secno">PL</span><div class="ph-title"><h2>Phụ lục BBTN</h2><span class="en">Appendices</span></div></div>';
     h += '<p class="hint-text">Khi xuất BBTN .docx, các phụ lục dưới đây được nối sau biên bản; mỗi phụ lục bắt đầu trang mới và đánh số trang riêng.</p>';
 
     h += `<section class="appx-card"><div class="appx-head"><h3>Chụp sóng OLTC</h3>${labels.oltc ? `<span class="badge st-pass">${labels.oltc}</span>` : '<span class="badge st-none">Chưa có</span>'}</div>`

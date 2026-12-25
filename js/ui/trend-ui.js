@@ -73,9 +73,9 @@
 
   // ------------------------------------------------------------------ dựng trang
   function render() {
-    let h = `<div class="panel-head"><span class="secno">↗</span><h2>Xu hướng số liệu thí nghiệm</h2><span class="en">FAT → sau lắp đặt → định kỳ</span>`
+    let h = `<div class="panel-head ph"><span class="secno">↗</span><div class="ph-title"><h2>Xu hướng số liệu thí nghiệm</h2><span class="en">FAT → sau lắp đặt → định kỳ</span></div>`
       + (T.back ? `<span class="spacer"></span><button type="button" class="btn small" data-act="dbTrendBack">${Icons.svg('arrow-left')}Về ô vừa xem (${esc(T.back.label)})</button>` : '') + '</div>';
-    if (!DB.user) return `<section class="panel">${h}<div class="empty">Kết nối và đăng nhập CSDL ở trang “CSDL” để xem xu hướng.</div></section>`;
+    if (!DB.user) return `<section class="panel">${h}${States.empty('Đăng nhập CSDL để xem xu hướng.', { label: 'Đăng nhập CSDL', nav: 'db' })}</section>`;
     h += '<div class="tr-loc">'
       + `<div class="field"><label for="trEqQ">Tìm</label><input type="search" id="trEqQ" placeholder="Số chế tạo, trạm, ngăn…" value="${esc(T.eqQ)}"></div>`
       + `<div class="field"><label for="trSub">Trạm</label><select id="trSub">${subOptions()}</select></div>`

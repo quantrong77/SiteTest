@@ -54,7 +54,7 @@
   }
 
   // ---------------------------------------------------------------- vẽ trang
-  const HEAD = '<div class="panel-head"><span class="secno">SL</span><h2>Sao lưu dữ liệu</h2><span class="en">Backup</span></div>';
+  const HEAD = '<div class="panel-head ph"><span class="secno">SL</span><div class="ph-title"><h2>Sao lưu dữ liệu</h2><span class="en">Backup</span></div></div>';
   function render() {
     if (!isAdmin()) return `<section class="panel">${HEAD}${States.empty('Chỉ tài khoản Quản trị xem và chạy sao lưu.')}</section>`;
     return `<section class="panel bl">${HEAD}<p>Mỗi ngày (giờ chọn ở mục Lịch sao lưu tự động), CSDL tự sao lưu toàn bộ dữ liệu thô (danh mục, biên bản, số đo, đánh giá…) thành tệp JSON vào Google Drive của chủ dự án. `

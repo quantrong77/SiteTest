@@ -20,7 +20,7 @@
   // Trang "Lưu nháp & giao hiện trường" (bước 3 của biên bản đang mở): ① lưu nháp lên CSDL → ② chọn người, giao
   function pageHTML() {
     const st = App.state, saved = !!sessionId();
-    const head = '<div class="panel-head"><span class="secno">GH</span><h2>Lưu nháp & giao hiện trường</h2><span class="en">Assign to field</span></div>';
+    const head = '<div class="panel-head ph"><span class="secno">GH</span><div class="ph-title"><h2>Lưu nháp & giao hiện trường</h2><span class="en">Assign to field</span></div></div>';
     const intro = '<p>Văn phòng lập biên bản (bước Khởi tạo), lưu nháp lên CSDL rồi giao cho người ở hiện trường. Người được giao thấy biên bản ở Trang chủ và nhập số trên điện thoại; '
       + 'xong thì văn phòng kết thúc hiện trường, lấy số về để đối chiếu, đánh giá và xuất báo cáo.</p>';
     if (!window.DB || !DB.user) {

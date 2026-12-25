@@ -44,7 +44,7 @@
 
   // Trang Người dùng & phân quyền (thanh bên, nhóm Quản trị — chỉ admin)
   function renderPage() {
-    const head = '<div class="panel-head"><span class="secno">ND</span><h2>Người dùng &amp; phân quyền</h2><span class="en">duyệt tài khoản, phân quyền</span></div>';
+    const head = '<div class="panel-head ph"><span class="secno">ND</span><div class="ph-title"><h2>Người dùng &amp; phân quyền</h2><span class="en">duyệt tài khoản, phân quyền</span></div></div>';
     if (!isAdmin()) {
       return `<section class="panel">${head}<div class="callout warn">${window.DB && DB.user ? 'Chỉ quản trị viên xem được trang này.' : 'Đăng nhập bằng tài khoản quản trị để duyệt người dùng.'}</div></section>`;
     }

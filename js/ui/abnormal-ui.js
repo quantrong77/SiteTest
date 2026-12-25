@@ -24,7 +24,7 @@
 
   // ---------------------------------------------------------------- vẽ
   function render() {
-    const head = '<div class="panel-head"><span class="secno">BT</span><h2>Thống kê bất thường</h2><span class="en">thiết bị có hạng mục Không đạt / Cần xem xét</span></div>';
+    const head = '<div class="panel-head ph"><span class="secno">BT</span><div class="ph-title"><h2>Thống kê bất thường</h2><span class="en">thiết bị có hạng mục Không đạt / Cần xem xét</span></div></div>';
     if (!window.DB || !DB.user) return `<section class="panel">${head}${States.empty('Đăng nhập CSDL để xem thống kê thiết bị có kết quả bất thường.')}</section>`;
     if (!canRead()) return `<section class="panel">${head}<div class="callout warn">Tài khoản đang chờ duyệt — chưa xem được số liệu CSDL.</div></section>`;
     return `<section class="panel abn-page">${head}<div id="abnBody">${bodyHTML()}</div></section>`;
