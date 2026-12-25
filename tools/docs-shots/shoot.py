@@ -60,7 +60,7 @@ SHOTS = [
     ('25-anh-mba', "() => { LocalStore.setJSON('bbtn-mba.m3d.view', 'photo'); App.go('model3d'); }", '.m3d-visual', None),
     ('26-trang-chinh', "() => App.go('home')", 'panel', None),
     # Nhập hiện trường trên app (CSDL giả: biên bản ft-1 đang nhập, ft-2 đã báo xong)
-    ('29-ht-giao', "async () => { App.state.db = { sessionId: 'ft-1', equipmentId: 'eA', savedAt: new Date().toISOString() }; App.go('db'); await new Promise(r => setTimeout(r, 1500)); }", '#ftPanel', None),
+    ('29-ht-giao', "async () => { App.state.db = { sessionId: 'ft-1', equipmentId: 'eA', savedAt: new Date().toISOString() }; App.go('fieldTrip'); await new Promise(r => setTimeout(r, 1500)); }", '#ftPanel', None),
     ('30-ht-tien-do', "async () => { document.dispatchEvent(new CustomEvent('auth:changed')); App.go('home'); await new Promise(r => setTimeout(r, 800)); }", '[data-fs-jobs]', None),
     ('31-ht-phieu', "async () => { DB.role = 'field'; DB.canEdit = () => false; document.dispatchEvent(new CustomEvent('auth:changed')); App.go('home'); await new Promise(r => setTimeout(r, 800)); }", '[data-fs-jobs]', (390, 1500)),
     ('32-ht-nhap', "async () => { App.state.db = { sessionId: 'demo' }; document.querySelector('[data-fs-open=\"ft-1\"]').click(); await new Promise(r => setTimeout(r, 1800)); }", 'viewport', (390, 1500)),

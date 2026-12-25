@@ -373,7 +373,7 @@
     wrap.innerHTML = '<div class="sess-bar">'
       + `<button type="button" class="record-edit sess-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
       + 'title="Biên bản đang lập — bấm để sửa thông tin chung & cấu hình"><span class="sr-only">Biên bản đang lập, sửa thông tin chung & cấu hình: </span>'
-      + `<span class="sess-dev">${esc(T().label)}</span>${sn}`
+      + `<span class="sess-dev"><span class="sess-dev-l">${esc(T().label)}</span><span class="sess-dev-s" aria-hidden="true">${esc(EquipmentTypes.codeOf(state))}</span></span>${sn}`
       + f(`Ngày thí nghiệm${v['meta.time'] ? ' ' + esc(v['meta.date'] || '') + ' ' + esc(v['meta.time']) : ''}`, esc(v['meta.date'] || 'chưa có ngày'), ' sess-date')
       + f('Loại thí nghiệm', esc(v['meta.reason'] || 'chưa chọn loại'), ' sess-reason')
       + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu' : 'Chưa lưu'}</span>`

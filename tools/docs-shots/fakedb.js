@@ -8,6 +8,8 @@
     client: { from: () => chain(), auth: { getSession: async () => ({ data: { session: null } }) } },
     user: { id: 'u-demo', email: 'demo@example.com' }, role: 'admin', profile: { full_name: 'Người dùng thử', role: 'admin' }, busy: 0,
     canEdit: () => true,
+    // ảnh không lộ địa chỉ dự án Supabase thật (bản build đọc js/config.js của máy chụp)
+    cfgGet: () => Object.assign({}, O.cfgGet ? O.cfgGet() : {}, { url: 'https://demo-project.supabase.co', key: '' }),
   });
   const SUB = [{ id: 's1', name: 'Trạm Thử', code: 'TT', n_bays: 2 }, { id: 's2', name: 'Trạm Mẫu', code: 'TM', n_bays: 1 }];
   const BAYS = [

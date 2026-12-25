@@ -901,6 +901,7 @@ button.bg-primary { font-weight: 600; }
   padding: 4px 10px 4px 4px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); white-space: nowrap; }
 .record .sess-edit:hover { border-color: var(--brand-200); background: var(--brand-50); }
 .sess-dev { flex-shrink: 0; padding: 4px 9px; margin-right: 8px; border-radius: var(--r-md); background: var(--evn-navy); color: var(--on-dark);
+.sess-dev-s { display: none; }
   font-size: var(--fs-xs); font-weight: 700; }
 .sess-f { flex-shrink: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .sess-f.sess-reason { flex-shrink: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
@@ -962,10 +963,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .header-bar > .menu-toggle { width: 40px; height: 40px; }
   .header-bar .actions .btn, .header-bar .actions button { min-height: 38px; }
   .header-bar > .account .acct-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .header-bar > .account .caret { display: none; }
 
   /* thanh phiên: thiết bị + S/N; ngày, loại, tình trạng lưu xem ở trang Thông tin chung */
   .record .sess-edit { padding: 3px 8px 3px 3px; }
   .sess-dev { padding: 3px 7px; margin-right: 6px; }
+  /* điện thoại: mã loại ngắn (MBA, TI…) để S/N đủ chỗ; tên đầy đủ vẫn cho trình đọc màn hình */
+  .sess-dev-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sess-dev .sess-dev-s { display: inline; }
   .sess-f { font-size: var(--fs-xs); }
   .sess-date, .sess-reason, .record .sess-edit .record-edit-icon { display: none; }
   .sess-db { margin-left: 6px; font-size: 0; gap: 0; }

@@ -139,13 +139,21 @@ MBA tự ngẫu: R cuộn cao áp tự đổi giữa A-N và A-Am + Am-N để s
 
 Trên điện thoại:
 
-- Thanh đầu trang hai hàng: hàng trên thiết bị · S/N (ngày, loại xem ở Thông tin chung), nút đồng hồ mở phiên khác, tài khoản, bảng màu, trợ giúp; hàng dưới **+** · **Mở** · **Lưu** · **Xuất BBTN**.
-- **Trước / Tiếp** dính ngay trên thanh điều hướng đáy.
+- Thanh đầu trang hai hàng: hàng trên mã loại thiết bị (MBA, TI…) · S/N (ngày, loại xem ở Thông tin chung), nút đồng hồ mở phiên khác, tài khoản, bảng màu, trợ giúp; hàng dưới **+** · **Mở** · **Lưu** · **Xuất BBTN**.
+- **Trước / Tiếp** dính ngay trên thanh điều hướng đáy (trừ trang `HT` Nhập hiện trường: trang này có nút Trước / Tiếp chuyển ô riêng).
 - Cuộn xuống để nhập: thanh đầu trang **tự ẩn**; cuộn lên một chút là hiện lại.
 - **Thanh điều hướng đáy** (5 nút cho ngón cái): **Trang chính** · **Nhập số** (Nhập hiện trường, các hạng mục) · **Đánh giá** (Tổng hợp & kết luận; số đỏ = số hạng mục không đạt) · **Báo cáo** (Báo cáo hiện trường) · **Menu** (danh sách đầy đủ các trang). Nút sáng theo trang đang mở; thanh ẩn khi bàn phím đang mở.
 - Bảng số đo rộng: **vuốt ngang** trong bảng, cột tên hàng giữ nguyên bên trái.
 - Chạm ô số: hiện bàn phím số; màn hình không tự phóng to.
 - Nhập nhiều ô liên tiếp bằng một tay: dùng trang `HT` Nhập hiện trường (một ô lớn, nút **Trước / Đọc số / Tiếp** ở đáy).
+
+### Dùng bằng bàn phím, giảm chuyển động
+
+- **Tab** / **Shift+Tab** đi qua mọi nút và ô; nút đang chọn có viền xanh. **Enter** / **Space** để bấm; **Esc** đóng hộp thoại.
+- Phím tắt: **F1** mở hướng dẫn đúng phần đang xem · **Ctrl+B** thu gọn thanh bên · **Ctrl+Z** hoàn tác của hạng mục · **Ctrl+D** chép sang các pha (tỷ số biến) · **Ctrl+S** lưu khi soát cạnh PDF.
+- Thanh chia khung **Tài liệu tham khảo**: Tab tới thanh rồi **←** / **→** đổi bề rộng (**Shift** bước lớn, **Home** về mặc định).
+- Thông báo nổi dừng lại khi Tab vào; nút **Hoàn tác** / **✕** trong thông báo bấm được bằng bàn phím.
+- Máy đặt **giảm chuyển động** (Windows: Cài đặt → Trợ năng → Hiệu ứng hình ảnh → tắt Hiệu ứng hoạt hình; iPhone: Trợ năng → Chuyển động): app tắt hiệu ứng trượt, phóng to, chuyển cảnh; vòng xoay đang tải chạy chậm.
 
 ### Dùng khi mất mạng
 
@@ -183,7 +191,7 @@ Mở app, bấm **Mới**, hoặc bấm **Trang chủ** ở thanh bên hay dòng
 
 Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 
-1. Chọn hạng mục ở dải nút đầu trang (số ô đã nhập / tổng).
+1. Chọn hạng mục ở dải nút đầu trang (số ô đã nhập / tổng). Trên điện thoại dải nút là một hàng, **vuốt ngang** để xem các hạng mục khác.
 2. Gõ số → **Tiếp** / **Enter**; **◀ Trước** để lùi.
 3. Dưới ô: đánh giá ngay và tiến độ.
 4. **Bản đồ ô**: chạm để nhảy; **Thứ tự** theo hàng / cột.
