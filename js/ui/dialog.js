@@ -24,7 +24,7 @@
     return new Promise(resolve => {
       const danger = !!o.danger, d = host(danger);
       d.innerHTML = `<div class="ad-band"><span id="appDlgTitle">${esc(o.title || (kind === 'prompt' ? 'Nhập thông tin' : 'Xác nhận'))}</span>`
-        + '<button type="button" class="ad-x" data-dlg="cancel" aria-label="Đóng">×</button></div>'
+        + '<button type="button" class="ad-x" data-dlg="cancel" aria-label="Đóng">' + Icons.svg('x') + '</button></div>'
         + `<form method="dialog" class="ad-body app-dlg-body"><p id="appDlgMsg" class="app-dlg-msg">${esc(message)}</p>`
         + (kind === 'prompt' ? `<input class="app-dlg-input" name="v" value="${esc(o.value)}" placeholder="${esc(o.placeholder)}" aria-labelledby="appDlgMsg" autocomplete="off">` : '')
         + `<div class="row-actions end flush"><button type="button" class="btn" data-dlg="cancel">${esc(o.cancel || 'Hủy')}</button>`
@@ -55,7 +55,7 @@
     return new Promise(resolve => {
       const d = host(false), needs = choices.some(c => c.needReason);
       d.innerHTML = `<div class="ad-band"><span id="appDlgTitle">${esc(o.title || 'Chọn cách lưu')}</span>`
-        + '<button type="button" class="ad-x" data-dlg="cancel" aria-label="Đóng">×</button></div>'
+        + '<button type="button" class="ad-x" data-dlg="cancel" aria-label="Đóng">' + Icons.svg('x') + '</button></div>'
         + `<div class="ad-body app-dlg-body"><p id="appDlgMsg" class="app-dlg-msg">${esc(message)}</p>`
         + '<div class="app-dlg-choices">' + choices.map((c, i) => `<button type="button" class="btn app-dlg-choice${i === 0 ? ' primary' : ''}" data-choice="${i}">`
           + `<span class="adc-label">${esc(c.label)}</span>${c.hint ? `<span class="adc-hint">${esc(c.hint)}</span>` : ''}</button>`).join('') + '</div>'

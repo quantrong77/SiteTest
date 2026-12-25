@@ -1,10 +1,11 @@
 /* Trang chính, ngày giờ, giải thích thu gọn, bộ thiết bị, thanh soát PDF. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
 
 /* Trang chính Thí nghiệm hiện trường (C107 GĐ 0.4) và dòng đường dẫn của trang con */
-.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--muted); }
+.crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; margin: 0 0 10px; font-size: var(--fs-sm); color: var(--muted); }
 .crumbs .crumb-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .crumbs .crumb-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.crumbs .crumb-dev { color: var(--ink); font-weight: 600; }
+.crumbs .crumb-dev { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 600; }
+.crumbs .crumb-sep { width: 14px; height: 14px; vertical-align: 0; opacity: 0.7; }
 .home h3 { margin: 18px 0 8px; }
 .home-current {
   display: flex;
@@ -86,7 +87,7 @@ button.home-tile:hover .home-ico { transform: scale(1.06); background: var(--pan
 .bs-table input.bs-phase { width: 4.5em; }
 
 /* Thanh soát cạnh PDF: trạng thái lưu */
-.pdf-save-state { font-size: .85em; color: var(--muted); align-self: center; margin-right: 4px; white-space: nowrap; }
+.pdf-save-state { display: inline-flex; align-items: center; gap: 4px; font-size: .85em; color: var(--muted); align-self: center; margin-right: 4px; white-space: nowrap; }
 .pdf-save-state.dirty { color: var(--warn); font-weight: 600; }
 .pdf-save-state.ok { color: var(--pass); }
 .pdf-save-state.warn { color: var(--fail); }

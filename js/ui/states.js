@@ -36,7 +36,7 @@
   function actionHTML(a, cls = 'btn small') {
     if (!a) return '';
     const attrs = a.nav ? `data-nav="${esc(a.nav)}"` : (a.attrs || '');
-    return `<button type="button" class="${cls}" ${attrs}>${esc(a.label)}</button>`;
+    return `<button type="button" class="${cls}" ${attrs}>${esc(a.label)}${a.nav && window.Icons ? Icons.svg('chevron-right') : ''}</button>`;
   }
   function loading(text) {
     return `<div class="empty state-loading" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span>${esc(text || 'Đang tải…')}</span></div>`;

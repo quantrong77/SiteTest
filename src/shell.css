@@ -893,7 +893,9 @@ button.bg-primary { font-weight: 600; }
 .sess-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--brand-200);
   border-radius: var(--r-lg); background: var(--panel); color: var(--evn-navy); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .sess-menu > summary::-webkit-details-marker { display: none; }
-.sess-menu > summary::after { content: '▾'; font-size: var(--fs-2xs); }
+/* icon dạng mặt nạ (lucide chevron-down / ellipsis) — ăn theo màu chữ */
+.sess-menu > summary::after { content: ''; width: 14px; height: 14px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sess-menu[open] > summary { background: var(--evn-navy-50); }
 .sess-list { position: absolute; z-index: var(--z-overlay); top: calc(100% + 6px); left: 0; width: 300px; max-height: 340px; overflow: auto; padding: 6px;
   border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-1); }
@@ -948,7 +950,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .sess-f b { font-size: var(--fs-xs); }
   .sess-db { margin-left: 4px; padding: 2px 6px; font-size: var(--fs-2xs); }
   .sess-menu > summary { padding: 6px 8px; font-size: 0; }
-  .sess-menu > summary::after { font-size: var(--fs-sm); content: '⋯'; }
+  .sess-menu > summary::after { width: 18px; height: 18px; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E"); }
   .sess-list { width: min(300px, calc(100vw - 24px)); }
 
   /* nội dung: lề hẹp, khối dính trên cùng đặt dưới thanh đầu trang */

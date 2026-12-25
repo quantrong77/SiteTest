@@ -140,6 +140,7 @@ export default [
   'js/data/instruments/dirana.js',
   'js/data/instruments/dirana-xlsx.js',
   'js/data/instruments/ir-xlsx.js',
+  'js/ui/icons.js',
   'js/ui/states.js',
   'js/ui/a11y.js',
   'js/ui/dialog.js',

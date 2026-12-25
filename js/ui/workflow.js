@@ -78,7 +78,7 @@
     const stdLibrary = (grouped.standard || []).length ? items('standard') : '';
     const stdEmpty = !refs.length && !stdLibrary ? `<p class="wf-none">${EMPTY_DOC}</p>` : '';
     return `<aside class="wf-refs" id="wfRefs" aria-label="Tài liệu tham khảo"><div class="wf-refs-head"><h3>Tài liệu tham khảo</h3>`
-      + '<button type="button" class="wf-refs-close" data-act="refsToggle" aria-label="Ẩn khung tài liệu tham khảo" title="Ẩn khung (mở lại bằng nút Tài liệu tham khảo)">×</button></div>'
+      + '<button type="button" class="wf-refs-close" data-act="refsToggle" aria-label="Ẩn khung tài liệu tham khảo" title="Ẩn khung (mở lại bằng nút Tài liệu tham khảo)">' + Icons.svg('x') + '</button></div>'
       + `
       <h4>Tiêu chuẩn đánh giá</h4>${std}${stdLibrary}${stdEmpty}
       <h4>Quy trình thí nghiệm của đơn vị</h4>${items('procedure')}

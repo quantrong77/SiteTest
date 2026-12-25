@@ -46,7 +46,7 @@ Mỗi GĐ: chụp lại màn (`tools/visual_baseline.py`, 1440 / 1024 / 390), xe
 | GĐ | Nội dung | Trạng thái |
 |---|---|---|
 | U1 | Nền tảng: token v2 (khoảng cách 4 px, bo góc theo cấp, độ nổi, thang chữ, `tabular-nums`), viền tiêu điểm, bỏ VIẾT HOA giãn chữ, bảng màu Sứ + nút chọn | Xong |
-| U2 | Icon: `Icons.svg(tên)` từ lucide cho mã cổ điển, thay ký tự giả icon | |
+| U2 | Icon: `Icons.svg(tên)` từ lucide cho mã cổ điển, thay ký tự giả icon | Xong (js/ui; tệp qltn-* chạy trong trang QLTN giữ nguyên) |
 | U3 | Tip: thành phần `Tip` / `data-tip` có chủ đích thay heuristic; chuyển chữ giải thích vào tip | |
 | U4 | Khung app: đầu trang 1 hàng, thanh bên sơ đồ một sợi, nhóm Công cụ thu gọn, điện thoại gọn, thanh trước / sau dính đáy | |
 | U5 | Mẫu trang: đầu trang (tiêu đề + ⓘ + nút), tab bước, ô nhập + lỗi tại ô, bảng (đầu dính, ô trạng thái), băng thông báo, trạng thái rỗng / tải / lỗi | |

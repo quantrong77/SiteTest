@@ -11,7 +11,7 @@
   border: 1px solid transparent; border-radius: var(--r-lg); background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .record-edit:hover, .record-edit.on { border-color: var(--brand-200); background: var(--brand-100); }
 .record-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.record-edit-icon { color: var(--muted); font-size: var(--fs-sm); }
+.record-edit-icon { display: inline-flex; color: var(--muted); font-size: var(--fs-sm); }
 
 /* G5: tiêu chuẩn QĐ 1901 dẫn chiếu (cột Căn cứ, bảng tra) */
 .std-ref { margin-top: 2px; font-size: .85em; color: var(--muted); }

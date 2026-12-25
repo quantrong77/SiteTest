@@ -302,8 +302,8 @@
     // mục trang (có icon trên thanh bên) không ghi mã ngắn; hạng mục thí nghiệm giữ số
     const nos = stepNos(navItems());
     const lbl = it => `${nos[it.groupId] ? `Bước ${nos[it.groupId]} · ` : ''}${/^\d+$/.test(String(it.no)) ? `${it.no}. ` : ''}${it.title}`;
-    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">‹ ${esc(lbl(prev))}</button>` : '<span></span>'}`
-      + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))} ›</button>` : '<span></span>'}</nav>`;
+    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">${Icons.svg('chevron-left')}${esc(lbl(prev))}</button>` : '<span></span>'}`
+      + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))}${Icons.svg('chevron-right')}</button>` : '<span></span>'}</nav>`;
   }
   function renderNav() {
     const items = navItems();
@@ -372,7 +372,7 @@
       + f('Ngày', esc(v['meta.date'] ? `${v['meta.date']}${v['meta.time'] ? ' ' + v['meta.time'] : ''}` : 'chưa có'))
       + f('Loại', esc(v['meta.reason'] || 'chưa chọn'))
       + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
-      + '<span class="record-edit-icon" aria-hidden="true">✎</span></button>'
+      + '<span class="record-edit-icon" aria-hidden="true">' + Icons.svg('pencil') + '</span></button>'
       + `<details class="sess-menu"${wasOpen ? ' open' : ''}><summary title="Mở một phiên thí nghiệm khác của thiết bị">Phiên khác</summary><div class="sess-list" role="menu">${sessionMenuHTML(serial)}</div></details>`
       + '</div>';
   }
@@ -380,7 +380,7 @@
   function sessionMenuHTML(serial) {
     const KL = Common.KIND_LABEL;
     const head = '<div class="sess-list-head">Các phiên của thiết bị trong CSDL</div>';
-    const all = '<button type="button" class="sess-item sess-all" data-nav="db" role="menuitem">Tất cả biên bản đã lưu ›</button>';
+    const all = '<button type="button" class="sess-item sess-all" data-nav="db" role="menuitem">Tất cả biên bản đã lưu' + Icons.svg('chevron-right') + '</button>';
     if (!serial) return head + '<div class="sess-empty">Chọn thiết bị ở bước 3 để xem các phiên của thiết bị.</div>' + all;
     if (!(window.DB && DB.user) && !TrendInlineUI.history().length) return head + '<div class="sess-empty">Đăng nhập CSDL để xem và mở các phiên thí nghiệm khác.</div>' + all;
     const list = Readiness.sessionList(TrendInlineUI.history(), state.db && state.db.sessionId);
@@ -534,7 +534,7 @@
       const typeLbl = TU().rowLabel ? TU().rowLabel(g, r, App) : null;
       if (g.editLabels) {
         h += `<tr><th class="lbl-cell"><input class="lbl" data-lbl="${esc(r.lk || r.k)}" data-lblcfg="${g.labelCfg}" value="${esc(r.label)}" placeholder="${esc(r.defLabel || g.corner || '')}" autocomplete="off">`
-          + (r.extra && g.addRow ? `<button class="row-del" data-act="${g.addRow.del}" data-rk="${r.k}" title="Xóa dòng" aria-label="Xóa dòng">×</button>` : '') + '</th>';
+          + (r.extra && g.addRow ? `<button class="row-del" data-act="${g.addRow.del}" data-rk="${r.k}" title="Xóa dòng" aria-label="Xóa dòng">${Icons.svg('x')}</button>` : '') + '</th>';
       } else if (g.mirrorLabels) h += `<tr><th data-lblm="${esc(r.lk || r.k)}">${esc(r.label)}</th>`;
       else {
         // nhãn hàng sửa được, lưu vào một ô số liệu (vd đầu phân dòng BCT thực đo "1S1-1S3")
@@ -710,8 +710,8 @@
   }
   function setupFootHTML() {
     const i = SETUP_STEPS.findIndex(([k]) => k === setupStep);
-    const prev = i > 0 ? `<button class="btn" data-act="setupStep" data-step="${SETUP_STEPS[i - 1][0]}">‹ ${SETUP_STEPS[i - 1][1]}</button>` : '<span></span>';
-    const next = i < SETUP_STEPS.length - 1 ? `<button class="btn primary" data-act="setupStep" data-step="${SETUP_STEPS[i + 1][0]}">${SETUP_STEPS[i + 1][1]} ›</button>`
+    const prev = i > 0 ? `<button class="btn" data-act="setupStep" data-step="${SETUP_STEPS[i - 1][0]}">${Icons.svg('chevron-left')}${SETUP_STEPS[i - 1][1]}</button>` : '<span></span>';
+    const next = i < SETUP_STEPS.length - 1 ? `<button class="btn primary" data-act="setupStep" data-step="${SETUP_STEPS[i + 1][0]}">${SETUP_STEPS[i + 1][1]}${Icons.svg('chevron-right')}</button>`
       : '<button class="btn primary" data-act="setupDone">Bắt đầu nhập số liệu →</button>';
     return `<div class="setup-foot">${prev}${next}</div>`;
   }
@@ -847,11 +847,11 @@
       reason: String(state.v['meta.reason'] || ''), vector: String(state.v['meta.vector'] || ''), noFactory: !!state.cfg.noFactory, factory: typeHas('factory'),
       factoryAvail: factoryAvail(), historyKnown: TrendInlineUI.history().length > 0 || !!(window.DB && DB.user), history: TrendInlineUI.history(), sessionId: state.db && state.db.sessionId,
     });
-    const ICON = { ok: '✓', warn: '!', todo: '○' };
+    const ICON = { ok: Icons.svg('ok'), warn: Icons.svg('alert'), todo: Icons.svg('todo') };
     const nBad = checks.filter(c => c.level !== 'ok').length;
     const fix = f => !f ? '' : f.act ? `<button type="button" class="btn small" data-act="readyFix" data-fix="${esc(f.act)}">${esc(f.label)}</button>`
       : f.setup ? `<button type="button" class="btn small" data-act="setupStep" data-step="${esc(f.setup)}">${esc(f.label)}</button>`
-        : `<button type="button" class="btn small" data-nav="${esc(f.nav)}">${esc(f.label)} ›</button>`;
+        : `<button type="button" class="btn small" data-nav="${esc(f.nav)}">${esc(f.label)}${Icons.svg('chevron-right')}</button>`;
     return `<details class="ready-box${nBad ? ' has-todo' : ''}" ${nBad ? 'open' : ''}><summary><b>Sẵn sàng so sánh</b> <span class="hint-text">${nBad ? `— còn ${nBad} điểm cần xem` : '— đủ điều kiện so với xuất xưởng và lịch sử'}</span></summary>`
       + `<ul class="ready-list">${checks.map(c => `<li class="ready-${c.level}"><span class="ready-ic" aria-hidden="true">${ICON[c.level]}</span><b>${esc(c.title)}:</b> <span>${esc(c.text)}</span> ${fix(c.fix)}</li>`).join('')}</ul></details>`;
   }
@@ -969,11 +969,11 @@
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">Bước 8 · Báo cáo &amp; xuất ›</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">Bước 8 · Báo cáo &amp; xuất${Icons.svg('chevron-right')}</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
     h += findingsHTML('*', 'standard');
     const nt = FindingKind.split(res.findings).trend.length;
-    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">Bước 7 · Xu hướng ›</button></div>`;
+    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">Bước 7 · Xu hướng${Icons.svg('chevron-right')}</button></div>`;
     return `<section class="panel">${h}</section>`;
   }
   // Bước 8 (C105): Gửi sang QLTN — hộp chọn hạng mục / chép dữ liệu (QltnUI), dấu trang điền phiếu
@@ -983,7 +983,7 @@
     const n = schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status && !res.sec[s.id].skipped).length;
     h += `<div class="hint-text">Chép số liệu của biên bản đang lập để điền vào phiếu “${esc(qltnForm().title)}” trên trang QLTN của đơn vị. Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.</div>`;
     h += `<ol class="steps-list"><li>Lần đầu: mở hộp thoại, kéo nút <b>Điền từ SiteTest</b> lên thanh dấu trang (Ctrl+Shift+B).</li><li>Chọn hạng mục / ô, bấm <b>Chép dữ liệu</b>.</li><li>Trên phiếu QLTN: bấm dấu trang, dán (Ctrl+V), kiểm tra ô viền xanh, tự bấm <b>Ghi phiếu</b>.</li></ol>`;
-    h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC ›</button>' : ''}</div>`;
+    h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC' + Icons.svg('chevron-right') + '</button>' : ''}</div>`;
     if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở bước 4 trước khi chép.</div>';
     return `<section class="panel">${h}</section>`;
   }
@@ -994,14 +994,14 @@
     const skipped = !!(res.sec.oltc && res.sec.oltc.skipped);
     h += '<div class="hint-text">Tệp .docx chỉ có phụ lục chụp sóng OLTC (dạng sóng và bảng số liệu các lần chuyển nấc đã chọn), cùng khổ giấy, đầu trang của template BBTN, đánh số “Trang x/y” theo tệp. Đính kèm lên phiếu QLTN: khung <b>Tài liệu đính kèm</b> → <b>Chọn file</b> → <b>Tải lên</b>. Phụ lục này cũng nằm trong BBTN khi xuất BBTN.</div>';
     if (skipped) h += '<div class="callout warn">Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.</div>';
-    else if (!att.length) h += '<div class="callout warn">Chưa có số liệu chụp sóng OLTC. Nạp file Haefely 2293 ở hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC ›</button></div>';
-    else h += `<div class="callout">Đã có số liệu chụp sóng ${att.length} pha (${att.map(esc).join(', ')}). Nấc đưa vào phụ lục chọn ở ô <b>Nấc chụp sóng đưa vào phụ lục</b> của hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC ›</button></div>`;
-    h += `<div class="row-actions"><button class="btn primary" data-act="oltcDocx" ${skipped || !att.length ? 'disabled' : ''}>Xuất phụ lục chụp sóng .docx</button>${qltnOn() ? '<button class="btn" data-nav="qltn">Gửi sang QLTN ›</button>' : ''}</div>`;
+    else if (!att.length) h += '<div class="callout warn">Chưa có số liệu chụp sóng OLTC. Nạp file Haefely 2293 ở hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC' + Icons.svg('chevron-right') + '</button></div>';
+    else h += `<div class="callout">Đã có số liệu chụp sóng ${att.length} pha (${att.map(esc).join(', ')}). Nấc đưa vào phụ lục chọn ở ô <b>Nấc chụp sóng đưa vào phụ lục</b> của hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC${Icons.svg('chevron-right')}</button></div>`;
+    h += `<div class="row-actions"><button class="btn primary" data-act="oltcDocx" ${skipped || !att.length ? 'disabled' : ''}>Xuất phụ lục chụp sóng .docx</button>${qltnOn() ? '<button class="btn" data-nav="qltn">Gửi sang QLTN' + Icons.svg('chevron-right') + '</button>' : ''}</div>`;
     return `<section class="panel">${h}</section>`;
   }
   // Bước 7 (C105): các dòng đánh giá xu hướng của biên bản đang lập, trước đồ thị CSDL
   function trendEvalHTML() {
-    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text">So với giá trị khởi đầu (xuất xưởng / sau lắp đặt / sau sửa chữa) và lần thí nghiệm trước; ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29). Các lần đã có xem ở <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước ›</button></div>${findingsHTML('*', 'trend')}</section>`;
+    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text">So với giá trị khởi đầu (xuất xưởng / sau lắp đặt / sau sửa chữa) và lần thí nghiệm trước; ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29). Các lần đã có xem ở <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước${Icons.svg('chevron-right')}</button></div>${findingsHTML('*', 'trend')}</section>`;
   }
 
   let factoryTab = 0;
@@ -1139,7 +1139,7 @@
     const site = String(state.v['meta.project'] || '').trim();
     const dev = [serial, site].filter(Boolean).join(' – ') || 'biên bản mới';
     return `<nav class="crumbs" aria-label="Đường dẫn"><button type="button" class="crumb-link" data-nav="home">${HOME_TITLE}</button>`
-      + `<span aria-hidden="true">›</span><span>${esc(T().label)}</span><span aria-hidden="true">›</span><span class="crumb-dev">${esc(dev)}</span></nav>`;
+      + `${Icons.svg('chevron-right', 'ic-sm crumb-sep')}<span>${esc(T().label)}</span>${Icons.svg('chevron-right', 'ic-sm crumb-sep')}<span class="crumb-dev">${esc(dev)}</span></nav>`;
   }
 
   function renderMain() {
@@ -1251,8 +1251,8 @@
     const savedAt = state.db && state.db.savedAt ? new Date(state.db.savedAt) : null;
     const when = savedAt && !isNaN(savedAt) ? savedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
     const status = !canSave ? '<span class="pdf-save-state warn">Đăng nhập (quyền nhập liệu) để lưu CSDL</span>'
-      : pdfDirty ? '<span class="pdf-save-state dirty">● Có chỉnh sửa chưa lưu</span>'
-      : state.db && state.db.sessionId ? `<span class="pdf-save-state ok">✓ Đã lưu CSDL${when ? ` lúc ${when}` : ''}</span>`
+      : pdfDirty ? '<span class="pdf-save-state dirty">' + Icons.svg('dot') + 'Có chỉnh sửa chưa lưu</span>'
+      : state.db && state.db.sessionId ? `<span class="pdf-save-state ok">${Icons.svg('check')}Đã lưu CSDL${when ? ` lúc ${when}` : ''}</span>`
       : '<span class="pdf-save-state">Chưa lưu CSDL</span>';
     const saveAct = canMarkReviewed ? 'dbSave' : 'dbSaveFinal';
     const save = `<button class="btn small ${pdfDirty || !canMarkReviewed ? 'primary' : ''}" type="button" data-act="${saveAct}" data-pdfsave ${canSave ? '' : 'disabled'}`

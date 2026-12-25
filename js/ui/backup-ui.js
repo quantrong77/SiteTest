@@ -104,7 +104,7 @@
       + `<div>Bảng ${Math.min(p.i + 1, p.n)}/${p.n}: <b>${esc(p.current)}</b> — ${num(p.currentRows)} dòng · tổng ${num(run.n_rows)} dòng, ${esc(B().fmtBytes(run.n_bytes))}</div>`
       + (run.error ? `<div class="note">Bước vừa rồi lỗi, sẽ tự thử lại: ${esc(run.error)}</div>` : '')
       + (stale ? '<div class="note">Chưa thấy cập nhật hơn 3 phút — CSDL tự kiểm tra 5 phút một lần và chạy tiếp.</div>' : '');
-    h += '<ul class="bl-tasks">' + p.tasks.map(k => `<li class="${k.now ? 'now' : k.skipped ? 'skip' : ''}"><span>${esc(k.label)}</span><span>${k.skipped ? 'bỏ qua' : k.done ? `✓ ${num(k.rows)}` : k.now ? `… ${num(k.rows)}` : ''}</span></li>`).join('') + '</ul></div>';
+    h += '<ul class="bl-tasks">' + p.tasks.map(k => `<li class="${k.now ? 'now' : k.skipped ? 'skip' : ''}"><span>${esc(k.label)}</span><span>${k.skipped ? 'bỏ qua' : k.done ? `${Icons.svg('check', 'ic-sm')} ${num(k.rows)}` : k.now ? `… ${num(k.rows)}` : ''}</span></li>`).join('') + '</ul></div>';
     return h;
   }
 
@@ -177,7 +177,7 @@
     if (S.setup) {
       const o = S.setup, db = o.db || {}, fn = o.fn || {}, sec = fn.secrets || {};
       const jobs = (db.jobs || []).map(j => j.name);
-      const item = (ok, text, hint) => `<li class="${ok ? 'ok' : 'bad'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span> ${esc(text)}${!ok && hint ? `<div class="note">${esc(hint)}</div>` : ''}</li>`;
+      const item = (ok, text, hint) => `<li class="${ok ? 'ok' : 'bad'}">${Icons.svg(ok ? 'check' : 'x')} ${esc(text)}${!ok && hint ? `<div class="note">${esc(hint)}</div>` : ''}</li>`;
       h += '<ul class="bl-check">'
         + item(db.cron, 'Tiện ích pg_cron', 'Database → Extensions → bật pg_cron, rồi chạy lại migration')
         + item(db.net, 'Tiện ích pg_net', 'Database → Extensions → bật pg_net, rồi chạy lại migration')

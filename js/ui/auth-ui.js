@@ -35,7 +35,7 @@
       el.dataset.type = type;
       el.setAttribute('role', type === 'error' ? 'alert' : 'status');
       el.innerHTML = `<span class="ti-icon">${ICON[type]}</span><div class="ti-body">${opts.title ? `<b>${esc(opts.title)}</b>` : ''}<span>${esc(opts.msg || '')}</span>${opts.action ? `<button type="button" class="btn small ti-action">${esc(opts.action.label)}</button>` : ''}</div>
-        ${type === 'loading' ? '' : '<button class="ti-close" aria-label="Đóng thông báo">×</button>'}`;
+        ${type === 'loading' ? '' : '<button class="ti-close" aria-label="Đóng thông báo">' + Icons.svg('x') + '</button>'}`;
       const close = el.querySelector('.ti-close');
       if (close) close.onclick = () => Notify.dismiss(id);
       // opts.action = { label, run }: nút làm việc tiếp theo ngay trong thông báo (vd "Tải lại" khi có bản mới)

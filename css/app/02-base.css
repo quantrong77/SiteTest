@@ -9,3 +9,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Số trong bảng và ô nhập số: chữ số cùng độ rộng → cột thẳng hàng, so sánh nhanh (giao diện v2) */
 table.grid, table.ftable, .tbl, .num, td.num, input[inputmode="decimal"], input[type="number"] { font-variant-numeric: tabular-nums; }
+
+/* Icon SVG (js/ui/icons.js): theo cỡ chữ và màu chữ của phần tử chứa */
+.ic { display: inline-block; width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic-sm { width: 1em; height: 1em; vertical-align: -0.15em; }
+.btn .ic, .link .ic { pointer-events: none; }

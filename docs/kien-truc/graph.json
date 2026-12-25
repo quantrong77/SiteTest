@@ -161,6 +161,7 @@
   "js/data/instruments/dirana.js",
   "js/data/instruments/dirana-xlsx.js",
   "js/data/instruments/ir-xlsx.js",
+  "js/ui/icons.js",
   "js/ui/states.js",
   "js/ui/a11y.js",
   "js/ui/dialog.js",
@@ -1705,6 +1706,17 @@
     "IrXlsxFile"
    ],
    "desc": "Đọc file Excel điện trở cách điện của đơn vị (.xlsx / .xls) → mảng sheet, mỗi sheet là mảng hàng (mảng ô). Ánh xạ vào biểu mẫu ở js/domain/types/mba/import-ir-xlsx.js."
+  },
+  {
+   "id": "js/ui/icons.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 41,
+   "exports": [
+    "Icons"
+   ],
+   "desc": "Icon SVG cho mô-đun giao diện cổ điển (chuỗi HTML) — cùng bộ nét với vỏ React (lucide, giấy phép ISC). Thay các ký tự dùng làm icon (› ‹ × ✓ ✕ ✎ ▾ ▸ ⚠ ○ ●): ký tự hiển thị khác nhau theo phông, không căn giữa được và trình đọc màn hình…"
   },
   {
    "id": "js/ui/states.js",
@@ -5199,6 +5211,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/ui/import-report-ui.js",
    "kind": "uses"
   },
@@ -5374,6 +5391,11 @@
   },
   {
    "from": "js/ui/appendix-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
    "to": "js/ui/types/mba/dfr-chart.js",
    "kind": "uses"
   },
@@ -5385,6 +5407,11 @@
   {
    "from": "js/ui/auth-ui.js",
    "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/auth-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -5420,6 +5447,11 @@
   {
    "from": "js/ui/backup-ui.js",
    "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -5475,6 +5507,11 @@
   {
    "from": "js/ui/catalog-ui.js",
    "to": "js/ui/field-sheet-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -5574,6 +5611,11 @@
   },
   {
    "from": "js/ui/db-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
    "to": "js/ui/save-conflict-ui.js",
    "kind": "uses"
   },
@@ -5585,6 +5627,11 @@
   {
    "from": "js/ui/db-ui.js",
    "to": "js/ui/trend-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/dialog.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -5670,6 +5717,11 @@
   {
    "from": "js/ui/factory-ui.js",
    "to": "js/ui/db-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -5778,6 +5830,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/ui/field-trip-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/ui/field-ui.js",
    "to": "js/data/local-store.js",
    "kind": "uses"
@@ -5800,6 +5857,11 @@
   {
    "from": "js/ui/field-ui.js",
    "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -5894,6 +5956,11 @@
   },
   {
    "from": "js/ui/home-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
    "to": "js/ui/states.js",
    "kind": "uses"
   },
@@ -5978,6 +6045,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/ui/pdf-appendix-ui.js",
    "to": "js/data/file-store.js",
    "kind": "uses"
@@ -5990,6 +6062,11 @@
   {
    "from": "js/ui/pdf-appendix-ui.js",
    "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/pdf-appendix-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -6103,6 +6180,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/ui/save-conflict-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/ui/setup-ui.js",
    "to": "js/data/db.js",
    "kind": "uses"
@@ -6203,6 +6285,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/ui/states.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/ui/trend-inline-ui.js",
    "to": "js/data/db.js",
    "kind": "uses"
@@ -6275,6 +6362,11 @@
   {
    "from": "js/ui/trend-ui.js",
    "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {
@@ -6945,6 +7037,11 @@
   {
    "from": "js/ui/workflow.js",
    "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/workflow.js",
+   "to": "js/ui/icons.js",
    "kind": "uses"
   },
   {

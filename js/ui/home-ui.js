@@ -30,7 +30,7 @@
       + `<div class="home-current"><span class="home-type">${esc(T.label)}</span>`
       + f('S/N', serial || 'chưa có') + f('Trạm', st.v['meta.project'] || '—') + f('Ngày', st.v['meta.date'] ? `${st.v['meta.date']}${st.v['meta.time'] ? ' ' + st.v['meta.time'] : ''}` : 'chưa có') + f('Lý do', st.v['meta.reason'] || 'chưa chọn')
       + `<span class="badge ${saved ? 'st-pass' : 'st-info'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
-      + '<span class="spacer"></span><button type="button" class="btn primary" data-nav="general">Tiếp tục ›</button></div>';
+      + '<span class="spacer"></span><button type="button" class="btn primary" data-nav="general">Tiếp tục' + Icons.svg('chevron-right') + '</button></div>';
   }
 
   // Biểu tượng loại thiết bị (ký hiệu sơ đồ điện đơn giản hóa, nét theo màu chữ của ô)
@@ -69,7 +69,7 @@
 
   function recentHTML(A) {
     let h = '<h3>Biên bản gần đây</h3>';
-    if (!signedIn()) return `${h}<div class="callout">Đăng nhập CSDL để xem các biên bản đã lưu. <button type="button" class="btn small" data-nav="db">Đăng nhập CSDL ›</button></div>`;
+    if (!signedIn()) return `${h}<div class="callout">Đăng nhập CSDL để xem các biên bản đã lưu. <button type="button" class="btn small" data-nav="db">Đăng nhập CSDL${Icons.svg('chevron-right')}</button></div>`;
     load(A);
     if (!H.sessions) return h + States.loading('Đang tải biên bản gần đây…');
     // lỗi tải: không hiện như danh sách rỗng
@@ -96,7 +96,7 @@
         + `<td><span class="badge ${s.status === 'final' ? 'st-pass' : 'st-info'}">${s.status === 'final' ? 'Đã chốt' : 'Nháp'}</span></td><td>${open}</td></tr>`;
     });
     h += '</tbody></table></div>';
-    return `${h}<div class="row-actions"><button type="button" class="btn small" data-nav="db">Tất cả biên bản ›</button></div>`;
+    return `${h}<div class="row-actions"><button type="button" class="btn small" data-nav="db">Tất cả biên bản${Icons.svg('chevron-right')}</button></div>`;
   }
 
   function render(A) {

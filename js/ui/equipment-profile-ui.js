@@ -112,7 +112,7 @@
     if (!S.id) return `<section class="panel">${HEAD}${searchHTML()}</section>`;
     let body = '';
     if (!loggedIn() && !S.eq) {
-      body = States.empty('Đăng nhập để xem hồ sơ thiết bị (mã quét từ tem).', { label: 'Đăng nhập ›', nav: 'db' });
+      body = States.empty('Đăng nhập để xem hồ sơ thiết bị (mã quét từ tem).', { label: 'Đăng nhập', nav: 'db' });
     } else if (S.loading && !S.eq) body = States.loading('Đang tải hồ sơ thiết bị…');
     else if (S.err && !S.eq) body = States.error('Không tải được hồ sơ thiết bị', S.err, { action: { label: 'Thử lại', attrs: 'data-eqp="reload"' } });
     else if (!S.eq && S.loadedFor === S.id) {
@@ -203,7 +203,7 @@
   function searchHTML() {
     let h = '<p>Quét mã QR dán trên thiết bị bằng camera điện thoại để mở hồ sơ. Tem mờ: gõ mã 8 ký tự in dưới mã QR, số chế tạo hoặc tên thiết bị.</p>'
       + `<div class="field"><label for="eqpQ">Tìm thiết bị</label><input id="eqpQ" type="search" autocomplete="off" value="${esc(S.q)}" placeholder="Mã trên tem, số chế tạo, tên, trạm, ngăn"></div>`;
-    if (!loggedIn()) return h + States.empty('Đăng nhập để tìm thiết bị.', { label: 'Đăng nhập ›', nav: 'db' });
+    if (!loggedIn()) return h + States.empty('Đăng nhập để tìm thiết bị.', { label: 'Đăng nhập', nav: 'db' });
     return h + `<div id="eqpResults">${resultsHTML()}</div>` + recentHTML();
   }
   function resultsHTML() {
@@ -267,7 +267,7 @@
   }
 
   function renderLabels() {
-    if (!loggedIn()) return `<section class="panel">${LHEAD}${States.empty('Đăng nhập để in tem cho thiết bị trong danh mục.', { label: 'Đăng nhập ›', nav: 'db' })}</section>`;
+    if (!loggedIn()) return `<section class="panel">${LHEAD}${States.empty('Đăng nhập để in tem cho thiết bị trong danh mục.', { label: 'Đăng nhập', nav: 'db' })}</section>`;
     if (S.allErr) return `<section class="panel">${LHEAD}${States.error('Không tải được danh mục thiết bị', S.allErr)}</section>`;
     if (!S.all) return `<section class="panel">${LHEAD}${States.loading('Đang tải danh mục…')}</section>`;
     const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;

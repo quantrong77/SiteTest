@@ -36,7 +36,7 @@
     const f = findingOf(c.key), v = val(c.key);
     if (!v) return '<span class="badge st-none">Chưa nhập</span>';
     if (!f) return '<span class="badge st-info">Đã nhập</span>';
-    return `<span class="badge st-${f.status}">${f.status === 'fail' ? '✕ ' : f.status === 'warn' ? '! ' : ''}${ST_TEXT[f.status] || ''}</span>`
+    return `<span class="badge st-${f.status}">${f.status === 'fail' ? Icons.svg('fail', 'ic-sm') : f.status === 'warn' ? Icons.svg('alert', 'ic-sm') : ''}${ST_TEXT[f.status] || ''}</span>`
       + `${f.conv ? ` <span class="fe-conv">${esc(f.conv)}</span>` : ''}${f.dev ? ` <span class="fe-conv">Lệch ${esc(f.dev)}</span>` : ''}`
       + `${f.limit ? `<div class="fe-limit">${esc(f.limit)}</div>` : ''}`;
   }
@@ -58,7 +58,7 @@
     const sk = id => App.res.sec && App.res.sec[id] && App.res.sec[id].skipped;
     const btns = App.schema.sections.map(s => {
       const x = has.get(s.id);
-      if (!x) return `<button type="button" class="fe-sec off" data-nav="${s.id}" title="${esc(`${s.no}. ${s.title}`)} — không có ô số nhập từng ô, nhập ở trang đầy đủ">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">trang đầy đủ ›</span></button>`;
+      if (!x) return `<button type="button" class="fe-sec off" data-nav="${s.id}" title="${esc(`${s.no}. ${s.title}`)} — không có ô số nhập từng ô, nhập ở trang đầy đủ">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">trang đầy đủ${Icons.svg('chevron-right')}</span></button>`;
       const done = FieldEntry.filled(allCells(s.id), App.state.v);
       return `<button type="button" class="fe-sec${s.id === F.sec ? ' on' : ''}${done >= x.n ? ' full' : ''}${sk(s.id) ? ' skip' : ''}" data-fe-sec="${s.id}" aria-pressed="${s.id === F.sec}" title="${esc(`${s.no}. ${s.title}`)}${sk(s.id) ? ' (không thực hiện)' : ''}">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">${done}/${x.n}</span></button>`;
     }).join('');

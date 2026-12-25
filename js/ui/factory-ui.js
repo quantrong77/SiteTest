@@ -91,7 +91,7 @@
         : n.type === 'serial' ? `session:${n.sessionId}|${n.equipmentId}` : n.type === 'localunit' ? `local:${n.file}|${n.serial}` : n.type === 'equipment' ? `session:${n.sessionId}|`
           : n.type === 'bay' && n.bayId ? `bay:${n.bayId}` : '';
       return `<li role="none"><div class="fx-row${ui.selected === n.id ? ' on' : ''}" data-sv="--lvl:${level}">`
-        + (kids.length ? `<button type="button" class="fx-caret" data-act="fxTog" data-node="${esc(n.id)}" tabindex="-1" aria-hidden="true">${exp ? '▾' : '▸'}</button>` : '<span class="fx-caret" aria-hidden="true"></span>')
+        + (kids.length ? `<button type="button" class="fx-caret" data-act="fxTog" data-node="${esc(n.id)}" tabindex="-1" aria-hidden="true">${Icons.svg(exp ? 'chevron-down' : 'chevron-right')}</button>` : '<span class="fx-caret" aria-hidden="true"></span>')
         + `<button type="button" class="fx-node t-${n.type}" role="treeitem" data-act="fxSel" data-node="${esc(n.id)}" aria-level="${level}" `
         + `aria-selected="${ui.selected === n.id}"${exp === null ? '' : ` aria-expanded="${exp}"`}${ctx ? ` data-fxctx="${esc(ctx)}"` : ''}>`
         + `<span class="fx-label">${esc(n.label)}</span>${n.sub ? `<span class="fx-sub">${esc(n.sub)}</span>` : ''}</button></div>`

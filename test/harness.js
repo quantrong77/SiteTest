@@ -28,7 +28,9 @@ function load(files, opts = {}) {
   const LS_MOD = 'js/data/local-store.js';
   // trạng thái chung (đang tải / rỗng / lỗi) nạp sẵn cho mô-đun giao diện, như thứ tự trong src/legacy-scripts.mjs
   const ST_MOD = 'js/ui/states.js';
+  const IC_MOD = 'js/ui/icons.js'; // icon SVG (Icons.svg) — mô-đun giao diện dùng trong chuỗi HTML
   (files.some(f => !f.startsWith('js/domain/')) && !files.includes(LS_MOD) ? [LS_MOD] : [])
+    .concat(files.some(f => f.startsWith('js/ui/')) && !files.includes(IC_MOD) ? [IC_MOD] : [])
     .concat(files.some(f => f.startsWith('js/ui/')) && !files.includes(ST_MOD) ? [ST_MOD] : []).concat(files).forEach(f => {
     const file = path.join(ROOT, f);
     vm.runInContext(source(file, f), ctx, { filename: file });

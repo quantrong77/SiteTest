@@ -44,7 +44,7 @@
       d.setAttribute('aria-labelledby', 'cmpDlgTitle');
       const nFill = diffs.filter(x => x.fill).length;
       d.innerHTML = `<div class="ad-band"><span id="cmpDlgTitle">Đọc lại &amp; so sánh${o.file ? ` — ${esc(o.file)}` : ''}</span>`
-        + '<button type="button" class="ad-x" data-cmp="cancel" aria-label="Đóng">×</button></div>'
+        + '<button type="button" class="ad-x" data-cmp="cancel" aria-label="Đóng">' + Icons.svg('x') + '</button></div>'
         + '<div class="ad-body app-dlg-body">'
         + `<p class="app-dlg-msg">${diffs.length} ô đọc từ file khác bản đã lưu${o.status === 'final' ? ' (bản đã chốt)' : ''}. `
         + `Đã tích sẵn ${nFill} ô bản đã lưu đang trống; tích thêm ô muốn ghi đè. Ô không tích giữ nguyên số đã lưu.</p>`

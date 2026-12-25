@@ -25,7 +25,7 @@
       + 'xong thì văn phòng kết thúc hiện trường, lấy số về để đối chiếu, đánh giá và xuất báo cáo.</p>';
     if (!window.DB || !DB.user) {
       return `<section class="panel">${head}${intro}<div class="callout warn">Chưa đăng nhập. Đăng nhập ở trang Biên bản đã lưu (CSDL) rồi quay lại. `
-        + '<button type="button" class="btn small" data-nav="db">Đăng nhập ›</button></div></section>';
+        + '<button type="button" class="btn small" data-nav="db">Đăng nhập' + Icons.svg('chevron-right') + '</button></div></section>';
     }
     if (!canUse()) return `<section class="panel">${head}${intro}<div class="callout warn">Chỉ tài khoản vai trò Nhập liệu hoặc Quản trị lưu và giao được.</div></section>`;
     const step1 = `<h3>① Lưu nháp lên CSDL</h3><div id="ftSave">${saveHTML()}</div>`;
@@ -40,7 +40,7 @@
     const dev = sn || ((st.cfg.eqTempSn && Object.keys(st.cfg.eqTempSn).length) ? `${st.v['meta.site'] || 'thiết bị'} (chưa có số chế tạo)` : '');
     const open = saved && S.id === sessionId() && S.fs && S.fs.phase === 'open';
     return `<div class="callout${saved ? '' : ' warn'}">`
-      + (dev ? `Thiết bị: <b>${esc(dev)}</b> · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}. ` : 'Chưa chọn thiết bị — chọn ở bước Khởi tạo trước. <button type="button" class="btn small" data-nav="general">Khởi tạo ›</button> ')
+      + (dev ? `Thiết bị: <b>${esc(dev)}</b> · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}. ` : 'Chưa chọn thiết bị — chọn ở bước Khởi tạo trước. <button type="button" class="btn small" data-nav="general">Khởi tạo' + Icons.svg('chevron-right') + '</button> ')
       + (saved ? '<span class="badge st-pass">Đã lưu CSDL</span>' : 'Chưa lưu CSDL.')
       + (open ? '<p>Hiện trường đang nhập: chưa lưu lại cả biên bản được (sẽ đè số hiện trường). Chờ hiện trường báo <b>Xong hiện trường</b> hoặc bấm <b>Kết thúc hiện trường và lấy số về</b> ở mục ② rồi mới lưu.</p>' : '')
       + `<div class="row-actions"><button class="btn${saved ? '' : ' primary'}" data-act="dbSave"${dev && !open ? '' : ' disabled'}>${saved ? 'Lưu lại bản nháp' : 'Lưu lên CSDL (bản nháp)'}</button></div></div>`;

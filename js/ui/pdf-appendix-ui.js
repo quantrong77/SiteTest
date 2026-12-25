@@ -64,7 +64,7 @@
           + `<td><input data-pdfappx-title="${esc(x.id)}" value="${esc(x.title || '')}" placeholder="${esc(titleOf(x.name))}" aria-label="Tiêu đề phụ lục ${i + 1}" autocomplete="off"></td>`
           + (phc ? `<td><input data-pdfappx-phases="${esc(x.id)}" value="${esc((x.phases || []).join(', '))}" placeholder="cả tổ" size="6" aria-label="Máy của phụ lục ${i + 1} (A, B, C; trống = cả tổ)" autocomplete="off"></td>` : '')
           + `<td>${esc(x.name)} <span class="note">(${kb(x.size || 0)})</span> <span class="badge st-none" data-pdfappx-state="${esc(x.id)}"></span></td><td class="num">${x.pages || '?'}</td>`
-          + `<td><button class="btn small danger" data-act="pdfAppxDel" data-id="${esc(x.id)}" aria-label="Bỏ phụ lục ${esc(x.name)}">×</button></td></tr>`).join('')
+          + `<td><button class="btn small danger" data-act="pdfAppxDel" data-id="${esc(x.id)}" aria-label="Bỏ phụ lục ${esc(x.name)}">${Icons.svg('x')}</button></td></tr>`).join('')
         + '</tbody></table></div>';
     }
     h += '<div class="hint-text">Mỗi trang PDF (vd báo cáo “CT TEST REPORT” của MRCT: bảng sai số theo % dòng định mức, đường cong từ hóa, đánh giá nameplate) '

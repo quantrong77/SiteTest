@@ -46,7 +46,7 @@
           ${saved ? '<button class="btn" data-act="dbSaveAsNew">Lưu thành biên bản mới</button>' : ''}
         </div></div>`;
       // giao biên bản đang mở cho người nhập ở hiện trường: trang riêng ở bước Khởi tạo (js/ui/field-trip-ui.js)
-      if (window.FieldTripUI && DB.canEdit()) h += '<div class="callout">Giao biên bản đang mở cho người nhập ở hiện trường: <button type="button" class="btn small" data-nav="fieldTrip">Lưu nháp & giao hiện trường ›</button></div>';
+      if (window.FieldTripUI && DB.canEdit()) h += '<div class="callout">Giao biên bản đang mở cho người nhập ở hiện trường: <button type="button" class="btn small" data-nav="fieldTrip">Lưu nháp & giao hiện trường' + Icons.svg('chevron-right') + '</button></div>';
       h += `<h3>Test report xuất xưởng</h3><div class="callout">Nạp số liệu xuất xưởng (<b>${esc(App.FXfile ? App.FXfile.data.fileName : '—')}</b>) vào CSDL làm lần thí nghiệm <b>FAT</b>
         cho ${App.FXfile ? App.FXfile.data.order.length : 0} máy (kèm sứ xuyên, BCT) — mốc khởi đầu để đánh giá xu hướng. Chạy lại sẽ cập nhật, không tạo trùng.
         Các máy được gắn vào ngăn lộ chọn ở mục “Biên bản đang mở” phía trên.
