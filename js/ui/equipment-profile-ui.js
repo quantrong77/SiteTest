@@ -231,7 +231,7 @@
   async function newRecord() {
     const e = S.eq;
     const t = EquipmentTypes.list().find(x => x.classCode === e.class_code && x.ready);
-    if (!t) { App.toast(`Chưa có biểu mẫu biên bản cho loại ${e.class_code}`, true); return; }
+    if (!t) { App.toast(`Chưa có biểu mẫu biên bản cho loại ${e.class_code}`, 'warn'); return; }
     const st = App.state, saved = !!(st.db && st.db.sessionId), dirty = Object.keys(st.v || {}).some(k => !/^meta\.(date|time|reason)$/.test(k) && String(st.v[k] || '').trim());
     if (dirty) {
       const msg = `Lập biên bản ${t.label} mới cho ${L().labelLines(e).name || e.serial_no}? Biên bản đang mở sẽ được thay.`

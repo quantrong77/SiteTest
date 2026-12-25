@@ -1211,6 +1211,14 @@ Bảng hệ số tgδ sứ về 20 °C: QĐ 1901 hoặc của hãng; Quản tr�
 
 ## Lỗi thường gặp
 
+Thông báo nổi hiện ở góc dưới bên phải (điện thoại: trên thanh điều hướng đáy):
+
+- Icon cho biết loại: dấu tích xanh là **đã xong**, tam giác vàng là **cần làm thêm**, dấu ✕ đỏ là **lỗi**, chữ i là **cho biết**.
+- Thời gian hiện tùy loại và độ dài chữ; **rê chuột hoặc bấm Tab vào thông báo thì nó dừng lại** để đọc hết. Bấm ✕ để đóng.
+- Cùng lúc hiện tối đa 3 thông báo; thông báo đến sau chờ đến lượt, không bị mất.
+- Thao tác xóa số liệu hạng mục, dán từ Excel, tắt / bật **Thực hiện** có nút **Hoàn tác** ngay trong thông báo.
+- Lỗi của một ô nhập (vd nhiệt độ đo xuất xưởng ghi chữ) hiện ngay dưới ô, không thành thông báo nổi.
+
 | Thông báo | Cách xử lý |
 |---|---|
 | `Chưa có template BBTN …` | Bước ④ → **Chọn file template…** (nhớ trên máy) |

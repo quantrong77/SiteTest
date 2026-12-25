@@ -23,7 +23,8 @@
   const filters = {};
 
   // ---------------------------------------------------------------- helpers
-  function toast(msg, err) { Notify.show({ type: err ? 'error' : 'success', msg }); }
+  // kind: true / 'error' — lỗi; 'warn' — cần làm thêm; 'info' — cho biết; bỏ trống — đã xong. opts: { undo, title }
+  function toast(msg, kind, opts) { return Notify.show(Object.assign({ type: kind === true ? 'error' : kind || 'success', msg }, opts)); }
   function abToB64(buf) {
     const bytes = new Uint8Array(buf); let s = '';
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -78,7 +79,7 @@
     let n = 0;
     track(`Xóa số liệu hạng mục ${s.no}`, () => { n = EditHistory.clearSection(sec, state, secOf(), T().attSections); }).then(() => {
       recompute(); renderNav(); renderMain(); persist();
-      toast(`Đã xóa ${n} ô số liệu của hạng mục ${s.no} — bấm “Hoàn tác” nếu xóa nhầm`);
+      toast(`Đã xóa ${n} ô số liệu của hạng mục ${s.no}.`, '', { undo: () => undoSection(sec) });
     });
   }
   function editToolsHTML(sec) {
@@ -622,6 +623,12 @@
     const v = String(el.value || '').trim();
     return !!v && !NOT_MEASURED.test(v) && !Number.isFinite(Common.toNum(v));
   }
+  // Bật / tắt "Thực hiện" của một hạng mục: số liệu giữ nguyên, chỉ ẩn / hiện và đánh giá lại
+  function setSkip(id, doIt) {
+    state.cfg.skip = Object.assign({}, state.cfg.skip);
+    if (doIt) delete state.cfg.skip[id]; else state.cfg.skip[id] = true;
+    recompute(); renderNav(); renderMain(); persist();
+  }
   function headHTML(no, title, en, secId) {
     const S = secId && res.sec[secId];
     const badge = S ? `<span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span>` : '';
@@ -847,7 +854,7 @@
   function setNoFactory(on) {
     if (on) state.cfg.noFactory = true; else delete state.cfg.noFactory;
     schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist();
-    toast(on ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản');
+    toast(on ? 'Biên bản này chưa có số liệu xuất xưởng — không so sánh với XX' : 'Dùng số liệu xuất xưởng khi có đúng số chế tạo của biên bản', 'info');
     if (!on) loadInlineTrend();
   }
   // có số liệu xuất xưởng của đúng số chế tạo (kể cả khi biên bản đang tắt so XX)
@@ -1060,7 +1067,7 @@
     const entry = { name, raw, api: withFileTemps(raw, temps), emb: false };
     if (!entry.api.data.order.length) throw new Error('không xác định được số chế tạo các máy trong file');
     const list = factoryFiles().filter(x => x.name !== name).concat([Object.assign({ name, b64: abToB64(buf) }, temps ? { temps } : {})]);
-    if (!lsSet(LS_FACS, JSON.stringify(list))) toast('File lớn — chỉ dùng trong phiên này', true);
+    if (!lsSet(LS_FACS, JSON.stringify(list))) toast('File lớn — chỉ dùng trong phiên này', 'warn');
     FXS = FXS.filter(x => x.name !== name).concat([entry]);
     setFactory(entry, true);
     recompute(); renderNav(); renderMain(); persist();
@@ -1089,12 +1096,23 @@
     const need = miss.length ? '<span class="badge st-warn">file thiếu nhiệt độ đo</span>' : '<span class="badge st-info">đã nhập bổ sung</span>';
     return `<div class="callout fx-temps"><b>Nhiệt độ đo xuất xưởng — ${esc(entry.name)}</b> ${need}${Tip.hint('Nhập nhiệt độ ghi trong biên bản xuất xưởng gốc để quy đổi và so được với lần đo hiện trường.', 'Test Report không ghi nhiệt độ đo thì R một chiều xuất xưởng chưa quy về 75 °C, điện trở cách điện chưa quy về 20 °C. Nhiệt độ lưu cùng file trên máy này, mọi biên bản dùng file đều áp dụng. Xóa ô để bỏ.')}<div class="fields">${rows}</div></div>`;
   }
-  function setFileTemp(name, sn, key, value) {
+  // Lỗi tại ô nhập (thay thông báo nổi): viền đỏ + dòng nhắc ngay dưới ô; msg rỗng → bỏ lỗi
+  function fieldError(el, msg) {
+    if (!el) return;
+    const box = el.closest('.field') || el.parentElement;
+    let tip = box && box.querySelector(':scope > .field-err');
+    if (!msg) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); if (tip) tip.remove(); return; }
+    if (!tip) { tip = document.createElement('div'); tip.className = 'field-err'; tip.id = `ferr${Math.random().toString(36).slice(2, 8)}`; el.insertAdjacentElement('afterend', tip); }
+    tip.innerHTML = Icons.svg('alert') + `<span>${esc(msg)}</span>`;
+    el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', tip.id);
+  }
+  function setFileTemp(name, sn, key, value, el) {
     const list = factoryFiles(), o = list.find(x => x.name === name);
     const entry = FXS.find(x => x.name === name);
     if (!o || !entry || !entry.raw) return;
     const v = String(value || '').trim();
-    if (v && !Number.isFinite(Number(v.replace(',', '.')))) { toast(`“${v}” không phải số nhiệt độ`, true); renderMain(); return; }
+    if (v && !Number.isFinite(Number(v.replace(',', '.')))) { fieldError(el, `“${v}” không phải số. Ghi nhiệt độ °C, vd 25 hoặc 24,5.`); return; }
+    fieldError(el, '');
     const t = o.temps = o.temps || {}, u = t[sn] = t[sn] || {};
     if (v) u[key] = v; else delete u[key];
     if (!Object.keys(u).length) delete t[sn];
@@ -1287,7 +1305,7 @@
 
   function closePdfReview() {
     const returnTo = activePdfReview && activePdfReview.returnTo || 'general';
-    if (pdfDirty) toast('Chỉnh sửa khi soát chưa lưu CSDL — vẫn giữ trên máy; lưu ở trang CSDL hoặc mở lại Soát cạnh PDF rồi bấm Lưu.', true);
+    if (pdfDirty) toast('Chỉnh sửa khi soát chưa lưu CSDL — vẫn giữ trên máy; lưu ở trang CSDL hoặc mở lại Soát cạnh PDF rồi bấm Lưu.', 'warn');
     clearPdfReview();
     current = returnTo;
     renderNav();
@@ -1477,7 +1495,7 @@
       if (/^meta\.serial[BC]?$/.test(el.dataset.k) && e.type === 'change') {
         // biên bản đã lưu CSDL mà đổi số chế tạo: lần lưu tới chuyển lần thí nghiệm sang thiết bị theo số mới
         if (state.db && state.db.sessionId && String(prevVal || '').trim() && !Common.sameSerial(prevVal, val)) {
-          toast(`Đổi số chế tạo “${prevVal}” → “${val}”: khi Lưu, lần thí nghiệm này chuyển sang thiết bị số chế tạo mới. Thiết bị “${prevVal}” vẫn còn trong danh mục — nếu tạo nhầm (đọc sai số), xóa ở Trạm – Ngăn – Thiết bị.`);
+          toast(`Đổi số chế tạo “${prevVal}” → “${val}”: khi Lưu, lần thí nghiệm này chuyển sang thiết bị số chế tạo mới. Thiết bị “${prevVal}” vẫn còn trong danh mục — nếu tạo nhầm (đọc sai số), xóa ở Trạm – Ngăn – Thiết bị.`, 'warn');
         }
         if (state.cfg.topology === 'bank1p') {
           state.cfg.ps.A = el.value.trim();
@@ -1507,12 +1525,11 @@
       schema = T().buildSchema(state.cfg); recompute(); updateComputed(); persist();
     } else if (el.dataset.skipsec && e.type === 'change') {
       // tích / bỏ tích "Thực hiện" của một hạng mục: số liệu giữ nguyên trong biên bản, chỉ ẩn / hiện và đánh giá lại
-      const id = el.dataset.skipsec;
-      state.cfg.skip = Object.assign({}, state.cfg.skip);
-      if (el.checked) delete state.cfg.skip[id]; else state.cfg.skip[id] = true;
-      recompute(); renderNav(); renderMain(); persist();
+      const id = el.dataset.skipsec, was = el.checked;
+      setSkip(id, was);
       const s = schema.sections.find(x => x.id === id);
-      toast(`${s ? `${s.no}. ${s.title}` : id}: ${el.checked ? 'thực hiện' : 'không thực hiện (ẩn vùng nhập, không đánh giá, không ghi BBTN/CSDL)'}`);
+      toast(`${s ? `${s.no}. ${s.title}` : id}: ${was ? 'thực hiện.' : 'không thực hiện. Vùng nhập ẩn, không đánh giá, không ghi BBTN / CSDL; số đã nhập vẫn giữ.'}`, 'info',
+        { undo: () => setSkip(id, !was) });
     } else if (el.dataset.cfg && e.type === 'change') {
       const before = schema.layout;
       const previousTopology = el.dataset.cfg === 'topology' ? state.cfg.topology : null;
@@ -1529,7 +1546,7 @@
         const requiredLayout = topology === 'bank1p' ? '3P' : topology === 'threePhase' ? '110' : '1P';
         if (state.cfg.template === 'custom' && state.cfg.layout !== requiredLayout) {
           state.cfg.topology = previousTopology;
-          toast(`Template tùy chỉnh hiện tại có bố cục ${state.cfg.layout}; nạp template phù hợp trước khi đổi cấu hình.`, true);
+          toast(`Template tùy chỉnh hiện tại có bố cục ${state.cfg.layout}; nạp template phù hợp trước khi đổi cấu hình.`, 'warn');
         } else {
           if (state.cfg.template !== 'custom') {
             const currentIsSingle = ['A', 'B', 'C'].includes(state.cfg.template);
@@ -1557,13 +1574,13 @@
         // đổi cuộn đặt OLTC: số liệu đã nhập theo cấu hình cũ vẫn giữ trong biên bản (khóa ô khác nhau), chỉ ẩn khỏi biểu mẫu
         toast(state.cfg.oltcWinding === 'MV'
           ? 'OLTC ở cuộn trung áp: R một chiều cuộn trung áp và tỷ số MV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn cao áp, HV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.'
-          : 'OLTC ở cuộn cao áp: R một chiều cuộn cao áp và tỷ số HV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn trung áp, MV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.');
+          : 'OLTC ở cuộn cao áp: R một chiều cuộn cao áp và tỷ số HV:LV nhập theo nấc. Số liệu đã nhập theo cấu hình cũ (nấc cuộn trung áp, MV:LV theo nấc) vẫn lưu trong biên bản nhưng không hiện, không đánh giá và không xuất BBTN — đổi lại cấu hình cũ để xem.', 'info');
       }
       // loại thiết bị tự khai báo khóa cấu hình làm đổi biểu mẫu (TypeUI[code].rebuildCfg, vd TU: số cuộn, sơ đồ tgδ)
       const typeRebuild = ((window.TypeUI || {})[EquipmentTypes.codeOf(state)] || {}).rebuildCfg;
       const rebuildType = !!(typeRebuild && typeRebuild.test(el.dataset.cfg));
       if (rebuildType || /^(taps|cores|bctCores|hvMeas|oltcWinding|dcrRefT|template|topology|reportScope|ps\.)/.test(el.dataset.cfg)) {
-        if (el.dataset.cfg === 'taps' && state.cfg.taps.length !== 19) toast(`Cần đúng 19 nhãn nấc (đang có ${state.cfg.taps.length}) — tạm dùng mặc định`, true);
+        if (el.dataset.cfg === 'taps' && state.cfg.taps.length !== 19) toast(`Cần đúng 19 nhãn nấc (đang có ${state.cfg.taps.length}) — tạm dùng mặc định`, 'warn');
         schema = T().buildSchema(state.cfg);
         // đổi giữa mẫu theo pha và mẫu chung 3 pha: biểu mẫu đổi bố cục, lấy giá trị mặc định của template mới cho ô còn trống
         if (['template', 'topology'].includes(el.dataset.cfg)) syncSitePhase();
@@ -1571,7 +1588,7 @@
           await fillTemplateDefaults();
           renderNav();
           toast(schema.layout === '3P' ? 'Đã chuyển sang mẫu chung 3 pha: không tải, cách điện, tgδ cuộn dây, ẩm nhập theo từng máy A, B, C'
-            : schema.layout === '110' ? 'Đã chuyển sang mẫu MBA 3 pha 110–220 kV (nấc 1…19)' : 'Đã chuyển sang mẫu theo pha máy chính');
+            : schema.layout === '110' ? 'Đã chuyển sang mẫu MBA 3 pha 110–220 kV (nấc 1…19)' : 'Đã chuyển sang mẫu theo pha máy chính', 'info');
         }
       }
       recompute();
@@ -1586,7 +1603,7 @@
       setNoFactory(el.checked);
     } else if (el.dataset.fxtemp !== undefined && e.type === 'change') {
       const [name, sn, key] = el.dataset.fxtemp.split('|');
-      setFileTemp(name, sn, key, el.value);
+      setFileTemp(name, sn, key, el.value, el);
     } else if (el.dataset.fxsel !== undefined && e.type === 'change') {
       const entry = FXS[+el.value];
       if (entry) { setFactory(entry); recompute(); renderNav(); renderMain(); persist(); }
@@ -1600,7 +1617,7 @@
     pickFactory(); // số chế tạo thuộc file xuất xưởng khác (vd AT2) → chuyển sang file đó
     if (state.cfg.noFactory) return;
     const u = fxOn() && FX.unit(state.v['meta.serial']);
-    if (!u) { toast('Chưa có số liệu xuất xưởng của số chế tạo này trên máy — không so sánh với XX (app sẽ tìm trong CSDL; không có thì chọn "Chưa có số liệu xuất xưởng" ở Mẫu & cấu hình)', true); return; }
+    if (!u) { toast('Chưa có số liệu xuất xưởng của số chế tạo này trên máy — không so sánh với XX (app sẽ tìm trong CSDL; không có thì chọn "Chưa có số liệu xuất xưởng" ở Mẫu & cấu hình)', 'info'); return; }
     applyFactoryDefaults(state.cfg);
     const key = T().templateKeyFor ? T().templateKeyFor(state, fxOn()) : null;
     if (key && state.cfg.template !== 'custom' && EMB.templates[key] && state.cfg.template !== key) {
@@ -1623,7 +1640,7 @@
     if (!['HV', 'MV'].includes(w) || w === state.cfg.oltcWinding || String(state.v['meta.serial'] || '').trim() !== sn) return;
     state.cfg.oltcWinding = w;
     schema = T().buildSchema(state.cfg); recompute(); renderMain(); persist();
-    toast(`Máy ${sn} trong CSDL có bộ điều áp ở cuộn ${w === 'MV' ? 'trung áp' : 'cao áp'} — đã chọn theo CSDL (đổi ở mục 0 nếu cần)`);
+    toast(`Máy ${sn} trong CSDL có bộ điều áp ở cuộn ${w === 'MV' ? 'trung áp' : 'cao áp'} — đã chọn theo CSDL (đổi ở mục 0 nếu cần)`, 'info');
   }
 
   function onPaste(e) {
@@ -1648,7 +1665,8 @@
     EditHistory.record(`Dán ${n} ô`, before, state, secOf());
     editStart = null;
     updateEditTools();
-    toast(`Đã dán ${n} ô`);
+    const pasteSec = secOf()(el.dataset.k);
+    toast(`Đã dán ${n} ô.`, '', pasteSec ? { undo: () => undoSection(pasteSec) } : undefined);
     scheduleEval();
   }
 
@@ -1701,7 +1719,7 @@
     const src = $('#main').querySelector(`input[data-k="${CSS.escape(srcKey)}"]`);
     if (!src) return;
     const val = src.value.trim();
-    if (!val) { toast('Nhập giá trị ô này trước rồi chép sang các pha còn lại', true); return; }
+    if (!val) { toast('Nhập giá trị ô này trước rồi chép sang các pha còn lại', 'warn'); return; }
     const table = src.closest('table'), tr = src.closest('tr');
     const heads = [...table.tHead.rows[0].cells];
     const targets = [...tr.querySelectorAll('input[data-col]')]
@@ -1932,13 +1950,13 @@
   async function exportOltcAppendix() {
     recompute();
     const R = T().report;
-    if (!R.oltcFile || !state.att || !state.att.oltc || !Object.keys(state.att.oltc).length) { toast('Chưa có số liệu chụp sóng OLTC (mục OLTC → Nhập file Haefely 2293…).', true); return; }
+    if (!R.oltcFile || !state.att || !state.att.oltc || !Object.keys(state.att.oltc).length) { toast('Chưa có số liệu chụp sóng OLTC (mục OLTC → Nhập file Haefely 2293…).', 'warn'); return; }
     const data = templateData();
-    if (!data) { toast('Chưa có template BBTN trên máy này — vào Mẫu & cấu hình, bấm “Chọn file template…” rồi xuất lại (tệp phụ lục dùng khổ giấy, chân trang của template).', true); return; }
+    if (!data) { toast('Chưa có template BBTN trên máy này — vào Mẫu & cấu hình, bấm “Chọn file template…” rồi xuất lại (tệp phụ lục dùng khổ giấy, chân trang của template).', 'warn'); return; }
     const tpl = await DocxTemplate.load(data);
     const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
     const n = R.oltcFile(tpl, { state, res, schema, assets });
-    if (!n) { toast('Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.', true); return; }
+    if (!n) { toast('Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.', 'warn'); return; }
     const v = state.v;
     const name = `Phu_luc_chup_song_OLTC_${safeName(v['meta.serial'])}_${safeName(v['meta.date'])}.docx`;
     download(await tpl.toBlob(), name);
@@ -1950,13 +1968,13 @@
   async function exportDocx() {
     recompute();
     if (state.cfg.topology === 'bank1p' && schema.layout !== Schema.LAYOUT_3P) {
-      toast('Cấu hình tổ 3 MBA một pha cần mẫu chung 3P trước khi xuất BBTN.', true); return;
+      toast('Cấu hình tổ 3 MBA một pha cần mẫu chung 3P trước khi xuất BBTN.', 'warn'); return;
     }
     if (state.cfg.topology === 'bank1p' && state.cfg.reportScope === 'separate') {
       const phases = ['A', 'B', 'C'].filter(ph => (state.cfg.reportPhases || []).includes(ph));
-      if (!phases.length) { toast('Chọn ít nhất một pha cần xuất BBTN.', true); return; }
+      if (!phases.length) { toast('Chọn ít nhất một pha cần xuất BBTN.', 'warn'); return; }
       const missing = phases.filter(ph => !String(state.cfg.ps[ph] || '').trim());
-      if (missing.length) { toast(`Thiếu số chế tạo pha ${missing.join(', ')}.`, true); return; }
+      if (missing.length) { toast(`Thiếu số chế tạo pha ${missing.join(', ')}.`, 'warn'); return; }
       const R = T().report, docs = [];
       for (const phase of phases) {
         const template = EMB.templates[phase];
@@ -1974,7 +1992,7 @@
           await AppendixUI.reportAssets(phaseApp),
         );
         const tpl = await DocxTemplate.load(template.b64);
-        if (tpl.tables.length < (phaseSchema.tables || R.stdTables) - 1) toast(`Cảnh báo: template pha ${phase} có ${tpl.tables.length} bảng — kiểm tra vị trí điền.`, true);
+        if (tpl.tables.length < (phaseSchema.tables || R.stdTables) - 1) toast(`Cảnh báo: template pha ${phase} có ${tpl.tables.length} bảng — kiểm tra vị trí điền.`, 'warn');
         const { cells, miss } = R.fill(tpl, { state: phaseState, res: phaseRes, schema: phaseSchema, assets });
         // BBTN pha luôn có mục 11 (TI chân sứ của máy đó) → kèm phụ lục PDF của máy đó (phaseState đã lọc theo máy), kể cả khi
         // BBTN chung xuất BCT rời
@@ -1992,7 +2010,7 @@
         download(await zip.generateAsync({ type: 'blob' }), zipName);
       }
       docs.forEach(doc => {
-        toast(`Đã xuất ${doc.name} (${doc.cells} ô số liệu)${doc.miss.length ? ` — không định vị được: ${doc.miss.slice(0, 4).join(', ')}${doc.miss.length > 4 ? '…' : ''}` : ''}`, doc.miss.length > 0);
+        toast(`Đã xuất ${doc.name} (${doc.cells} ô số liệu)${doc.miss.length ? ` — không định vị được: ${doc.miss.slice(0, 4).join(', ')}${doc.miss.length > 4 ? '…' : ''}` : ''}`, doc.miss.length > 0 ? 'warn' : '');
       });
       if (state.db && state.db.sessionId && DB.user && DB.canEdit()) {
         // BBTN từng pha gắn vào máy của pha đó (danh mục đã tải, tìm theo số chế tạo); không thấy thì gắn máy chính của lần thí nghiệm
@@ -2012,7 +2030,7 @@
     const v = state.v;
     const blob = await tpl.toBlob();
     download(blob, name);
-    toast(`Đã xuất ${name} (${cells} ô số liệu)${miss.length ? ` — không định vị được: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : ''}`, miss.length > 0);
+    toast(`Đã xuất ${name} (${cells} ô số liệu)${miss.length ? ` — không định vị được: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}` : ''}`, miss.length > 0 ? 'warn' : '');
     // Biên bản đã lưu CSDL → lưu kèm file BBTN vào Storage
     if (state.db && state.db.sessionId && DB.user && DB.canEdit()) {
       try {
@@ -2025,13 +2043,13 @@
   // BBTN một tệp (MBA / tổ 3 pha chung) đã điền số liệu và phụ lục: dùng cho Xuất BBTN và báo cáo hiện trường. null = đã báo lỗi.
   async function buildBbtn() {
     if (state.cfg.topology === 'bank1p' && schema.layout !== Schema.LAYOUT_3P) {
-      toast('Cấu hình tổ 3 MBA một pha cần mẫu chung 3P trước khi xuất BBTN.', true); return null;
+      toast('Cấu hình tổ 3 MBA một pha cần mẫu chung 3P trước khi xuất BBTN.', 'warn'); return null;
     }
     if (state.cfg.topology === 'bank1p' && ['A', 'B', 'C'].some(ph => !String(state.cfg.ps[ph] || '').trim())) {
-      toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', true); return null;
+      toast('BBTN chung cho tổ 3 MBA cần nhập đủ số chế tạo pha A, B và C.', 'warn'); return null;
     }
     if (state.cfg.topology !== 'bank1p' && !String(state.v['meta.serial'] || '').trim()) {
-      toast(isMbaType() ? 'Nhập số chế tạo MBA trước khi xuất BBTN.' : 'Nhập số chế tạo (bước Thiết bị) trước khi xuất BBTN.', true); return null;
+      toast(isMbaType() ? 'Nhập số chế tạo MBA trước khi xuất BBTN.' : 'Nhập số chế tạo (bước Thiết bị) trước khi xuất BBTN.', 'warn'); return null;
     }
     await tagCustomLayout();
     const data = templateData();
@@ -2045,14 +2063,14 @@
         btn.classList.add('m3d-target'); btn.focus({ preventScroll: true });
         setTimeout(() => btn.classList.remove('m3d-target'), 4000);
       }
-      toast(`Chưa có template BBTN ${need} trên máy này. Đã mở trang “Mẫu & cấu hình”: bấm nút “Chọn file template…” (đang viền xanh) và chọn file .docx ${need}, rồi bấm “Xuất BBTN .docx” lại. Lần sau mở trang này bằng cách bấm thanh thông tin biên bản ở đầu trang (Máy biến áp · S/N …).`, true);
+      toast(`Chưa có template BBTN ${need} trên máy này. Đã mở trang “Mẫu & cấu hình”: bấm nút “Chọn file template…” (đang viền xanh) và chọn file .docx ${need}, rồi bấm “Xuất BBTN .docx” lại. Lần sau mở trang này bằng cách bấm thanh thông tin biên bản ở đầu trang (Máy biến áp · S/N …).`, 'warn');
       return null;
     }
     const tpl = await DocxTemplate.load(data), R = T().report;
     const std = schema.tables || R.stdTables; // mẫu chung 3 pha: 28 bảng
     const bad = R.check ? R.check(tpl) : [];
-    if (bad.length) { toast(`Template ${templateName()} không đúng mẫu BBTN của loại thiết bị này — thiếu ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}. Nạp lại template ở bước Mẫu & cấu hình.`, true); return null; }
-    if (tpl.tables.length < std - 1) toast(`Cảnh báo: template có ${tpl.tables.length} bảng (mẫu chuẩn ${std}) — vị trí điền có thể lệch`, true);
+    if (bad.length) { toast(`Template ${templateName()} không đúng mẫu BBTN của loại thiết bị này — thiếu ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}. Nạp lại template ở bước Mẫu & cấu hình.`, 'warn'); return null; }
+    if (tpl.tables.length < std - 1) toast(`Cảnh báo: template có ${tpl.tables.length} bảng (mẫu chuẩn ${std}) — vị trí điền có thể lệch`, 'warn');
     // Tài nguyên cần trình duyệt dựng (vd ảnh đồ thị chụp sóng cho phụ lục)
     const assets = Object.assign(TU().reportAssets ? await TU().reportAssets(App) : {}, await AppendixUI.reportAssets(App));
     const { cells, miss } = R.fill(tpl, { state, res, schema, assets });
@@ -2159,7 +2177,7 @@
       e.preventDefault();
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // ghi ô đang gõ (change) trước khi lưu
       const btn = $('[data-pdfsave]');
-      if (btn && !btn.disabled) btn.click(); else toast('Đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL', true);
+      if (btn && !btn.disabled) btn.click(); else toast('Đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL', 'warn');
     });
     // Ctrl+Z ngoài ô nhập: hoàn tác bước gần nhất của hạng mục đang mở (trong ô nhập giữ hoàn tác gõ chữ của trình duyệt)
     document.addEventListener('keydown', e => {
@@ -2197,7 +2215,7 @@
       const layout = layoutOfTables(t.tables.length);
       const is3P = layout === '3P';
       const is110 = layout === '110';
-      if (!is3P && !is110 && t.tables.length < T().report.minTables) toast(`Template có ${t.tables.length} bảng, khác mẫu chuẩn (${T().report.stdTables}) — kiểm tra kỹ file xuất`, true);
+      if (!is3P && !is110 && t.tables.length < T().report.minTables) toast(`Template có ${t.tables.length} bảng, khác mẫu chuẩn (${T().report.stdTables}) — kiểm tra kỹ file xuất`, 'warn');
       lsSet(LS_TPL, JSON.stringify({ name: f.name, b64: abToB64(buf), layout }));
       state.cfg.template = 'custom';
       state.cfg.layout = is3P ? '3P' : is110 ? '110' : '1P';

@@ -1801,7 +1801,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 375,
+   "lines": 443,
    "exports": [
     "AuthUI",
     "Notify"
@@ -2385,7 +2385,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2260,
+   "lines": 2278,
    "exports": [
     "App"
    ],

@@ -497,7 +497,7 @@
     }
     if (act === 'appxOilCopy') {
       const sn = [...new Set([st.v['meta.serial'], ...Object.values(st.cfg.ps || {})].filter(Boolean))].join(' / ');
-      if (!sn) return A.toast('Chưa khai báo số chế tạo ở mục 0.', true);
+      if (!sn) return A.toast('Chưa khai báo số chế tạo ở mục 0.', 'warn');
       try { await navigator.clipboard.writeText(sn); A.toast(`Đã chép số chế tạo: ${sn}`); } catch (_) { A.toast('Không chép được số chế tạo — kiểm tra quyền clipboard của trình duyệt.', true); }
     }
     if (act === 'appxOilDel' && st.att && st.att.oil) {
@@ -565,26 +565,26 @@
     const att = A.state.att || {}, fra = att.fra;
     if (fra && opened.id !== fra.id) {
       const rec = await FileStore.get(fra.id).catch(() => null);
-      if (!rec) { A.toast(`Thiếu file báo cáo SFRA “${fra.name}” trên máy này — BBTN xuất không có phụ lục SFRA. Nạp lại ở trang Phụ lục.`, true); opened = { id: null, doc: null }; }
+      if (!rec) { A.toast(`Thiếu file báo cáo SFRA “${fra.name}” trên máy này — BBTN xuất không có phụ lục SFRA. Nạp lại ở trang Phụ lục.`, 'warn'); opened = { id: null, doc: null }; }
       else opened = { id: fra.id, doc: await DocxTemplate.load(rec.bytes) };
     }
     const oilDocs = {};
     for (const item of ((att.oil && att.oil.items) || []).filter(x => x.use !== false)) {
       const rec = await FileStore.get(item.id).catch(() => null);
-      if (!rec) { A.toast(`Thiếu file phụ lục dầu “${item.name}” trên máy này — nạp lại ở trang Phụ lục.`, true); continue; }
+      if (!rec) { A.toast(`Thiếu file phụ lục dầu “${item.name}” trên máy này — nạp lại ở trang Phụ lục.`, 'warn'); continue; }
       oilDocs[item.id] = await DocxTemplate.load(rec.bytes);
     }
     let bctFile = null;
     if (att.bctFile && att.bctFile.use !== false) {
       const rec = await FileStore.get(att.bctFile.id).catch(() => null);
       if (rec) bctFile = await DocxTemplate.load(rec.bytes);
-      else A.toast(`Thiếu file phụ lục BCT “${att.bctFile.name}” trên máy này — BBTN dùng bảng BCT app tự dựng. Nạp lại ở mục Biến dòng chân sứ.`, true);
+      else A.toast(`Thiếu file phụ lục BCT “${att.bctFile.name}” trên máy này — BBTN dùng bảng BCT app tự dựng. Nạp lại ở mục Biến dòng chân sứ.`, 'warn');
     }
     let scDoc = null;
     if (att.scDoc && att.scDoc.use !== false) {
       const rec = await FileStore.get(att.scDoc.id).catch(() => null);
       if (rec) scDoc = await DocxTemplate.load(rec.bytes);
-      else A.toast(`Thiếu file phụ lục ngắn mạch “${att.scDoc.name}” trên máy này — BBTN xuất không có phụ lục này. Nạp lại ở hạng mục ngắn mạch.`, true);
+      else A.toast(`Thiếu file phụ lục ngắn mạch “${att.scDoc.name}” trên máy này — BBTN xuất không có phụ lục này. Nạp lại ở hạng mục ngắn mạch.`, 'warn');
     }
     return {
       fraDoc: fra ? opened.doc : null,

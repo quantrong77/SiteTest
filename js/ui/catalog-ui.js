@@ -343,7 +343,7 @@
     // chặn thao tác ngoài quyền (nút đã ẩn; phòng trường hợp vai trò đổi khi trang đang mở)
     const P = perm();
     const need = { add: 'c', bayset: 'c', bsSave: 'c', delete: 'd', phMerge: 'd', phSplit: 'c', save: C.form && C.form.id ? 'u' : 'c' }[act];
-    if (need && !P[need]) { App.toast(`Vai trò ${ROLE_TXT[DB.role] || DB.role} không được ${{ c: 'thêm', u: 'sửa', d: 'xóa' }[need]} mục trong danh mục.`, true); return; }
+    if (need && !P[need]) { App.toast(`Vai trò ${ROLE_TXT[DB.role] || DB.role} không được ${{ c: 'thêm', u: 'sửa', d: 'xóa' }[need]} mục trong danh mục.`, 'warn'); return; }
     try {
       if (act === 'select') {
         const list = type === 'substations' ? C.subs : type === 'bays' ? C.bays : C.eqs;

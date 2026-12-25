@@ -158,9 +158,9 @@
         D.order.forEach(sn => { const p = up((D.units[sn] || {}).phase); if (PH.includes(p) && !cfg.ps[p]) cfg.ps[p] = sn; });
         st.v['meta.serial'] = cfg.ps.A || '';
       } else if (D.order.length === 1) st.v['meta.serial'] = D.order[0];
-      if (!recordSerials().length) { A.persist(); A.setupGo('device'); A.toast(`File có ${D.order.length} máy (${D.order.join(', ')}) — nhập số chế tạo của thiết bị ở bước ①`, true); return; }
+      if (!recordSerials().length) { A.persist(); A.setupGo('device'); A.toast(`File có ${D.order.length} máy (${D.order.join(', ')}) — nhập số chế tạo của thiết bị ở bước ①`, 'warn'); return; }
     } else if (!recordSerials().some(sn => entry.api.has(sn))) {
-      A.toast(`File ${entry.name} không có số chế tạo ${recordSerials().join(', ')} (file có: ${D.order.join(', ')})`, true);
+      A.toast(`File ${entry.name} không có số chế tạo ${recordSerials().join(', ')} (file có: ${D.order.join(', ')})`, 'warn');
       return;
     }
     await refill();

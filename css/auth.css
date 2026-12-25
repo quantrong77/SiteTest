@@ -95,18 +95,25 @@ button.acct.ghost { cursor: pointer; }
 .toast-item[data-type="error"] { border-left-color: var(--sig-err); }
 .toast-item[data-type="loading"] { border-left-color: var(--sig-busy); }
 .toast-item[data-type="warn"] { border-left-color: var(--sig-warn); }
-.ti-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; }
-.ti-icon svg { width: 16px; height: 16px; }
-.toast-item[data-type="success"] .ti-icon { background: var(--sig-ok); color: var(--sig-ink); }
-.toast-item[data-type="error"] .ti-icon { background: var(--sig-err); color: var(--sig-ink); }
-.toast-item[data-type="warn"] .ti-icon { background: var(--sig-warn); color: var(--sig-ink); }
-.toast-item[data-type="info"] .ti-icon { background: var(--sig-info); color: var(--sig-ink); }
+.ti-icon { flex: none; width: 20px; height: 20px; display: grid; place-items: center; margin-top: -1px; color: var(--sig-info); }
+.ti-icon .ic { width: 20px; height: 20px; vertical-align: 0; }
+.toast-item[data-type="success"] .ti-icon { color: var(--sig-ok); }
+.toast-item[data-type="error"] .ti-icon { color: var(--sig-err); }
+.toast-item[data-type="warn"] .ti-icon { color: var(--sig-warn); }
 .toast-item[data-type="loading"] .ti-icon { color: var(--sig-busy-soft); }
-.ti-body { flex: 1; min-width: 0; }
+.ti-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ti-body b { display: block; margin-bottom: 1px; }
-.ti-body .ti-action { display: flex; width: max-content; margin-top: 8px; }
-.ti-close { flex: none; border: 0; background: none; color: var(--on-dark-muted); font-size: var(--fs-lg); line-height: 1; cursor: pointer; padding: 0 2px; }
-.ti-close:hover { color: var(--on-dark); }
+.ti-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ti-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 10px; border: 1px solid var(--on-dark-muted); border-radius: var(--r-md);
+  background: transparent; color: var(--on-dark); font: 600 var(--fs-xs) var(--font); cursor: pointer; }
+.ti-btn:hover:not(:disabled) { background: var(--chrome-hover); border-color: var(--chrome-line-hover); }
+.ti-btn:disabled { opacity: .6; cursor: default; }
+.ti-btn:focus-visible, .ti-close:focus-visible { outline: 2px solid var(--on-dark); outline-offset: 2px; }
+.ti-btn .ic { width: 15px; height: 15px; }
+.ti-close { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: -3px -4px 0 0; border: 0; border-radius: var(--r-sm);
+  background: none; color: var(--on-dark-muted); cursor: pointer; padding: 0; }
+.ti-close .ic { width: 16px; height: 16px; vertical-align: 0; }
+.ti-close:hover { color: var(--on-dark); background: var(--chrome-hover); }
 .spin {
   width: 14px;
   height: 14px;

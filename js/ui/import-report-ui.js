@@ -228,8 +228,8 @@
     const pdfOk = !!A.type.importPdfReport;
     const all = Array.from(files || []).filter(f => /\.(docx|pdf)$/i.test(f.name) && !/^~\$/.test(f.name));
     const reports = all.filter(f => pdfOk || !/\.pdf$/i.test(f.name));
-    if (all.length > reports.length) A.toast(`Bỏ qua ${all.length - reports.length} file PDF: ${A.type.label} chưa đọc được BBTN PDF, chọn bản .docx`, true);
-    if (!reports.length) { A.toast(pdfOk ? 'Không có file .docx hoặc .pdf trong lựa chọn' : 'Không có file .docx trong lựa chọn', true); return; }
+    if (all.length > reports.length) A.toast(`Bỏ qua ${all.length - reports.length} file PDF: ${A.type.label} chưa đọc được BBTN PDF, chọn bản .docx`, 'warn');
+    if (!reports.length) { A.toast(pdfOk ? 'Không có file .docx hoặc .pdf trong lựa chọn' : 'Không có file .docx trong lựa chọn', 'warn'); return; }
     let n = 0, saved = 0;
     // danh mục trạm / ngăn trước khi tự lưu nháp: gợi ý ngăn cho từng file
     if (signedIn() && !cat().subs) { try { await Catalog.load(); } catch (e) { /* lưu không gắn ngăn */ } }
@@ -384,7 +384,7 @@
     if (act === 'impDel' && it) { items = items.filter(x => x !== it); A.render(); return; }
     if (act === 'impDelDraft' && it && it.saved) {
       if (busy) return;
-      if (it.saved.status !== 'draft') { A.toast('Biên bản đã chốt — không xóa ở đây.', true); return; }
+      if (it.saved.status !== 'draft') { A.toast('Biên bản đã chốt — không xóa ở đây.', 'warn'); return; }
       if (!(await AppDialog.confirm(`Xóa bản nháp của “${it.file}” khỏi CSDL (số liệu đo, file đính kèm)? Không thể hoàn tác. Thiết bị trong danh mục được giữ nguyên.`, { ok: 'Xóa bản nháp', danger: true }))) return;
       busy = true; A.render();
       try {
@@ -403,7 +403,7 @@
     }
     if (act === 'impReviewDone') {
       if (it) {
-        if (!A.state.imported || A.state.imported.importId !== it.id) { A.toast('Mở biểu mẫu cạnh BBTN gốc, kiểm tra số liệu rồi đánh dấu đã soát.', true); return; }
+        if (!A.state.imported || A.state.imported.importId !== it.id) { A.toast('Mở biểu mẫu cạnh BBTN gốc, kiểm tra số liệu rồi đánh dấu đã soát.', 'warn'); return; }
         it.state = JSON.parse(JSON.stringify(A.state));
         try { it.count = measuredCount(it.state); } catch (e) { A.toast('Chưa thể kiểm tra số liệu: ' + e.message, true); return; }
         it.reviewed = true;
@@ -429,7 +429,7 @@
       if (!state.imported || state.imported.importId !== (b && b.dataset.id) || !state.db || !state.db.sessionId) {
         A.toast('Không tìm thấy biên bản đã lưu để cập nhật.', true); return;
       }
-      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần tài khoản có quyền nhập liệu để cập nhật trạng thái đã soát trong CSDL.', true); return; }
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần tài khoản có quyền nhập liệu để cập nhật trạng thái đã soát trong CSDL.', 'warn'); return; }
       state.imported.reviewed = true;
       A.persist(); busy = true; A.render();
       try {
@@ -451,7 +451,7 @@
     }
     if (act === 'impDupNew' && it) {
       if (busy) return;
-      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', true); return; }
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', 'warn'); return; }
       busy = true; it.saving = true; A.render();
       try {
         // đã có trong CSDL: lần khác trong ngày (lý do) hoặc thay thế; trùng trong lô: lưu bình thường (CSDL hỏi nếu đụng bản đã có)
@@ -467,7 +467,7 @@
       busy = true; A.render();
       try {
         const row = await DB.loadSession(it.dup.id);
-        if (!row.app_state) { A.toast('Bản đã lưu không có biểu mẫu (nhập từ dữ liệu cũ) — dùng Đọc lại & so sánh, hoặc mở ở trang Biên bản đã lưu.', true); return; }
+        if (!row.app_state) { A.toast('Bản đã lưu không có biểu mẫu (nhập từ dữ liệu cũ) — dùng Đọc lại & so sánh, hoặc mở ở trang Biên bản đã lưu.', 'warn'); return; }
         linkSaved(it, row);
       } catch (e) { A.toast(`${it.file}: không mở được bản đã lưu — ${e.message}`, true); return; }
       finally { busy = false; A.render(); }
@@ -477,7 +477,7 @@
     // Đọc lại & so sánh: số liệu đọc từ file ↔ bản đã lưu; ô chọn ghi vào bản đã lưu (cập nhật, không tạo bản mới)
     if (act === 'impCompare' && it && !it.error) {
       if (busy) return;
-      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', true); return; }
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', 'warn'); return; }
       const id = (it.dup && !it.saved && it.dup.id) || (it.saved && it.saved.id);
       const fresh = it.saved ? it.fresh : it.state;
       if (!id || !fresh) { A.toast('Không có bản đã lưu hoặc kết quả đọc file để so sánh.', true); return; }
@@ -508,9 +508,9 @@
       return;
     }
     if (act === 'impSaveDraft' || act === 'impSaveDraftAll') {
-      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', true); return; }
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', 'warn'); return; }
       const list = act === 'impSaveDraft' ? [it].filter(x => x && canSaveDraft(x, A)) : items.filter(x => canSaveDraft(x, A));
-      if (!list.length) { A.toast('Chưa có biên bản đủ số chế tạo và ngày thí nghiệm để lưu nháp.', true); return; }
+      if (!list.length) { A.toast('Chưa có biên bản đủ số chế tạo và ngày thí nghiệm để lưu nháp.', 'warn'); return; }
       busy = true; A.render();
       let n = 0;
       for (const x of list) {
@@ -521,9 +521,9 @@
       return;
     }
     if (act === 'impSave' || act === 'impSaveAll') {
-      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', true); return; }
+      if (!window.DB || !DB.user || !DB.canEdit()) { A.toast('Cần đăng nhập bằng tài khoản có quyền nhập liệu để lưu vào CSDL.', 'warn'); return; }
       const list = act === 'impSave' ? [it].filter(x => x && canSave(x, A)) : items.filter(x => canSave(x, A));
-      if (!list.length) { A.toast('Chưa có biên bản hợp lệ đã soát để lưu hoặc cập nhật.', true); return; }
+      if (!list.length) { A.toast('Chưa có biên bản hợp lệ đã soát để lưu hoặc cập nhật.', 'warn'); return; }
       busy = true; A.render();
       let n = 0;
       for (const x of list) {

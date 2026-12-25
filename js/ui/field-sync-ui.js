@@ -178,7 +178,7 @@
     S.files = S.files || [];
     let n = 0;
     for (const raw of Array.from(list)) {
-      if (raw.size > MAX_FILE) { App.toast(`${raw.name}: lớn hơn 25 MB, không gửi.`, true); continue; }
+      if (raw.size > MAX_FILE) { App.toast(`${raw.name}: lớn hơn 25 MB, không gửi.`, 'warn'); continue; }
       const f = await shrink(raw), id = mkCid();
       try { await FileStore.put('fsync-' + id, { name: f.name, type: f.type, bytes: await f.arrayBuffer() }); }
       catch (e) { App.toast(`Không giữ được ${raw.name} trên máy: ${e.message}`, true); continue; }
@@ -298,7 +298,7 @@
     if (!S) return;
     await tick(true);
     const why = FieldSync.finishBlock(S);
-    if (why) { App.toast(why, true); return; }
+    if (why) { App.toast(why, 'warn'); return; }
     const ok = await AppDialog.confirm('Báo xong hiện trường? Văn phòng sẽ lấy số về để soát và lưu. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.', { ok: 'Báo xong', title: 'Xong hiện trường' });
     if (!ok) return;
     try {

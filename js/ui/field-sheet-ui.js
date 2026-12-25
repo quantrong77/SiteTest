@@ -37,7 +37,7 @@
     const st = A.state;
     const found = FieldSheetXlsx.read(await file.arrayBuffer(), (st.cfg && st.cfg.decSep) || ',');
     if (!found.length) {
-      A.toast('File không có phiếu hiện trường. Ở Google Sheet "Phiếu hiện trường" chọn Tệp → Tải xuống → Microsoft Excel (.xlsx) rồi chọn lại file đó.', true);
+      A.toast('File không có phiếu hiện trường. Ở Google Sheet "Phiếu hiện trường" chọn Tệp → Tải xuống → Microsoft Excel (.xlsx) rồi chọn lại file đó.', 'warn');
       return;
     }
     const ctx = ctxOf(st), type = EquipmentTypes.codeOf(st);
@@ -171,7 +171,7 @@
     let eqs;
     try { eqs = await DB.listEquipment(); } catch (err) { app.toast('Không tải được danh mục thiết bị: ' + err.message, true); return; }
     const rows = FieldSheet.catalogRows(eqs, c => classOf[c] || '');
-    if (!rows.length) { app.toast('Danh mục chưa có thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, MC, TU, TI, CSV, DCL).', true); return; }
+    if (!rows.length) { app.toast('Danh mục chưa có thiết bị chính đang lắp thuộc loại có mẫu phiếu (MBA, KH, MC, TU, TI, CSV, DCL).', 'warn'); return; }
     const tsv = rows.map(r => r.map(c => String(c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
     try {
       await navigator.clipboard.writeText(tsv);

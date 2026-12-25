@@ -8,56 +8,124 @@
   const OAUTH_FLAG = 'bbtn-mba.oauth-pending';
 
   // ================================================================ thông báo (toast)
-  const ICON = {
-    success: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    error: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5.5v5.5M10 14.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    warn: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5.5v5.5M10 14.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    info: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 9v5.5M10 5.8v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-    loading: '<span class="spin" aria-hidden="true"></span>',
+  // Tối đa MAX_VISIBLE thông báo tự tắt cùng lúc, còn lại xếp hàng chờ (không đẩy mất thông báo cũ).
+  // Thời gian hiện theo loại và độ dài chữ; rê chuột / đưa phím vào thì dừng đếm (WCAG 2.2.1).
+  // Cùng nội dung đang hiện → làm mới, không chồng. opts.undo: nút Hoàn tác; opts.action: { label, run }.
+  const ICON_NAME = { success: 'ok', error: 'fail', warn: 'warn', info: 'info' };
+  const TIMEOUT = { success: 3500, info: 5000, warn: 8000, error: 9000, loading: 0 };
+  const MAX_VISIBLE = 3, MAX_TIMEOUT = 16000;
+  // thêm ~45 ms cho mỗi ký tự quá 60 (tốc độ đọc), có nút thì đủ thời gian bấm
+  const durationOf = (type, opts) => {
+    if (opts.timeout != null) return opts.timeout;
+    const base = TIMEOUT[type] ?? TIMEOUT.info;
+    if (!base) return 0;
+    const len = String(opts.title || '').length + String(opts.msg || '').length;
+    const t = base + Math.max(0, len - 60) * 45;
+    return Math.min(MAX_TIMEOUT, opts.undo || opts.action ? Math.max(t, 8000) : t);
   };
-  const TIMEOUT = { success: 3200, info: 4500, warn: 8000, error: 8000, loading: 0 };
+  const keyOf = (type, opts) => `${type}|${opts.title || ''}|${opts.msg || ''}`;
   let seq = 0;
+  const queue = [];
+  const regionEl = () => $('#toasts');
+  const live = region => [...region.children].filter(c => !c.classList.contains('leaving'));
+  // đếm giờ tắt: dừng khi rê chuột / có tiêu điểm, chạy tiếp phần còn lại khi rời
+  function arm(el, ms) {
+    clearTimeout(el._t);
+    el._remain = ms;
+    if (!ms) return;
+    el._start = Date.now();
+    el._t = setTimeout(() => Notify.dismiss(el.id), ms);
+  }
+  function pause(el) {
+    if (!el._remain || el._paused) return;
+    el._paused = true; clearTimeout(el._t);
+    el._remain = Math.max(1500, el._remain - (Date.now() - el._start));
+  }
+  function resume(el) {
+    if (!el._paused) return;
+    el._paused = false;
+    if (el.matches(':hover') || el.contains(document.activeElement)) { el._paused = true; return; }
+    arm(el, el._remain);
+  }
+  function render(el, id, type, opts) {
+    el.dataset.type = type;
+    el._key = keyOf(type, opts);
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    const icon = type === 'loading' ? '<span class="spin" aria-hidden="true"></span>' : Icons.svg(ICON_NAME[type] || 'info');
+    const btns = (opts.undo ? `<button type="button" class="ti-btn ti-undo">${Icons.svg('undo-2')}Hoàn tác</button>` : '')
+      + (opts.action ? `<button type="button" class="ti-btn ti-action">${esc(opts.action.label)}</button>` : '');
+    el.innerHTML = `<span class="ti-icon">${icon}</span><div class="ti-body">${opts.title ? `<b>${esc(opts.title)}</b>` : ''}<span>${esc(opts.msg || '')}</span>`
+      + (btns ? `<div class="ti-acts">${btns}</div>` : '') + '</div>'
+      + (type === 'loading' ? '' : `<button type="button" class="ti-close" aria-label="Đóng thông báo" title="Đóng">${Icons.svg('x')}</button>`);
+    const close = el.querySelector('.ti-close');
+    if (close) close.onclick = () => Notify.dismiss(id);
+    const undo = el.querySelector('.ti-undo');
+    if (undo) undo.onclick = () => { undo.disabled = true; Notify.dismiss(id); opts.undo(); };
+    const act = el.querySelector('.ti-action');
+    if (act) act.onclick = () => { act.disabled = true; opts.action.run(); };
+    const t = durationOf(type, opts);
+    el.classList.toggle('toast-keep', t === 0 && type !== 'loading');
+    el._paused = false;
+    arm(el, t);
+  }
+  function create(region, id) {
+    const el = document.createElement('div');
+    el.id = id; el.className = 'toast-item';
+    el.addEventListener('mouseenter', () => pause(el));
+    el.addEventListener('mouseleave', () => resume(el));
+    el.addEventListener('focusin', () => pause(el));
+    el.addEventListener('focusout', () => setTimeout(() => resume(el), 0));
+    region.appendChild(el);
+    return el;
+  }
+  function pump() {
+    const region = regionEl();
+    if (!region) return;
+    while (queue.length && live(region).filter(c => !c.classList.contains('toast-keep')).length < MAX_VISIBLE) {
+      const q = queue.shift();
+      render(create(region, q.id), q.id, q.type, q.opts);
+    }
+  }
   const Notify = {
     show(o) {
-      const opts = typeof o === 'string' ? { msg: o } : o;
-      const id = opts.id || 't' + (++seq);
-      let el = document.getElementById(id);
-      const region = $('#toasts');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = id; el.className = 'toast-item';
-        region.appendChild(el);
-        // giữ tối đa 4 thông báo; thông báo không tự tắt (có bản mới…) không bị đẩy ra
-        const extra = [...region.children].filter(c => !c.classList.contains('toast-keep'));
-        while (region.children.length > 4 && extra.length) extra.shift().remove();
-      }
+      const opts = typeof o === 'string' ? { msg: o } : Object.assign({}, o);
       const type = opts.type || 'info';
-      el.dataset.type = type;
-      el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-      el.innerHTML = `<span class="ti-icon">${ICON[type]}</span><div class="ti-body">${opts.title ? `<b>${esc(opts.title)}</b>` : ''}<span>${esc(opts.msg || '')}</span>${opts.action ? `<button type="button" class="btn small ti-action">${esc(opts.action.label)}</button>` : ''}</div>
-        ${type === 'loading' ? '' : '<button class="ti-close" aria-label="Đóng thông báo">' + Icons.svg('x') + '</button>'}`;
-      const close = el.querySelector('.ti-close');
-      if (close) close.onclick = () => Notify.dismiss(id);
-      // opts.action = { label, run }: nút làm việc tiếp theo ngay trong thông báo (vd "Tải lại" khi có bản mới)
-      const act = el.querySelector('.ti-action');
-      if (act) act.onclick = () => { act.disabled = true; opts.action.run(); };
-      clearTimeout(el._t);
-      const t = opts.timeout ?? TIMEOUT[type];
-      el.classList.toggle('toast-keep', t === 0 && type !== 'loading');
-      if (t) el._t = setTimeout(() => Notify.dismiss(id), t);
+      const region = regionEl();
+      let id = opts.id || '';
+      let el = id ? document.getElementById(id) : null;
+      if (el && el.classList.contains('leaving')) { el.remove(); el = null; }
+      if (!el && !id) {
+        const same = region && live(region).find(c => c._key === keyOf(type, opts));
+        if (same) { el = same; id = same.id; }
+      }
+      id = id || 't' + (++seq);
+      if (!region) return id;
+      if (!el) {
+        const q = queue.find(x => x.id === id);
+        if (q) { q.type = type; q.opts = opts; return id; }
+        // đang hiện đủ: xếp hàng (thông báo đang tải hiện ngay — người dùng cần thấy việc đã bắt đầu)
+        const busy = live(region).filter(c => !c.classList.contains('toast-keep')).length >= MAX_VISIBLE;
+        if (busy && type !== 'loading') { queue.push({ id, type, opts }); return id; }
+        el = create(region, id);
+      }
+      render(el, id, type, opts);
       return id;
     },
     dismiss(id) {
+      const qi = queue.findIndex(x => x.id === id);
+      if (qi >= 0) { queue.splice(qi, 1); return; }
       const el = document.getElementById(id);
-      if (!el) return;
+      if (!el || el.classList.contains('leaving')) return;
+      clearTimeout(el._t);
       el.classList.add('leaving');
-      setTimeout(() => el.remove(), reduceMotion() ? 0 : 180);
+      setTimeout(() => { el.remove(); pump(); }, reduceMotion() ? 0 : 180);
     },
     async promise(p, m) {
       const id = Notify.show({ type: 'loading', msg: m.loading });
       try { const r = await p; Notify.show({ id, type: 'success', msg: typeof m.success === 'function' ? m.success(r) : m.success }); return r; }
       catch (e) { Notify.show({ id, type: 'error', msg: (m.error ? m.error + ': ' : '') + friendly(e) }); throw e; }
     },
+    get queued() { return queue.length; },
   };
 
   // ================================================================ vạch tiến trình

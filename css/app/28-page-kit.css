@@ -98,3 +98,4 @@ table.ftable tr.st-missing td:first-child { box-shadow: inset 3px 0 var(--missin
 @media (prefers-reduced-motion: reduce) {
   .sec-do input[role="switch"], .sec-do input[role="switch"]::before { transition: none; }
 }
+.field-err .ic { flex: none; margin-top: 1px; }

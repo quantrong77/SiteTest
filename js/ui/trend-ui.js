@@ -494,7 +494,7 @@
       if (eq) {
         T.eqId = eq.id; T.picked = [p.series]; T.autoPick = false; T.items = null; T.phases = null; T.lvl = '';
         locate(eq.id); syncLoc();
-      } else App.toast(`Chưa có thiết bị số chế tạo ${p.serial_no} trong CSDL`, true);
+      } else App.toast(`Chưa có thiết bị số chế tạo ${p.serial_no} trong CSDL`, 'warn');
     }
     if (!$('#trEq')) return; // đã chuyển trang trong lúc tải danh sách thiết bị
     loadTrend();

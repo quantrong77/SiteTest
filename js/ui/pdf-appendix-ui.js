@@ -33,7 +33,7 @@
     st.att.pdfAppx = st.att.pdfAppx || [];
     let n = 0;
     for (const f of files) {
-      if (!/\.pdf$/i.test(f.name)) { if (!quiet) A.toast(`${f.name}: chỉ đính kèm file PDF`, true); continue; }
+      if (!/\.pdf$/i.test(f.name)) { if (!quiet) A.toast(`${f.name}: chỉ đính kèm file PDF`, 'warn'); continue; }
       const ph = phasesOf ? cleanPhases(phasesOf(f)) : [];
       const old = st.att.pdfAppx.find(x => x.name === f.name && x.size === f.size);
       if (old) { if (ph.length) { old.phases = ph; A.persist(); } continue; }
@@ -92,7 +92,7 @@
     let k = 0;
     for (const x of used) {
       const rec = await FileStore.get(x.id).catch(() => null);
-      if (!rec) { A.toast(`Thiếu file phụ lục “${x.name}” trên máy này — BBTN xuất không có phụ lục này. Đính kèm lại.`, true); continue; }
+      if (!rec) { A.toast(`Thiếu file phụ lục “${x.name}” trên máy này — BBTN xuất không có phụ lục này. Đính kèm lại.`, 'warn'); continue; }
       const pages = await PdfText.renderPages(rec.bytes);
       if (!pages.length) continue;
       k++;

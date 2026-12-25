@@ -81,7 +81,7 @@
   // Một tệp .docx: báo cáo (section đầu) + BBTN dựng như nút Xuất BBTN
   async function exportSiteReport() {
     App.recompute();
-    if (separate()) { App.toast('Báo cáo hiện trường xuất một tệp kèm BBTN chung — chọn “BBTN chung 3 pha” ở bước 3 (KT) rồi xuất lại.', true); return; }
+    if (separate()) { App.toast('Báo cáo hiện trường xuất một tệp kèm BBTN chung — chọn “BBTN chung 3 pha” ở bước 3 (KT) rồi xuất lại.', 'warn'); return; }
     const built = await App.buildBbtn();
     if (!built) return;
     const input = siteReportInput();
