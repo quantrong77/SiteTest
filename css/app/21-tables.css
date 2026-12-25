@@ -1,7 +1,6 @@
 /* Tô xen kẽ dòng bảng, bảng đánh giá. Thứ tự nạp: src/index.css (giữ đúng thứ tự — quy tắc sau ghi đè quy tắc trước). */
 
 /* ===== Bảng dữ liệu: tô xen kẽ dòng chẵn / lẻ, chiều cao hàng vừa nội dung ===== */
-:root { --zebra: #f4f7fb; --row-hover: #eaf2fb; }
 table.ftable tbody tr:nth-child(even) > td, .raw tr:nth-child(even) > td, .tbl tbody tr:nth-child(even) > td,
 table.grid tbody tr:nth-child(even) > td:not(.calc):not(.na) { background: var(--zebra); }
 table.ftable tbody tr:hover > td { background: var(--row-hover); }

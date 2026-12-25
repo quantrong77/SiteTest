@@ -2372,7 +2372,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 358,
+   "lines": 379,
    "exports": [],
    "desc": ""
   },
@@ -2399,7 +2399,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 111,
+   "lines": 114,
    "exports": [
     "ReactPages"
    ],
@@ -2476,6 +2476,15 @@
    "lines": 122,
    "exports": [],
    "desc": ""
+  },
+  {
+   "id": "src/theme.ts",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 30,
+   "exports": [],
+   "desc": "Bảng màu giao diện (docs/KE_HOACH_GIAO_DIEN_V2.md): \"evn\" (xanh điện lực + cam, mặc định) · \"su\" (Sứ — slate + coban). Lưu theo máy (không phải dữ liệu biên bản). Đặt data-theme trên <html> trước khi vẽ để không nháy màu."
   },
   {
    "id": "tools/gsheet/apps-script/Code.gs",
@@ -6969,6 +6978,11 @@
    "kind": "uses"
   },
   {
+   "from": "src/app-shell.tsx",
+   "to": "src/theme.ts",
+   "kind": "uses"
+  },
+  {
    "from": "src/components/ui/button.tsx",
    "to": "src/lib/utils.ts",
    "kind": "uses"
@@ -6996,6 +7010,11 @@
   {
    "from": "src/main.tsx",
    "to": "src/sw-register.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "src/main.tsx",
+   "to": "src/theme.ts",
    "kind": "uses"
   },
   {

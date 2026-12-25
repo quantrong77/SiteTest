@@ -10,7 +10,7 @@
 | Tệp Nghiệp vụ (`domain`) | 109 tệp · 22.260 dòng |
 | Tệp Dữ liệu (`data`) | 19 tệp · 3.333 dòng |
 | Tệp Giao diện cổ điển (`ui`) | 60 tệp · 15.647 dòng |
-| Tệp Vỏ React (`react`) | 12 tệp · 1.212 dòng |
+| Tệp Vỏ React (`react`) | 13 tệp · 1.266 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 365 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
@@ -18,7 +18,7 @@
 | Global `window.X` khai báo | 194 |
 | Loại thiết bị | 8 |
 | Bảng / view / hàm SQL | 21 / 9 / 32 |
-| Cạnh `uses` / `db` | 669 / 52 |
+| Cạnh `uses` / `db` | 671 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
 
@@ -359,10 +359,10 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `src/app-shell.tsx` | 358 | — | button.tsx, nav-icons.tsx | 1 |  |
+| `src/app-shell.tsx` | 379 | — | button.tsx, nav-icons.tsx, theme.ts | 1 |  |
 | `src/components/ui/button.tsx` | 39 | — | utils.ts | 1 |  |
 | `src/lib/utils.ts` | 6 | — |  | 1 |  |
-| `src/main.tsx` | 111 | `ReactPages` | app-shell.tsx, nav-icons.tsx, react-pages.tsx, style-vars.ts, sw-register.ts | 1 |  |
+| `src/main.tsx` | 114 | `ReactPages` | app-shell.tsx, nav-icons.tsx, react-pages.tsx, style-vars.ts, sw-register.ts, theme.ts | 1 |  |
 | `src/nav-icons.tsx` | 77 | — |  | 5 | Icon thay chữ viết tắt đầu mục (XX, LS, NB, DB, KT, HT, ĐC, BC, PL…) trên thanh bên và ở tiêu đề trang. Hạng mục thí nghiệm đánh số 1…13 giữ số như BBTN. Mã cổ điển (js/ui/*.js) vẫn ghi chữ viết tắt trong <span class="secno">;… |
 | `src/pages/compare-page.tsx` | 117 | — | nav-icons.tsx | 2 | Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị. |
 | `src/pages/history-page.tsx` | 150 | — | nav-icons.tsx | 2 | Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại, hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào (lịch sử… |
@@ -371,6 +371,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `src/style-vars.ts` | 32 | — |  | 1 | CSP không cho style="…" trong HTML (style-src không có 'unsafe-inline'). Chuỗi HTML của js/ui ghi biến CSS động (độ rộng cột, mức thụt, phần trăm thanh tiến độ, góc xoay ảnh) ở data-sv="--tên:giá trị;--tên-2:…"; hàm này chép sang… |
 | `src/sw-register.ts` | 58 | — |  | 1 | Đăng ký service worker (dist/sw.js, sinh từ src/sw.js) và báo "Có bản mới" khi triển khai bản mới. Không tự tải lại trang: người dùng có thể đang nhập dở — chỉ tải lại khi họ bấm nút (số liệu đã lưu vào LocalStore lúc rời trang). Chạy… |
 | `src/sw.js` | 122 | — |  | — |  |
+| `src/theme.ts` | 30 | — |  | 2 | Bảng màu giao diện (docs/KE_HOACH_GIAO_DIEN_V2.md): "evn" (xanh điện lực + cam, mặc định) · "su" (Sứ — slate + coban). Lưu theo máy (không phải dữ liệu biên bản). Đặt data-theme trên <html> trước khi vẽ để không nháy màu. |
 
 ### Phiếu Google Sheet (`gsheet`)
 

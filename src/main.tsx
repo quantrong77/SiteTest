@@ -6,6 +6,7 @@ import { ReactPages } from './react-pages';
 import { watchHeads } from './nav-icons';
 import { registerServiceWorker } from './sw-register';
 import { watchStyleVars } from './style-vars';
+import { applyTheme, readTheme } from './theme';
 import './index.css';
 // danh sách script cổ điển: dev = từng file trong src/legacy-scripts.mjs; build = các gói của tools/legacy-bundle.mjs
 import legacyScripts from 'virtual:legacy-scripts';
@@ -31,6 +32,8 @@ if (framedByOtherSite()) {
 
 // biến CSS động của js/ui (data-sv) → element.style; bật trước khi vẽ shell và nạp mã cổ điển
 watchStyleVars();
+// bảng màu đã chọn trên máy này — đặt trước khi vẽ để không nháy màu
+applyTheme(readTheme());
 
 const rootElement = document.getElementById('app-root');
 if (!rootElement) throw new Error('Không tìm thấy vùng gắn ứng dụng #app-root');

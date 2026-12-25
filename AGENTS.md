@@ -79,6 +79,7 @@ Repo là **công khai**.
 - **Vùng file:** mỗi việc trong bảng phân công ghi rõ các file được sửa.
   - Cần sửa file ngoài vùng: sửa nhỏ, chỉ thêm, không tái cấu trúc, và ghi trong PR.
   - Các file dùng chung (`js/ui/app.js`, `index.html`, `css/app/*.css`, `README.md`, `test/harness.js`) hay xung đột: chỉ thêm đoạn mới, không sắp xếp lại; rebase lên `main` trước khi mở PR.
+    Ngoại lệ: nhánh `claude/giao-dien-v2` (X53) được chủ dự án cho sửa và sắp xếp lại các file này; trong lúc nhánh còn mở không nhận việc giao diện khác.
 - **Review chéo:** PR của Codex và của Gemini do Claude Code review; PR của Claude Code do Codex review; chủ dự án duyệt và gộp. Review tập trung vào lỗi đúng/sai, ranh giới lớp, dữ liệu nhạy cảm, test ảnh chụp.
 - **Xong việc:**
   - Cập nhật trạng thái trong `docs/PHAN_CONG.md`.

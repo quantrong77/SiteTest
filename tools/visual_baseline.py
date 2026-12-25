@@ -280,6 +280,8 @@ def capture(args):
                 ctx.route('**/*', route)
                 # localStorage trống trước khi script của app chạy (app tự lưu lại khi rời trang nên không xóa sau được)
                 ctx.add_init_script('try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}')
+                if args.theme:  # bảng màu (src/theme.ts) — đặt sau khi xóa để app đọc được lúc khởi động
+                    ctx.add_init_script("try { localStorage.setItem('bbtn-ui.theme', %r); } catch (e) {}" % args.theme)
                 # vi phạm CSP (khi chạy trên máy chủ có public/_headers, vd. wrangler dev): kể cả chế độ Report-Only
                 ctx.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', "
                                     "e => window.__csp.push(e.effectiveDirective + ' ← ' + (e.blockedURI || 'inline')))")
@@ -369,6 +371,7 @@ def main():
     c.add_argument('out', nargs='?')
     c.add_argument('--url')
     c.add_argument('--widths', help='chụp ở các độ rộng khác (px, phân cách bằng dấu phẩy), vd: 640,720,1010 — khi sửa mốc @media')
+    c.add_argument('--theme', help='bảng màu giao diện: evn (mặc định) hoặc su')
     c.add_argument('--only', help='chỉ chụp các màn có tên bắt đầu bằng (phân cách bằng dấu phẩy), vd: mba,catalog')
     k = sub.add_parser('compare')
     k.add_argument('old')

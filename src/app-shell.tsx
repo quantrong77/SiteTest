@@ -1,7 +1,8 @@
 import { navIcon } from './nav-icons';
-import { ChevronDown, ChevronsLeft, ChevronsRight, Database, FileSpreadsheet, FileText, FolderOpen, HelpCircle, Menu, Plus, Save } from 'lucide-react';
+import { Check, ChevronDown, ChevronsLeft, ChevronsRight, Database, FileSpreadsheet, FileText, FolderOpen, HelpCircle, Menu, Palette, Plus, Save } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { THEMES, applyTheme, readTheme, type ThemeId } from './theme';
 
 // Trạng thái giao diện theo từng máy (không phải dữ liệu biên bản) — localStorage có thể bị chặn nên luôn bọc try/catch
 const LS_SIDEBAR = 'bbtn-ui.sidebar';
@@ -38,7 +39,7 @@ interface Navigation { items: NavItem[]; progressHTML: string }
 interface NavGroup { id: string; label: string; hint: string; tone: string; collapsible: boolean; items: NavItem[] }
 interface NavZone { id: string; label: string; hint: string; groups: NavGroup[] }
 interface SidebarState { collapsed: boolean; width: number }
-interface MenuItem { label: string; hint?: string; act?: string; nav?: string; icon?: ReactNode }
+interface MenuItem { label: string; hint?: string; act?: string; nav?: string; icon?: ReactNode; onSelect?: () => void; checked?: boolean }
 type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost';
 
 function readJson<T extends object>(key: string, fallback: T): T {
@@ -169,7 +170,7 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
 }
 
 // Nút có menu thả xuống; mục menu mang data-act / data-nav của mã cũ (app.js onClick bắt theo ủy quyền sự kiện)
-function MenuButton({ label, icon, variant = 'outline', items, title }: { label: string; icon: ReactNode; variant?: ButtonVariant; items: MenuItem[]; title?: string }) {
+function MenuButton({ label, icon, variant = 'outline', items, title, iconOnly = false }: { label: string; icon: ReactNode; variant?: ButtonVariant; items: MenuItem[]; title?: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -184,7 +185,7 @@ function MenuButton({ label, icon, variant = 'outline', items, title }: { label:
     };
     document.addEventListener('pointerdown', onDoc);
     document.addEventListener('keydown', onKey);
-    rootRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    rootRef.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
     return () => {
       document.removeEventListener('pointerdown', onDoc);
       document.removeEventListener('keydown', onKey);
@@ -195,31 +196,50 @@ function MenuButton({ label, icon, variant = 'outline', items, title }: { label:
     if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     if (!rootRef.current) return;
-    const list = [...rootRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const list = [...rootRef.current.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
     const i = list.indexOf(document.activeElement as HTMLElement);
     list[(i + (event.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus();
   };
 
   return (
     <div className="menu-root" ref={rootRef}>
-      <Button variant={variant} size="sm" type="button" aria-haspopup="menu" aria-expanded={open} title={title} onClick={() => setOpen(v => !v)}>
-        {icon}<span className="btn-label">{label}</span><ChevronDown className="menu-caret" aria-hidden="true" />
-      </Button>
+      {iconOnly ? (
+        <Button className="h-9 w-9 shrink-0 p-0" variant={variant} size="icon" type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={title}
+          onClick={() => setOpen(v => !v)}>{icon}</Button>
+      ) : (
+        <Button variant={variant} size="sm" type="button" aria-haspopup="menu" aria-expanded={open} title={title} onClick={() => setOpen(v => !v)}>
+          {icon}<span className="btn-label">{label}</span><ChevronDown className="menu-caret" aria-hidden="true" />
+        </Button>
+      )}
       {open && (
         <div className="menu-pop" role="menu" onKeyDown={onMenuKey}>
           {items.map(item => (
-            <button key={item.label} type="button" role="menuitem" className="menu-item" data-act={item.act} data-nav={item.nav}
-              onClick={() => setTimeout(() => setOpen(false), 0)}>
+            <button key={item.label} type="button" role={item.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={item.checked}
+              className="menu-item" data-act={item.act} data-nav={item.nav}
+              onClick={() => { item.onSelect?.(); setTimeout(() => setOpen(false), 0); }}>
               {item.icon}
               <span>
                 <span className="menu-item-label">{item.label}</span>
                 {item.hint && <span className="menu-item-hint">{item.hint}</span>}
               </span>
+              {item.checked && <Check className="menu-item-check" aria-hidden="true" />}
             </button>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+// Chọn bảng màu (src/theme.ts): Điện lực (mặc định) · Sứ
+function ThemeMenu() {
+  const [theme, setTheme] = useState<ThemeId>(() => readTheme());
+  const pick = (id: ThemeId) => { applyTheme(id, true); setTheme(id); };
+  return (
+    <MenuButton label="Bảng màu giao diện" iconOnly variant="ghost" icon={<Palette />} title="Bảng màu giao diện" items={THEMES.map(t => ({
+      label: t.label, hint: t.hint, checked: theme === t.id, onSelect: () => pick(t.id),
+      icon: <span className="theme-swatch" aria-hidden="true" data-sv={`--sw-a:${t.swatch[0]};--sw-b:${t.swatch[1]}`} />,
+    }))} />
   );
 }
 
@@ -319,6 +339,7 @@ export function AppShell() {
             </Button>
             <div className="record" id="recordChip" aria-live="polite" aria-label="Biên bản đang lập" />
             <div className="account" id="account" />
+            <ThemeMenu />
             <Button className="h-9 w-9 shrink-0 p-0" variant="ghost" size="icon" data-act="help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng (phím F1)">
               <HelpCircle />
             </Button>

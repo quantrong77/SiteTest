@@ -89,4 +89,41 @@
   --font: "Be Vietnam Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
   --num: var(--font);
   --mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+
+  /* ---- Vai trò giao diện v2 (docs/KE_HOACH_GIAO_DIEN_V2.md): mã dùng các biến này, bảng màu chỉ đổi giá trị ---- */
+  --side-bg: var(--brand-50);           /* thân thanh bên */
+  --side-head-bg: var(--brand-900);     /* đầu thanh bên (logo) */
+  --side-head-ink: var(--on-dark);
+  --side-head-sub: var(--top-ink);
+  --side-head-line: var(--spark);       /* vạch dưới đầu thanh bên */
+  --side-head-hover: rgb(255 255 255 / 14%);
+  --mark-bg: var(--spark);              /* ô logo */
+  --mark-ink: var(--brand-900);
+  --btn-primary-bg: var(--spark);       /* MỘT nút chính mỗi màn (Xuất BBTN) */
+  --btn-primary-line: var(--spark-strong);
+  --btn-primary-ink: var(--spark-ink);
+  --btn-primary-hover: var(--spark-strong);
+  --header-line: var(--brand-900);      /* vạch trên cùng của thanh trên */
+  --zebra: #f4f7fb; --row-hover: #eaf2fb;
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+  --fs-xl: 24px;
+}
+
+/* ---- Bảng màu "Sứ" (hiện đại): slate + coban, thanh bên sáng. Màu Đạt / Cảnh báo / Không đạt / Thiếu giữ nguyên.
+   Chọn ở đầu trang (src/theme.ts), lưu theo máy. Tương phản đã kiểm ≥ 4,5:1 cho chữ thường. ---- */
+:root[data-theme="su"] {
+  --brand-900: #1b2330; --brand-800: #3046b8; --brand-700: #3b5bdb; --brand-200: #c5cff5; --brand-100: #e8ecfc; --brand-50: #f5f7fe;
+  --evn-navy: #3046b8; --evn-red: #e03131; --evn-navy-50: #eef1fd;
+  --spark: #3b5bdb; --spark-strong: #3049c4; --spark-bg: #e8ecfc; --spark-ink: #ffffff;
+  --bg: #f5f6f8; --panel: #ffffff; --surface-2: #f5f6f8;
+  --ink: #1b2330; --ink-2: #343e4d; --muted: #5b6573; --faint: #5f6b7a;
+  --line: #e1e5ea; --line-strong: #c9d0d9; --line-soft: #eceff3; --calc: #f2f4f7;
+  --live: #12b886; --live-strong: #0b7a59; --live-tint: #e6fcf5;
+  --top: #1b2330; --top-ink: #eef1f5;
+  --zebra: #f8f9fb; --row-hover: #eef1fd;
+  --side-bg: #fbfbfc; --side-head-bg: #ffffff; --side-head-ink: var(--ink); --side-head-sub: var(--muted);
+  --side-head-line: var(--line); --side-head-hover: var(--brand-50);
+  --mark-bg: var(--brand-700); --mark-ink: #ffffff;
+  --header-line: transparent;
+  --shadow-0: 0 1px 2px rgba(27, 35, 48, .06), 0 1px 3px rgba(27, 35, 48, .05);
 }

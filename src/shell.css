@@ -58,9 +58,7 @@ body {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--fs-xs);
 }
 
 .sidenav {
@@ -113,9 +111,7 @@ body {
 .workspace-sidebar .nav-group {
   margin: 17px 6px 5px 7px;
   color: var(--muted);
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: var(--fs-xs);
 }
 
 /* Ba vùng thanh bên: Công việc · Biên bản đang mở (các bước luồng) · Tra cứu & công cụ */
@@ -677,7 +673,8 @@ body.is-resizing {
   box-shadow: var(--shadow-1);
 }
 
-.actions-export .menu-pop {
+.actions-export .menu-pop,
+.header-main .menu-pop {
   right: 0;
   left: auto;
 }
@@ -826,15 +823,15 @@ button.bg-primary { font-weight: 600; }
 
 /* ---------- Nhận diện ngành điện: xanh điện lực + cam (biến ở css/app/01-tokens.css) ---------- */
 /* Đầu thanh bên: nền xanh điện lực đậm, vạch cam; biểu tượng máy biến áp trên nền cam */
-.sidebar-brand { background: var(--brand-900); border-bottom: 3px solid var(--spark); }
-.sidebar-brand .brand-title { color: var(--on-dark); }
-.sidebar-brand .brand-sub { color: var(--top-ink); opacity: .85; }
-.sidebar-brand .brand-mark { background: var(--spark); color: var(--brand-900); box-shadow: 0 2px 6px rgb(0 0 0 / 25%); }
-.sidebar-brand .sidebar-collapse { color: var(--top-ink); }
-.sidebar-brand .sidebar-collapse:hover { border-color: transparent; background: rgb(255 255 255 / 14%); color: var(--on-dark); }
+.sidebar-brand { background: var(--side-head-bg); border-bottom: 3px solid var(--side-head-line); }
+.sidebar-brand .brand-title { color: var(--side-head-ink); }
+.sidebar-brand .brand-sub { color: var(--side-head-sub); opacity: .85; }
+.sidebar-brand .brand-mark { background: var(--mark-bg); color: var(--mark-ink); box-shadow: 0 2px 6px rgb(0 0 0 / 18%); }
+.sidebar-brand .sidebar-collapse { color: var(--side-head-sub); }
+.sidebar-brand .sidebar-collapse:hover { border-color: transparent; background: var(--side-head-hover); color: var(--side-head-ink); }
 .sidebar-brand .sidebar-collapse:focus-visible { outline-color: var(--spark); }
 /* Thân thanh bên nền xanh rất nhạt; mục đang chọn: vạch cam bên trái, chữ xanh đậm */
-.workspace-sidebar { background: var(--brand-50); }
+.workspace-sidebar { background: var(--side-bg); }
 .workspace-sidebar .nav-item.active {
   border-color: var(--brand-200);
   background: var(--brand-100);
@@ -844,12 +841,12 @@ button.bg-primary { font-weight: 600; }
 }
 .workspace-sidebar .nav-item.active .nav-no { color: var(--brand-800); font-weight: 700; }
 /* Thanh trên: vạch xanh điện lực */
-.shell-header { border-top: 3px solid var(--brand-900); }
+.shell-header { border-top: 3px solid var(--header-line); }
 /* Hành động chính "Xuất BBTN": nền cam, chữ xanh đậm (tương phản ≈ 7:1); các nút chính khác giữ xanh điện lực */
 .actions-export button[data-act="docx"],
-.btn.primary[data-act="docx"] { background: var(--spark); border-color: var(--spark-strong); color: var(--spark-ink); }
+.btn.primary[data-act="docx"] { background: var(--btn-primary-bg); border-color: var(--btn-primary-line); color: var(--btn-primary-ink); }
 .actions-export button[data-act="docx"]:hover,
-.btn.primary[data-act="docx"]:hover { background: var(--spark-strong); color: var(--spark-ink); }
+.btn.primary[data-act="docx"]:hover { background: var(--btn-primary-hover); color: var(--btn-primary-ink); }
 .actions-export button[data-act="docx"]:focus-visible { outline: 2px solid var(--brand-900); outline-offset: 2px; }
 
 /* Thanh thông tin BBTN, mẫu chung 3 pha: S/N từng máy A, B, C — vạch màu pha bên trái */
@@ -871,7 +868,7 @@ button.bg-primary { font-weight: 600; }
 /* Thanh "Phiên hiện tại" (C105): thiết bị · S/N · pha · ngày · loại thí nghiệm · tình trạng lưu; "Phiên khác" mở phiên lịch sử */
 .sess-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sess-now { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill);
-  background: var(--evn-red); color: var(--on-dark); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  background: var(--evn-red); color: var(--on-dark); font-size: var(--fs-2xs); font-weight: 700; }
 .sess-now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--panel); box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
 .record .sess-edit { flex-wrap: nowrap; gap: 0; min-width: 0; overflow: hidden; }
 .sess-dev {
@@ -885,7 +882,7 @@ button.bg-primary { font-weight: 600; }
   font-weight: 700;
 }
 .sess-f { display: inline-flex; flex-direction: column; justify-content: center; min-width: 0; padding: 0 8px; border-left: 1px solid var(--line-soft); line-height: 1.15; }
-.sess-f small { font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.sess-f small { font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .sess-f b { font-size: var(--fs-sm); font-weight: 700; color: var(--evn-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sess-f.chip-sn { padding-left: 10px; }
 .sess-db { flex-shrink: 0; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 600; white-space: nowrap; }
@@ -900,7 +897,7 @@ button.bg-primary { font-weight: 600; }
 .sess-menu[open] > summary { background: var(--evn-navy-50); }
 .sess-list { position: absolute; z-index: var(--z-overlay); top: calc(100% + 6px); left: 0; width: 300px; max-height: 340px; overflow: auto; padding: 6px;
   border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-1); }
-.sess-list-head { padding: 4px 8px 6px; font-size: var(--fs-2xs); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.sess-list-head { padding: 4px 8px 6px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .sess-item { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-md); background: transparent;
   font: inherit; font-size: var(--fs-xs); color: var(--ink-2); text-align: left; cursor: pointer; }
 .sess-item b { color: var(--evn-navy); }
@@ -1039,3 +1036,8 @@ html.is-touch select, html.is-touch textarea { font-size: var(--fs-md); }
   html.has-bnav .workspace-sidebar { bottom: var(--bnav-h, 0px); }
 }
 @media print { .bnav { display: none !important; } }
+
+/* Chọn bảng màu (src/app-shell.tsx ThemeMenu): mẫu màu hai nửa, dấu chọn bên phải */
+.theme-swatch { width: 22px; height: 22px; flex: none; border-radius: var(--r-pill); border: 1px solid var(--line-strong);
+  background: linear-gradient(135deg, var(--sw-a) 0 50%, var(--sw-b) 50% 100%); }
+.menu-item .menu-item-check { margin-left: auto; color: var(--accent); }
