@@ -45,7 +45,7 @@ flowchart LR
     st[("Storage<br/>BBTN gốc, tài liệu, ảnh")]
     fn["Edge Function backup<br/>+ pg_cron"]
   end
-  cdn["CDN jsdelivr<br/>PDF.js, Tesseract, three.js"]
+  cdn["CDN jsdelivr<br/>dữ liệu ngôn ngữ OCR"]
   gdrive[("Google Drive<br/>bản sao lưu")]
   gsheet["Google Sheet + Apps Script<br/>Phiếu hiện trường"]
   qltn["QLTN của đơn vị<br/>(chỉ qua dấu trang, người dùng tự lưu)"]
@@ -349,7 +349,7 @@ Lưu biên bản hiện trường **chỉ qua RPC `save_session`** (không `inse
 |---|---|---|
 | `localStorage` khóa `bbtn-mba.*` | biên bản đang nhập, mẫu / file xuất xưởng tự nạp, bản sao tiêu chí / hệ số / thư viện để dùng offline, hàng chờ hiện trường (`bbtn-mba.fsync`), cấu hình Supabase | chỉ `LocalStore` |
 | IndexedDB | tệp đính kèm lớn (SFRA .docx có ảnh, PDF) | `FileStore` |
-| Cache service worker | tệp app, thư viện CDN có phiên bản | `src/sw.js` |
+| Cache service worker | tệp app, thư viện `lib/` và dữ liệu OCR trên CDN có phiên bản | `src/sw.js` |
 
 ### 7.5 Migration
 28 tệp trong `supabase/migrations/` (tên `YYYYMMDDHHMMSS_mo_ta.sql`), chủ dự án **tự chạy** trên Supabase SQL Editor; không sửa migration đã gộp; mỗi bảng mới phải có RLS. Truy vấn chỉ đọc hỗ trợ dọn dữ liệu: `supabase/queries/`. Kiểm thử SQL chạy trên PGlite (`test/pg-harness.js`).
@@ -363,7 +363,8 @@ Lưu biên bản hiện trường **chỉ qua RPC `save_session`** (không `inse
 | Google Sheet | đọc (tải .xlsx), Apps Script riêng | Web App Apps Script, `google.script.run` | Khung Apps Script chặn micro trang → dùng micro bàn phím |
 | QLTN | chép sang / tải về | dấu trang chạy trong trang QLTN do người dùng mở; `bbtn.py` trên máy | Không gửi tới máy chủ QLTN, không bấm lưu / ký thay người dùng |
 | App DGA | nhận | `postMessage` giao thức `sitetest-dga/1`, kiểm tra nguồn và làm sạch (`DgaBridge`) | Bảng kết quả dầu + BBTN dầu .docx |
-| CDN jsdelivr | tải khi dùng | PDF.js 3.11.174, Tesseract.js 7, three.js (ghim phiên bản) | Lưu sẵn bởi service worker sau lần đầu |
+| Thư viện tải khi dùng | cùng app, `public/lib/` | PDF.js 3.11.174, Tesseract.js 7.0.0 (+ lõi LSTM), three.js 0.160.0; phiên bản nằm trong tên thư mục | Không lưu sẵn (~15 MB); service worker lưu sau lần dùng đầu |
+| CDN jsdelivr | tải khi dùng | Chỉ dữ liệu ngôn ngữ OCR (`eng`, `vie`) — dữ liệu, không phải mã | Lưu bởi service worker sau lần đầu |
 
 ## 9. Chất lượng và kiểm thử
 
@@ -388,6 +389,9 @@ Test dùng **số liệu giả**; repo công khai nên không có số chế t�
 - Chỉ anon / publishable key ở trình duyệt; không bao giờ `service_role`. Bí mật sao lưu (Google OAuth, `BACKUP_CRON_SECRET`) nằm ở Supabase Secrets, chủ dự án tự nhập.
 - RLS cho mọi bảng; tài khoản mới chờ duyệt; xóa danh mục chỉ admin; vai trò Hiện trường chỉ thấy biên bản được giao.
 - Không script nội tuyến, không `onclick=`; CSP liệt kê nguồn ngoài; dữ liệu nhận qua `postMessage` được kiểm tra nguồn và làm sạch.
+- Mã chỉ chạy từ chính app (`script-src 'self'`): thư viện tải khi dùng nằm trong `public/lib/`, không nạp script từ CDN; CDN chỉ cấp dữ liệu ngôn ngữ OCR.
+- SheetJS ≥ 0.20.2 (lỗ hổng CVE-2023-30533, CVE-2024-22363 khi đọc file xlsx độc); PDF.js mở với `isEvalSupported: false` (CVE-2024-4367). `test/headers.test.js` kiểm cả hai.
+- Phiếu hiện trường (Apps Script): chữ có dạng công thức (`=…`, `@…`, `+A1`) được ghi kèm `'` để Sheets giữ là chữ (`cellSafe`, `Code.gs`).
 - File người dùng đọc tại chỗ (OCR, PDF, máy đo) không gửi đi.
 
 ## 11. Sẵn sàng production

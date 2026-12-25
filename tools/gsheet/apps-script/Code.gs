@@ -643,6 +643,14 @@ function taoPhieu() {
   }
 }
 
+// Chữ ghi vào ô Sheet: chữ mở đầu bằng = hoặc @, hoặc +/- rồi tới ký tự không phải số, được Sheets hiểu là công thức
+// (=IMPORTXML(…) gửi dữ liệu ra ngoài khi người khác mở phiếu). Thêm ' phía trước để Sheets giữ nguyên là chữ; Sheets
+// không hiện và không trả dấu ' này khi đọc lại, nên so xung đột vẫn đúng. Số âm/dương (-5, +1,2) giữ nguyên là số.
+function cellSafe(v) {
+  if (typeof v !== 'string') return v;
+  return /^[=@]/.test(v) || /^[+\-][^\d.,]/.test(v) ? "'" + v : v;
+}
+
 // Tạo phiếu từ tab mẫu (HOME trên máy tính và form điện thoại cùng dùng). Lỗi nhập → Error có lời nhắn cho người dùng.
 // o: { tram, thietbi, mau (nhãn mẫu), chuky (nhãn hoặc mã), ngay (Date), nguoi }
 function createPhieu(ss, o) {
@@ -664,7 +672,7 @@ function createPhieu(ss, o) {
   var sh = src.copyTo(ss).setName(name);
   sh.showSheet();
   var values = sh.getRange(1, 1, sh.getLastRow(), C0 - 1 + NV).getValues();
-  var put = function (r, x) { if (r) sh.getRange(r, C0).setValue(x); };
+  var put = function (r, x) { if (r) sh.getRange(r, C0).setValue(cellSafe(x)); };
   put(infoRow(values, 'id'), name); put(infoRow(values, 'tram'), tram); put(infoRow(values, 'thietbi'), tb);
   put(infoRow(values, 'chuky'), cycleLabel(code)); put(infoRow(values, 'ngay'), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'));
   put(infoRow(values, 'nguoi'), nguoi);

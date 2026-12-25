@@ -280,7 +280,7 @@
    "kind": "module",
    "layer": "vendor",
    "type": null,
-   "lines": 22,
+   "lines": 24,
    "exports": [
     "XLSX"
    ],
@@ -1546,18 +1546,18 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 120,
+   "lines": 125,
    "exports": [
     "Ocr"
    ],
-   "desc": "Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu. Thư viện và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB) chỉ tải khi dùng lần đầu, sau đó trình duyệt lưu đệm. Ảnh được phóng to, chuyển xám, giãn độ…"
+   "desc": "Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu. Thư viện (public/lib, cùng app) và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB, từ cdn.jsdelivr.net) chỉ tải khi dùng lần đầu, sau đó lưu đệm. Ảnh…"
   },
   {
    "id": "js/data/pdf-text.js",
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 233,
+   "lines": 237,
    "exports": [
     "PdfText"
    ],
@@ -2464,7 +2464,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 118,
+   "lines": 122,
    "exports": [],
    "desc": ""
   },
@@ -2473,7 +2473,7 @@
    "kind": "module",
    "layer": "gsheet",
    "type": null,
-   "lines": 764,
+   "lines": 772,
    "exports": [],
    "desc": "Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích \"Tạo phiếu\" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn…"
   },

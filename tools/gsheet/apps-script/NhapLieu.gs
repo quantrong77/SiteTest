@@ -272,7 +272,7 @@ function apiSave(name, edits) {
     var values = formValues(sh);
     var t = templateById(String(values[0][0]).split('|')[1]);
     var res = formApply(values, edits);
-    res.writes.forEach(function (w) { sh.getRange(w.row, w.col).setValue(w.val); });
+    res.writes.forEach(function (w) { sh.getRange(w.row, w.col).setValue(cellSafe(w.val)); });
     res.toggles.forEach(function (x) { showSection(sh, x.row, x.on); });
     var p = res.writes.length ? updateProgress(ss, sh) : progressOf(values);
     if (res.writes.length) writeEval(sh);

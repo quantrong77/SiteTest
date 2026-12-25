@@ -17,7 +17,7 @@ Kiến trúc và tính năng: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md); ai gọi a
     Khi sửa một file `js/`, thêm dòng đầu `// @ts-check` và chú thích kiểu JSDoc nếu được; kiểu của mô-đun gắn `window` khai báo ở `types/globals.d.ts`.
   - Trang React nhúng vào trang cổ điển: `app.js` vẽ khung `data-react-page="<tên>"` rồi gọi `ReactPages.mount(tên, khung, props)`; đăng ký trang trong `src/react-pages.tsx`, viết trang trong `src/pages/`. Nút trong trang React dùng `data-nav` / `data-act` như mã cũ.
   - `npm run typecheck` (tsc, không biên dịch) phải sạch; CI chạy sau `npm test`.
-- Thư viện vendor trong `js/vendor/` (JSZip, SheetJS, supabase-js); thư viện tải khi dùng chỉ từ CDN jsdelivr, ghim phiên bản.
+- Thư viện vendor trong `js/vendor/` (JSZip, SheetJS, supabase-js); thư viện tải khi dùng (PDF.js, Tesseract, three.js) trong `public/lib/<gói>@<phiên bản>/`, không nạp script từ CDN (CSP `script-src 'self'`).
 - Giao diện, chú thích mã, câu chữ trong app: **tiếng Việt**.
 
 ## Ba lớp — không được gọi tắt

