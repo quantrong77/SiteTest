@@ -9,8 +9,8 @@
 |---|---:|
 | Tệp Nghiệp vụ (`domain`) | 109 tệp · 22.260 dòng |
 | Tệp Dữ liệu (`data`) | 19 tệp · 3.333 dòng |
-| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.713 dòng |
-| Tệp Vỏ React (`react`) | 13 tệp · 1.266 dòng |
+| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.717 dòng |
+| Tệp Vỏ React (`react`) | 13 tệp · 1.283 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 365 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
@@ -294,7 +294,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `js/ui/icons.js` | 41 | `Icons` |  | 19 | Icon SVG cho mô-đun giao diện cổ điển (chuỗi HTML) — cùng bộ nét với vỏ React (lucide, giấy phép ISC). Thay các ký tự dùng làm icon (› ‹ × ✓ ✕ ✎ ▾ ▸ ⚠ ○ ●): ký tự hiển thị khác nhau theo phông, không căn giữa được và trình đọc màn hình… |
+| `js/ui/icons.js` | 42 | `Icons` |  | 19 | Icon SVG cho mô-đun giao diện cổ điển (chuỗi HTML) — cùng bộ nét với vỏ React (lucide, giấy phép ISC). Thay các ký tự dùng làm icon (› ‹ × ✓ ✕ ✎ ▾ ▸ ⚠ ○ ●): ký tự hiển thị khác nhau theo phông, không căn giữa được và trình đọc màn hình… |
 | `js/ui/tip.js` | 21 | `Tip` | Icons | 7 | Tip có chủ đích: phần giải thích không cần đọc mỗi lần nằm trong bong bóng sau nút ⓘ, màn hình chỉ giữ việc cần làm. Đóng / mở, Esc, bấm ra ngoài: js/ui/tips-ui.js (dùng chung với bộ tự thu gọn đoạn dài còn sót). Tip.icon(html, label) →… |
 | `js/ui/states.js` | 110 | `States` | AuthUI, Icons | 15 | Trạng thái chung của trang (GĐ 5, docs/KE_HOACH_PRODUCTION.md): đang tải / rỗng / lỗi theo một mẫu — nói rõ việc gì xảy ra và bấm gì tiếp. Lỗi tải dữ liệu không được hiện như danh sách rỗng ("Chưa có…"): dùng States.error có nút Thử… |
 | `js/ui/a11y.js` | 74 | `A11y` |  | 1 | Truy cập (GĐ 6, docs/KE_HOACH_PRODUCTION.md): - vùng cuộn (bảng rộng trên điện thoại, khung có thanh cuộn) không có ô nhập / nút bên trong → nhận tiêu điểm bàn phím (tabindex="0", role="region", tên từ tiêu đề gần nhất) để cuộn được… |
@@ -355,13 +355,13 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/guide-ui.js` | 261 | `GuideUI` | DB, LocalStore, PdfText, EquipmentTypes, App, AppDialog, HelpUI, Workflow | 1 | Bước 2 "Hướng dẫn đo" của mỗi hạng mục: nội dung Markdown có hình (mặc định theo loại thiết bị — EquipmentTypes.guide), Admin chỉnh cho đơn vị (lưu bảng workflow_guides) và khôi phục mặc định. Hình nằm trong kho file riêng tư của CSDL… |
 | `js/ui/home-ui.js` | 119 | `HomeUI` | DB, Common, EquipmentTypes, App, FieldSyncUI, Icons, States | 1 | Trang chính "Thí nghiệm hiện trường" (C107 GĐ 0.4): chọn loại thiết bị để lập biên bản mới, tiếp tục biên bản đang mở, biên bản gần đây trong CSDL (mọi loại, lọc theo loại). Loại chưa có gói hiện mờ "sắp có" (EquipmentTypes.catalog()).… |
 | `js/ui/react-bridge.js` | 105 | `ReactBridge` | DB, LocalStore, Common, Compare, Criteria, Readiness, SiteReport, App, States, TrendInlineUI, ReactPages | 1 | Cầu nối trang React của luồng C105 (bước 2 LS, bước 5 ĐC, bước 8 BC): app.js vẽ khung <section data-react-page="…">, mô-đun này gom dữ liệu của biên bản đang mở (qua window.App) thành props và gọi window.ReactPages.mount. Tách khỏi… |
-| `js/ui/app.js` | 2239 | `App` | DB, DocxTemplate, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FindingKind, QD, Readiness, Records … (+40) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
+| `js/ui/app.js` | 2242 | `App` | DB, DocxTemplate, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FindingKind, QD, Readiness, Records … (+40) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
 
 ### Vỏ React (`react`)
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `src/app-shell.tsx` | 379 | — | button.tsx, nav-icons.tsx, theme.ts | 1 |  |
+| `src/app-shell.tsx` | 396 | — | button.tsx, nav-icons.tsx, theme.ts | 1 |  |
 | `src/components/ui/button.tsx` | 39 | — | utils.ts | 1 |  |
 | `src/lib/utils.ts` | 6 | — |  | 1 |  |
 | `src/main.tsx` | 114 | `ReactPages` | app-shell.tsx, nav-icons.tsx, react-pages.tsx, style-vars.ts, sw-register.ts, theme.ts | 1 |  |

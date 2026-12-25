@@ -41,13 +41,13 @@ Tài khoản vai trò **Hiện trường** chỉ thấy Trang chủ, Khởi tạ
 
 ## Bắt đầu nhanh: lập một biên bản
 
-![Màn hình chính: thanh bên theo 8 bước, thanh Phiên hiện tại, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
+![Màn hình chính: thanh bên theo 8 bước, thanh biên bản đang lập, thanh công cụ, hạng mục đang nhập và khung Tài liệu tham khảo](img/01-man-hinh-chinh.webp)
 
 1. **Bước 1–2** (thiết bị chưa có dữ liệu): nạp test report ở `XX`, BBTN cũ ở `NB`.
 2. **Bước 3:** **Mới** (mở trang chính) → bấm ô **Máy biến áp** → khởi tạo 4 bước.
 3. **Bước 4:** mỗi hạng mục: **Hướng dẫn đo** → **Nhập số liệu** → **Đánh giá**.
 4. **Bước 5–7:** `ĐC` đối chiếu → `Σ` **Điền kết luận tự động** → `↗` xu hướng.
-5. **Bước 8:** **Xuất BBTN .docx** hoặc `BC` báo cáo; **Lưu ▾** → CSDL / file .json.
+5. **Bước 8:** **Xuất BBTN** (.docx) hoặc `BC` báo cáo; **Lưu ▾** → CSDL / file .json.
 
 > **Lưu ý:** app tự lưu bản đang nhập trên trình duyệt của máy này. Dùng máy khác: lưu CSDL hoặc .json.
 
@@ -59,12 +59,13 @@ Tài khoản vai trò **Hiện trường** chỉ thấy Trang chủ, Khởi tạ
 
 | Thành phần | Thao tác |
 |---|---|
-| Ký hiệu máy cắt cạnh hạng mục | hở: chưa nhập · xanh: Đạt · vàng: Cần xem xét · đỏ gạch: Không đạt |
-| Thanh bên | **«** / **Ctrl+B** thu gọn; kéo mép để đổi rộng; bấm tên nhóm để đóng / mở |
-| Thanh công cụ | **Mới** (về trang chính, chọn loại) · **Mở ▾** · **Lưu ▾** · **Xuất BBTN .docx** · **Xuất khác ▾** |
+| Ký hiệu máy cắt cạnh hạng mục (vùng **Biên bản đang mở**) | hở: chưa nhập · xanh: Đạt · vàng: Cần xem xét · đỏ gạch: Không đạt; chấm tròn: trang không có kết quả đánh giá |
+| Thanh bên | **«** / **Ctrl+B** thu gọn; kéo mép để đổi rộng; bấm tên nhóm để đóng / mở; **Tra cứu & công cụ** mặc định thu gọn, bấm tiêu đề để mở |
+| Thanh công cụ | **+** Mới (về trang chính, chọn loại) · **Mở ▾** · **Lưu ▾** · **Xuất BBTN** (.docx) · nút bảng tính = **Xuất khác ▾**. Màn rộng: một hàng cùng thanh biên bản; màn hẹp: xuống hàng thứ hai |
 | Dòng đường dẫn (đầu trang của biên bản) | **Trang chủ › Loại › S/N – Trạm**; bấm **Trang chủ** để về trang chủ |
-| **Phiên hiện tại** (đầu trang) | Thiết bị, S/N, ngày, đã lưu CSDL chưa; bấm để sửa thông tin chung |
-| **Phiên khác ▾** | Mở phiên khác của cùng thiết bị (hỏi lại nếu bản đang lập chưa lưu) |
+| Thanh **biên bản đang lập** (đầu trang) | Thiết bị · S/N · ngày · loại · **Đã lưu / Chưa lưu** (CSDL) trên một dòng; di chuột lên để xem tên trường; bấm để sửa thông tin chung |
+| Nút đồng hồ (**Phiên khác**) | Mở phiên khác của cùng thiết bị (hỏi lại nếu bản đang lập chưa lưu) |
+| **Trước / Tiếp** cuối trang | Dính đáy màn hình khi cuộn; dòng nhỏ là hướng, dòng dưới là tên mục (di chuột để xem đủ) |
 | Nút **↑** góc dưới | Về đầu trang |
 
 ### Bốn bước của mỗi hạng mục
@@ -136,7 +137,8 @@ MBA tự ngẫu: R cuộn cao áp tự đổi giữa A-N và A-Am + Am-N để s
 
 Trên điện thoại:
 
-- Thanh đầu trang gọn: thiết bị · S/N · ngày giờ · loại trên một dòng (vuốt ngang để xem hết), **⋯** mở phiên khác; **BBTN** = Xuất BBTN .docx.
+- Thanh đầu trang hai hàng: hàng trên thiết bị · S/N (ngày, loại xem ở Thông tin chung), nút đồng hồ mở phiên khác, tài khoản, bảng màu, trợ giúp; hàng dưới **+** · **Mở** · **Lưu** · **Xuất BBTN**.
+- **Trước / Tiếp** dính ngay trên thanh điều hướng đáy.
 - Cuộn xuống để nhập: thanh đầu trang **tự ẩn**; cuộn lên một chút là hiện lại.
 - **Thanh điều hướng đáy** (5 nút cho ngón cái): **Trang chính** · **Nhập số** (Nhập hiện trường, các hạng mục) · **Đánh giá** (Tổng hợp & kết luận; số đỏ = số hạng mục không đạt) · **Báo cáo** (Báo cáo hiện trường) · **Menu** (danh sách đầy đủ các trang). Nút sáng theo trang đang mở; thanh ẩn khi bàn phím đang mở.
 - Bảng số đo rộng: **vuốt ngang** trong bảng, cột tên hàng giữ nguyên bên trái.
@@ -352,7 +354,7 @@ Nhập thẳng trên Google Sheet vẫn được, theo các quy tắc dưới đ
 
 ## `0` Mục 0: Thông tin chung và cấu hình
 
-[Mở →](#app:general) Mở bằng `KT`, nút **Mới**, hoặc bấm thanh **Phiên hiện tại**.
+[Mở →](#app:general) Mở bằng `KT`, nút **Mới**, hoặc bấm thanh **biên bản đang lập** ở đầu trang.
 
 ![Bước ① Thiết bị: chọn Trạm → Ngăn → Thiết bị, cấu hình MBA, số chế tạo, test report](img/02-khoi-tao.webp)
 

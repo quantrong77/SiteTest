@@ -302,8 +302,11 @@
     // mục trang (có icon trên thanh bên) không ghi mã ngắn; hạng mục thí nghiệm giữ số
     const nos = stepNos(navItems());
     const lbl = it => `${nos[it.groupId] ? `Bước ${nos[it.groupId]} · ` : ''}${/^\d+$/.test(String(it.no)) ? `${it.no}. ` : ''}${it.title}`;
-    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? `<button type="button" class="btn" data-nav="${esc(prev.id)}">${Icons.svg('chevron-left')}${esc(lbl(prev))}</button>` : '<span></span>'}`
-      + `${next ? `<button type="button" class="btn primary" data-nav="${esc(next.id)}">${esc(lbl(next))}${Icons.svg('chevron-right')}</button>` : '<span></span>'}</nav>`;
+    // dính đáy màn hình khi cuộn; nhãn hai tầng: hướng (Trước / Tiếp) + tên mục cắt bằng dấu … (title đủ tên)
+    const btn = (it, dir, cls, ic) => `<button type="button" class="btn${cls}" data-nav="${esc(it.id)}" title="${esc(lbl(it))}">`
+      + `${dir === 'Trước' ? Icons.svg(ic) : ''}<span class="pg-txt"><span class="pg-dir">${dir}</span><span class="pg-t">${esc(lbl(it))}</span></span>${dir === 'Tiếp' ? Icons.svg(ic) : ''}</button>`;
+    return `<nav class="flow-pager" aria-label="Trang trước / tiếp theo luồng công việc">${prev ? btn(prev, 'Trước', ' pg-prev', 'chevron-left') : '<span></span>'}`
+      + `${next ? btn(next, 'Tiếp', ' primary pg-next', 'chevron-right') : '<span></span>'}</nav>`;
   }
   function renderNav() {
     const items = navItems();
@@ -356,24 +359,24 @@
     const v = state.v, u = fxOn() && FX.unit(v['meta.serial']);
     const serial = v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '';
     const ps = state.cfg.ps || {};
-    const f = (lbl, val, cls = '') => `<span class="sess-f${cls}"><small>${lbl}</small><b>${val}</b></span>`;
+    // một dòng giá trị; tên trường nằm ở title (di chuột) và chữ cho trình đọc màn hình
+    const f = (lbl, val, cls = '', attrs = '') => `<span class="sess-f${cls}"${attrs} title="${lbl}"><span class="sr-only">${lbl}: </span>${val}</span>`;
     // mẫu chung 3 pha (tổ 3 máy 1 pha, chung BBTN): S/N đủ 3 máy A, B, C — mỗi máy một ô, vạch màu pha
     const sn = schema && schema.layout === Schema.LAYOUT_3P
-      ? ['A', 'B', 'C'].map(p => `<span class="sess-f chip-sn" data-ph="${p}"><small>S/N pha ${p}</small><b>${esc(ps[p] || (p === 'A' ? serial : '') || '—')}</b></span>`).join('')
-      : f(`S/N${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, esc(serial || '—'));
+      ? ['A', 'B', 'C'].map(p => f(`S/N pha ${p}`, esc(ps[p] || (p === 'A' ? serial : '') || '—'), ' sess-sn chip-sn', ` data-ph="${p}"`)).join('')
+      : f(`Số chế tạo${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, esc(serial || '—'), ' sess-sn');
     const saved = !!(state.db && state.db.sessionId);
     const wrap = $('#recordChip');
     const wasOpen = !!(wrap.querySelector('details.sess-menu') || {}).open;
     wrap.innerHTML = '<div class="sess-bar">'
-      + '<span class="sess-now" title="Biên bản đang lập / đang mở trong app">Phiên hiện tại</span>'
       + `<button type="button" class="record-edit sess-edit${current === 'general' ? ' on' : ''}" data-nav="general" data-setup="${current === 'general' ? setupStep : 'test'}" `
-      + 'title="Sửa thông tin chung & cấu hình biên bản"><span class="sr-only">Sửa thông tin chung & cấu hình biên bản: </span>'
+      + 'title="Biên bản đang lập — bấm để sửa thông tin chung & cấu hình"><span class="sr-only">Biên bản đang lập, sửa thông tin chung & cấu hình: </span>'
       + `<span class="sess-dev">${esc(T().label)}</span>${sn}`
-      + f('Ngày', esc(v['meta.date'] ? `${v['meta.date']}${v['meta.time'] ? ' ' + v['meta.time'] : ''}` : 'chưa có'))
-      + f('Loại', esc(v['meta.reason'] || 'chưa chọn'))
-      + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
+      + f(`Ngày thí nghiệm${v['meta.time'] ? ' ' + esc(v['meta.date'] || '') + ' ' + esc(v['meta.time']) : ''}`, esc(v['meta.date'] || 'chưa có ngày'), ' sess-date')
+      + f('Loại thí nghiệm', esc(v['meta.reason'] || 'chưa chọn loại'), ' sess-reason')
+      + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu' : 'Chưa lưu'}</span>`
       + '<span class="record-edit-icon" aria-hidden="true">' + Icons.svg('pencil') + '</span></button>'
-      + `<details class="sess-menu"${wasOpen ? ' open' : ''}><summary title="Mở một phiên thí nghiệm khác của thiết bị">Phiên khác</summary><div class="sess-list" role="menu">${sessionMenuHTML(serial)}</div></details>`
+      + `<details class="sess-menu"${wasOpen ? ' open' : ''}><summary title="Mở một phiên thí nghiệm khác của thiết bị">${Icons.svg('history')}<span class="sess-menu-t">Phiên khác</span></summary><div class="sess-list" role="menu">${sessionMenuHTML(serial)}</div></details>`
       + '</div>';
   }
   // Danh sách phiên trong lịch sử của thiết bị (đã tải cho xu hướng) để mở lại

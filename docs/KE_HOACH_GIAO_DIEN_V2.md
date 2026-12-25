@@ -48,7 +48,7 @@ Mỗi GĐ: chụp lại màn (`tools/visual_baseline.py`, 1440 / 1024 / 390), xe
 | U1 | Nền tảng: token v2 (khoảng cách 4 px, bo góc theo cấp, độ nổi, thang chữ, `tabular-nums`), viền tiêu điểm, bỏ VIẾT HOA giãn chữ, bảng màu Sứ + nút chọn | Xong |
 | U2 | Icon: `Icons.svg(tên)` từ lucide cho mã cổ điển, thay ký tự giả icon | Xong (js/ui; tệp qltn-* chạy trong trang QLTN giữ nguyên) |
 | U3 | Tip: thành phần `Tip` / `data-tip` có chủ đích thay heuristic; chuyển chữ giải thích vào tip | Xong: `js/ui/tip.js`; công thức, cách quy đổi, chi tiết định dạng file vào tip; dòng tiêu chuẩn và việc cần làm giữ trên màn hình. Bộ tự thu gọn giữ cho đoạn dài còn sót |
-| U4 | Khung app: đầu trang 1 hàng, thanh bên sơ đồ một sợi, nhóm Công cụ thu gọn, điện thoại gọn, thanh trước / sau dính đáy | |
+| U4 | Khung app: đầu trang 1 hàng, thanh bên sơ đồ một sợi, nhóm Công cụ thu gọn, điện thoại gọn, thanh trước / sau dính đáy | Xong: một hàng khi vùng nội dung ≥ 1100 px (1440 px còn thanh bên), hẹp hơn hai hàng; sơ đồ một sợi chỉ ở vùng Biên bản đang mở; Tra cứu & công cụ thu gọn; điện thoại 106 px (trước ~140) |
 | U5 | Mẫu trang: đầu trang (tiêu đề + ⓘ + nút), tab bước, ô nhập + lỗi tại ô, bảng (đầu dính, ô trạng thái), băng thông báo, trạng thái rỗng / tải / lỗi | |
 | U6 | Thông báo: toast mới (icon, xếp hàng, Hoàn tác, thời gian theo loại), chuyển thông báo phù hợp thành trạng thái tại chỗ, rà câu chữ | |
 | U7 | Rà từng trang: Trang chủ, Danh mục, 8 bước × 8 loại, Xu hướng, Biên bản đã lưu, quản trị, Nhập hiện trường điện thoại | |

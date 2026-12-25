@@ -195,6 +195,7 @@ body {
 }
 
 .shell-header {
+  container: shell / inline-size;
   position: sticky;
   top: 0;
   z-index: var(--z-nav);
@@ -204,28 +205,22 @@ body {
   backdrop-filter: blur(12px);
 }
 
-.header-main,
-.header-actions {
+.header-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 10px 24px;
+  gap: 8px 10px;
+  min-height: 60px;
+  padding: 10px 20px;
 }
 
-.header-main {
-  min-height: 62px;
-}
-
-.header-actions {
-  min-height: 49px;
-  justify-content: flex-end;
-  border-top: 1px solid var(--line-soft);
-  padding-top: 7px;
-  padding-bottom: 7px;
+/* chỉ điện thoại: ép nhóm thao tác xuống hàng thứ hai */
+.header-break {
+  display: none;
 }
 
 .record {
-  flex: 1;
+  flex: 1 1 320px;
   min-width: 0;
   flex-wrap: wrap;
   gap: 6px;
@@ -454,31 +449,9 @@ main.legacy-main .pdf-review-form .panel {
 }
 
 @media (max-width: 700px) {
-  .header-main,
-  .header-actions {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
-  .header-main {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .record {
-    order: 3;
-    flex-basis: 100%;
-    overflow: visible;
-  }
-
-  /* xuống dòng thay cho cuộn ngang: menu thả xuống không bị cắt */
-  .header-actions {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
-
-  .actions {
-    flex-wrap: wrap;
+  .header-bar {
+    padding-left: 12px;
+    padding-right: 12px;
   }
 
   .actions .btn-label {
@@ -645,10 +618,6 @@ body.is-resizing {
 }
 
 /* menu thả xuống của thanh công cụ (Mở / Lưu / Xuất khác) */
-.header-actions {
-  justify-content: space-between;
-}
-
 .menu-root {
   position: relative;
 }
@@ -674,7 +643,7 @@ body.is-resizing {
 }
 
 .actions-export .menu-pop,
-.header-main .menu-pop {
+.header-bar > .menu-root .menu-pop {
   right: 0;
   left: auto;
 }
@@ -786,24 +755,84 @@ body.is-resizing {
   }
 }
 
-/* Sơ đồ một sợi (tái sử dụng từ bản main, css/app/04-nav.css): thanh cái dọc "đóng điện" khi mở app, mỗi mục là một ngăn lộ
-   rẽ từ thanh cái tới ký hiệu máy cắt; mục đang mở có dòng điện chạy trên nhánh. Thanh cái nằm trong lề trái của menu
-   nên không đổi kích thước, vị trí các mục. Thu gọn menu thì ẩn (dải hẹp). */
+/* Sơ đồ một sợi (css/app/04-nav.css) — chỉ ở vùng Biên bản đang mở: thanh cái dọc "đóng điện" khi mở app, mỗi hạng mục
+   một ngăn lộ rẽ từ thanh cái tới ký hiệu máy cắt (đóng xanh = đạt, cắt đỏ = không đạt, hở = chưa có số liệu); mục đang mở có
+   dòng điện chạy trên nhánh. Vùng Công việc, Tra cứu: mục thường (icon + tên), không máy cắt. Thu gọn menu thì ẩn thanh cái. */
+.workspace-sidebar .sld {
+  position: relative;
+  padding-left: 14px;
+}
+
 .workspace-sidebar .sld .bus {
   display: block;
-  left: -6px;
-  top: 6px;
-  bottom: 6px;
+  left: 6px;
+  top: 4px;
+  bottom: 4px;
   width: 3px;
 }
 
 .workspace-sidebar .sld .nav-item::before,
 .workspace-sidebar .sld .nav-item.active::before {
   display: block;
-  left: -3px;
-  width: 13px;
+  left: -6px;
+  width: 15px;
 }
 
+.workspace-sidebar .sld .nav-group {
+  margin-left: 2px;
+}
+
+/* mục trang (không có kết quả đánh giá): nút nối trên nhánh thay cho máy cắt */
+.workspace-sidebar .sld .brk:not([class*="st-"]) {
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bus);
+}
+
+.workspace-sidebar .nav-zone:not([data-zone="rec"]) .brk {
+  display: none;
+}
+
+.workspace-sidebar .nav-zone:not([data-zone="rec"]) .nav-item {
+  grid-template-columns: 26px minmax(0, 1fr);
+}
+
+/* Tra cứu & công cụ: tiêu đề vùng là nút đóng / mở */
+.workspace-sidebar .nav-zone-toggle {
+  display: flex;
+  width: calc(100% - 12px);
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  padding: 4px 6px 4px 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-sidebar .nav-zone-toggle:hover .nav-zone-t {
+  color: var(--brand-900);
+}
+
+.workspace-sidebar .nav-zone-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.workspace-sidebar .nav-zone .sidebar-progress {
+  margin: 4px 6px 2px;
+}
+
+.workspace-sidebar .nav-zone .wf-progress {
+  margin: 2px 0 6px;
+}
+
+.sidebar-collapsed .workspace-sidebar .brk:not([class*="st-"]),
 .sidebar-collapsed .workspace-sidebar .sld .bus,
 .sidebar-collapsed .workspace-sidebar .sld .nav-item::before {
   display: none;
@@ -865,39 +894,31 @@ button.bg-primary { font-weight: 600; }
 .workspace-sidebar .nav-group-toggle .nav-group-hint { margin-left: auto; }
 .workspace-sidebar .nav-group-toggle > span:first-child { flex: 0 1 auto; }
 
-/* Thanh "Phiên hiện tại" (C105): thiết bị · S/N · pha · ngày · loại thí nghiệm · tình trạng lưu; "Phiên khác" mở phiên lịch sử */
-.sess-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sess-now { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill);
-  background: var(--evn-red); color: var(--on-dark); font-size: var(--fs-2xs); font-weight: 700; }
-.sess-now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--panel); box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
-.record .sess-edit { flex-wrap: nowrap; gap: 0; min-width: 0; overflow: hidden; }
-.sess-dev {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  margin-right: 6px;
-  border-radius: var(--r-md);
-  background: var(--evn-navy);
-  color: var(--on-dark);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
-.sess-f { display: inline-flex; flex-direction: column; justify-content: center; min-width: 0; padding: 0 8px; border-left: 1px solid var(--line-soft); line-height: 1.15; }
-.sess-f small { font-size: var(--fs-2xs); font-weight: 600; color: var(--muted); white-space: nowrap; }
-.sess-f b { font-size: var(--fs-sm); font-weight: 700; color: var(--evn-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sess-f.chip-sn { padding-left: 10px; }
-.sess-db { flex-shrink: 0; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 600; white-space: nowrap; }
-.sess-db.saved { background: var(--pass-bg); color: var(--pass); }
-.sess-db.unsaved { background: var(--warn-bg); color: var(--warn); }
-.record .sess-edit .record-edit-icon { margin-left: 8px; }
+/* Thanh biên bản đang lập (C105): thiết bị · S/N · ngày · loại · tình trạng lưu trên một dòng (tên trường ở title);
+   bấm để sửa thông tin chung. Nút đồng hồ: mở phiên khác của thiết bị. */
+.sess-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.record .sess-edit { display: flex; flex: 0 1 auto; flex-wrap: nowrap; align-items: center; gap: 0; min-width: 0; overflow: hidden;
+  padding: 4px 10px 4px 4px; border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); white-space: nowrap; }
+.record .sess-edit:hover { border-color: var(--brand-200); background: var(--brand-50); }
+.sess-dev { flex-shrink: 0; padding: 4px 9px; margin-right: 8px; border-radius: var(--r-md); background: var(--evn-navy); color: var(--on-dark);
+  font-size: var(--fs-xs); font-weight: 700; }
+.sess-f { flex-shrink: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.sess-f.sess-reason { flex-shrink: 1; min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
+.sess-f + .sess-f::before { content: '·'; margin: 0 7px; color: var(--faint); }
+.sess-f.sess-sn { flex-shrink: 0; font-weight: 700; color: var(--evn-navy); }
+.record .chip-sn { padding-left: 7px; }
+.sess-db { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: var(--fs-xs); font-weight: 600; }
+.sess-db::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.sess-db.saved { color: var(--pass); }
+.sess-db.unsaved { color: var(--warn); }
+.record .sess-edit .record-edit-icon { flex-shrink: 0; margin-left: 8px; }
 .sess-menu { position: relative; flex-shrink: 0; }
-.sess-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--brand-200);
-  border-radius: var(--r-lg); background: var(--panel); color: var(--evn-navy); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
+.sess-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 9px;
+  border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); color: var(--evn-navy); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .sess-menu > summary::-webkit-details-marker { display: none; }
-/* icon dạng mặt nạ (lucide chevron-down / ellipsis) — ăn theo màu chữ */
-.sess-menu > summary::after { content: ''; width: 14px; height: 14px; background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
-.sess-menu[open] > summary { background: var(--evn-navy-50); }
-.sess-list { position: absolute; z-index: var(--z-overlay); top: calc(100% + 6px); left: 0; width: 300px; max-height: 340px; overflow: auto; padding: 6px;
+.sess-menu > summary:hover, .sess-menu[open] > summary { border-color: var(--brand-200); background: var(--brand-50); }
+.sess-menu > summary .ic { width: 17px; height: 17px; vertical-align: 0; }
+.sess-list { position: absolute; z-index: var(--z-overlay); top: calc(100% + 6px); right: 0; width: min(300px, calc(100vw - 24px)); max-height: 340px; overflow: auto; padding: 6px;
   border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-1); }
 .sess-list-head { padding: 4px 8px 6px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .sess-item { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-md); background: transparent;
@@ -908,13 +929,20 @@ button.sess-item:hover { background: var(--evn-navy-50); }
 .sess-item.off { cursor: default; opacity: .6; }
 .sess-item.sess-all { margin-top: 4px; border-top: 1px solid var(--line-soft); border-radius: 0 0 var(--r-md) var(--r-md); color: var(--brand-700); font-weight: 600; }
 .sess-empty { padding: 6px 8px 8px; font-size: var(--fs-xs); color: var(--muted); }
-/* thanh phiên: không cắt danh sách thả xuống; màn hẹp — các ô xuống dòng thay vì co lại */
 .record { overflow: visible; }
-.sess-bar { flex-wrap: wrap; row-gap: 6px; }
-.record .sess-edit { flex-wrap: wrap; row-gap: 4px; overflow: visible; }
-.sess-f { flex-shrink: 0; }
-.sess-f b { overflow: visible; text-overflow: clip; }
-.sess-list { left: auto; right: 0; }
+/* chỗ hẹp: bớt chữ trước — "Phiên khác" còn icon, rồi đến loại thí nghiệm, ngày (vẫn ở title / trang Thông tin chung) */
+@media (max-width: 1699px) { .sess-menu-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 1599px) { .actions:not(.actions-export) .btn-label { display: none; } }
+/* không đủ một hàng: hàng 1 ☰ · biên bản · tài khoản · bảng màu · trợ giúp; hàng 2 thao tác (trái) và Xuất BBTN (phải) */
+@container shell (max-width: 1099px) {
+  .header-bar > .menu-toggle { order: 0; }
+  .record { order: 1; flex: 1 1 0; }
+  .header-bar > .account { order: 2; }
+  .header-bar > .menu-root, .header-bar > [data-act='help'] { order: 3; }
+  .header-break { display: block; order: 4; flex-basis: 100%; height: 0; }
+  .header-bar > .actions { order: 5; }
+  .header-bar > .actions-export { order: 6; margin-left: auto; }
+}
 
 /* =====================================================================================================
    Điện thoại (iOS, Android) — dùng tại hiện trường
@@ -929,29 +957,18 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 @media (max-width: 700px) {
   .shell-header { padding-top: env(safe-area-inset-top); }
-  .header-main { padding-top: 6px; padding-bottom: 2px; gap: 6px; }
-  .header-main > .menu-toggle { width: 40px; height: 40px; }
-  .header-actions { padding-top: 4px; padding-bottom: 6px; gap: 6px; border-top: 0; }
-  .header-actions .actions { gap: 6px; }
-  .header-actions .btn, .header-actions button { min-height: 38px; }
-  /* nút Xuất BBTN: chữ ngắn "BBTN" */
-  .actions [data-act='docx'] .btn-label { font-size: 0; }
-  .actions [data-act='docx'] .btn-label::after { content: 'BBTN'; font-size: var(--fs-sm); }
+  .header-bar { gap: 6px; min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+  .header-bar > .menu-toggle { width: 40px; height: 40px; }
+  .header-bar .actions .btn, .header-bar .actions button { min-height: 38px; }
+  .header-bar > .account .acct-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  /* Thanh phiên: một dòng giá trị (bỏ nhãn nhỏ), cuộn ngang nếu dài */
-  .record { margin: 0; }
-  .sess-bar { flex-wrap: nowrap; gap: 6px; }
-  .sess-now { display: none; }
-  .record .sess-edit { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 6px; min-width: 0; flex: 1 1 auto; }
-  .record .sess-edit::-webkit-scrollbar { display: none; }
-  .sess-dev { padding: 3px 8px; margin-right: 6px; font-size: var(--fs-xs); }
-  .sess-f { padding: 0 7px; }
-  .sess-f small { display: none; }
-  .sess-f b { font-size: var(--fs-xs); }
-  .sess-db { margin-left: 4px; padding: 2px 6px; font-size: var(--fs-2xs); }
-  .sess-menu > summary { padding: 6px 8px; font-size: 0; }
-  .sess-menu > summary::after { width: 18px; height: 18px; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='1'/%3E%3Ccircle cx='19' cy='12' r='1'/%3E%3Ccircle cx='5' cy='12' r='1'/%3E%3C/svg%3E"); }
-  .sess-list { width: min(300px, calc(100vw - 24px)); }
+  /* thanh phiên: thiết bị + S/N; ngày, loại, tình trạng lưu xem ở trang Thông tin chung */
+  .record .sess-edit { padding: 3px 8px 3px 3px; }
+  .sess-dev { padding: 3px 7px; margin-right: 6px; }
+  .sess-f { font-size: var(--fs-xs); }
+  .sess-date, .sess-reason, .record .sess-edit .record-edit-icon { display: none; }
+  .sess-db { margin-left: 6px; font-size: 0; gap: 0; }
+  .sess-menu > summary { height: 36px; padding: 0 8px; }
 
   /* nội dung: lề hẹp, khối dính trên cùng đặt dưới thanh đầu trang */
   .page-wrap { padding: 12px 10px calc(48px + env(safe-area-inset-bottom)); }

@@ -150,21 +150,40 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
         );
   };
 
-  // Vùng: tiêu đề vùng + các nhóm; thanh bên thu gọn chỉ còn vạch ngăn giữa các vùng
+  // Vùng: tiêu đề vùng + các nhóm; thanh bên thu gọn chỉ còn vạch ngăn giữa các vùng.
+  // Biên bản đang mở: tiến độ nhập + sơ đồ một sợi (thanh cái dọc, mỗi mục một máy cắt) — điểm nhấn duy nhất của thanh bên.
+  // Tra cứu & công cụ: thu gọn được (mặc định đóng, tự mở khi đang xem một mục trong đó).
   return (
     <>
-      {navigation.progressHTML && !collapsed && <div className="sidebar-progress" dangerouslySetInnerHTML={{ __html: navigation.progressHTML }} />}
-      {zones.map(zone => (
-        <section key={zone.id || 'z'} className="nav-zone" data-zone={zone.id || undefined} aria-label={zone.label || undefined}>
-          {zone.label && (collapsed ? <hr className="nav-zone-sep" /> : (
-            <div className="nav-zone-head">
-              <span className="nav-zone-t">{zone.label}</span>
-              {zone.hint && <span className="nav-zone-hint">{zone.hint}</span>}
+      {zones.map(zone => {
+        const isRec = zone.id === 'rec';
+        const foldable = zone.id === 'ref' && !collapsed;
+        const zkey = `zone:${zone.id}`;
+        const hasCurrent = zone.groups.some(g => g.items.some(item => item.current));
+        const zpref = openGroups[zkey];
+        const zopen = !foldable || (zpref === undefined ? hasCurrent : zpref);
+        const bodyId = `nav-zone-${zone.id || 'z'}`;
+        return (
+          <section key={zone.id || 'z'} className="nav-zone" data-zone={zone.id || undefined} aria-label={zone.label || undefined}>
+            {zone.label && (collapsed ? <hr className="nav-zone-sep" /> : foldable ? (
+              <button type="button" className="nav-zone-head nav-zone-toggle" aria-expanded={zopen} aria-controls={bodyId} onClick={() => setGroup(zkey, !zopen)}>
+                <span className="nav-zone-t">{zone.label}</span>
+                <ChevronDown className={`nav-group-chevron${zopen ? ' open' : ''}`} aria-hidden="true" />
+              </button>
+            ) : (
+              <div className="nav-zone-head">
+                <span className="nav-zone-t">{zone.label}</span>
+                {zone.hint && zone.id !== 'rec' && <span className="nav-zone-hint">{zone.hint}</span>}
+              </div>
+            ))}
+            {isRec && navigation.progressHTML && !collapsed && <div className="sidebar-progress" dangerouslySetInnerHTML={{ __html: navigation.progressHTML }} />}
+            <div id={bodyId} className={isRec && !collapsed ? 'sld' : undefined} hidden={!zopen}>
+              {isRec && !collapsed && <span className="bus" aria-hidden="true" />}
+              {zone.groups.map(renderGroup)}
             </div>
-          ))}
-          {zone.groups.map(renderGroup)}
-        </section>
-      ))}
+          </section>
+        );
+      })}
     </>
   );
 }
@@ -316,10 +335,7 @@ export function AppShell() {
           </button>
         </div>
         <nav className="sidenav" aria-label="Các phần biên bản">
-          <div className="sld">
-            <span className="bus" aria-hidden="true" />
-            <div id="navItems"><SidebarNavigation collapsed={collapsed} /></div>
-          </div>
+          <div id="navItems"><SidebarNavigation collapsed={collapsed} /></div>
         </nav>
         {!collapsed && (
           <div className="sidebar-resizer" role="separator" aria-orientation="vertical" tabIndex={0}
@@ -333,18 +349,13 @@ export function AppShell() {
 
       <div className="workspace-column">
         <header className="shell-header">
-          <div className="header-main">
+          {/* Một hàng: điều hướng · biên bản đang lập · thao tác · xuất · tài khoản · bảng màu · trợ giúp.
+              Hẹp quá thì thao tác xuống hàng dưới (điện thoại: .header-break ép xuống hàng). */}
+          <div className="header-bar">
             <Button id="navToggle" className="menu-toggle" variant="outline" size="icon" type="button" aria-label="Mở điều hướng" aria-expanded="false">
               <Menu />
             </Button>
             <div className="record" id="recordChip" aria-live="polite" aria-label="Biên bản đang lập" />
-            <div className="account" id="account" />
-            <ThemeMenu />
-            <Button className="h-9 w-9 shrink-0 p-0" variant="ghost" size="icon" data-act="help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng (phím F1)">
-              <HelpCircle />
-            </Button>
-          </div>
-          <div className="header-actions">
             <div className="actions" aria-label="Thao tác biên bản">
               <Button variant="outline" size="sm" data-act="new" title="Tạo biên bản mới (chọn loại thiết bị)">
                 <Plus /><span className="btn-label">Mới</span>
@@ -360,12 +371,18 @@ export function AppShell() {
             </div>
             <div className="actions actions-export" aria-label="Xuất biên bản">
               <Button size="sm" data-act="docx" title="Điền dữ liệu vào template và tải BBTN (.docx)">
-                <FileText /><span className="btn-label">Xuất BBTN .docx</span>
+                <FileText /><span className="btn-label">Xuất BBTN</span>
               </Button>
-              <MenuButton label="Xuất khác" icon={<FileSpreadsheet />} variant="secondary" title="Các bản xuất khác" items={[
+              <MenuButton label="Xuất khác" iconOnly icon={<FileSpreadsheet />} variant="secondary" title="Các bản xuất khác" items={[
                 { label: 'Bảng so sánh – đánh giá .xlsx', hint: 'Toàn bộ dòng đánh giá, giới hạn, căn cứ', act: 'xlsx', icon: <FileSpreadsheet aria-hidden="true" /> },
               ]} />
             </div>
+            <span className="header-break" aria-hidden="true" />
+            <div className="account" id="account" />
+            <ThemeMenu />
+            <Button className="h-9 w-9 shrink-0 p-0" variant="ghost" size="icon" data-act="help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng (phím F1)">
+              <HelpCircle />
+            </Button>
           </div>
           <div className="netbar" id="netbar" aria-hidden="true" />
         </header>

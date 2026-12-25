@@ -10,8 +10,21 @@
 .qltn-grp td, .qltn-grp th { padding: 3px 10px 3px 4px; text-align: left; vertical-align: top; }
 .qltn-grp td.num { text-align: right; white-space: nowrap; }
 /* Nút Trước / Tiếp theo luồng công việc (C105) */
-.flow-pager { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
-.flow-pager .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Trước / Tiếp: dính đáy màn hình khi cuộn (điện thoại: trên thanh điều hướng đáy), về chỗ cũ ở cuối trang */
+.flow-pager { position: sticky; bottom: var(--bnav-h, 0px); z-index: calc(var(--z-nav) - 1); display: flex; justify-content: space-between; gap: 10px;
+  margin: 18px -4px 0; padding: 10px 4px; border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 92%, transparent); backdrop-filter: blur(8px); }
+.flow-pager .btn { max-width: 48%; min-height: 44px; padding-block: 4px; text-align: left; }
+.flow-pager .pg-next { text-align: right; }
+.pg-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.pg-dir { font-size: var(--fs-2xs); font-weight: 600; opacity: .8; }
+.pg-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) {
+  .flow-pager .btn { max-width: 49%; }
+  .pg-prev .pg-t { display: none; }
+  .pg-prev .pg-dir { font-size: var(--fs-sm); opacity: 1; }
+  .flow-pager .pg-next { max-width: 72%; }
+}
 @media print { .flow-pager { display: none; } }
 /* Nhập hiện trường: dải nút hạng mục (C105) */
 .fe-secbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
