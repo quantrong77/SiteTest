@@ -2,6 +2,7 @@
 
 Repo này do **ba agent cùng làm**: Codex, Gemini (Gemini CLI) và Claude Code. Người dùng (chủ dự án) giao việc, duyệt và quyết định gộp.
 Đọc hết file này trước khi sửa mã. Bảng phân công và trạng thái từng việc: [docs/PHAN_CONG.md](docs/PHAN_CONG.md).
+Kiến trúc và tính năng: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md); ai gọi ai, bảng CSDL nào do mô-đun nào dùng: [docs/kien-truc/GRAPH.md](docs/kien-truc/GRAPH.md).
 
 ## Dự án
 
@@ -39,6 +40,7 @@ Repo này do **ba agent cùng làm**: Codex, Gemini (Gemini CLI) và Claude Code
 npm test                      # node --test test/*.test.js — Node 22, không cần cài gói
 npm run test:min              # như trên nhưng trên mã đã nén giống bản build (cần npm ci)
 npm ci && npm run typecheck   # kiểm tra kiểu TypeScript
+npm run graph                 # dựng lại graph kiến thức docs/kien-truc/ (thêm / bớt tệp, global, bảng CSDL)
 start.bat                     # http://localhost:8000 (python -m http.server)
 ```
 

@@ -1,20 +1,21 @@
 # Kiến thức dự án Site Test Report
 
-Tài liệu này mô tả kiến trúc và các hợp đồng chính của mã nguồn hiện có.
-Nó tập trung vào luồng MBA đang triển khai; các loại thiết bị khác là lộ trình.
+Tài liệu này ghi các hợp đồng nghiệp vụ chi tiết (ánh xạ ô DOCX, ngưỡng QĐ 1901, cách mở rộng), phần lớn lấy MBA làm ví dụ.
+**Kiến trúc tổng thể, tính năng và sẵn sàng production: [KIEN_TRUC.md](KIEN_TRUC.md).** Bản đồ mô-đun sinh tự động: [kien-truc/GRAPH.md](kien-truc/GRAPH.md).
+Hiện có 8 loại thiết bị (MBA, TI, TU, KH, MC, DCL, CSV, KK), không còn chỉ MBA.
 
 ## 1. Phạm vi và nguồn sự thật
 
-- Repo là web app tĩnh dùng GitHub Pages.
+- Repo là web app tĩnh, triển khai Cloudflare Workers và GitHub Pages (xem KIEN_TRUC.md mục 3).
 - Ứng dụng lập biên bản thí nghiệm hiện trường thiết bị nhất thứ.
 - MBA là loại thiết bị đã triển khai sâu nhất.
 - Kết quả MBA được đánh giá theo QĐ 1901/QĐ-EVNNPT và so với xuất xưởng.
 - BBTN được xuất thành DOCX dựa trên template của đơn vị.
 - Các phiên và số đo có thể lưu trong Supabase.
 - Mã giao diện, chú thích và tài liệu người dùng viết bằng tiếng Việt.
-- Kiến trúc là Vanilla JavaScript, không bundler và không `import`.
-- Mỗi tệp JavaScript dùng IIFE và gắn API lên `window`.
-- `index.html` là điểm lắp ráp các script.
+- Lõi là JavaScript cổ điển: mỗi tệp `js/` một IIFE gắn API lên `window`, không `import`.
+- Vỏ ứng dụng và trang mới viết React + TypeScript trong `src/`, build bằng Vite; mã cổ điển được gộp, nén khi build.
+- `src/legacy-scripts.mjs` là danh sách nạp các script cổ điển (`index.html` chỉ có `#app-root`).
 - Mã nguồn trong repo là nguồn sự thật về hành vi hiện tại.
 - `README.md` diễn giải tính năng và quy trình ở mức người dùng.
 - `AGENTS.md` đặt quy tắc kỹ thuật và bảo mật cho agent.
@@ -31,10 +32,10 @@ Nó tập trung vào luồng MBA đang triển khai; các loại thiết bị kh
 | Giao diện | `js/ui/` | Trang, biểu mẫu, hộp thoại, sự kiện | Gọi DB qua `js/data/db.js` |
 
 `test/layers.test.js` kiểm tra các ranh giới trên.
-Test cũng xác nhận `index.html` tải đủ file trong ba lớp.
+Test cũng xác nhận `src/legacy-scripts.mjs` nạp đủ file trong ba lớp.
 Thứ tự script bắt buộc là domain, rồi data, rồi ui.
 File nghiệp vụ mới phải được khai báo trong `test/harness.js` ở mảng `DOMAIN`.
-Mọi file JS mới phải được nạp trong đúng nhóm tại `index.html`.
+Mọi file JS mới phải được thêm vào đúng nhóm trong `src/legacy-scripts.mjs`, rồi chạy `node tools/arch-graph.mjs`.
 
 ## 3. Luồng dữ liệu tổng quát
 
@@ -285,7 +286,7 @@ Admin có thể cài override theo đơn vị; ứng dụng ghi rõ khác ngư�
 9. Cung cấp `normalizeCfg` để mở hồ sơ cũ có trường thiếu.
 10. Cung cấp `buildSchema`, `evaluate`, `autoConclusion` theo hợp đồng.
 11. Cung cấp `factory`, `toRows`, `report`, `references`, `workflow` nếu dùng.
-12. Nạp mọi file JS mới trong `index.html` đúng lớp.
+12. Thêm mọi file JS mới vào `src/legacy-scripts.mjs` đúng lớp.
 13. Nếu thêm file domain, khai báo trong `test/harness.js`.
 14. Viết test với dữ liệu tổng hợp, không dùng số chế tạo thật.
 15. Kiểm tra `test/layers.test.js` và test snapshots.
@@ -306,7 +307,7 @@ Không để UI gọi Supabase trực tiếp.
 6. Phát sự kiện nhập theo đường dùng chung để state và lịch sử đồng bộ.
 7. Ghi rõ nguồn dữ liệu và mọi trường không đọc được.
 8. Thêm fixture giả trong test; không thêm file đo thật.
-9. Đăng ký script theo lớp trong `index.html`.
+9. Đăng ký script theo lớp trong `src/legacy-scripts.mjs`.
 10. Nếu thêm logic nghiệp vụ, thêm file vào `DOMAIN` trong harness.
 11. Kiểm tra cảnh báo, nhập lặp và hoàn tác theo hạng mục.
 12. Nếu bộ đọc ghi nhiều mục, kiểm tra mỗi mục có thể hoàn tác độc lập.
@@ -410,7 +411,7 @@ Test phải dùng số liệu giả.
 CI chạy test bằng Node 22.
 Workflow test chạy trên pull request.
 Workflow Pages chạy test trước khi deploy.
-Chỉ push vào `main` mới triển khai Pages; các nhánh hiệu chỉnh (vd `codex/shadcn-ui-refactor`) thử trên localhost (`npm run dev` / `npm run build`).
+Chỉ push vào nhánh triển khai `claude/trien-khai-123-124` mới triển khai (GitHub Pages qua Actions, Cloudflare qua Builds); nhánh khác thử trên localhost (`npm run dev` / `npm run build`).
 
 ## 15. Bảo mật và triển khai
 
@@ -475,20 +476,17 @@ Không suy diễn quyết định nghiệp vụ từ tên commit đơn lẻ.
 
 ## 17. Việc mở và giới hạn
 
-Trạng thái cập nhật nằm ở `docs/PHAN_CONG.md`.
-X4 chờ quyết định về gói Playwright theo bảng việc.
-X5 cần file mẫu máy mới.
-C1 đã gộp nhưng cần BBTN thật để thử thêm; không lưu file thật trong repo.
-C2 còn chờ thông tin kháng và test report MBA 3 pha.
-C3 còn chờ template TI/TU.
-C4 chưa nhận.
-C7/C8 và các việc đã gộp có thể được mở rộng khi có đầu vào.
+Trạng thái từng việc: `docs/PHAN_CONG.md`. Rủi ro và việc cần làm trước production: [KIEN_TRUC.md](KIEN_TRUC.md) mục 11.
+Bảng lịch sử ở mục 16 dừng ở giữa tháng 11/2026; các tính năng sau đó (TI, TU, KH, MC, DCL, CSV, KK, nhập hiện trường, xu hướng X46, sao lưu X43–X44…) xem `git log` và `docs/PHAN_CONG.md`.
 
 ## 18. Tham chiếu mã nguồn
 
 - [README](../README.md)
 - [Quy tắc agent](../AGENTS.md)
 - [Bảng phân công](PHAN_CONG.md)
+- [Kiến trúc và tính năng](KIEN_TRUC.md)
+- [Graph kiến thức (sinh tự động)](kien-truc/GRAPH.md)
+- [Danh sách nạp script](../src/legacy-scripts.mjs)
 - [Điểm vào HTML](../index.html)
 - [Test ranh giới lớp](../test/layers.test.js)
 - [Harness test](../test/harness.js)

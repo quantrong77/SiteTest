@@ -366,6 +366,8 @@ npm test
 
 ## Cấu trúc mã
 
+Kiến trúc đầy đủ, danh mục tính năng và bảng kiểm production: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md). Bản đồ mô-đun sinh tự động (`npm run graph`): [docs/kien-truc/GRAPH.md](docs/kien-truc/GRAPH.md).
+
 Ba lớp, lớp trên chỉ gọi lớp ngay dưới. Mỗi loại thiết bị là một mô-đun đăng ký với `EquipmentTypes.register({ code, label,
 classCode, defaultCfg, normalizeCfg, buildSchema, evaluate, autoConclusion, factory, toRows, report, references, workflow })`;
 lõi app dùng chung cho mọi loại. Biên bản lưu `state.type`; biên bản cũ không có trường này được coi là MBA.

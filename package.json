@@ -14,7 +14,9 @@
     "test:e2e": "npm run build && python tools/e2e_export_3p.py",
     "visual": "python tools/visual_baseline.py capture",
     "visual:compare": "python tools/visual_baseline.py compare",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "graph": "node tools/arch-graph.mjs",
+    "graph:check": "node tools/arch-graph.mjs --check"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

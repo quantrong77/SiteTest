@@ -1,0 +1,7116 @@
+{
+ "about": "Graph kiến thức Site Test Report — sinh bởi tools/arch-graph.mjs, không sửa tay. Kiến trúc: docs/KIEN_TRUC.md.",
+ "schema": {
+  "nodeKinds": {
+   "module": "tệp mã",
+   "type": "loại thiết bị",
+   "table": "bảng CSDL",
+   "view": "view CSDL",
+   "rpc": "hàm SQL",
+   "page": "trang React"
+  },
+  "edgeKinds": {
+   "uses": "A gọi mô-đun B",
+   "belongs": "tệp thuộc loại thiết bị",
+   "db": "đọc / ghi bảng, gọi hàm SQL",
+   "mounts": "gắn trang React"
+  },
+  "layers": {
+   "vendor": "Thư viện",
+   "config": "Cấu hình nhúng",
+   "domain": "Nghiệp vụ",
+   "data": "Dữ liệu",
+   "ui": "Giao diện cổ điển",
+   "react": "Vỏ React",
+   "gsheet": "Phiếu Google Sheet",
+   "edge": "Edge Function"
+  }
+ },
+ "loadOrder": [
+  "js/vendor/jszip.min.js",
+  "js/vendor/xlsx.full.min.js",
+  "js/vendor/supabase.js",
+  "js/vendor/qrcode.js",
+  "js/config.js",
+  "js/embedded.js",
+  "js/domain/common.js",
+  "js/domain/qd1901.js",
+  "js/domain/criteria.js",
+  "js/domain/maker-criteria.js",
+  "js/domain/test-items.js",
+  "js/domain/trend-inline.js",
+  "js/domain/trend-forecast.js",
+  "js/domain/trend-eval.js",
+  "js/domain/readiness.js",
+  "js/domain/finding-kind.js",
+  "js/domain/compare.js",
+  "js/domain/site-report.js",
+  "js/domain/bushing-hitachi.js",
+  "js/domain/bushing-k.js",
+  "js/domain/equipment-types.js",
+  "js/domain/report.js",
+  "js/domain/records.js",
+  "js/domain/session-save.js",
+  "js/domain/abnormal-stats.js",
+  "js/domain/dga-bridge.js",
+  "js/domain/factory-tree.js",
+  "js/domain/equipment-specs.js",
+  "js/domain/oltc-wave.js",
+  "js/domain/edit-history.js",
+  "js/domain/appendix.js",
+  "js/domain/dfr.js",
+  "js/domain/dfr-winding.js",
+  "js/domain/vn-number.js",
+  "js/domain/field-entry.js",
+  "js/domain/field-sheet.js",
+  "js/domain/field-trip.js",
+  "js/domain/field-sync.js",
+  "js/domain/library.js",
+  "js/domain/catalog-tree.js",
+  "js/domain/equipment-label.js",
+  "js/domain/backup.js",
+  "js/domain/qltn-bbtn.js",
+  "js/domain/blocks/ct-core.js",
+  "js/domain/blocks/report-blocks.js",
+  "js/domain/blocks/import-common.js",
+  "js/domain/types/mba/factory.js",
+  "js/domain/types/mba/schema.js",
+  "js/domain/types/mba/model3d-map.js",
+  "js/domain/types/mba/tap-range.js",
+  "js/domain/types/mba/evaluate.js",
+  "js/domain/types/mba/to-rows.js",
+  "js/domain/types/mba/phase-fill.js",
+  "js/domain/types/mba/bct-appendix.js",
+  "js/domain/types/mba/report.js",
+  "js/domain/types/mba/qltn.js",
+  "js/domain/types/mba/import-2293.js",
+  "js/domain/types/mba/import-ir-xlsx.js",
+  "js/domain/types/mba/import-sc-xlsx.js",
+  "js/domain/types/mba/doble-map.js",
+  "js/domain/types/mba/nameplate.js",
+  "js/domain/types/mba/import-report.js",
+  "js/domain/types/mba/import-report-pdf.js",
+  "js/domain/types/mba/guide.js",
+  "js/domain/types/mba/index.js",
+  "js/domain/types/ti/schema.js",
+  "js/domain/types/ti/evaluate.js",
+  "js/domain/types/ti/to-rows.js",
+  "js/domain/types/ti/report.js",
+  "js/domain/types/ti/import-report.js",
+  "js/domain/types/ti/import-cpc.js",
+  "js/domain/types/ti/import-mrct.js",
+  "js/domain/types/ti/qltn.js",
+  "js/domain/types/ti/index.js",
+  "js/domain/types/tu/schema.js",
+  "js/domain/types/tu/evaluate.js",
+  "js/domain/types/tu/to-rows.js",
+  "js/domain/types/tu/report.js",
+  "js/domain/types/tu/import-report.js",
+  "js/domain/types/tu/import-m4000.js",
+  "js/domain/types/tu/qltn.js",
+  "js/domain/types/tu/index.js",
+  "js/domain/types/kh/schema.js",
+  "js/domain/types/kh/evaluate.js",
+  "js/domain/types/kh/to-rows.js",
+  "js/domain/types/kh/report.js",
+  "js/domain/types/kh/import-report.js",
+  "js/domain/types/kh/qltn.js",
+  "js/domain/types/kh/index.js",
+  "js/domain/types/mc/schema.js",
+  "js/domain/types/mc/evaluate.js",
+  "js/domain/types/mc/to-rows.js",
+  "js/domain/types/mc/report.js",
+  "js/domain/types/mc/import-report.js",
+  "js/domain/types/mc/import-tm1800.js",
+  "js/domain/types/mc/qltn.js",
+  "js/domain/types/mc/index.js",
+  "js/domain/types/dcl/schema.js",
+  "js/domain/types/dcl/evaluate.js",
+  "js/domain/types/dcl/to-rows.js",
+  "js/domain/types/dcl/report.js",
+  "js/domain/types/dcl/import-report.js",
+  "js/domain/types/dcl/index.js",
+  "js/domain/types/csv/schema.js",
+  "js/domain/types/csv/evaluate.js",
+  "js/domain/types/csv/to-rows.js",
+  "js/domain/types/csv/report.js",
+  "js/domain/types/csv/import-report.js",
+  "js/domain/types/csv/index.js",
+  "js/domain/types/kk/schema.js",
+  "js/domain/types/kk/evaluate.js",
+  "js/domain/types/kk/to-rows.js",
+  "js/domain/types/kk/report.js",
+  "js/domain/types/kk/import-report.js",
+  "js/domain/types/kk/index.js",
+  "js/data/local-store.js",
+  "js/data/docx.js",
+  "js/data/bct-docx.js",
+  "js/data/file-store.js",
+  "js/data/ocr.js",
+  "js/data/pdf-text.js",
+  "js/data/field-sheet-xlsx.js",
+  "js/data/db.js",
+  "js/data/bushing-k-repo.js",
+  "js/data/criteria-repo.js",
+  "js/data/maker-criteria-repo.js",
+  "js/data/instruments/cpc100.js",
+  "js/data/instruments/tm1800.js",
+  "js/data/instruments/wa2293.js",
+  "js/data/instruments/mrct.js",
+  "js/data/instruments/doble-m4000.js",
+  "js/data/instruments/dirana.js",
+  "js/data/instruments/dirana-xlsx.js",
+  "js/data/instruments/ir-xlsx.js",
+  "js/ui/states.js",
+  "js/ui/a11y.js",
+  "js/ui/dialog.js",
+  "js/ui/save-conflict-ui.js",
+  "js/ui/workflow.js",
+  "js/ui/flow.js",
+  "js/ui/auth-ui.js",
+  "js/ui/users-ui.js",
+  "js/ui/abnormal-ui.js",
+  "js/ui/field-trip-ui.js",
+  "js/ui/field-sync-ui.js",
+  "js/ui/db-ui.js",
+  "js/ui/trend-ui.js",
+  "js/ui/factory-ui.js",
+  "js/ui/setup-ui.js",
+  "js/ui/catalog-ui.js",
+  "js/ui/equipment-profile-ui.js",
+  "js/ui/backup-ui.js",
+  "js/ui/qltn-bbtn-page.js",
+  "js/ui/qltn-bbtn-ui.js",
+  "js/ui/kconf-ui.js",
+  "js/ui/criteria-ui.js",
+  "js/ui/standards-ui.js",
+  "js/ui/appendix-ui.js",
+  "js/ui/pdf-appendix-ui.js",
+  "js/ui/import-report-ui.js",
+  "js/ui/qltn-ui.js",
+  "js/ui/types/mba/cpc-dialog.js",
+  "js/ui/types/mba/mrct-dialog.js",
+  "js/ui/types/mba/doble-dialog.js",
+  "js/ui/types/mba/oltc-chart.js",
+  "js/ui/types/mba/dfr-chart.js",
+  "js/ui/types/mba/moist-dfr-ui.js",
+  "js/ui/types/mba/wa2293-dialog.js",
+  "js/ui/types/mba/nameplate-dialog.js",
+  "js/ui/types/mba/ui.js",
+  "js/ui/types/ti/cpc-dialog.js",
+  "js/ui/types/ti/mrct-dialog.js",
+  "js/ui/types/ti/ui.js",
+  "js/ui/types/tu/ui.js",
+  "js/ui/types/kh/ui.js",
+  "js/ui/types/mc/tm1800-dialog.js",
+  "js/ui/types/tu/m4000-dialog.js",
+  "js/ui/types/mc/ui.js",
+  "js/ui/types/dcl/ui.js",
+  "js/ui/types/csv/ui.js",
+  "js/ui/types/kk/ui.js",
+  "js/ui/types/mba/model3d-ui.js",
+  "js/ui/voice-input.js",
+  "js/ui/field-ui.js",
+  "js/ui/field-sheet-ui.js",
+  "js/ui/trend-inline-ui.js",
+  "js/ui/help-ui.js",
+  "js/ui/back-to-top.js",
+  "js/ui/mobile-ui.js",
+  "js/ui/tips-ui.js",
+  "js/ui/guide-ui.js",
+  "js/ui/home-ui.js",
+  "js/ui/react-bridge.js",
+  "js/ui/app.js"
+ ],
+ "sharedGlobals": {
+  "QltnForms": [
+   "js/domain/types/mba/qltn.js",
+   "js/domain/types/ti/qltn.js",
+   "js/domain/types/tu/qltn.js",
+   "js/domain/types/kh/qltn.js",
+   "js/domain/types/mc/qltn.js"
+  ],
+  "TypeUI": [
+   "js/ui/types/mba/ui.js",
+   "js/ui/types/ti/ui.js",
+   "js/ui/types/tu/ui.js",
+   "js/ui/types/kh/ui.js",
+   "js/ui/types/mc/ui.js",
+   "js/ui/types/dcl/ui.js",
+   "js/ui/types/csv/ui.js",
+   "js/ui/types/kk/ui.js"
+  ]
+ },
+ "nodes": [
+  {
+   "id": "js/config.js",
+   "kind": "module",
+   "layer": "config",
+   "type": null,
+   "lines": null,
+   "exports": [
+    "SUPABASE_CONFIG"
+   ],
+   "desc": "Cấu hình Supabase (URL + anon key), tạo lúc triển khai từ biến Actions / Cloudflare (tools/write-config.mjs) — không commit"
+  },
+  {
+   "id": "js/embedded.js",
+   "kind": "module",
+   "layer": "config",
+   "type": null,
+   "lines": null,
+   "exports": [
+    "EMBEDDED"
+   ],
+   "desc": "Template BBTN và số liệu xuất xưởng nhúng sẵn, tạo bởi tools/build_embedded.py từ thư mục ngoài repo — không commit, có thể không có"
+  },
+  {
+   "id": "js/vendor/jszip.min.js",
+   "kind": "module",
+   "layer": "vendor",
+   "type": null,
+   "lines": 13,
+   "exports": [
+    "JSZip"
+   ],
+   "desc": "Thư viện đóng gói sẵn (không sửa)"
+  },
+  {
+   "id": "js/vendor/xlsx.full.min.js",
+   "kind": "module",
+   "layer": "vendor",
+   "type": null,
+   "lines": 22,
+   "exports": [
+    "XLSX"
+   ],
+   "desc": "Thư viện đóng gói sẵn (không sửa)"
+  },
+  {
+   "id": "js/vendor/supabase.js",
+   "kind": "module",
+   "layer": "vendor",
+   "type": null,
+   "lines": 1,
+   "exports": [
+    "supabase"
+   ],
+   "desc": "Thư viện đóng gói sẵn (không sửa)"
+  },
+  {
+   "id": "js/vendor/qrcode.js",
+   "kind": "module",
+   "layer": "vendor",
+   "type": null,
+   "lines": 2297,
+   "exports": [
+    "QRCode"
+   ],
+   "desc": "Thư viện đóng gói sẵn (không sửa)"
+  },
+  {
+   "id": "js/domain/common.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 113,
+   "exports": [
+    "Common"
+   ],
+   "desc": "Hàm thuần dùng chung cho mọi loại thiết bị: số, định dạng, xếp hạng kết quả, duyệt biểu mẫu, loại lần thí nghiệm và ngày. Không truy cập DOM, mạng hay file."
+  },
+  {
+   "id": "js/domain/qd1901.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 421,
+   "exports": [
+    "QD"
+   ],
+   "desc": "Tiêu chí & phép quy đổi theo QĐ 1901/QĐ-EVNNPT (29/09/2025). Mọi ngưỡng ở đây đều trích từ văn bản gốc; chỗ nào QĐ dẫn về nhà sản xuất thì ngưỡng NSX được đọc từ file xuất xưởng / cấu hình, không tự tạo."
+  },
+  {
+   "id": "js/domain/criteria.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 45,
+   "exports": [
+    "Criteria"
+   ],
+   "desc": "Bộ tiêu chí đánh giá: ngưỡng gốc theo QĐ 1901 (QD.LIMITS) và ngưỡng đơn vị đã chỉnh (Admin cấu hình, nạp từ CSDL qua js/data/criteria-repo.js). Lớp nghiệp vụ đánh giá theo Criteria.limits(); khi có ngưỡng khác QĐ 1901, kết quả và kết…"
+  },
+  {
+   "id": "js/domain/maker-criteria.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 87,
+   "exports": [
+    "MakerCriteria"
+   ],
+   "desc": "Tiêu chuẩn theo hãng (C107 GĐ 1.4): giới hạn của nhà sản xuất theo hãng / kiểu / cấp điện áp, vd R cách điện cuộn thứ cấp TI, TU. Bảng CSDL maker_criteria (Admin sửa ở trang Bộ tiêu chí, nạp qua js/data/maker-criteria-repo.js); chưa nạp…"
+  },
+  {
+   "id": "js/domain/test-items.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 43,
+   "exports": [
+    "TestItems"
+   ],
+   "desc": "Hạng mục thí nghiệm dùng chung cho mọi loại thiết bị (MBA, kháng điện, TI, TU…): quy đổi nhiệt độ theo QĐ 1901 và phép so sánh – đánh giá cơ bản. Mỗi loại thiết bị tự dựng câu chữ kết quả (vị trí, tham chiếu) quanh các hàm này. Ngưỡng…"
+  },
+  {
+   "id": "js/domain/trend-inline.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 131,
+   "exports": [
+    "TrendInline"
+   ],
+   "desc": "Xu hướng ngay tại ô nhập (hàm thuần): ghép lịch sử đo của cùng thiết bị và cùng đại lượng với giá trị đang nhập, tính % so với mốc khởi đầu (như view v_trend_delta) và so với lần đo trước. Chỉ để tham khảo khi nhập; đánh giá chính thức…"
+  },
+  {
+   "id": "js/domain/trend-forecast.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 424,
+   "exports": [
+    "TrendForecast"
+   ],
+   "desc": "Dự báo xu hướng số liệu thí nghiệm (hàm thuần) — chuyển từ dga-webapp (src/domain/dga-logic-forecast.js, cùng tác giả), bỏ phần riêng của khí DGA (lọc dầu → thay bằng mốc giá trị khởi đầu; không cắt tại 0; ngưỡng hai chiều). Mô hình…"
+  },
+  {
+   "id": "js/domain/trend-eval.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 299,
+   "exports": [
+    "TrendEval"
+   ],
+   "desc": "Đánh giá xu hướng theo thiết bị (X46, hàm thuần): tên hạng mục / đại lượng của mọi loại thiết bị, nhóm dòng v_trend_delta thành hạng mục → chuỗi (đại lượng · sơ đồ · nấc) → đường (máy · pha), khung thời gian đánh giá, xếp mức đánh giá…"
+  },
+  {
+   "id": "js/domain/readiness.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 102,
+   "exports": [
+    "Readiness"
+   ],
+   "desc": "Bảng kiểm \"sẵn sàng so sánh\" của một lần thí nghiệm (C105, bước 3 Khởi tạo): đủ thông tin để app so với xuất xưởng và lịch sử chưa, thiếu gì, sửa ở đâu. Hàm thuần: không đánh giá Đạt / Không đạt, chỉ chỉ ra điều kiện so sánh. Mức: ok —…"
+  },
+  {
+   "id": "js/domain/finding-kind.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 30,
+   "exports": [
+    "FindingKind"
+   ],
+   "desc": "Phân loại dòng đánh giá (C105): bước 6 \"Đánh giá theo tiêu chuẩn\" (ngưỡng cứng QĐ 1901 / nhà chế tạo / so với XX) và bước 7 \"Đánh giá xu hướng\" (so với giá trị khởi đầu / lần trước, vd R60@20 giảm > 30 %). Chỉ phân loại để hiển thị:…"
+  },
+  {
+   "id": "js/domain/compare.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 80,
+   "exports": [
+    "Compare"
+   ],
+   "desc": "Bảng đối chiếu số liệu (C105, bước 5): mỗi đại lượng đo lần này cạnh giá trị xuất xưởng (XX), mốc khởi đầu và lần trước, kèm % lệch. Dùng cùng cách ghép chuỗi với xu hướng (TrendInline.series: cùng thiết bị, hạng mục, đại lượng, sơ đồ,…"
+  },
+  {
+   "id": "js/domain/site-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 130,
+   "exports": [
+    "SiteReport"
+   ],
+   "desc": "Báo cáo đánh giá tại hiện trường (C105, bước 8): dựng nội dung báo cáo thành danh sách khối (đoạn, bảng, khung ký) dùng chung cho xem trước trên trang và xuất .docx (DocxTemplate.prependSection). Hàm thuần: không tự đánh giá lại — trạng…"
+  },
+  {
+   "id": "js/domain/bushing-hitachi.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 204,
+   "exports": [
+    "HitachiBushing"
+   ],
+   "desc": "Sứ RIP Hitachi Energy: quy đổi tanδ, C về 20 °C và so sánh test report theo \"Operating Instructions for Bushings\" mục 19.6–19.8 (Bảng 13, 14, 15) — đúng nghiệp vụ file SuRIP_Hitachi_QuyDoi20C.xlsx. T sứ = T môi trường (chưa lắp) | (2·T…"
+  },
+  {
+   "id": "js/domain/bushing-k.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 108,
+   "exports": [
+    "BushingK"
+   ],
+   "desc": "Bảng hệ số quy đổi tgδ sứ xuyên về 20 °C: bảng QĐ 1901 có sẵn + bảng theo hãng do admin cấu hình trong CSDL. Tra theo loại cách điện (cột) và nhiệt độ sứ; tgδ20 = tgδ(t) × K (QĐ 1901), bảng theo hãng có thể khai báo ÷ K."
+  },
+  {
+   "id": "js/domain/equipment-types.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 162,
+   "exports": [
+    "EquipmentTypes"
+   ],
+   "desc": "Đăng ký loại thiết bị. Mỗi loại khai báo biểu mẫu, cách đánh giá, đọc file xuất xưởng, chuyển sang dòng CSDL và cách ghi BBTN; lõi app (giao diện, CSDL, xuất file) dùng chung cho mọi loại qua giao tiếp này. Kế hoạch mở rộng loại thiết…"
+  },
+  {
+   "id": "js/domain/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 101,
+   "exports": [
+    "Report"
+   ],
+   "desc": "Phần chung khi làm việc với template BBTN: đọc giá trị sẵn có trong template theo đúng ánh xạ (bảng, hàng, cột) mà biểu mẫu dùng để xuất. tpl là đối tượng DocxTemplate (js/data/docx.js) đã nạp sẵn."
+  },
+  {
+   "id": "js/domain/records.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 68,
+   "exports": [
+    "Records"
+   ],
+   "desc": "Lưu biên bản và Test report xuất xưởng: mô-đun loại thiết bị dựng các dòng số liệu, rồi giao cho kho dữ liệu (repo, mặc định js/data/db.js) ghi. Lớp nghiệp vụ chỉ biết giao tiếp của repo, không biết Supabase."
+  },
+  {
+   "id": "js/domain/session-save.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 116,
+   "exports": [
+    "SessionSave"
+   ],
+   "desc": "Lưu biên bản hiện trường không tạo bản trùng (CSDL: hàm save_session, migration 20261220000100_session_dedupe.sql). Lớp nghiệp vụ, không chạm giao diện: hỏi người dùng qua các hàm `ask` do giao diện truyền vào. run(save, ask, ctx): gọi…"
+  },
+  {
+   "id": "js/domain/abnormal-stats.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 184,
+   "exports": [
+    "AbnormalStats"
+   ],
+   "desc": "Thống kê thiết bị có kết quả bất thường (trang \"Thống kê bất thường\", js/ui/abnormal-ui.js). Đầu vào là dữ liệu CSDL đã đọc (DB.abnormalData): thiết bị, lần thí nghiệm hiện trường, dòng đánh giá Không đạt / Cần xem xét. Không tự đánh…"
+  },
+  {
+   "id": "js/domain/dga-bridge.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 117,
+   "exports": [
+    "DgaBridge"
+   ],
+   "desc": "Cầu nối nhận kết quả dầu từ app DGA (https://quantrong77.github.io/dga-webapp/?bridge=sitetest). Phụ lục mở DGA ở cửa sổ riêng; người dùng đăng nhập DGA, chọn Trạm/Thiết bị/Pha và biên bản rồi bấm \"Gửi sang SiteTest\". DGA gửi bảng kết…"
+  },
+  {
+   "id": "js/domain/factory-tree.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 170,
+   "exports": [
+    "FactoryTree"
+   ],
+   "desc": "Số liệu xuất xưởng (lần thí nghiệm FAT trong CSDL + file .xlsx chỉ nạp trên máy): cây Trạm → Ngăn → Thiết bị → Số chế tạo, tìm nhanh không dấu, và tính các dòng cần cập nhật khi sửa tay giá trị đo. Hàm thuần — không gọi CSDL, không đụng…"
+  },
+  {
+   "id": "js/domain/equipment-specs.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 372,
+   "exports": [
+    "EquipmentSpecs"
+   ],
+   "desc": "Khởi tạo BBTN theo danh mục: nhận dạng thiết bị trong ngăn (tổ 3 máy 1 pha rời / máy đơn) và dựng thông số kỹ thuật điền đầu biên bản theo thứ tự nguồn CSDL → test report → nhập tay. Hàm thuần — không gọi CSDL, không đụng DOM."
+  },
+  {
+   "id": "js/domain/oltc-wave.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 125,
+   "exports": [
+    "OltcWave"
+   ],
+   "desc": "Dạng sóng điện trở động khi chuyển nấc OLTC (chụp sóng): nén để lưu kèm biên bản, giải nén để vẽ, nhận biết bất thường. Nén: R = U/I theo từng mẫu, gộp mỗi `bucket` mẫu thành cặp (nhỏ nhất, lớn nhất) để giữ nguyên các xung hẹp, lượng tử…"
+  },
+  {
+   "id": "js/domain/edit-history.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 66,
+   "exports": [
+    "EditHistory"
+   ],
+   "desc": "Lịch sử chỉnh sửa số liệu theo hạng mục để hoàn tác (sửa ô, dán, nhập file máy đo, xóa hạng mục). Mỗi bước ghi giá trị CŨ của các ô bị đổi, tách theo hạng mục; hoàn tác lấy bước gần nhất của đúng hạng mục đó. Giữ trong phiên làm việc…"
+  },
+  {
+   "id": "js/domain/appendix.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 527,
+   "exports": [
+    "Appendix"
+   ],
+   "desc": "Phụ lục nối sau BBTN: chụp sóng OLTC (dựng từ số liệu máy đo) và báo cáo SFRA (file .docx xuất từ SFRA Analyzer, https://quantrong77.github.io/-Analysis-SFRA/, nối nguyên văn). Đánh số phụ lục, tóm tắt báo cáo SFRA để hiển thị."
+  },
+  {
+   "id": "js/domain/dfr.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 67,
+   "exports": [
+    "Dfr"
+   ],
+   "desc": "Chọn phép đo DFR đại diện và tạo bảng, nội dung phụ lục từ dữ liệu đã chọn."
+  },
+  {
+   "id": "js/domain/dfr-winding.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 168,
+   "exports": [
+    "DfrW"
+   ],
+   "desc": "DFR cách điện cuộn dây (mục độ ẩm cách điện rắn): phép đo CHL / CLT / CHT đọc từ CSV DIRANA, chọn lần đo đại diện, dựng phụ lục BBTN. MBA 3 cuộn dây: CHL, CLT; MBA tự ngẫu (tổ 3 máy 1 pha rời hoặc 3 pha chung vỏ): CHT. Có phép đo nào…"
+  },
+  {
+   "id": "js/domain/vn-number.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 52,
+   "exports": [
+    "VnNumber"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "js/domain/field-entry.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 54,
+   "exports": [
+    "FieldEntry"
+   ],
+   "desc": "Nhập hiện trường (màn hình nhỏ): danh sách các ô số cần nhập của một hạng mục, theo thứ tự đi từng ô. Bỏ ô tự tính (calc), ô gợi ý tự tính (auto — vẫn sửa được ở trang đầy đủ), ô chữ / lựa chọn, ô không áp dụng (skip). order: 'row' —…"
+  },
+  {
+   "id": "js/domain/field-sheet.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 298,
+   "exports": [
+    "FieldSheet"
+   ],
+   "desc": "Phiếu nhập liệu hiện trường trên Google Sheet (tools/gsheet): đọc tab phiếu (mảng hàng × cột từ file .xlsx tải về), lập bảng đối chiếu với biên bản đang mở (ô mới / trùng / khác số) và dựng danh mục thiết bị để dán vào DM_THIETBI. Cột A…"
+  },
+  {
+   "id": "js/domain/field-trip.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 53,
+   "exports": [
+    "FieldTrip"
+   ],
+   "desc": "Nhập hiện trường trên app (giai đoạn văn phòng): quy tắc giao biên bản cho hiện trường và chặn lưu đè số hiện trường. Hàm thuần, không biết CSDL / giao diện. Trạng thái hiện trường của biên bản: { phase: null|'open'|'done', rev, status…"
+  },
+  {
+   "id": "js/domain/field-sync.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 203,
+   "exports": [
+    "FieldSync"
+   ],
+   "desc": "Nhập hiện trường trên app (giai đoạn điện thoại): hàng chờ gửi từng ô, so ảnh dữ liệu, xử lý kết quả gửi / lấy số. Hàm thuần, không biết CSDL / giao diện / localStorage. CSDL: field_push, field_pull (migration…"
+  },
+  {
+   "id": "js/domain/library.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 131,
+   "exports": [
+    "Library"
+   ],
+   "desc": "Xử lý danh mục tài liệu tham khảo; chỉ chứa hàm thuần, không truy cập trình duyệt hay CSDL."
+  },
+  {
+   "id": "js/domain/catalog-tree.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 79,
+   "exports": [
+    "CatalogTree"
+   ],
+   "desc": "Cây danh mục Trạm → Ngăn lộ → Thiết bị → thiết bị phụ thuộc (sứ, OLTC, BCT…) cho trang Danh mục thiết bị, kèm bộ lọc: tìm kiếm không phân biệt dấu / hoa thường (nhiều từ: mọi từ phải có trong đường dẫn trạm › ngăn › thiết bị), loại…"
+  },
+  {
+   "id": "js/domain/equipment-label.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 92,
+   "exports": [
+    "EquipLabel"
+   ],
+   "desc": "Mã QR thiết bị: đường dẫn ?tb=<id thiết bị> (id CSDL, không đổi khi sửa tên / số chế tạo / chuyển ngăn), tem 3 × 3 cm, tóm tắt tình trạng kỹ thuật theo lần thí nghiệm gần nhất. Hàm thuần (vẽ QR dùng thư viện js/vendor/qrcode.js)."
+  },
+  {
+   "id": "js/domain/backup.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 152,
+   "exports": [
+    "Backup"
+   ],
+   "desc": "Sao lưu tự động CSDL (X43): danh sách bảng (thứ tự nạp lại: bảng cha trước), tên tiếng Việt, tình trạng sao lưu (quá hạn khi lâu chưa có bản thành công), tiến trình một lần sao lưu. Hàm thuần. Edge Function…"
+  },
+  {
+   "id": "js/domain/qltn-bbtn.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 91,
+   "exports": [
+    "QltnBbtn"
+   ],
+   "desc": "Tải BBTN từ QLTN (X45, admin, trang ẩn): cấu hình (trạm chọn từ danh mục, loại biên bản), cách nhận trạm từ chuỗi thiết bị trên lưới QLTN (mã dấu trang chạy trong tab QLTN: js/ui/qltn-bbtn-page.js). Xếp thư mục, đọc PDF, Excel:…"
+  },
+  {
+   "id": "js/domain/blocks/ct-core.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 187,
+   "exports": [
+    "CtCore"
+   ],
+   "desc": "Khối hạng mục dùng chung \"Lõi TI\": điện trở cách điện thứ cấp, tỷ số biến và sai số, điện trở một chiều (quy về 75 °C), đặc tính từ hóa V-A. Dùng cho biến dòng chân sứ của MBA (BCT), TI độc lập và BCT của kháng điện. Chỉ hàm thuần: dựng…"
+  },
+  {
+   "id": "js/domain/blocks/report-blocks.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 151,
+   "exports": [
+    "ReportBlocks"
+   ],
+   "desc": "Dựng lại BBTN (.docx hoặc PDF) thành dãy khối đoạn / bảng để bộ đọc BBTN cũ của từng loại thiết bị nhận dạng theo nội dung (TI, TU). Hàm thuần, không truy cập trình duyệt (DocxTemplate truyền vào; PDF là mảng { str, x, y, w } từ…"
+  },
+  {
+   "id": "js/domain/blocks/import-common.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 101,
+   "exports": [
+    "ImportCommon"
+   ],
+   "desc": "Hàm dùng chung cho bộ đọc BBTN cũ (.docx / PDF → khối của ReportBlocks): trang 1 thông tin chung, ngày, số chế tạo 3 pha, đánh giá ở bảng hạng mục, và gán hàng số liệu cho khóa hàng của biểu mẫu khi PDF tách nhãn hàng thành nhiều dòng.…"
+  },
+  {
+   "id": "js/domain/types/mba/factory.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 1108,
+   "exports": [
+    "Factory"
+   ],
+   "desc": "Đọc file số liệu xuất xưởng (.xlsx) → cấu trúc tra cứu theo SỐ CHẾ TẠO. Định vị theo nhãn/tiêu đề cột thay vì địa chỉ ô cố định, để file sửa đổi nhẹ vẫn đọc được. Nhận hai bố cục: cột theo \"Máy N (số chế tạo)\" (vd test report AT1) và…"
+  },
+  {
+   "id": "js/domain/types/mba/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 916,
+   "exports": [
+    "Schema"
+   ],
+   "desc": "Ánh xạ biểu mẫu nhập liệu ↔ template BBTN_MBA_500_x.docx. Chỉ số bảng (t) là thứ tự bảng cấp thân văn bản trong template; hàng (doc) là chỉ số hàng sau khi ghép các bảng bị ngắt trang liền nhau; cột (doc) là chỉ số cột lưới (đã tính…"
+  },
+  {
+   "id": "js/domain/types/mba/model3d-map.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 60,
+   "exports": [
+    "MbaModel3DMap"
+   ],
+   "desc": "Ánh xạ bộ phận MBA tới hạng mục có trong schema đang mở."
+  },
+  {
+   "id": "js/domain/types/mba/tap-range.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 114,
+   "exports": [
+    "MbaTapRange"
+   ],
+   "desc": "Tỷ số biến định mức theo nấc tính từ dải điều chỉnh điện áp (hàm thuần, không truy cập giao diện hay CSDL). Nguồn: dòng \"Dải điều chỉnh điện áp (Tapping range)\" / \"Điện áp định mức\" của test report xuất xưởng, hoặc người dùng nhập ở mục…"
+  },
+  {
+   "id": "js/domain/types/mba/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 1078,
+   "exports": [
+    "Evaluate"
+   ],
+   "desc": "Tính toán & đánh giá: quy đổi nhiệt độ, so sánh với số liệu xuất xưởng (tra theo số chế tạo của từng hạng mục: số chế tạo MBA theo cột pha, số chế tạo sứ, mã cuộn TI), áp tiêu chí QĐ 1901."
+  },
+  {
+   "id": "js/domain/types/mba/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 401,
+   "exports": [
+    "MbaRows"
+   ],
+   "desc": "MBA: chuyển biểu mẫu BBTN và Test report xuất xưởng thành các dòng số liệu (một giá trị một dòng) để lưu CSDL & phân tích xu hướng. Hàm thuần: không gọi Supabase (việc ghi do js/data/db.js làm)."
+  },
+  {
+   "id": "js/domain/types/mba/phase-fill.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 77,
+   "exports": [
+    "MbaPhaseFill"
+   ],
+   "desc": "Tổ 3 máy 1 pha lập BBTN riêng từng pha (mẫu theo pha A / B / C): bổ sung số liệu 2 pha còn lại cho các hạng mục phải so sánh giữa các pha (QĐ 1901 Điều 9 mục 6, 7; Điều 33: R một chiều, tỷ số biến) từ CSDL — lần đo \"cùng đợt\", cách ngày…"
+  },
+  {
+   "id": "js/domain/types/mba/bct-appendix.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 173,
+   "exports": [
+    "BctAppendix"
+   ],
+   "desc": "MBA mẫu chung 3 pha: số liệu Phụ lục biến dòng chân sứ theo mẫu phụ lục .docx của đơn vị (vd \"PL BCT MBA 3 pha rời chung BBTN\"). Mẫu gồm: a. điện trở cách điện, b. đặc tính từ hóa (theo pha), c. cực tính, d. tỷ số biến, e. điện trở một…"
+  },
+  {
+   "id": "js/domain/types/mba/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 647,
+   "exports": [
+    "MbaReport"
+   ],
+   "desc": "MBA: ghi biên bản vào template BBTN (.docx). tpl là DocxTemplate đã nạp; trả về số ô đã ghi và các vị trí không định vị được."
+  },
+  {
+   "id": "js/domain/types/mba/qltn.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 226,
+   "exports": [
+    "MbaQltn",
+    "QltnForms"
+   ],
+   "desc": "MBA: ánh xạ số liệu biên bản sang phiếu nhập trên trang Quản lý thí nghiệm (QLTN) của đơn vị — mẫu \"Kiểm định và thí nghiệm máy biến áp lực (220kV/500kV)\" (mã ô LAB_MBA220_500_…), bố cục như mẫu BBTN 110–220 kV của app. Hàm thuần: trả…"
+  },
+  {
+   "id": "js/domain/types/mba/import-2293.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 247,
+   "exports": [
+    "Mba2293"
+   ],
+   "desc": "MBA: ánh xạ số liệu máy đo Haefely 2293 (đã đọc bằng js/data/instruments/wa2293.js) vào biểu mẫu: điện trở một chiều (Ω → mΩ), tỷ số biến theo nấc, chụp sóng OLTC và phụ lục BBTN."
+  },
+  {
+   "id": "js/domain/types/mba/import-ir-xlsx.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 120,
+   "exports": [
+    "MbaIrXlsx"
+   ],
+   "desc": "MBA mẫu chung 3 pha: đọc bảng điện trở cách điện của đơn vị (Excel, vd \"Điện trở cách điện MBA … .xlsx\") → mục 3. Mỗi máy một khối: \"+ PHA A: (N0: <số chế tạo>)\", \"Đo ở nhiệt độ … / 28 oC\", hàng tiêu đề R15'' … R600'', Kht, KpI, Điện áp…"
+  },
+  {
+   "id": "js/domain/types/mba/import-sc-xlsx.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 96,
+   "exports": [
+    "MbaScXlsx"
+   ],
+   "desc": "Thí nghiệm ngắn mạch: đọc sheet \"Ngắn mạch\" của file Excel đơn vị (vd \"Rcđ, Po, Un% MBA … .xlsx\"). Mỗi hàng: Pha | Số chế tạo | Đối tượng đo | S | Udm | Zbase | Nguồn (Lần đo / Xuất xưởng / sai số…) | Nhiệt độ | Vị trí nấc | Iđm | UN…"
+  },
+  {
+   "id": "js/domain/types/mba/doble-map.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 182,
+   "exports": [
+    "MbaDoble"
+   ],
+   "desc": "MBA: ghép số liệu tgδ Doble M4000 (DobleM4000.parse) vào ô biểu mẫu mục tgδ sứ (b.<phía>.meas) và tgδ cuộn dây (wtgd[.<pha>].meas). Ô đích lấy từ biểu mẫu đang mở (mẫu chung 3 pha, theo pha, 110/220 kV). tgδ ghi theo %PF đo (Meas. %PF,…"
+  },
+  {
+   "id": "js/domain/types/mba/nameplate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 230,
+   "exports": [
+    "MbaNameplate"
+   ],
+   "desc": "MBA: tách thông tin thiết bị từ chữ OCR của ảnh nameplate → các ô mục 0 (và kiểu OLTC, I0 nameplate). Mỗi trường trả { value, conf (0–100), status: 'ok' | 'check' | 'missing', raw, why, weak }; weak = giá trị nhiều khả năng sai (thiếu…"
+  },
+  {
+   "id": "js/domain/types/mba/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 138,
+   "exports": [
+    "MbaImportReport"
+   ],
+   "desc": "MBA: đọc ngược BBTN cũ (.docx đã điền số liệu theo các mẫu app hỗ trợ) thành biên bản của app để soát và lưu CSDL làm chuỗi xu hướng. Dùng đúng ánh xạ ô (bảng, hàng, cột) của schema dùng để xuất BBTN; ô tự tính bỏ qua (app tính lại).…"
+  },
+  {
+   "id": "js/domain/types/mba/import-report-pdf.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 992,
+   "exports": [
+    "MbaPdfImportReport"
+   ],
+   "desc": "Đọc BBTN MBA PTC3/NPTS BM.01 (PDF có lớp chữ hoặc đã OCR) thành dữ liệu biểu mẫu. Chỉ nhập trị số đo gốc; các trị số quy đổi trong PDF được bỏ qua để app tự tính lại."
+  },
+  {
+   "id": "js/domain/types/mba/guide.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 492,
+   "exports": [
+    "MbaGuide"
+   ],
+   "desc": "Hướng dẫn đo mặc định từng hạng mục MBA (bước 2 \"Hướng dẫn đo\"), Markdown. Tổng hợp từ: [QĐ] QĐ 1901/QĐ-EVNNPT (29/09/2025), Chương V — Quy trình thí nghiệm, kiểm định MBA (Điều 26–44) [QT] QT-KĐMBA — Quy trình kiểm định máy biến áp,…"
+  },
+  {
+   "id": "js/domain/types/mba/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 139,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Máy biến áp (MBA): biểu mẫu theo template BBTN MBA 500 kV, đánh giá QĐ 1901, file Test report xuất xưởng, dòng CSDL và cách ghi BBTN."
+  },
+  {
+   "id": "js/domain/types/ti/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 125,
+   "exports": [
+    "TiSchema"
+   ],
+   "desc": "Biến dòng điện (TI) kín dầu ≥110 kV — biểu mẫu nhập liệu theo template BBTN TI của đơn vị (một BBTN cho bộ 3 máy 1 pha A, B, C; mỗi pha một số chế tạo). Hạng mục theo QĐ 1901 Điều 10 Bảng 9 mục II. Bảng tỷ số, R một chiều, từ hóa và R…"
+  },
+  {
+   "id": "js/domain/types/ti/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 248,
+   "exports": [
+    "TiEvaluate"
+   ],
+   "desc": "Biến dòng điện (TI) kín dầu ≥110 kV — đánh giá theo QĐ 1901 Điều 10 (Bảng 9–13) và số liệu tham chiếu. Thiếu số liệu xuất xưởng: lần sau lắp đặt (CSDL) là giá trị khởi đầu (chủ dự án chốt 08/12/2026). Tỷ số, R một chiều, R cách điện thứ…"
+  },
+  {
+   "id": "js/domain/types/ti/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 115,
+   "exports": [
+    "TiRows"
+   ],
+   "desc": "Biến dòng điện (TI): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Mỗi pha A, B, C là một thiết bị (equipment, class_code TI, số chế tạo riêng); lần thí nghiệm gắn với máy pha A. Hàm thuần: không gọi…"
+  },
+  {
+   "id": "js/domain/types/ti/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 237,
+   "exports": [
+    "TiReport"
+   ],
+   "desc": "Biến dòng điện (TI) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng hạng mục, các đề mục kết quả, thiết bị thí nghiệm). Mẫu không có bảng số liệu: app dựng bảng theo số cuộn / đầu phân dòng đã cấu hình và chèn…"
+  },
+  {
+   "id": "js/domain/types/ti/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 241,
+   "exports": [
+    "TiImportReport"
+   ],
+   "desc": "Biến dòng điện (TI) — đọc ngược BBTN TI cũ (.docx hoặc PDF của đơn vị, BBTN app xuất) thành biên bản của app để soát và lưu CSDL làm lịch sử / giá trị tham chiếu (C107 GĐ 1.6). BBTN TI không cố định số bảng: số cuộn khác nhau, bảng bị…"
+  },
+  {
+   "id": "js/domain/types/ti/import-cpc.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 71,
+   "exports": [
+    "TiImportCpc"
+   ],
+   "desc": "Biến dòng điện (TI): điền kết quả file XML OMICRON CPC 100 vào biên bản (hàm thuần, không đụng trình duyệt). Đầu vào là kết quả bộ đọc js/data/instruments/cpc100.js đã gán pha: mỗi file một pha A/B/C. - Đặc tính từ hóa (card…"
+  },
+  {
+   "id": "js/domain/types/ti/import-mrct.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 105,
+   "exports": [
+    "TiImportMrct"
+   ],
+   "desc": "Biến dòng điện (TI): điền số liệu Megger MRCT (.pdbxml PowerDB, PDF \"CT TEST REPORT\") vào biên bản (hàm thuần). Dùng lại bộ đọc và bộ gộp file của BCT chân sứ MBA (js/data/instruments/mrct.js: parsePdbxml / parsePdfItems / mergeFiles /…"
+  },
+  {
+   "id": "js/domain/types/ti/qltn.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 177,
+   "exports": [
+    "QltnForms",
+    "TiQltn"
+   ],
+   "desc": "TI: ánh xạ số liệu biên bản sang phiếu nhập \"Thí nghiệm biến dòng điện\" trên trang Quản lý thí nghiệm (QLTN) của đơn vị (mã ô LAB_BIEN_DONG_DIEN_…). Hàm thuần: trả danh sách { name, label, value, group } — giá trị như ghi vào BBTN (R…"
+  },
+  {
+   "id": "js/domain/types/ti/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TI",
+   "lines": 80,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Biến dòng điện (TI). Biến thể đầu tiên: TI kín cách điện dầu ≥110 kV (QĐ 1901 Điều 10 Bảng 9 mục II). Một BBTN cho bộ 3 máy 1 pha A, B, C cùng ngăn (nhóm SET_3P). Kế hoạch: docs/KE_HOACH_THIET_BI.md, GĐ 1."
+  },
+  {
+   "id": "js/domain/types/tu/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 221,
+   "exports": [
+    "TuSchema"
+   ],
+   "desc": "Biến điện áp kiểu tụ (TU, CVT) — biểu mẫu nhập liệu theo template BBTN TU của đơn vị (một BBTN cho bộ 3 máy 1 pha A, B, C; TU 500 kV có BBTN chỉ một pha). Hạng mục theo QĐ 1901 Điều 11 Bảng 14 mục II. Số cuộn thứ cấp 1–4; tgδ / điện…"
+  },
+  {
+   "id": "js/domain/types/tu/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 356,
+   "exports": [
+    "TuEvaluate"
+   ],
+   "desc": "Biến điện áp (TU) — đánh giá theo QĐ 1901 Điều 11: kiểu tụ (Bảng 14 mục II, Bảng 16), kiểu cảm ứng (Bảng 14 mục I, Bảng 15) và số liệu tham chiếu. Thiếu số liệu xuất xưởng: lần sau lắp đặt (CSDL) là giá trị khởi đầu (chủ dự án chốt…"
+  },
+  {
+   "id": "js/domain/types/tu/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 105,
+   "exports": [
+    "TuRows"
+   ],
+   "desc": "Biến điện áp kiểu tụ (TU): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Mỗi pha là một thiết bị (equipment, class_code TU, số chế tạo riêng); lần thí nghiệm gắn với máy pha A. Hàm thuần: không gọi…"
+  },
+  {
+   "id": "js/domain/types/tu/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 224,
+   "exports": [
+    "TuReport"
+   ],
+   "desc": "Biến điện áp (TU kiểu tụ, kiểu cảm ứng) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng hạng mục, các đề mục kết quả, thiết bị thí nghiệm). App dựng bảng số liệu theo số cuộn / sơ đồ đo tgδ đã cấu hình và chèn…"
+  },
+  {
+   "id": "js/domain/types/tu/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 261,
+   "exports": [
+    "TuImportReport"
+   ],
+   "desc": "Biến điện áp (TU kiểu tụ, kiểu cảm ứng) — đọc ngược BBTN TU cũ (.docx hoặc PDF của đơn vị, BBTN app xuất) thành biên bản của app để soát và lưu CSDL làm lịch sử / giá trị tham chiếu (C107 GĐ 2.5). Đọc tuần tự thân văn bản theo đề mục,…"
+  },
+  {
+   "id": "js/domain/types/tu/import-m4000.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 114,
+   "exports": [
+    "TuImportM4000"
+   ],
+   "desc": "TU kiểu tụ: điền mục 6 (tgδ, điện dung) từ file .txt máy Doble M4000 (đọc bằng js/data/instruments/doble-m4000.js). Đề mục \"PHA A / B / C\" trong file cho biết pha; các dòng đo sau đề mục là các tầng tụ của pha đó. Tầng theo số trong…"
+  },
+  {
+   "id": "js/domain/types/tu/qltn.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 264,
+   "exports": [
+    "QltnForms",
+    "TuIndQltn",
+    "TuQltn"
+   ],
+   "desc": "TU: ánh xạ số liệu biên bản sang phiếu nhập \"Thí nghiệm biến điện áp kiểu tụ\" trên trang Quản lý thí nghiệm (QLTN) của đơn vị (mã ô LAB_BIEN_DIEN_AP_KIEU_TU_…). Hàm thuần: trả danh sách { name, label, value, group } — giá trị như ghi…"
+  },
+  {
+   "id": "js/domain/types/tu/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "TU",
+   "lines": 89,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Biến điện áp (TU). Biến thể: TU kiểu tụ (CVT), kín cách điện dầu (QĐ 1901 Điều 11 Bảng 14 mục II) và TU kiểu cuộn dây / cảm ứng (Bảng 14 mục I, cfg.variant 'ind'). Một BBTN cho bộ 3 máy 1 pha A, B, C cùng ngăn…"
+  },
+  {
+   "id": "js/domain/types/kh/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 189,
+   "exports": [
+    "KhSchema"
+   ],
+   "desc": "Kháng điện dầu (KH) — biểu mẫu nhập liệu theo template BBTN kháng dầu 500 kV của đơn vị. Hai cấu hình dùng chung một mẫu: \"3 pha chung\" (một máy, cuộn A, B, C, N) và \"3 pha rời\" (tổ 3 máy 1 pha, mỗi máy một BBTN: cột pha của máy và N).…"
+  },
+  {
+   "id": "js/domain/types/kh/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 283,
+   "exports": [
+    "KhEvaluate"
+   ],
+   "desc": "Kháng điện dầu (KH) — đánh giá theo QĐ 1901 Điều 9 Bảng 3 và Chương VII: Điều 57–63 áp dụng tương tự Điều 28 (độ ẩm), 29 (cách điện, Kht, PI), 30 (tgδ cuộn dây), 31 (R một chiều), 38 (sứ), 39 (TI chân sứ) của MBA. Ngưỡng riêng của…"
+  },
+  {
+   "id": "js/domain/types/kh/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 108,
+   "exports": [
+    "KhRows"
+   ],
+   "desc": "Kháng điện dầu (KH): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Một BBTN một máy (equipment class_code KH): 3 pha chung — máy 3 pha; 3 pha rời — máy 1 pha của tổ (phase = pha của máy). Số liệu máy…"
+  },
+  {
+   "id": "js/domain/types/kh/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 241,
+   "exports": [
+    "KhReport"
+   ],
+   "desc": "Kháng điện dầu (KH) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng hạng mục, 8 đề mục kết quả, thiết bị thí nghiệm). App dựng bảng số liệu (cột A, B, C, N như template; 3 pha rời chỉ điền pha của máy và N; BCT…"
+  },
+  {
+   "id": "js/domain/types/kh/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 375,
+   "exports": [
+    "KhImportReport"
+   ],
+   "desc": "Kháng điện dầu (KH) — đọc ngược BBTN kháng cũ dạng PDF (mẫu BBTN kháng dầu 500 kV của đơn vị, 3 pha chung hoặc từng máy của tổ 3 pha rời) thành biên bản của app để soát và lưu CSDL làm lịch sử / giá trị tham chiếu (C107 GĐ 3.6). Bảng…"
+  },
+  {
+   "id": "js/domain/types/kh/qltn.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 244,
+   "exports": [
+    "KhQltn",
+    "QltnForms"
+   ],
+   "desc": "KH: ánh xạ số liệu biên bản sang phiếu nhập \"Thí nghiệm kháng dầu\" trên trang Quản lý thí nghiệm (QLTN) của đơn vị (mã ô LAB_KHANG_DAU_…). Hàm thuần: trả danh sách { name, label, value, group } — giá trị như ghi vào BBTN. Điền vào trang…"
+  },
+  {
+   "id": "js/domain/types/kh/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KH",
+   "lines": 84,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Kháng điện dầu (KH) — QĐ 1901 Điều 9 Bảng 3, Chương VII (Điều 57–69). Hai cấu hình chung một mẫu BBTN: 3 pha chung (một máy) và 3 pha rời (tổ 3 máy 1 pha BANK_1P, mỗi máy một BBTN). Kế hoạch:…"
+  },
+  {
+   "id": "js/domain/types/mc/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 170,
+   "exports": [
+    "McSchema"
+   ],
+   "desc": "Máy cắt SF6 ≥110 kV (MC) — biểu mẫu nhập liệu theo template BBTN MC của đơn vị (một template chung cho MC 1, 2, 3, 4 chỗ cắt mỗi pha, có / không tụ phân áp). Hạng mục theo QĐ 1901 Điều 12 Bảng 19 mục II; tiêu chí sau Bảng 19, Bảng 20.…"
+  },
+  {
+   "id": "js/domain/types/mc/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 305,
+   "exports": [
+    "McEvaluate"
+   ],
+   "desc": "Máy cắt SF6 (MC) — đánh giá theo QĐ 1901 Điều 12 (Bảng 19 mục II, tiêu chí sau Bảng 19, Bảng 20). Kết quả MC đánh giá theo NSX; QĐ 1901 chỉ nêu ngưỡng khi NSX không quy định: R cách điện sơ cấp ≥1000 MΩ, mạch điều khiển ≥2 MΩ, độ không…"
+  },
+  {
+   "id": "js/domain/types/mc/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 142,
+   "exports": [
+    "McRows"
+   ],
+   "desc": "Máy cắt SF6 (MC): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Máy cắt có một số chế tạo chung hoặc riêng từng pha (meta.serialB/C): pha có số chế tạo riêng là một thiết bị riêng, còn lại gắn vào máy…"
+  },
+  {
+   "id": "js/domain/types/mc/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 282,
+   "exports": [
+    "McReport"
+   ],
+   "desc": "Máy cắt SF6 (MC) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng 10 hạng mục, các đề mục kết quả, thiết bị thí nghiệm). App dựng bảng số liệu theo số chỗ cắt, số bộ truyền động, số cuộn cắt, PIR, tụ phân áp và…"
+  },
+  {
+   "id": "js/domain/types/mc/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 388,
+   "exports": [
+    "McImportReport"
+   ],
+   "desc": "Máy cắt SF6 (MC) — đọc ngược BBTN máy cắt cũ dạng PDF thành biên bản của app để soát và lưu CSDL làm lịch sử / giá trị tham chiếu. Nhận hai kiểu trình bày cùng nhãn hàng: · mẫu cũ của đơn vị: mỗi hạng mục liệt kê đủ đề mục con (2.1 ……"
+  },
+  {
+   "id": "js/domain/types/mc/import-tm1800.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 187,
+   "exports": [
+    "McImportTm1800"
+   ],
+   "desc": "Máy cắt (MC): điền kết quả máy đo thời gian TM1800 (file .arc, đọc bằng js/data/instruments/tm1800.js) vào bảng \"Thời gian vận hành và R tiếp xúc mạch chính\" (mc.t.<pha><chỗ cắt>.<cột>) — hàm thuần, không đụng trình duyệt. - Đóng…"
+  },
+  {
+   "id": "js/domain/types/mc/qltn.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 240,
+   "exports": [
+    "McQltn",
+    "QltnForms"
+   ],
+   "desc": "MC: ánh xạ số liệu biên bản sang phiếu nhập \"Thí nghiệm máy cắt SF6\" trên trang Quản lý thí nghiệm (QLTN) của đơn vị (mã ô LAB_MAY_CAT_SF6_…). Hàm thuần: trả danh sách { name, label, value, group }. Điền vào trang QLTN do dấu trang…"
+  },
+  {
+   "id": "js/domain/types/mc/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MC",
+   "lines": 93,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Máy cắt (MC). Biến thể đầu tiên: máy cắt SF6 ≥110 kV (QĐ 1901 Điều 12 Bảng 19 mục II). Một BBTN cho một máy cắt 3 pha (số chế tạo chung, hoặc riêng từng pha với MC 500 kV); cấu hình số chỗ cắt mỗi pha 1–4, số bộ…"
+  },
+  {
+   "id": "js/domain/types/dcl/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "DCL",
+   "lines": 123,
+   "exports": [
+    "DclSchema"
+   ],
+   "desc": "Dao cách ly, dao tiếp địa (DCL) — biểu mẫu nhập liệu theo mẫu BBTN dao cách ly của đơn vị (một bộ 3 pha). Hạng mục theo QĐ 1901 Điều 13 Bảng 22; mục số 1–7 trùng thứ tự bảng hạng mục trang 1 của mẫu BBTN. Cấu hình: số bộ truyền động (3…"
+  },
+  {
+   "id": "js/domain/types/dcl/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "DCL",
+   "lines": 162,
+   "exports": [
+    "DclEvaluate"
+   ],
+   "desc": "Dao cách ly, dao tiếp địa (DCL) — đánh giá theo QĐ 1901 Điều 13 (Bảng 22, tiêu chí sau bảng, Bảng 23). Ngưỡng QĐ 1901: R cách điện sơ cấp – đất ≥1000 MΩ (Mêgômmet ≥2500 V), mạch điều khiển ≥2 MΩ (500 V); R tiếp xúc mạch chính theo NSX,…"
+  },
+  {
+   "id": "js/domain/types/dcl/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "DCL",
+   "lines": 99,
+   "exports": [
+    "DclRows"
+   ],
+   "desc": "Dao cách ly (DCL): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Bộ 3 pha: pha có số chế tạo riêng (meta.serialB/C) là một thiết bị riêng, còn lại gắn vào số chế tạo chung (pha A). Mã hạng mục DCL_OP,…"
+  },
+  {
+   "id": "js/domain/types/dcl/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "DCL",
+   "lines": 202,
+   "exports": [
+    "DclReport"
+   ],
+   "desc": "Dao cách ly (DCL) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng 7 hạng mục, các đề mục kết quả, thiết bị thí nghiệm). App dựng bảng số liệu theo số bộ truyền động, số dao tiếp địa và chèn ngay sau đề mục. Mẫu…"
+  },
+  {
+   "id": "js/domain/types/dcl/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "DCL",
+   "lines": 164,
+   "exports": [
+    "DclImportReport"
+   ],
+   "desc": "Dao cách ly (DCL) — đọc ngược BBTN dao cách ly cũ (.docx hoặc PDF, mẫu \"BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM DAO CÁCH LY\" của đơn vị, kể cả BBTN do app xuất) thành biên bản của app để soát và lưu CSDL làm lịch sử. Bảng nhận theo đề mục đứng…"
+  },
+  {
+   "id": "js/domain/types/dcl/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "DCL",
+   "lines": 72,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Dao cách ly, dao tiếp địa (DCL), QĐ 1901 Điều 13 Bảng 22. Một BBTN cho một bộ 3 pha (số chế tạo riêng từng pha hoặc chung); cấu hình số bộ truyền động, số dao tiếp địa, có động cơ. Kế hoạch:…"
+  },
+  {
+   "id": "js/domain/types/csv/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "CSV",
+   "lines": 118,
+   "exports": [
+    "CsvSchema"
+   ],
+   "desc": "Chống sét van không khe hở (CSV) — biểu mẫu nhập liệu theo mẫu BBTN chống sét van của đơn vị (bộ 3 pha, mỗi pha 1–4 phần tử / tầng). Hạng mục theo QĐ 1901 Điều 15 Bảng 26 mục II; mục 6 \"Đo tổn hao công suất\" theo mẫu của đơn vị (QĐ…"
+  },
+  {
+   "id": "js/domain/types/csv/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "CSV",
+   "lines": 149,
+   "exports": [
+    "CsvEvaluate"
+   ],
+   "desc": "Chống sét van không khe hở (CSV) — đánh giá theo QĐ 1901 Điều 15 (Bảng 26 mục II và tiêu chí sau bảng). Ngưỡng QĐ 1901 (khi NSX không quy định): R cách điện phần chính ≥1000 MΩ, phần đế ≥2 MΩ; dòng rò tổng ≤2 mA hoặc ≤1,3 × Irò* (bình…"
+  },
+  {
+   "id": "js/domain/types/csv/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "CSV",
+   "lines": 96,
+   "exports": [
+    "CsvRows"
+   ],
+   "desc": "Chống sét van (CSV): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Bộ 3 pha: mỗi pha một thiết bị khi có số chế tạo riêng (meta.serialB/C); không có thì gắn vào số chế tạo chung (pha A). Mã hạng mục…"
+  },
+  {
+   "id": "js/domain/types/csv/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "CSV",
+   "lines": 195,
+   "exports": [
+    "CsvReport"
+   ],
+   "desc": "Chống sét van (CSV) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng 6 hạng mục, các đề mục kết quả, thiết bị thí nghiệm). App dựng bảng số liệu theo số phần tử mỗi pha và chèn ngay sau đề mục. Mẫu trống nằm…"
+  },
+  {
+   "id": "js/domain/types/csv/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "CSV",
+   "lines": 132,
+   "exports": [
+    "CsvImportReport"
+   ],
+   "desc": "Chống sét van (CSV) — đọc ngược BBTN chống sét van cũ (.docx hoặc PDF, mẫu \"BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM CHỐNG SÉT VAN\" của đơn vị, kể cả BBTN do app xuất) thành biên bản của app để soát và lưu CSDL làm lịch sử. Bảng nhận theo đề…"
+  },
+  {
+   "id": "js/domain/types/csv/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "CSV",
+   "lines": 70,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Chống sét van (CSV). Biến thể: chống sét van không khe hở (oxit kim loại, QĐ 1901 Điều 15 Bảng 26 mục II). Một BBTN cho một bộ 3 pha (số chế tạo riêng từng pha), mỗi pha 1–4 phần tử. Kế hoạch:…"
+  },
+  {
+   "id": "js/domain/types/kk/schema.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KK",
+   "lines": 110,
+   "exports": [
+    "KkSchema"
+   ],
+   "desc": "Kháng điện khô (kháng lõi không khí, KK) — biểu mẫu nhập liệu theo mẫu BBTN kháng khô của đơn vị. Hạng mục theo QĐ 1901 Điều 16 Bảng 27; mục số 1–4 trùng bảng hạng mục trang 1 của mẫu BBTN. Hai kết cấu: 'kt' — kháng trung tính nhiều…"
+  },
+  {
+   "id": "js/domain/types/kk/evaluate.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KK",
+   "lines": 145,
+   "exports": [
+    "KkEvaluate"
+   ],
+   "desc": "Kháng điện khô (KK) — đánh giá theo QĐ 1901 Điều 16 (Bảng 27 và tiêu chí sau bảng). Kết quả đánh giá theo NSX: · R cách điện phần chính: so giới hạn NSX khi có (ir.min), không có thì chỉ ghi nhận; · R một chiều: quy về 20 °C (hoặc nhiệt…"
+  },
+  {
+   "id": "js/domain/types/kk/to-rows.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KK",
+   "lines": 88,
+   "exports": [
+    "KkRows"
+   ],
+   "desc": "Kháng điện khô (KK): biểu mẫu → dòng số liệu CSDL (một giá trị một dòng) để lưu và phân tích xu hướng. Kháng hạn dòng 3 pha: pha có số chế tạo riêng (meta.serialB/C) là một thiết bị riêng, còn lại gắn vào số chế tạo chung. Kháng trung…"
+  },
+  {
+   "id": "js/domain/types/kk/report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KK",
+   "lines": 166,
+   "exports": [
+    "KkReport"
+   ],
+   "desc": "Kháng điện khô (KK) — xuất BBTN .docx từ mẫu trống của đơn vị (trang 1 thông tin chung + bảng 4 hạng mục, các đề mục kết quả, thiết bị thí nghiệm). App dựng bảng số liệu theo kết cấu (tầng T1, T1+T2… hoặc pha A, B, C) và chèn ngay sau…"
+  },
+  {
+   "id": "js/domain/types/kk/import-report.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KK",
+   "lines": 201,
+   "exports": [
+    "KkImportReport"
+   ],
+   "desc": "Kháng điện khô (KK) — đọc ngược BBTN kháng khô cũ (.docx hoặc PDF, mẫu \"BIÊN BẢN THÍ NGHIỆM KHÁNG KHÔ\" của đơn vị) thành biên bản của app để soát và lưu CSDL làm lịch sử / giá trị tham chiếu. Mẫu Word đặt bảng cách điện và bảng R một…"
+  },
+  {
+   "id": "js/domain/types/kk/index.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "KK",
+   "lines": 64,
+   "exports": [],
+   "desc": "Đăng ký loại thiết bị Kháng điện khô (kháng lõi không khí, KK), QĐ 1901 Điều 16 Bảng 27: kháng trung tính (nhiều tầng T1, T1+T2, …) và kháng hạn dòng (pha A, B, C). Một BBTN cho một kháng trung tính hoặc một bộ kháng hạn dòng 3 pha."
+  },
+  {
+   "id": "js/data/local-store.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 41,
+   "exports": [
+    "LocalStore"
+   ],
+   "desc": "Kho lưu cục bộ trên trình duyệt (localStorage) — nơi duy nhất trong js/ đọc / ghi localStorage. Trình duyệt có thể chặn lưu trữ hoặc đầy bộ nhớ: mọi hàm đều bọc try/catch, đọc lỗi trả giá trị mặc định, ghi lỗi trả false (app vẫn chạy,…"
+  },
+  {
+   "id": "js/data/docx.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 756,
+   "exports": [
+    "DocxTemplate"
+   ],
+   "desc": "Đọc/ghi template BBTN (.docx) bằng JSZip + DOM XML: điền ô theo (bảng, hàng, cột lưới) và chèn giá trị vào \"khe\" trong đoạn văn (regex có nhóm (?<v>…)) mà vẫn giữ định dạng run gốc."
+  },
+  {
+   "id": "js/data/bct-docx.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 170,
+   "exports": [
+    "BctDocx"
+   ],
+   "desc": "Ghi Phụ lục biến dòng chân sứ vào mẫu phụ lục .docx của đơn vị (DocxTemplate đã mở): đi lần lượt đoạn văn / bảng của mẫu, nhận dạng phần (a–e), phía, pha bằng BctAppendix.classify, dựng lại hàng số liệu của từng bảng từ hàng mẫu (giữ…"
+  },
+  {
+   "id": "js/data/file-store.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 37,
+   "exports": [
+    "FileStore"
+   ],
+   "desc": "Kho file đính kèm biên bản trong trình duyệt (IndexedDB): file lớn như báo cáo SFRA (.docx có ảnh) không để trong localStorage. Biên bản chỉ giữ mã file; file đi kèm khi lưu .json (base64) và khi lưu CSDL (Storage)."
+  },
+  {
+   "id": "js/data/ocr.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 120,
+   "exports": [
+    "Ocr"
+   ],
+   "desc": "Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu. Thư viện và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB) chỉ tải khi dùng lần đầu, sau đó trình duyệt lưu đệm. Ảnh được phóng to, chuyển xám, giãn độ…"
+  },
+  {
+   "id": "js/data/pdf-text.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 233,
+   "exports": [
+    "PdfText"
+   ],
+   "desc": "Đọc PDF trong trình duyệt bằng PDF.js — file không gửi đi đâu. PDF scan được render rồi OCR bằng Tesseract.js tải theo yêu cầu; PDF và ảnh từng trang không được gửi lên dịch vụ OCR."
+  },
+  {
+   "id": "js/data/field-sheet-xlsx.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 34,
+   "exports": [
+    "FieldSheetXlsx"
+   ],
+   "desc": "Đọc file .xlsx tải từ Google Sheet \"Phiếu hiện trường\" (tools/gsheet): lấy các tab phiếu (ô A1 bắt đầu \"#T|\", bỏ tab mẫu MAU_…, phiếu đã xóa XOA_…) rồi đọc từng tab bằng FieldSheet.readSheet. File chỉ đọc trên máy, không gửi đi đâu. Ghi…"
+  },
+  {
+   "id": "js/data/db.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 613,
+   "exports": [
+    "DB"
+   ],
+   "desc": "Kho dữ liệu Supabase: kết nối, đăng nhập, ghi/đọc lần thí nghiệm, thiết bị, tài liệu, danh mục. Không biết loại thiết bị: các dòng số liệu do mô-đun loại thiết bị dựng sẵn (js/domain/types/*/to-rows.js)."
+  },
+  {
+   "id": "js/data/bushing-k-repo.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 22,
+   "exports": [
+    "BushingKRepo"
+   ],
+   "desc": "Nạp bảng hệ số K sứ cho lớp nghiệp vụ: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline."
+  },
+  {
+   "id": "js/data/criteria-repo.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 38,
+   "exports": [
+    "CriteriaRepo"
+   ],
+   "desc": "Nạp bộ tiêu chí đơn vị cho lớp nghiệp vụ: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline; lưu / khôi phục ngưỡng (chỉ admin, RLS kiểm tra phía CSDL)."
+  },
+  {
+   "id": "js/data/maker-criteria-repo.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 36,
+   "exports": [
+    "MakerCriteriaRepo"
+   ],
+   "desc": "Nạp \"Tiêu chuẩn theo hãng\" (bảng maker_criteria) cho lớp nghiệp vụ MakerCriteria: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline; CSDL chưa chạy migration → giữ bảng mặc định trong mã nguồn. Lưu / xóa dòng: chỉ admin…"
+  },
+  {
+   "id": "js/data/instruments/cpc100.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 135,
+   "exports": [
+    "Cpc100"
+   ],
+   "desc": "Bộ đọc file XML OMICRON CPC 100: đặc tính từ hóa (card nType = 8, \"Excitation\") và tỷ số TI (card nType = 3, \"CTRatio\"). Trích điểm khuỷu (U_k, I_k) và các mốc 25 %, 50 %, 75 %. Khuỷu theo IEC 61869-2: tăng U 10 % thì I tăng 50 %; ưu…"
+  },
+  {
+   "id": "js/data/instruments/tm1800.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 184,
+   "exports": [
+    "Tm1800"
+   ],
+   "desc": "Bộ đọc file lưu trữ máy đo thời gian máy cắt Megger (Programma) TM1800: file .arc xuất từ máy (một trạm, nhiều lần thử). Cấu trúc file (tự giải, không có tài liệu hãng): đầu file mô tả trạm, sau đó là chuỗi bản ghi nối tiếp [01 00 00 00…"
+  },
+  {
+   "id": "js/data/instruments/wa2293.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 176,
+   "exports": [
+    "Wa2293"
+   ],
+   "desc": "Bộ đọc file xuất từ máy đo Haefely 2293 (Winding Analyzer): .csv (UTF-16, tab) có điện trở một chiều theo nấc, tỷ số biến theo nấc, thông số chuyển nấc OLTC; .bin cùng tên có dạng sóng điện trở động (chụp sóng OLTC). Định dạng .bin theo…"
+  },
+  {
+   "id": "js/data/instruments/mrct.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 431,
+   "exports": [
+    "Mrct"
+   ],
+   "desc": "Bộ đọc số liệu máy đo biến dòng Megger MRCT (phần mềm PowerDB): - file .pdbxml (dữ liệu PowerDB): điện trở một chiều, điểm khuỷu, đường cong từ hóa, dòng định mức và — khi đã đo tỷ số (mảng ratio_*) — tỷ số định mức/đo, sai số %, lệch…"
+  },
+  {
+   "id": "js/data/instruments/doble-m4000.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 57,
+   "exports": [
+    "DobleM4000"
+   ],
+   "desc": "Đọc file .txt xuất từ máy đo tgδ Doble M4000 (\"M4000 - Clipboard\"): thông tin chung (ngày, trạm, thiết bị, nhiệt độ) và bảng \"Test Results\": No | Test ID | LC | Circ. Desc. (GAR/UST/GND) | kV | mA | Watts | Meas. %PF | Corr. Fctr |…"
+  },
+  {
+   "id": "js/data/instruments/dirana.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 118,
+   "exports": [
+    "Dirana"
+   ],
+   "desc": "Đọc CSV DIRANA: trích phép đo, nhãn sứ, pha và dữ liệu đáp ứng tần số. Hai dạng file: [FDSData] (cột Tan Delta, c') và bản 4.x [FrequencySweeps] (cột Tangent Delta, C(Real)); tgδ tính bằng %, C bằng F."
+  },
+  {
+   "id": "js/data/instruments/dirana-xlsx.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 113,
+   "exports": [
+    "DiranaXlsx"
+   ],
+   "desc": "Đọc file Excel DIRANA xuất từ Primary Test Manager (vd AT2.xlsx): sheet \"Job\" (ngày giờ từng phép đo), \"Asset\" (kiểu MBA), mỗi phép đo một sheet có dòng \"DIRANA Test\": thông số đo, kết quả phân tích (độ ẩm cellulose, phân loại, độ dẫn…"
+  },
+  {
+   "id": "js/data/instruments/ir-xlsx.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 10,
+   "exports": [
+    "IrXlsxFile"
+   ],
+   "desc": "Đọc file Excel điện trở cách điện của đơn vị (.xlsx / .xls) → mảng sheet, mỗi sheet là mảng hàng (mảng ô). Ánh xạ vào biểu mẫu ở js/domain/types/mba/import-ir-xlsx.js."
+  },
+  {
+   "id": "js/ui/states.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 110,
+   "exports": [
+    "States"
+   ],
+   "desc": "Trạng thái chung của trang (GĐ 5, docs/KE_HOACH_PRODUCTION.md): đang tải / rỗng / lỗi theo một mẫu — nói rõ việc gì xảy ra và bấm gì tiếp. Lỗi tải dữ liệu không được hiện như danh sách rỗng (\"Chưa có…\"): dùng States.error có nút Thử…"
+  },
+  {
+   "id": "js/ui/a11y.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 74,
+   "exports": [
+    "A11y"
+   ],
+   "desc": "Truy cập (GĐ 6, docs/KE_HOACH_PRODUCTION.md): - vùng cuộn (bảng rộng trên điện thoại, khung có thanh cuộn) không có ô nhập / nút bên trong → nhận tiêu điểm bàn phím (tabindex=\"0\", role=\"region\", tên từ tiêu đề gần nhất) để cuộn được…"
+  },
+  {
+   "id": "js/ui/dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 118,
+   "exports": [
+    "AppDialog"
+   ],
+   "desc": "Hộp thoại xác nhận / nhập theo giao diện app, thay confirm() / prompt() của trình duyệt. if (!(await AppDialog.confirm('Xóa …?', { ok: 'Xóa thiết bị', danger: true }))) return; const s = await AppDialog.prompt('Nhập ngày …', { title,…"
+  },
+  {
+   "id": "js/ui/save-conflict-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 83,
+   "exports": [
+    "SaveConflictUI"
+   ],
+   "desc": "Hỏi người dùng khi lưu biên bản gặp bản đã có (CSDL save_session trả mã) — giao diện cho SessionSave.run. const r = await SaveConflictUI.save(saveFn, { serial, asNew, existing, reportNo }); // null khi hủy"
+  },
+  {
+   "id": "js/ui/workflow.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 116,
+   "exports": [
+    "Workflow"
+   ],
+   "desc": "Khung quy trình của một biên bản: tiến trình các hạng mục, 4 bước của mỗi hạng mục (Chuẩn bị · Hướng dẫn đo · Nhập số liệu · Đánh giá) và khung Tài liệu tham khảo. Nội dung bước và tài liệu do loại thiết bị khai báo (EquipmentTypes:…"
+  },
+  {
+   "id": "js/ui/flow.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 66,
+   "exports": [
+    "Flow"
+   ],
+   "desc": "Luồng công việc của một lần thí nghiệm (C105): thanh bên nhóm theo 8 bước thay vì theo kiểu màn hình. 1 Xuất xưởng · 2 Lịch sử · 3 Khởi tạo lần TN · 4 Nhập số liệu · 5 Đối chiếu · 6 Đánh giá theo tiêu chuẩn · 7 Đánh giá xu hướng · 8 Báo…"
+  },
+  {
+   "id": "js/ui/auth-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 375,
+   "exports": [
+    "AuthUI",
+    "Notify"
+   ],
+   "desc": "Đăng nhập / đăng ký (Google, email), trạng thái phiên, thông báo và vạch tiến trình. Trạng thái phiên: unconfigured → checking → signed-out | signed-in; thêm redirecting / signing-out khi đang chuyển."
+  },
+  {
+   "id": "js/ui/users-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 101,
+   "exports": [
+    "UsersUI"
+   ],
+   "desc": "Quản lý người dùng (chỉ admin, trang riêng ở nhóm Quản trị trên thanh bên): duyệt tài khoản mới đăng ký, đổi / thu hồi quyền. Tài khoản mới ở trạng thái 'none' (chờ duyệt) — không xem được số liệu cho tới khi được cấp quyền."
+  },
+  {
+   "id": "js/ui/abnormal-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 171,
+   "exports": [
+    "AbnormalUI"
+   ],
+   "desc": "Trang \"Thống kê bất thường\" (thanh bên, dưới Danh mục thiết bị): thiết bị có hạng mục Không đạt / Cần xem xét theo trạm, loại, pha, hạng mục; đếm số thiết bị theo loại (MBA, KH, MC, TI, TU…); xuất Excel. Số liệu: DB.abnormalData, tính ở…"
+  },
+  {
+   "id": "js/ui/field-trip-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 178,
+   "exports": [
+    "FieldTripUI"
+   ],
+   "desc": "Trang CSDL, mục \"Giao nhập hiện trường\" cho biên bản đang mở (văn phòng, vai trò Nhập liệu / Quản trị): chọn người (vai trò Hiện trường…), mở giai đoạn hiện trường, theo dõi, kết thúc và lấy số về máy, mở lại. Chặn lưu đè: trước khi lưu…"
+  },
+  {
+   "id": "js/ui/field-sync-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 399,
+   "exports": [
+    "FieldSyncUI"
+   ],
+   "desc": "Nhập hiện trường trên điện thoại: danh sách phiếu được giao (trang chính), mở biên bản từ CSDL, gửi từng ô khi có sóng, lấy số người khác nhập (khoảng 20 giây một lần), chọn khi hai người sửa cùng ô, báo xong hiện trường. Ô nhập vẫn là…"
+  },
+  {
+   "id": "js/ui/db-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 340,
+   "exports": [
+    "DbUI"
+   ],
+   "desc": "Trang CSDL (kết nối, đăng nhập, biên bản đã lưu, nhập Test report). Trang Xu hướng ở trend-ui.js."
+  },
+  {
+   "id": "js/ui/trend-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 648,
+   "exports": [
+    "TrendUI"
+   ],
+   "desc": "Trang Xu hướng (X46): chọn thiết bị, hạng mục, pha, khung thời gian; bảng đánh giá xu hướng từng chuỗi (TrendEval); đồ thị từng chuỗi đã chọn (giá trị hoặc % so với khởi đầu), bật/tắt dự báo; xuất bảng .xlsx và ảnh .png từng đồ thị.…"
+  },
+  {
+   "id": "js/ui/factory-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 835,
+   "exports": [
+    "FactoryUI"
+   ],
+   "desc": "Trang XX — số liệu xuất xưởng: cây Trạm → Ngăn → Thiết bị → Số chế tạo, tìm nhanh, danh sách các lần FAT đã lưu CSDL và máy trong file .xlsx chỉ nạp trên máy; chuột phải (hoặc nút ⋯, phím ContextMenu / Shift+F10) mở menu Xem · Sửa ·…"
+  },
+  {
+   "id": "js/ui/setup-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 369,
+   "exports": [
+    "SetupUI"
+   ],
+   "desc": "Trình khởi tạo BBTN — bước ① Thiết bị: chọn Trạm → Ngăn (vị trí lắp đặt) → Thiết bị → Pha (tổ 3 máy 1 pha rời) từ danh mục CSDL, rồi áp: gắn ngăn, chọn template theo cấu hình / pha, số chế tạo các máy, tự nạp test report và thông số kỹ…"
+  },
+  {
+   "id": "js/ui/catalog-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 543,
+   "exports": [
+    "Catalog"
+   ],
+   "desc": "Danh mục Trạm → Ngăn lộ → Thiết bị: cây xổ / thu gọn (thiết bị phụ thuộc xổ dưới máy chính), khung lọc (tìm không dấu, loại, trạng thái — js/domain/catalog-tree.js), thêm/sửa/xóa theo vai trò. Ô nhập có danh sách gợi ý (giá trị mặc định…"
+  },
+  {
+   "id": "js/ui/equipment-profile-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 390,
+   "exports": [
+    "EquipProfileUI"
+   ],
+   "desc": "Mã QR thiết bị (X41): trang \"Hồ sơ thiết bị\" mở khi quét tem (?tb=<id>) và trang \"In tem mã QR\" (tờ A4 dán tem 3 × 3 cm). Hồ sơ: thông tin, tình trạng kỹ thuật theo lần thí nghiệm gần nhất (Đạt / Cần xem xét / Không đạt), thông số định…"
+  },
+  {
+   "id": "js/ui/backup-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 417,
+   "exports": [
+    "BackupUI"
+   ],
+   "desc": "Trang \"Sao lưu dữ liệu\" (X43, admin; menu tài khoản → Quản trị): tình trạng sao lưu tự động sang Google Drive, Sao lưu ngay / Hủy / Chạy tiếp, tiến trình theo bảng (tự cập nhật khi đang chạy), lịch sử, kiểm tra cài đặt, tải bản sao về…"
+  },
+  {
+   "id": "js/ui/qltn-bbtn-page.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 247,
+   "exports": [
+    "QltnBbtnPage"
+   ],
+   "desc": "Tải BBTN từ QLTN (X45): mã chạy trong tab QLTN qua dấu trang \"Tải BBTN từ SiteTest\" — đọc lưới biên bản, lưu danh sách (QLTNPACK_manifest_*.json), tải bản xem biên bản thành gói QLTNPACK_*.zip. Nhận trạm / loại: js/domain/qltn-bbtn.js…"
+  },
+  {
+   "id": "js/ui/qltn-bbtn-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 126,
+   "exports": [
+    "QltnBbtnUI"
+   ],
+   "desc": "Trang ẩn \"Tải BBTN từ QLTN\" (X45, chỉ admin): bấm 3 lần vào tiêu đề trang Sao lưu dữ liệu để mở. Chọn trạm (danh mục trạm trong CSDL) và loại biên bản → chép cấu hình, kéo dấu trang \"Tải BBTN từ SiteTest\", tải bbtn.py + cấu hình. Trên…"
+  },
+  {
+   "id": "js/ui/kconf-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 197,
+   "exports": [
+    "KConf"
+   ],
+   "desc": "Cấu hình bảng hệ số quy đổi tgδ sứ xuyên về 20 °C (QĐ 1901 và theo hãng). Chỉ admin được thêm/sửa/xóa."
+  },
+  {
+   "id": "js/ui/criteria-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 164,
+   "exports": [
+    "CriteriaUI"
+   ],
+   "desc": "Trang \"Bộ tiêu chí\": các ngưỡng đánh giá theo QĐ 1901 và ngưỡng đơn vị đã chỉnh. Mọi người xem; chỉ admin chỉnh. Giá trị gốc QĐ 1901 luôn hiện cạnh giá trị đang áp dụng; ngưỡng đã chỉnh được ghi vào kết luận tự động của BBTN."
+  },
+  {
+   "id": "js/ui/standards-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 238,
+   "exports": [
+    "StandardsUI"
+   ],
+   "desc": "Trang quản lý thư viện tài liệu; giao tiếp CSDL chỉ qua DB."
+  },
+  {
+   "id": "js/ui/appendix-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 695,
+   "exports": [
+    "AppendixUI"
+   ],
+   "desc": "Trang phụ lục BBTN: quản lý đồ thị OLTC, báo cáo SFRA và phép đo DFR. Trang \"Phụ lục BBTN\": chụp sóng OLTC và báo cáo SFRA — mở SFRA Analyzer để phân tích, tải báo cáo Word về rồi nạp vào đây; khi xuất BBTN báo cáo được nối nguyên văn…"
+  },
+  {
+   "id": "js/ui/pdf-appendix-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 133,
+   "exports": [
+    "PdfAppendixUI"
+   ],
+   "desc": "Phụ lục PDF đính kèm cuối BBTN (vd báo cáo \"CT TEST REPORT\" in từ PowerDB / Megger MRCT của TI): file PDF giữ trong kho file của trình duyệt (FileStore), danh sách ở state.att.pdfAppx = [{ id, name, size, pages, title, use, phases? }] —…"
+  },
+  {
+   "id": "js/ui/import-report-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 581,
+   "exports": [
+    "ImportReportUI"
+   ],
+   "desc": "Nhập BBTN cũ theo lô. Dữ liệu được lưu nháp tự động; PDF có thể soát cạnh sau."
+  },
+  {
+   "id": "js/ui/qltn-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 297,
+   "exports": [
+    "QltnUI"
+   ],
+   "desc": "Gửi số liệu biên bản sang phiếu nhập QLTN của đơn vị. App dựng gói { tên ô: giá trị } (phiếu theo loại thiết bị: MbaQltn / TiQltn .payload) và chép vào bộ nhớ tạm. Trên trang QLTN, người dùng bấm dấu trang \"Điền từ SiteTest\" và dán gói…"
+  },
+  {
+   "id": "js/ui/types/mba/cpc-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 107,
+   "exports": [
+    "CpcImport"
+   ],
+   "desc": "MBA: hộp thoại nhập đặc tính từ hóa biến dòng chân sứ từ file XML CPC 100 (mục 11). Đọc file bằng bộ đọc js/data/instruments/cpc100.js, cho chọn phía/pha/cuộn rồi điền vào lưới bct.*.ex.*."
+  },
+  {
+   "id": "js/ui/types/mba/mrct-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 296,
+   "exports": [
+    "MrctImport"
+   ],
+   "desc": "MBA: hộp thoại nhập số liệu biến dòng chân sứ đo bằng Megger MRCT (mục 11). Nhận file .pdbxml (PowerDB) và báo cáo PDF \"CT TEST REPORT\"; đọc bằng js/data/instruments/mrct.js. Người dùng gán mỗi CT vào phía/pha của MBA và mỗi lõi vào…"
+  },
+  {
+   "id": "js/ui/types/mba/doble-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 111,
+   "exports": [
+    "DobleImport"
+   ],
+   "desc": "MBA: hộp thoại nhập tgδ / điện dung sứ và cuộn dây từ file .txt máy Doble M4000 (mục 5, mục 7). Đọc bằng js/data/instruments/doble-m4000.js; đoán ô đích bằng MbaDoble.guess (js/domain/types/mba/doble-map.js). Người dùng xem từng phép…"
+  },
+  {
+   "id": "js/ui/types/mba/oltc-chart.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 96,
+   "exports": [
+    "OltcChart"
+   ],
+   "desc": "MBA: vẽ đồ thị điện trở động R(t) khi chuyển nấc OLTC lên canvas — xem trước ở mục 9 và ảnh PNG cho phụ lục BBTN. Đồ thị in trên giấy trắng nên dùng màu cố định (không theo giao diện sáng/tối)."
+  },
+  {
+   "id": "js/ui/types/mba/dfr-chart.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 138,
+   "exports": [
+    "DfrChart"
+   ],
+   "desc": "MBA: vẽ đặc tuyến tgδ theo tần số (DFR sứ đầu vào, DIRANA) trên trục tần số logarit — xem trước ở trang Phụ lục và ảnh PNG cho phụ lục BBTN. Đồ thị in trên giấy trắng nên dùng màu cố định (không theo giao diện sáng/tối)."
+  },
+  {
+   "id": "js/ui/types/mba/moist-dfr-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 149,
+   "exports": [
+    "MoistDfrUI"
+   ],
+   "desc": "MBA, mục độ ẩm cách điện rắn: nạp CSV DIRANA đo cách điện cuộn dây (CHL / CLT / CHT), chọn cách điện và pha, xem trước đồ thị tgδ theo tần số; đồ thị đính kèm phụ lục BBTN (DfrW.appendix). Lõi giao diện gọi qua TypeUI.MBA."
+  },
+  {
+   "id": "js/ui/types/mba/wa2293-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 213,
+   "exports": [
+    "Wa2293Import"
+   ],
+   "desc": "MBA: hộp thoại nhập số liệu máy đo Haefely 2293 (.csv + .bin cùng tên) vào mục 7 (điện trở một chiều), tỷ số biến và chụp sóng OLTC → phụ lục BBTN. Đọc file bằng js/data/instruments/wa2293.js, ánh xạ vào biểu mẫu bằng…"
+  },
+  {
+   "id": "js/ui/types/mba/nameplate-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 129,
+   "exports": [
+    "NameplateImport"
+   ],
+   "desc": "MBA: hộp thoại đọc ảnh nameplate (mục 0). OCR bằng js/data/ocr.js, tách trường bằng js/domain/types/mba/nameplate.js. Người dùng xem ảnh, sửa giá trị, chọn ô cần điền. Sau khi điền: ô đọc chưa chắc chắn tô vàng, ô không đọc được tô đỏ…"
+  },
+  {
+   "id": "js/ui/types/mba/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 767,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "MBA: phần giao diện riêng của loại thiết bị — chú thích từng hạng mục, cấu hình ở mục 0, công cụ mục 5/6/7/8/9/11 (sứ, đối tượng đo tgδ, Haefely 2293 và xem trước chụp sóng OLTC, CPC 100), file test report sứ Hitachi. Lõi giao diện…"
+  },
+  {
+   "id": "js/ui/types/ti/cpc-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "TI",
+   "lines": 113,
+   "exports": [
+    "TiCpcImport"
+   ],
+   "desc": "TI: hộp thoại nhập file XML OMICRON CPC 100 (mỗi file một pha): đặc tính từ hóa từng cuộn và tỷ số (card CTRatio). Đọc bằng js/data/instruments/cpc100.js; quyết định ô cần ghi ở js/domain/types/ti/import-cpc.js. Dùng chung khung…"
+  },
+  {
+   "id": "js/ui/types/ti/mrct-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "TI",
+   "lines": 144,
+   "exports": [
+    "TiMrctImport"
+   ],
+   "desc": "TI: hộp thoại nhập số liệu Megger MRCT (.pdbxml PowerDB, PDF \"CT TEST REPORT\"). Kế thừa phần đọc và gộp file của BCT chân sứ MBA (js/data/instruments/mrct.js); quyết định ô cần ghi ở js/domain/types/ti/import-mrct.js. Dùng chung khung…"
+  },
+  {
+   "id": "js/ui/types/ti/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "TI",
+   "lines": 72,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Biến dòng điện (TI): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: số cuộn thứ cấp, đầu phân dòng và cấp chính xác từng cuộn, giới hạn R cách điện của NSX. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.TI."
+  },
+  {
+   "id": "js/ui/types/tu/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "TU",
+   "lines": 75,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Biến điện áp kiểu tụ (TU): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: bộ 3 pha / 1 pha, số cuộn thứ cấp, ký hiệu đầu và cấp chính xác từng cuộn, sơ đồ đo tgδ, loại điện môi khối tụ, giới hạn R cách…"
+  },
+  {
+   "id": "js/ui/types/kh/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "KH",
+   "lines": 26,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Kháng điện dầu (KH): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: máy 3 pha chung / máy 1 pha của tổ 3 pha rời, điểm nối đất lõi từ – gông từ, số cuộn nhị thứ BCT. Lõi giao diện (js/ui/app.js) gọi qua…"
+  },
+  {
+   "id": "js/ui/types/mc/tm1800-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MC",
+   "lines": 124,
+   "exports": [
+    "McTm1800Import"
+   ],
+   "desc": "MC: hộp thoại nhập file lưu trữ máy đo thời gian TM1800 (.arc). File chứa nhiều lần thử (mỗi lần một máy cắt); người dùng chọn lần thử, chọn lần ghi cho từng thao tác (mặc định lần ghi cuối có số), rồi điền bảng thời gian. Đọc bằng…"
+  },
+  {
+   "id": "js/ui/types/tu/m4000-dialog.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "TU",
+   "lines": 80,
+   "exports": [
+    "TuM4000Import"
+   ],
+   "desc": "TU: hộp thoại nhập tgδ, điện dung từ file .txt máy Doble M4000 (mục 6). Đọc bằng js/data/instruments/doble-m4000.js; ghép tầng tụ / sơ đồ ở js/domain/types/tu/import-m4000.js. Người dùng xem trước, đổi sơ đồ (nếu app đoán sai), rồi điền."
+  },
+  {
+   "id": "js/ui/types/mc/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MC",
+   "lines": 69,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Máy cắt SF6 (MC): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: số chỗ cắt mỗi pha, số bộ truyền động, số cuộn cắt, điện trở đóng trước, tụ phân áp, kiểu truyền động, loại tiếp điểm phụ và giới hạn của…"
+  },
+  {
+   "id": "js/ui/types/dcl/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "DCL",
+   "lines": 28,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Dao cách ly (DCL): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: mẫu BBTN, số bộ truyền động, số dao tiếp địa, động cơ, số dòng bảng tiếp điểm phụ. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.DCL."
+  },
+  {
+   "id": "js/ui/types/csv/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "CSV",
+   "lines": 25,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Chống sét van (CSV): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: mẫu BBTN, số phần tử (tầng) mỗi pha. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.CSV."
+  },
+  {
+   "id": "js/ui/types/kk/ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "KK",
+   "lines": 28,
+   "exports": [
+    "TypeUI"
+   ],
+   "desc": "Kháng điện khô (KK): phần giao diện riêng của loại thiết bị. Bước ④ \"Mẫu & cấu hình\" của Khởi tạo: mẫu BBTN, kết cấu (kháng trung tính nhiều tầng / kháng hạn dòng 3 pha), số tầng. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.KK."
+  },
+  {
+   "id": "js/ui/types/mba/model3d-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": "MBA",
+   "lines": 737,
+   "exports": [
+    "MbaModel3DUI"
+   ],
+   "desc": "Dựng mô hình MBA bằng hình khối và nối bộ phận tới schema đang mở."
+  },
+  {
+   "id": "js/ui/voice-input.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 176,
+   "exports": [
+    "VoiceInput"
+   ],
+   "desc": "Nhập số liệu bằng Web Speech API, dùng lại các sự kiện nhập tay của biểu mẫu. Lệnh: \"dừng\" / \"dừng lại\", \"lùi\" / \"quay lại\", \"bỏ qua\" / \"tiếp\", \"xóa\" / \"xóa ô\"; còn lại đọc thành số (VnNumber). Trang Nhập hiện trường (ô data-fe): chuyển…"
+  },
+  {
+   "id": "js/ui/field-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 200,
+   "exports": [
+    "FieldUI"
+   ],
+   "desc": "Trang \"Nhập hiện trường\" (HT): nhập từng ô trên điện thoại / máy tính bảng — một ô lớn, nút Trước / Tiếp lớn, đọc số bằng giọng nói tự sang ô kế, bản đồ ô để nhảy nhanh, đánh giá ngay dưới ô. Ô nhập vẫn là [data-k] trong #main nên dùng…"
+  },
+  {
+   "id": "js/ui/field-sheet-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 284,
+   "exports": [
+    "FieldSheetUI"
+   ],
+   "desc": "Nhập từ phiếu hiện trường (Google Sheet, tools/gsheet): người dùng tải file .xlsx của bảng tính, chọn ở bước \"Lần thí nghiệm\"; app tìm phiếu của đúng thiết bị, hiện bảng đối chiếu rồi điền vào biên bản đang mở. Không ghi đè: ô mới điền,…"
+  },
+  {
+   "id": "js/ui/trend-inline-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 188,
+   "exports": [
+    "TrendInlineUI"
+   ],
+   "desc": "Xu hướng ngay tại ô nhập: tải lịch sử đo của các thiết bị trong biên bản (theo số chế tạo — cả biên bản mới đang lập ở hiện trường, không cần lưu CSDL trước), lưu tạm trong trình duyệt để dùng khi mất mạng; dưới mỗi ô số có lịch sử hiện…"
+  },
+  {
+   "id": "js/ui/help-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 269,
+   "exports": [
+    "HelpUI"
+   ],
+   "desc": "Trang hướng dẫn trong ứng dụng; bộ chuyển đổi Markdown nhỏ chỉ nhận cú pháp trong tài liệu dự án."
+  },
+  {
+   "id": "js/ui/back-to-top.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 31,
+   "exports": [
+    "BackToTop"
+   ],
+   "desc": "Nút \"Về đầu trang\": hiện ở góc phải dưới khi cuộn quá ~0,6 màn hình (trang dài), bấm để cuộn lên đầu. Trang Nhập hiện trường trên điện thoại có thanh nút dính đáy → nút đặt cao hơn (CSS .btt.lift)."
+  },
+  {
+   "id": "js/ui/mobile-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 91,
+   "exports": [
+    "MobileUI"
+   ],
+   "desc": "Điện thoại (màn ≤ 700 px): thanh đầu trang tự ẩn khi cuộn xuống để nhường chỗ cho ô nhập số, hiện lại khi cuộn lên hoặc về gần đầu trang. Không ẩn khi đang thao tác trong thanh (menu Mở / Lưu / Xuất, danh sách phiên, tài khoản đang mở).…"
+  },
+  {
+   "id": "js/ui/tips-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 139,
+   "exports": [
+    "TipsUI"
+   ],
+   "desc": "Gọn mắt: đoạn giải thích dài (hint-text, khung ghi chú thông tin) chỉ hiện câu đầu + nút ⓘ; bấm ⓘ mở bong bóng chứa phần còn lại (bấm ra ngoài / Esc để đóng). Tự áp cho mọi trang vẽ vào #main (theo dõi thay đổi DOM). Không thu gọn: cảnh…"
+  },
+  {
+   "id": "js/ui/guide-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 261,
+   "exports": [
+    "GuideUI"
+   ],
+   "desc": "Bước 2 \"Hướng dẫn đo\" của mỗi hạng mục: nội dung Markdown có hình (mặc định theo loại thiết bị — EquipmentTypes.guide), Admin chỉnh cho đơn vị (lưu bảng workflow_guides) và khôi phục mặc định. Hình nằm trong kho file riêng tư của CSDL…"
+  },
+  {
+   "id": "js/ui/home-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 119,
+   "exports": [
+    "HomeUI"
+   ],
+   "desc": "Trang chính \"Thí nghiệm hiện trường\" (C107 GĐ 0.4): chọn loại thiết bị để lập biên bản mới, tiếp tục biên bản đang mở, biên bản gần đây trong CSDL (mọi loại, lọc theo loại). Loại chưa có gói hiện mờ \"sắp có\" (EquipmentTypes.catalog()).…"
+  },
+  {
+   "id": "js/ui/react-bridge.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 105,
+   "exports": [
+    "ReactBridge"
+   ],
+   "desc": "Cầu nối trang React của luồng C105 (bước 2 LS, bước 5 ĐC, bước 8 BC): app.js vẽ khung <section data-react-page=\"…\">, mô-đun này gom dữ liệu của biên bản đang mở (qua window.App) thành props và gọi window.ReactPages.mount. Tách khỏi…"
+  },
+  {
+   "id": "js/ui/app.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 2239,
+   "exports": [
+    "App"
+   ],
+   "desc": "Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện…"
+  },
+  {
+   "id": "src/app-shell.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 358,
+   "exports": [],
+   "desc": ""
+  },
+  {
+   "id": "src/components/ui/button.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 39,
+   "exports": [],
+   "desc": ""
+  },
+  {
+   "id": "src/lib/utils.ts",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 6,
+   "exports": [],
+   "desc": ""
+  },
+  {
+   "id": "src/main.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 89,
+   "exports": [
+    "ReactPages"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "src/nav-icons.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 77,
+   "exports": [],
+   "desc": "Icon thay chữ viết tắt đầu mục (XX, LS, NB, DB, KT, HT, ĐC, BC, PL…) trên thanh bên và ở tiêu đề trang. Hạng mục thí nghiệm đánh số 1…13 giữ số như BBTN. Mã cổ điển (js/ui/*.js) vẫn ghi chữ viết tắt trong <span class=\"secno\">;…"
+  },
+  {
+   "id": "src/pages/compare-page.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 117,
+   "exports": [],
+   "desc": "Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị."
+  },
+  {
+   "id": "src/pages/history-page.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 150,
+   "exports": [],
+   "desc": "Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại, hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào (lịch sử…"
+  },
+  {
+   "id": "src/pages/site-report-page.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 95,
+   "exports": [],
+   "desc": "Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng…"
+  },
+  {
+   "id": "src/react-pages.tsx",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 47,
+   "exports": [],
+   "desc": "Cầu nối: mã cổ điển (js/ui/app.js, vẽ trang bằng chuỗi HTML) nhúng trang React viết mới (C105, chuyển dần sang React + TS). app.js vẽ một khung trống rồi gọi window.ReactPages.mount(tên trang, khung, props). Mỗi lần vẽ lại trang, khung…"
+  },
+  {
+   "id": "src/sw-register.ts",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 58,
+   "exports": [],
+   "desc": "Đăng ký service worker (dist/sw.js, sinh từ src/sw.js) và báo \"Có bản mới\" khi triển khai bản mới. Không tự tải lại trang: người dùng có thể đang nhập dở — chỉ tải lại khi họ bấm nút (số liệu đã lưu vào LocalStore lúc rời trang). Chạy…"
+  },
+  {
+   "id": "src/sw.js",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 118,
+   "exports": [],
+   "desc": ""
+  },
+  {
+   "id": "tools/gsheet/apps-script/Code.gs",
+   "kind": "module",
+   "layer": "gsheet",
+   "type": null,
+   "lines": 764,
+   "exports": [],
+   "desc": "Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích \"Tạo phiếu\" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn…"
+  },
+  {
+   "id": "tools/gsheet/apps-script/FormNhapLieu.html",
+   "kind": "module",
+   "layer": "gsheet",
+   "type": null,
+   "lines": 918,
+   "exports": [],
+   "desc": ""
+  },
+  {
+   "id": "tools/gsheet/apps-script/NhapLieu.gs",
+   "kind": "module",
+   "layer": "gsheet",
+   "type": null,
+   "lines": 357,
+   "exports": [],
+   "desc": "Form nhập phiếu hiện trường trên điện thoại (Web App của Apps Script, trang FormNhapLieu.html; Apps Script không cho tệp HTML trùng tên tệp .gs). Ứng dụng Google Sheets trên điện thoại không chạy menu / sidebar của Apps Script, nên form…"
+  },
+  {
+   "id": "tools/gsheet/apps-script/Spec.gs",
+   "kind": "module",
+   "layer": "gsheet",
+   "type": null,
+   "lines": 3,
+   "exports": [],
+   "desc": "Tự sinh bởi tools/gsheet/build-spec.cjs từ biểu mẫu của app — không sửa tay. Chạy lại khi biểu mẫu app đổi: node tools/gsheet/build-spec.cjs"
+  },
+  {
+   "id": "supabase/functions/backup/index.ts",
+   "kind": "module",
+   "layer": "edge",
+   "type": null,
+   "lines": 344,
+   "exports": [],
+   "desc": "Edge Function `backup` (X43): sao lưu dữ liệu thô mọi bảng CSDL sang Google Drive của chủ dự án (Gmail thường, OAuth: khóa làm mới). Gọi bởi: lịch pg_cron mỗi ngày 2:00 + kiểm tra 5 phút / lần (đầu `x-backup-secret`), hoặc admin bấm…"
+  },
+  {
+   "id": "type:MBA",
+   "kind": "type",
+   "code": "MBA",
+   "label": "Máy biến áp",
+   "dir": "mba",
+   "features": [
+    "appendix",
+    "factory",
+    "guide",
+    "importReport",
+    "model3d",
+    "qltn"
+   ],
+   "variants": []
+  },
+  {
+   "id": "type:TI",
+   "kind": "type",
+   "code": "TI",
+   "label": "Biến dòng điện",
+   "dir": "ti",
+   "features": [
+    "importReport",
+    "qltn"
+   ],
+   "variants": [
+    {
+     "id": "oil110",
+     "label": "TI kín cách điện dầu ≥110 kV",
+     "qd1901": "Điều 10 Bảng 9 mục II"
+    }
+   ]
+  },
+  {
+   "id": "type:TU",
+   "kind": "type",
+   "code": "TU",
+   "label": "Biến điện áp",
+   "dir": "tu",
+   "features": [
+    "importReport",
+    "qltn"
+   ],
+   "variants": [
+    {
+     "id": "cvt",
+     "label": "TU kiểu tụ (CVT), kín cách điện dầu",
+     "qd1901": "Điều 11 Bảng 14 mục II"
+    },
+    {
+     "id": "ind",
+     "label": "TU kiểu cuộn dây (cảm ứng)",
+     "qd1901": "Điều 11 Bảng 14 mục I, Bảng 15"
+    }
+   ]
+  },
+  {
+   "id": "type:KH",
+   "kind": "type",
+   "code": "KH",
+   "label": "Kháng điện dầu",
+   "dir": "kh",
+   "features": [
+    "importReport",
+    "qltn"
+   ],
+   "variants": [
+    {
+     "id": "3p",
+     "label": "Kháng 3 pha chung một máy",
+     "qd1901": null
+    },
+    {
+     "id": "bank",
+     "label": "Tổ 3 máy 1 pha rời (mỗi máy một BBTN)",
+     "qd1901": null
+    }
+   ]
+  },
+  {
+   "id": "type:MC",
+   "kind": "type",
+   "code": "MC",
+   "label": "Máy cắt",
+   "dir": "mc",
+   "features": [
+    "importReport",
+    "qltn"
+   ],
+   "variants": [
+    {
+     "id": "sf6",
+     "label": "Máy cắt SF6 ≥110 kV",
+     "qd1901": "Điều 12 Bảng 19 mục II"
+    }
+   ]
+  },
+  {
+   "id": "type:DCL",
+   "kind": "type",
+   "code": "DCL",
+   "label": "Dao cách ly, dao tiếp địa",
+   "dir": "dcl",
+   "features": [
+    "importReport"
+   ],
+   "variants": [
+    {
+     "id": "std",
+     "label": "Dao cách ly, dao tiếp địa",
+     "qd1901": "Điều 13 Bảng 22"
+    }
+   ]
+  },
+  {
+   "id": "type:CSV",
+   "kind": "type",
+   "code": "CSV",
+   "label": "Chống sét van",
+   "dir": "csv",
+   "features": [
+    "importReport"
+   ],
+   "variants": [
+    {
+     "id": "zno",
+     "label": "Chống sét van không khe hở",
+     "qd1901": "Điều 15 Bảng 26 mục II"
+    }
+   ]
+  },
+  {
+   "id": "type:KK",
+   "kind": "type",
+   "code": "KK",
+   "label": "Kháng điện khô",
+   "dir": "kk",
+   "features": [
+    "importReport"
+   ],
+   "variants": [
+    {
+     "id": "ki",
+     "label": "Kháng hạn dòng (pha A, B, C)",
+     "qd1901": "Điều 16 Bảng 27"
+    },
+    {
+     "id": "kt",
+     "label": "Kháng trung tính (nhiều tầng)",
+     "qd1901": "Điều 16 Bảng 27"
+    }
+   ]
+  },
+  {
+   "id": "table:app_users",
+   "kind": "table",
+   "name": "app_users",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:backup_runs",
+   "kind": "table",
+   "name": "backup_runs",
+   "migration": "20261223000200_backup_runs.sql"
+  },
+  {
+   "id": "table:backup_settings",
+   "kind": "table",
+   "name": "backup_settings",
+   "migration": "20261223000200_backup_runs.sql"
+  },
+  {
+   "id": "table:bays",
+   "kind": "table",
+   "name": "bays",
+   "migration": "20261023000200_substation_bay_hierarchy.sql"
+  },
+  {
+   "id": "table:bushing_k_tables",
+   "kind": "table",
+   "name": "bushing_k_tables",
+   "migration": "20261023000400_bushing_k_tables.sql"
+  },
+  {
+   "id": "table:criteria_overrides",
+   "kind": "table",
+   "name": "criteria_overrides",
+   "migration": "20261029000600_criteria_overrides.sql"
+  },
+  {
+   "id": "table:documents",
+   "kind": "table",
+   "name": "documents",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:equipment",
+   "kind": "table",
+   "name": "equipment",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:equipment_classes",
+   "kind": "table",
+   "name": "equipment_classes",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:equipment_group_members",
+   "kind": "table",
+   "name": "equipment_group_members",
+   "migration": "20261119000300_equipment_groups.sql"
+  },
+  {
+   "id": "table:equipment_groups",
+   "kind": "table",
+   "name": "equipment_groups",
+   "migration": "20261119000300_equipment_groups.sql"
+  },
+  {
+   "id": "table:equipment_location",
+   "kind": "table",
+   "name": "equipment_location",
+   "migration": "20261119000200_equipment_location.sql"
+  },
+  {
+   "id": "table:field_assignments",
+   "kind": "table",
+   "name": "field_assignments",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "table:field_edits",
+   "kind": "table",
+   "name": "field_edits",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "table:library_docs",
+   "kind": "table",
+   "name": "library_docs",
+   "migration": "20261114000700_standards_library.sql"
+  },
+  {
+   "id": "table:maker_criteria",
+   "kind": "table",
+   "name": "maker_criteria",
+   "migration": "20261208000200_maker_criteria.sql"
+  },
+  {
+   "id": "table:measurements",
+   "kind": "table",
+   "name": "measurements",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:substations",
+   "kind": "table",
+   "name": "substations",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:test_findings",
+   "kind": "table",
+   "name": "test_findings",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:test_sessions",
+   "kind": "table",
+   "name": "test_sessions",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "table:workflow_guides",
+   "kind": "table",
+   "name": "workflow_guides",
+   "migration": "20261120000100_workflow_guides.sql"
+  },
+  {
+   "id": "view:v_bays",
+   "kind": "view",
+   "name": "v_bays",
+   "migration": "20261023000200_substation_bay_hierarchy.sql"
+  },
+  {
+   "id": "view:v_equipment",
+   "kind": "view",
+   "name": "v_equipment",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "view:v_equipment_group_members",
+   "kind": "view",
+   "name": "v_equipment_group_members",
+   "migration": "20261119000300_equipment_groups.sql"
+  },
+  {
+   "id": "view:v_equipment_groups",
+   "kind": "view",
+   "name": "v_equipment_groups",
+   "migration": "20261119000300_equipment_groups.sql"
+  },
+  {
+   "id": "view:v_equipment_location",
+   "kind": "view",
+   "name": "v_equipment_location",
+   "migration": "20261119000200_equipment_location.sql"
+  },
+  {
+   "id": "view:v_session_list",
+   "kind": "view",
+   "name": "v_session_list",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "view:v_substations",
+   "kind": "view",
+   "name": "v_substations",
+   "migration": "20261023000200_substation_bay_hierarchy.sql"
+  },
+  {
+   "id": "view:v_trend",
+   "kind": "view",
+   "name": "v_trend",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "view:v_trend_delta",
+   "kind": "view",
+   "name": "v_trend_delta",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:backup_restore_rows",
+   "kind": "rpc",
+   "name": "backup_restore_rows",
+   "migration": "20261224000100_backup_restore.sql"
+  },
+  {
+   "id": "rpc:backup_set_schedule",
+   "kind": "rpc",
+   "name": "backup_set_schedule",
+   "migration": "20261223000300_backup_schedule.sql"
+  },
+  {
+   "id": "rpc:backup_setup_status",
+   "kind": "rpc",
+   "name": "backup_setup_status",
+   "migration": "20261223000200_backup_runs.sql"
+  },
+  {
+   "id": "rpc:can_edit",
+   "kind": "rpc",
+   "name": "can_edit",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:current_role_name",
+   "kind": "rpc",
+   "name": "current_role_name",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:equipment_cascade_bay",
+   "kind": "rpc",
+   "name": "equipment_cascade_bay",
+   "migration": "20261023000200_substation_bay_hierarchy.sql"
+  },
+  {
+   "id": "rpc:equipment_group_member_check",
+   "kind": "rpc",
+   "name": "equipment_group_member_check",
+   "migration": "20261119000300_equipment_groups.sql"
+  },
+  {
+   "id": "rpc:equipment_log_location",
+   "kind": "rpc",
+   "name": "equipment_log_location",
+   "migration": "20261119000200_equipment_location.sql"
+  },
+  {
+   "id": "rpc:equipment_sync_location",
+   "kind": "rpc",
+   "name": "equipment_sync_location",
+   "migration": "20261023000200_substation_bay_hierarchy.sql"
+  },
+  {
+   "id": "rpc:field_can_access",
+   "kind": "rpc",
+   "name": "field_can_access",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_can_upload",
+   "kind": "rpc",
+   "name": "field_can_upload",
+   "migration": "20261223000100_field_files.sql"
+  },
+  {
+   "id": "rpc:field_my_jobs",
+   "kind": "rpc",
+   "name": "field_my_jobs",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_path_session",
+   "kind": "rpc",
+   "name": "field_path_session",
+   "migration": "20261223000100_field_files.sql"
+  },
+  {
+   "id": "rpc:field_people",
+   "kind": "rpc",
+   "name": "field_people",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_pull",
+   "kind": "rpc",
+   "name": "field_pull",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_push",
+   "kind": "rpc",
+   "name": "field_push",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_role_of",
+   "kind": "rpc",
+   "name": "field_role_of",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_set_assignees",
+   "kind": "rpc",
+   "name": "field_set_assignees",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:field_set_phase",
+   "kind": "rpc",
+   "name": "field_set_phase",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:guard_app_user_role",
+   "kind": "rpc",
+   "name": "guard_app_user_role",
+   "migration": "20261207000100_user_approval.sql"
+  },
+  {
+   "id": "rpc:guard_field_session",
+   "kind": "rpc",
+   "name": "guard_field_session",
+   "migration": "20261222000100_field_sync.sql"
+  },
+  {
+   "id": "rpc:handle_new_user",
+   "kind": "rpc",
+   "name": "handle_new_user",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:handle_user_updated",
+   "kind": "rpc",
+   "name": "handle_user_updated",
+   "migration": "20261023000300_auth_profile.sql"
+  },
+  {
+   "id": "rpc:is_admin",
+   "kind": "rpc",
+   "name": "is_admin",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:replace_component",
+   "kind": "rpc",
+   "name": "replace_component",
+   "migration": "20261119000400_component_replacement.sql"
+  },
+  {
+   "id": "rpc:replace_group_member",
+   "kind": "rpc",
+   "name": "replace_group_member",
+   "migration": "20261119000300_equipment_groups.sql"
+  },
+  {
+   "id": "rpc:replace_session_data",
+   "kind": "rpc",
+   "name": "replace_session_data",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:save_session",
+   "kind": "rpc",
+   "name": "save_session",
+   "migration": "20261220000100_session_dedupe.sql"
+  },
+  {
+   "id": "rpc:test_session_set_bay",
+   "kind": "rpc",
+   "name": "test_session_set_bay",
+   "migration": "20261119000200_equipment_location.sql"
+  },
+  {
+   "id": "rpc:touch_updated_at",
+   "kind": "rpc",
+   "name": "touch_updated_at",
+   "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "page:history",
+   "kind": "page",
+   "name": "history",
+   "file": "src/pages/history-page.tsx"
+  },
+  {
+   "id": "page:compare",
+   "kind": "page",
+   "name": "compare",
+   "file": "src/pages/compare-page.tsx"
+  },
+  {
+   "id": "page:siteReport",
+   "kind": "page",
+   "name": "siteReport",
+   "file": "src/pages/site-report-page.tsx"
+  }
+ ],
+ "edges": [
+  {
+   "from": "js/data/bct-docx.js",
+   "to": "js/domain/types/mba/bct-appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/bushing-k-repo.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/bushing-k-repo.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/bushing-k-repo.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/criteria-repo.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/criteria-repo.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/criteria-repo.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/criteria-repo.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/config.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/domain/library.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/domain/session-save.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/vendor/supabase.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:backup_restore_rows",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:backup_set_schedule",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:backup_setup_status",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:replace_component",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:replace_group_member",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:replace_session_data",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "rpc:save_session",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:app_users",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:backup_runs",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:bushing_k_tables",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:criteria_overrides",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:documents",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:equipment_classes",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:equipment_group_members",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:equipment_groups",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:equipment_location",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:equipment",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:field_assignments",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:library_docs",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:maker_criteria",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:measurements",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:test_findings",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:test_sessions",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "table:workflow_guides",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_bays",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_equipment_group_members",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_equipment_groups",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_equipment_location",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_equipment",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_session_list",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_substations",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_trend_delta",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "view:v_trend",
+   "kind": "db"
+  },
+  {
+   "from": "js/data/docx.js",
+   "to": "js/vendor/jszip.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/field-sheet-xlsx.js",
+   "to": "js/domain/field-sheet.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/field-sheet-xlsx.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/instruments/dirana-xlsx.js",
+   "to": "js/data/instruments/dirana.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/instruments/dirana-xlsx.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/instruments/dirana.js",
+   "to": "js/domain/dfr.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/instruments/ir-xlsx.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/instruments/mrct.js",
+   "to": "js/data/instruments/cpc100.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/maker-criteria-repo.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/maker-criteria-repo.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/maker-criteria-repo.js",
+   "to": "js/domain/maker-criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/abnormal-stats.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/appendix.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/appendix.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/appendix.js",
+   "to": "js/domain/dfr-winding.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/appendix.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/blocks/ct-core.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/blocks/ct-core.js",
+   "to": "js/domain/test-items.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/bushing-hitachi.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/bushing-hitachi.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/bushing-k.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/compare.js",
+   "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/criteria.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/dfr-winding.js",
+   "to": "js/domain/dfr.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/dfr-winding.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/dga-bridge.js",
+   "to": "js/domain/appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/field-sheet.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/records.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/records.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/session-save.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/test-items.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/trend-eval.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/trend-eval.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/trend-eval.js",
+   "to": "js/domain/trend-forecast.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/trend-forecast.js",
+   "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/evaluate.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/csv/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/import-report.js",
+   "to": "js/domain/types/csv/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/import-report.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "js/domain/types/csv/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "js/domain/types/csv/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "js/domain/types/csv/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "js/domain/types/csv/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/index.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/csv/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/report.js",
+   "to": "js/domain/types/csv/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/report.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/csv/schema.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/csv/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/to-rows.js",
+   "to": "js/domain/types/csv/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/to-rows.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/evaluate.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/import-report.js",
+   "to": "js/domain/types/dcl/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/import-report.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "js/domain/types/dcl/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "js/domain/types/dcl/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "js/domain/types/dcl/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "js/domain/types/dcl/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/index.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/report.js",
+   "to": "js/domain/types/dcl/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/report.js",
+   "to": "js/domain/types/dcl/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/report.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/schema.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/to-rows.js",
+   "to": "js/domain/types/dcl/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/to-rows.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/test-items.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/types/kh/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/import-report.js",
+   "to": "js/domain/types/kh/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/import-report.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "js/domain/types/kh/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "js/domain/types/kh/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "js/domain/types/kh/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "js/domain/types/kh/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/index.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/qltn.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/qltn.js",
+   "to": "js/domain/types/kh/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/qltn.js",
+   "to": "js/domain/types/kh/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/qltn.js",
+   "to": "js/domain/types/mba/qltn.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/qltn.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/report.js",
+   "to": "js/domain/types/kh/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/report.js",
+   "to": "js/domain/types/kh/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/report.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/schema.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/schema.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/schema.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/to-rows.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/to-rows.js",
+   "to": "js/domain/types/kh/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/to-rows.js",
+   "to": "js/domain/types/kh/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/to-rows.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/evaluate.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/import-report.js",
+   "to": "js/domain/types/kk/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/import-report.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "js/domain/types/kk/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "js/domain/types/kk/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "js/domain/types/kk/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "js/domain/types/kk/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/index.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/report.js",
+   "to": "js/domain/types/kk/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/report.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/schema.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/to-rows.js",
+   "to": "js/domain/types/kk/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/to-rows.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/bct-appendix.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/bct-appendix.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/bct-appendix.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/doble-map.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/doble-map.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/oltc-wave.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/test-items.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/types/mba/factory.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/types/mba/tap-range.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "js/domain/types/mba/to-rows.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/evaluate.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/factory.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/factory.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/guide.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/import-2293.js",
+   "to": "js/domain/oltc-wave.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-2293.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-2293.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/import-ir-xlsx.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-ir-xlsx.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-pdf.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-pdf.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-pdf.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-pdf.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "js/domain/types/mba/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/import-sc-xlsx.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/types/mba/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/types/mba/import-report-pdf.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/types/mba/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/types/mba/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/model3d-map.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/nameplate.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/phase-fill.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/phase-fill.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/qltn.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/qltn.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/qltn.js",
+   "to": "js/domain/types/mba/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/qltn.js",
+   "to": "js/domain/types/mba/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/qltn.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/qltn.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/dfr-winding.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/dfr.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/oltc-wave.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/types/mba/bct-appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/types/mba/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/types/mba/import-2293.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/report.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/schema.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/schema.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/schema.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/tap-range.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mba/to-rows.js",
+   "to": "js/domain/bushing-hitachi.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/to-rows.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/to-rows.js",
+   "to": "js/domain/types/mba/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/to-rows.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/to-rows.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/evaluate.js",
+   "to": "js/domain/maker-criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/evaluate.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/evaluate.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/import-report.js",
+   "to": "js/domain/types/mc/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/import-report.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/import-tm1800.js",
+   "to": "js/domain/types/mc/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/import-tm1800.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "js/domain/types/mc/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "js/domain/types/mc/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "js/domain/types/mc/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "js/domain/types/mc/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/index.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/qltn.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/qltn.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/qltn.js",
+   "to": "js/domain/types/mba/qltn.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/qltn.js",
+   "to": "js/domain/types/mc/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/qltn.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/report.js",
+   "to": "js/domain/types/mc/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/report.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/schema.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/to-rows.js",
+   "to": "js/domain/types/mc/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/to-rows.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/maker-criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/types/ti/to-rows.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/import-cpc.js",
+   "to": "js/domain/types/ti/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-cpc.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-cpc.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/import-mrct.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-mrct.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-report.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/import-report.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "js/domain/types/ti/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "js/domain/types/ti/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "js/domain/types/ti/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/index.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/qltn.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/qltn.js",
+   "to": "js/domain/types/mba/qltn.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/qltn.js",
+   "to": "js/domain/types/ti/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/qltn.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/qltn.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/report.js",
+   "to": "js/domain/types/ti/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/report.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/schema.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/schema.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/to-rows.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/to-rows.js",
+   "to": "js/domain/types/ti/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/to-rows.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/maker-criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/types/tu/to-rows.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/import-m4000.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/import-m4000.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/import-report.js",
+   "to": "js/domain/blocks/report-blocks.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/import-report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/import-report.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/import-report.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/import-report.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "js/domain/types/tu/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "js/domain/types/tu/import-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "js/domain/types/tu/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/index.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/qltn.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/qltn.js",
+   "to": "js/domain/types/mba/qltn.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/qltn.js",
+   "to": "js/domain/types/tu/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/qltn.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/qltn.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/report.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/report.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/report.js",
+   "to": "js/domain/types/tu/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/report.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/report.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/schema.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/schema.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/to-rows.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/to-rows.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/to-rows.js",
+   "to": "js/domain/types/tu/evaluate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/to-rows.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/to-rows.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
+   "to": "js/domain/abnormal-stats.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/data/docx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/edit-history.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/equipment-specs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/finding-kind.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/readiness.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/records.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/types/mba/factory.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/embedded.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/a11y.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/abnormal-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/backup-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/catalog-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/criteria-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/db-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/equipment-profile-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/factory-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/field-sheet-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/field-sync-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/field-trip-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/field-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/flow.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/guide-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/help-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/home-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/import-report-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/kconf-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/pdf-appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/qltn-bbtn-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/qltn-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/react-bridge.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/setup-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/standards-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/trend-inline-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/types/mba/model3d-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/types/mba/moist-dfr-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/users-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/voice-input.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/workflow.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/vendor/jszip.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/bct-docx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/docx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/file-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/instruments/dirana-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/instruments/dirana.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/instruments/ir-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/dfr-winding.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/dfr.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/dga-bridge.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/types/mba/bct-appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/domain/types/mba/import-sc-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
+   "to": "js/ui/types/mba/dfr-chart.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/auth-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/auth-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/auth-ui.js",
+   "to": "js/ui/users-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/domain/backup.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/vendor/jszip.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/domain/catalog-tree.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/domain/equipment-specs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/ui/field-sheet-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/catalog-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/data/criteria-repo.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/data/maker-criteria-repo.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/domain/maker-criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/domain/records.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/catalog-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/field-trip-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/save-conflict-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
+   "to": "js/ui/trend-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/domain/equipment-label.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/domain/bushing-hitachi.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/domain/factory-tree.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/domain/records.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/domain/types/mba/factory.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/ui/catalog-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/ui/db-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/factory-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
+   "to": "js/data/field-sheet-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
+   "to": "js/domain/field-sheet.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/data/file-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/domain/field-sync.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/ui/field-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-trip-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-trip-ui.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-trip-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-trip-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-trip-ui.js",
+   "to": "js/ui/field-sync-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/domain/field-entry.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
+   "to": "js/ui/voice-input.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/ui/help-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/ui/workflow.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/vendor/jszip.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/help-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/help-ui.js",
+   "to": "js/ui/mobile-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/help-ui.js",
+   "to": "js/ui/workflow.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/ui/field-sync-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/data/docx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/records.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/session-save.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/catalog-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/db-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/save-conflict-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/data/bushing-k-repo.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/pdf-appendix-ui.js",
+   "to": "js/data/file-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/pdf-appendix-ui.js",
+   "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/pdf-appendix-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-page.js",
+   "to": "js/domain/qltn-bbtn.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-ui.js",
+   "to": "js/domain/qltn-bbtn.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-ui.js",
+   "to": "js/ui/qltn-bbtn-page.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/domain/compare.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/domain/readiness.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/domain/site-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/ui/trend-inline-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "src/main.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/save-conflict-ui.js",
+   "to": "js/domain/session-save.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/save-conflict-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/domain/equipment-specs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/domain/records.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/ui/catalog-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/ui/factory-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/setup-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/domain/library.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/ui/workflow.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/states.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/domain/trend-forecast.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/ui/db-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-inline-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/domain/trend-eval.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/domain/trend-forecast.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/vendor/xlsx.full.min.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/csv/ui.js",
+   "to": "js/domain/types/csv/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/csv/ui.js",
+   "to": "type:CSV",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/dcl/ui.js",
+   "to": "js/domain/types/dcl/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/dcl/ui.js",
+   "to": "type:DCL",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/kh/ui.js",
+   "to": "type:KH",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/kk/ui.js",
+   "to": "js/domain/types/kk/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/kk/ui.js",
+   "to": "type:KK",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/cpc-dialog.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/cpc-dialog.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/cpc-dialog.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/cpc-dialog.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/dfr-chart.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/doble-dialog.js",
+   "to": "js/data/instruments/doble-m4000.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/doble-dialog.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/doble-dialog.js",
+   "to": "js/domain/types/mba/doble-map.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/doble-dialog.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/doble-dialog.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/doble-dialog.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/model3d-ui.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/model3d-ui.js",
+   "to": "js/domain/appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/model3d-ui.js",
+   "to": "js/domain/types/mba/model3d-map.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/model3d-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/model3d-ui.js",
+   "to": "js/ui/workflow.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/model3d-ui.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "js/data/instruments/dirana-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "js/data/instruments/dirana.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "js/domain/dfr-winding.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "js/ui/types/mba/dfr-chart.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/data/instruments/mrct.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "js/ui/pdf-appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/mrct-dialog.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/nameplate-dialog.js",
+   "to": "js/data/ocr.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/nameplate-dialog.js",
+   "to": "js/domain/types/mba/nameplate.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/nameplate-dialog.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/nameplate-dialog.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/nameplate-dialog.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/oltc-chart.js",
+   "to": "js/domain/oltc-wave.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/oltc-chart.js",
+   "to": "js/domain/types/mba/import-2293.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/oltc-chart.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/data/bct-docx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/data/docx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/data/instruments/ir-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/bushing-hitachi.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/dfr.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/oltc-wave.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/records.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/bct-appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/factory.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/import-2293.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/import-ir-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/phase-fill.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/domain/types/mba/tap-range.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/pdf-appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/trend-inline-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/cpc-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/dfr-chart.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/doble-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/moist-dfr-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/mrct-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/nameplate-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/oltc-chart.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/types/mba/wa2293-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "js/data/instruments/wa2293.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "js/domain/oltc-wave.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "js/domain/types/mba/import-2293.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/wa2293-dialog.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mc/tm1800-dialog.js",
+   "to": "js/data/instruments/tm1800.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mc/tm1800-dialog.js",
+   "to": "js/domain/types/mc/import-tm1800.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mc/tm1800-dialog.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mc/tm1800-dialog.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/mc/ui.js",
+   "to": "js/domain/types/mc/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mc/ui.js",
+   "to": "js/ui/types/mc/tm1800-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mc/ui.js",
+   "to": "type:MC",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/ti/cpc-dialog.js",
+   "to": "js/data/instruments/cpc100.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/cpc-dialog.js",
+   "to": "js/domain/types/ti/import-cpc.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/cpc-dialog.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/cpc-dialog.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/cpc-dialog.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "js/data/instruments/mrct.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "js/domain/types/ti/import-mrct.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "js/ui/pdf-appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/mrct-dialog.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/ti/ui.js",
+   "to": "js/domain/types/ti/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/ui.js",
+   "to": "js/ui/pdf-appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/ui.js",
+   "to": "js/ui/types/ti/cpc-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/ui.js",
+   "to": "js/ui/types/ti/mrct-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/ti/ui.js",
+   "to": "type:TI",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/tu/m4000-dialog.js",
+   "to": "js/data/instruments/doble-m4000.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/tu/m4000-dialog.js",
+   "to": "js/domain/types/tu/import-m4000.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/tu/m4000-dialog.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/tu/m4000-dialog.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/tu/m4000-dialog.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/types/tu/ui.js",
+   "to": "js/domain/types/tu/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/tu/ui.js",
+   "to": "js/ui/types/tu/m4000-dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/tu/ui.js",
+   "to": "type:TU",
+   "kind": "belongs"
+  },
+  {
+   "from": "js/ui/users-ui.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/users-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/users-ui.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/users-ui.js",
+   "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/users-ui.js",
+   "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/voice-input.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/voice-input.js",
+   "to": "js/domain/vn-number.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/voice-input.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/voice-input.js",
+   "to": "js/ui/field-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/workflow.js",
+   "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/workflow.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/workflow.js",
+   "to": "js/domain/library.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/workflow.js",
+   "to": "js/ui/auth-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/workflow.js",
+   "to": "js/ui/standards-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "page:compare",
+   "to": "src/pages/compare-page.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "page:history",
+   "to": "src/pages/history-page.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "page:siteReport",
+   "to": "src/pages/site-report-page.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/app-shell.tsx",
+   "to": "src/components/ui/button.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/app-shell.tsx",
+   "to": "src/nav-icons.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/components/ui/button.tsx",
+   "to": "src/lib/utils.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "src/main.tsx",
+   "to": "src/app-shell.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/main.tsx",
+   "to": "src/nav-icons.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/main.tsx",
+   "to": "src/react-pages.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/main.tsx",
+   "to": "src/sw-register.ts",
+   "kind": "uses"
+  },
+  {
+   "from": "src/pages/compare-page.tsx",
+   "to": "src/nav-icons.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/pages/history-page.tsx",
+   "to": "src/nav-icons.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/pages/site-report-page.tsx",
+   "to": "src/nav-icons.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/react-pages.tsx",
+   "to": "page:compare",
+   "kind": "mounts"
+  },
+  {
+   "from": "src/react-pages.tsx",
+   "to": "page:history",
+   "kind": "mounts"
+  },
+  {
+   "from": "src/react-pages.tsx",
+   "to": "page:siteReport",
+   "kind": "mounts"
+  },
+  {
+   "from": "src/react-pages.tsx",
+   "to": "src/pages/compare-page.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/react-pages.tsx",
+   "to": "src/pages/history-page.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/react-pages.tsx",
+   "to": "src/pages/site-report-page.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:app_users",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:bays",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:bushing_k_tables",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:criteria_overrides",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:documents",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:equipment_classes",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:equipment_group_members",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:equipment_groups",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:equipment_location",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:equipment",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:field_assignments",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:field_edits",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:library_docs",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:maker_criteria",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:measurements",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:substations",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:test_findings",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:test_sessions",
+   "kind": "db"
+  },
+  {
+   "from": "supabase/functions/backup/index.ts",
+   "to": "table:workflow_guides",
+   "kind": "db"
+  }
+ ]
+}
