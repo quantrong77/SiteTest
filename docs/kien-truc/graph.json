@@ -162,6 +162,7 @@
   "js/data/instruments/dirana-xlsx.js",
   "js/data/instruments/ir-xlsx.js",
   "js/ui/icons.js",
+  "js/ui/tip.js",
   "js/ui/states.js",
   "js/ui/a11y.js",
   "js/ui/dialog.js",
@@ -1719,6 +1720,17 @@
    "desc": "Icon SVG cho mô-đun giao diện cổ điển (chuỗi HTML) — cùng bộ nét với vỏ React (lucide, giấy phép ISC). Thay các ký tự dùng làm icon (› ‹ × ✓ ✕ ✎ ▾ ▸ ⚠ ○ ●): ký tự hiển thị khác nhau theo phông, không căn giữa được và trình đọc màn hình…"
   },
   {
+   "id": "js/ui/tip.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 21,
+   "exports": [
+    "Tip"
+   ],
+   "desc": "Tip có chủ đích: phần giải thích không cần đọc mỗi lần nằm trong bong bóng sau nút ⓘ, màn hình chỉ giữ việc cần làm. Đóng / mở, Esc, bấm ra ngoài: js/ui/tips-ui.js (dùng chung với bộ tự thu gọn đoạn dài còn sót). Tip.icon(html, label) →…"
+  },
+  {
    "id": "js/ui/states.js",
    "kind": "module",
    "layer": "ui",
@@ -2109,7 +2121,7 @@
    "kind": "module",
    "layer": "ui",
    "type": "MBA",
-   "lines": 767,
+   "lines": 768,
    "exports": [
     "TypeUI"
    ],
@@ -2329,7 +2341,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 139,
+   "lines": 142,
    "exports": [
     "TipsUI"
    ],
@@ -5261,6 +5273,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/ui/tip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/ui/trend-inline-ui.js",
    "kind": "uses"
   },
@@ -5396,6 +5413,11 @@
   },
   {
    "from": "js/ui/appendix-ui.js",
+   "to": "js/ui/tip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
    "to": "js/ui/types/mba/dfr-chart.js",
    "kind": "uses"
   },
@@ -5457,6 +5479,11 @@
   {
    "from": "js/ui/backup-ui.js",
    "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/ui/tip.js",
    "kind": "uses"
   },
   {
@@ -5866,6 +5893,11 @@
   },
   {
    "from": "js/ui/field-ui.js",
+   "to": "js/ui/tip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
    "to": "js/ui/voice-input.js",
    "kind": "uses"
   },
@@ -6020,6 +6052,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/tip.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/ui/kconf-ui.js",
    "to": "js/data/bushing-k-repo.js",
    "kind": "uses"
@@ -6047,6 +6084,11 @@
   {
    "from": "js/ui/kconf-ui.js",
    "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/ui/tip.js",
    "kind": "uses"
   },
   {
@@ -6286,6 +6328,16 @@
   },
   {
    "from": "js/ui/states.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/tip.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/tips-ui.js",
    "to": "js/ui/icons.js",
    "kind": "uses"
   },
@@ -6727,6 +6779,11 @@
   {
    "from": "js/ui/types/mba/ui.js",
    "to": "js/ui/pdf-appendix-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/ui/tip.js",
    "kind": "uses"
   },
   {

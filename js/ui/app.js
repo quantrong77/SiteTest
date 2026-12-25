@@ -692,8 +692,8 @@
 
   function itemsChecklistHTML() {
     const skip = state.cfg.skip || {};
-    return '<h3>Hạng mục thực hiện trong lần thí nghiệm này</h3><div class="hint-text">Bỏ tích hạng mục không thực hiện: vùng nhập liệu được ẩn, '
-      + 'không đánh giá, không ghi CSDL và để trống ô "đã thí nghiệm" ở trang 1 BBTN. Số liệu đã nhập vẫn được giữ — tích lại để xem.</div>'
+    return '<h3>Hạng mục thực hiện trong lần thí nghiệm này' + Tip.icon('Bỏ tích hạng mục không thực hiện: vùng nhập liệu được ẩn, '
+      + 'không đánh giá, không ghi CSDL và để trống ô "đã thí nghiệm" ở trang 1 BBTN. Số liệu đã nhập vẫn được giữ — tích lại để xem.') + '</h3>'
       + `<div class="sec-checklist">${schema.sections.map(s => `<label><input type="checkbox" data-skipsec="${s.id}" ${skip[s.id] ? '' : 'checked'}> ${esc(String(s.no))}. ${esc(s.title)}</label>`).join('')}</div>`;
   }
 
@@ -952,7 +952,7 @@
 
   function renderSummary() {
     let h = headHTML('Σ', 'Tổng hợp & kết luận', 'Bước 6 · Đánh giá theo tiêu chuẩn');
-    h += '<div class="hint-text">Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản. Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.</div>';
+    h += Tip.hint('Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản.', 'Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.');
     h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Tiêu chuẩn (đạt / xem xét / không đạt / thiếu)</th><th>Xu hướng (đạt / vượt ngưỡng)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
     const byKind = FindingKind.split(res.findings);
     schema.sections.forEach(s => {
@@ -981,7 +981,7 @@
     let h = headHTML('QL', 'Gửi sang QLTN', 'Bước 8 · điền phiếu QLTN không phải gõ lại');
     if (!qltnOn()) return `<section class="panel">${h}<div class="callout warn">Gửi sang QLTN hiện có cho MBA (phiếu QLTN “máy biến áp lực 220kV/500kV”: mẫu 3 pha 110–220 kV, mẫu theo pha, tổ 3 máy một pha), biến dòng điện, biến điện áp, kháng điện và máy cắt.</div></section>`;
     const n = schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status && !res.sec[s.id].skipped).length;
-    h += `<div class="hint-text">Chép số liệu của biên bản đang lập để điền vào phiếu “${esc(qltnForm().title)}” trên trang QLTN của đơn vị. Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.</div>`;
+    h += Tip.hint(`Chép số liệu của biên bản đang lập sang phiếu “${esc(qltnForm().title)}” trên trang QLTN.`, 'Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.');
     h += `<ol class="steps-list"><li>Lần đầu: mở hộp thoại, kéo nút <b>Điền từ SiteTest</b> lên thanh dấu trang (Ctrl+Shift+B).</li><li>Chọn hạng mục / ô, bấm <b>Chép dữ liệu</b>.</li><li>Trên phiếu QLTN: bấm dấu trang, dán (Ctrl+V), kiểm tra ô viền xanh, tự bấm <b>Ghi phiếu</b>.</li></ol>`;
     h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC' + Icons.svg('chevron-right') + '</button>' : ''}</div>`;
     if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở bước 4 trước khi chép.</div>';
@@ -992,7 +992,7 @@
     let h = headHTML('SO', 'Phụ lục chụp sóng OLTC', 'Bước 8 · tệp .docx riêng để đính kèm');
     const att = state.att && state.att.oltc ? Object.keys(state.att.oltc) : [];
     const skipped = !!(res.sec.oltc && res.sec.oltc.skipped);
-    h += '<div class="hint-text">Tệp .docx chỉ có phụ lục chụp sóng OLTC (dạng sóng và bảng số liệu các lần chuyển nấc đã chọn), cùng khổ giấy, đầu trang của template BBTN, đánh số “Trang x/y” theo tệp. Đính kèm lên phiếu QLTN: khung <b>Tài liệu đính kèm</b> → <b>Chọn file</b> → <b>Tải lên</b>. Phụ lục này cũng nằm trong BBTN khi xuất BBTN.</div>';
+    h += Tip.hint('Tệp .docx chỉ có phụ lục chụp sóng OLTC, để đính kèm lên phiếu QLTN.', 'Gồm dạng sóng và bảng số liệu các lần chuyển nấc đã chọn, cùng khổ giấy, đầu trang của template BBTN, đánh số “Trang x/y” theo tệp. Đính kèm lên phiếu QLTN: khung <b>Tài liệu đính kèm</b> → <b>Chọn file</b> → <b>Tải lên</b>. Phụ lục này cũng nằm trong BBTN khi xuất BBTN.');
     if (skipped) h += '<div class="callout warn">Hạng mục OLTC đang đánh dấu không thực hiện — không có phụ lục để xuất.</div>';
     else if (!att.length) h += '<div class="callout warn">Chưa có số liệu chụp sóng OLTC. Nạp file Haefely 2293 ở hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC' + Icons.svg('chevron-right') + '</button></div>';
     else h += `<div class="callout">Đã có số liệu chụp sóng ${att.length} pha (${att.map(esc).join(', ')}). Nấc đưa vào phụ lục chọn ở ô <b>Nấc chụp sóng đưa vào phụ lục</b> của hạng mục OLTC. <button type="button" class="btn small" data-nav="oltc">Mở hạng mục OLTC${Icons.svg('chevron-right')}</button></div>`;
@@ -1001,7 +1001,7 @@
   }
   // Bước 7 (C105): các dòng đánh giá xu hướng của biên bản đang lập, trước đồ thị CSDL
   function trendEvalHTML() {
-    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text">So với giá trị khởi đầu (xuất xưởng / sau lắp đặt / sau sửa chữa) và lần thí nghiệm trước; ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29). Các lần đã có xem ở <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước${Icons.svg('chevron-right')}</button></div>${findingsHTML('*', 'trend')}</section>`;
+    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text" data-notip>So với giá trị khởi đầu và lần thí nghiệm trước${Tip.icon('Giá trị khởi đầu: xuất xưởng / sau lắp đặt / sau sửa chữa. Ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29).')} <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước${Icons.svg('chevron-right')}</button></div>${findingsHTML('*', 'trend')}</section>`;
   }
 
   let factoryTab = 0;
@@ -1074,7 +1074,7 @@
       return keys.map(k => `<div class="field"><label>${esc(sn)} · ${esc(TEMP_LABEL[k])}</label><input inputmode="decimal" class="${vn(t[k]) !== '' ? 'is-edited' : ''}" data-fxtemp="${esc(entry.name)}|${esc(sn)}|${k}" value="${esc(vn(t[k]))}" placeholder="file không ghi — nhập °C" aria-label="${esc(`${TEMP_LABEL[k]} máy ${sn}`)}"></div>`).join('');
     }).join('');
     const need = miss.length ? '<span class="badge st-warn">file thiếu nhiệt độ đo</span>' : '<span class="badge st-info">đã nhập bổ sung</span>';
-    return `<div class="callout fx-temps"><b>Nhiệt độ đo xuất xưởng — ${esc(entry.name)}</b> ${need}<p class="hint-text">Test Report không ghi nhiệt độ đo thì R một chiều xuất xưởng chưa quy về 75 °C, điện trở cách điện chưa quy về 20 °C — không so được với lần đo hiện trường. Nhập nhiệt độ ghi trong biên bản xuất xưởng gốc; lưu cùng file trên máy này, mọi biên bản dùng file đều áp dụng. Xóa ô để bỏ.</p><div class="fields">${rows}</div></div>`;
+    return `<div class="callout fx-temps"><b>Nhiệt độ đo xuất xưởng — ${esc(entry.name)}</b> ${need}${Tip.hint('Nhập nhiệt độ ghi trong biên bản xuất xưởng gốc để quy đổi và so được với lần đo hiện trường.', 'Test Report không ghi nhiệt độ đo thì R một chiều xuất xưởng chưa quy về 75 °C, điện trở cách điện chưa quy về 20 °C. Nhiệt độ lưu cùng file trên máy này, mọi biên bản dùng file đều áp dụng. Xóa ô để bỏ.')}<div class="fields">${rows}</div></div>`;
   }
   function setFileTemp(name, sn, key, value) {
     const list = factoryFiles(), o = list.find(x => x.name === name);

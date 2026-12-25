@@ -127,7 +127,7 @@
       ${cards ? (xlsN ? `${manualCards}<details class="sc-xls-cards"><summary>${xlsN} thẻ phép đo đọc từ file Excel (U, I, Uđm, Iđm, nhiệt độ, tần số…) — bấm để xem / sửa chi tiết</summary>${xlsCards}</details>` : cards)
         : '<p>Thêm phép đo để nhập cặp cuộn dây, nấc, pha và thông số đo.</p>'}
       <datalist id="scVoltageChoices"><option value="67"></option><option value="220"></option><option value="380"></option></datalist>
-      <p class="hint-text">Ghi cặp cuộn dây, nấc, pha, nhiệt độ, tần số, U, I và P. Khai báo PI²R và vật liệu dây dẫn nếu cần quy đổi Pk theo nhiệt độ Test Report. Kết quả so sánh nằm trong tab Đánh giá.</p></section>`;
+      <p class="hint-text" data-notip>Ghi cặp cuộn dây, nấc, pha, nhiệt độ, tần số, U, I và P. Kết quả so sánh nằm trong tab Đánh giá.${Tip.icon(`Khai báo PI²R và vật liệu dây dẫn nếu cần quy đổi Pk theo nhiệt độ Test Report.`)}</p></section>`;
   }
 
   function render(A) {
@@ -220,7 +220,7 @@
       <thead><tr><th>Cặp cuộn</th><th>Nấc</th><th>Uk pha A (%)</th><th>Uk pha B (%)</th><th>Uk pha C (%)</th><th>Độ lệch</th><th>Đánh giá</th></tr></thead><tbody>${phRows.join('')}</tbody></table></div>` : '';
     const cond = items.some(o => o.x.sameFrequency === false || o.x.currentAdequate === false)
       ? `<p class="hint-text">Dòng thử nhỏ hơn ${L.SC_CURRENT_MIN} % In (hoặc tần số thử khác định mức): ΔUk, độ lệch pha vượt ngưỡng → Không đạt; trong ngưỡng → Cần xem xét (QĐ 1387 Điều 26).</p>` : '';
-    return `<p class="hint-text">Uk thí nghiệm và Uk xuất xưởng đọc từ file theo pha, cặp cuộn, nấc — sửa trực tiếp trong bảng (chỉ đổi đúng ô đó); để trống Uk thí nghiệm thì tính từ U, I; để trống Uk xuất xưởng thì lấy theo Test Report. ΔUk = (Uk thí nghiệm − Uk xuất xưởng) / Uk xuất xưởng × 100 (|ΔUk| ≤ ${L.UK_DEV} %, Điều 35).</p>${cond}${tables}${phase}`;
+    return `<p class="hint-text" data-notip>ΔUk = (Uk thí nghiệm − Uk xuất xưởng) / Uk xuất xưởng × 100 (|ΔUk| ≤ ${L.UK_DEV} %, Điều 35).${Tip.icon(`Uk thí nghiệm và Uk xuất xưởng đọc từ file theo pha, cặp cuộn, nấc — sửa trực tiếp trong bảng (chỉ đổi đúng ô đó); để trống Uk thí nghiệm thì tính từ U, I; để trống Uk xuất xưởng thì lấy theo Test Report.`)}</p>${cond}${tables}${phase}`;
   }
 
   // Phụ lục ngắn mạch dạng Word của đơn vị (vd mẫu 3 pha rời chung BBTN): nối nguyên văn sau BBTN
@@ -247,7 +247,7 @@
     return `<section class="appx-card" id="appx-scdoc"><div class="appx-head"><h3>Số liệu / phụ lục thí nghiệm ngắn mạch (Word, Excel)</h3></div>
       <p>Nạp file Word kết quả ngắn mạch của đơn vị (vd mẫu MBA 3 pha rời chung BBTN: mỗi pha một phần, bảng U, I, tổng trở, Zk theo nấc). Khi xuất BBTN chung, file được nối nguyên văn thành phụ lục; dòng “PHỤ LỤC” đầu file đổi theo số phụ lục. BBTN tách riêng từng pha không kèm file này.</p>
       <div class="row-actions"><button class="btn${d ? '' : ' primary'}" data-act="appxScDocLoad">${d ? 'Thay file phụ lục…' : 'Nạp phụ lục ngắn mạch (.docx)…'}</button><button class="btn" data-act="appxScXlsLoad">${x ? 'Thay file Excel…' : 'Nạp số liệu Excel (.xlsx)…'}</button></div>
-      <p class="hint-text">File Excel của đơn vị (sheet “Ngắn mạch”: Pha, Đối tượng đo, Nguồn “Lần đo” / “Xuất xưởng”, Vị trí nấc, Iđm, UN measured, Imeasured, Uk(%)) — lấy Uk thí nghiệm và Uk xuất xưởng để tính ΔUk theo Điều 35.</p>
+      <p class="hint-text" data-notip>File Excel ngắn mạch của đơn vị — lấy Uk thí nghiệm và Uk xuất xưởng để tính ΔUk theo Điều 35.${Tip.icon(`Sheet “Ngắn mạch”: Pha, Đối tượng đo, Nguồn “Lần đo” / “Xuất xưởng”, Vị trí nấc, Iđm, UN measured, Imeasured, Uk(%).`)}</p>
       ${body}${xls}</section>`;
   }
 
@@ -292,7 +292,7 @@
       ? `<div class="callout bad"><b>Điều 35:</b> ${ukBad ? `${ukBad} phép đo Uk thí nghiệm (Zk) lệch quá ${Criteria.limits().UK_DEV} % so với Uk xuất xưởng (ô đỏ)` : ''}${ukBad && phBad.length ? '; ' : ''}${phBad.length ? `Uk giữa các pha lệch quá ${Criteria.limits().UK_PHASE} % trung bình ở ${phBad.map(g => `${esc(g.pair)} nấc ${esc(g.tap || '—')} (${f(g.dev, 2)} %)`).join(', ')}` : ''}. Xem tab Đánh giá.</div>`
       : uk.rows.length && !ukMiss ? `<p class="hint-text">Uk thí nghiệm (Zk) so với Uk xuất xưởng: lệch đều ≤ ${Criteria.limits().UK_DEV} % (Điều 35).</p>` : '';
     const missNote = ukMiss ? `<p class="hint-text">${ukMiss} phép đo chưa có Uk xuất xưởng (Test Report, file Excel hoặc nhập tay) cùng máy, cặp cuộn, nấc (${esc(A.FX && A.FX.data.fileName || 'chưa nạp Test Report')}) — chưa so được theo Điều 35.</p>` : '';
-    return `<details class="sc-check-box"${bad || ukBad || phBad.length || d === (A.state.att || {}).scXls ? ' open' : ''}><summary>Số liệu ngắn mạch (sửa được): Impedance = Utest / Itest; Uk thí nghiệm (Zk) so với xuất xưởng (Điều 35)</summary><p class="hint-text">Sửa trực tiếp Utest, I, Z, Zk (= Uk thí nghiệm) và Uk xuất xưởng; ô đã sửa tô nền, xóa ô để lấy lại số trong file. Khi xuất BBTN, số đã sửa được ghi ${d === (A.state.att || {}).scXls ? 'vào bảng ở mục ngắn mạch' : 'vào đúng ô của phụ lục'}.</p>${head}${ukHead}${missNote}${html}</details>`;
+    return `<details class="sc-check-box"${bad || ukBad || phBad.length || d === (A.state.att || {}).scXls ? ' open' : ''}><summary>Số liệu ngắn mạch (sửa được): Impedance = Utest / Itest; Uk thí nghiệm (Zk) so với xuất xưởng (Điều 35)</summary><p class="hint-text" data-notip>Sửa trực tiếp Utest, I, Z, Zk (= Uk thí nghiệm) và Uk xuất xưởng.${Tip.icon(`Ô đã sửa tô nền, xóa ô để lấy lại số trong file. Khi xuất BBTN, số đã sửa được ghi ${d === (A.state.att || {}).scXls ? 'vào bảng ở mục ngắn mạch' : 'vào đúng ô của phụ lục'}.`)}</p>${head}${ukHead}${missNote}${html}</details>`;
   }
 
   // Phụ lục BCT dạng Word của đơn vị (mẫu MBA 3 pha rời chung BBTN): nối nguyên văn thay bảng app tự dựng

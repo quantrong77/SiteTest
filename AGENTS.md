@@ -96,6 +96,7 @@ Repo là **công khai**.
   - Màu lấy từ biến trên `:root`.
   - Không viết `style="…"` trong HTML do JS dựng (CSP `style-src 'self'` chặn); giá trị động truyền qua biến CSS ở `data-sv="--pct:…"`
   - Icon trong chuỗi HTML của js/ui: `Icons.svg('chevron-right')` (js/ui/icons.js, nét lucide như vỏ React), không dùng ký tự giả icon (› × ✓ ✎ ▾ ⚠); nút chỉ có icon phải có `aria-label`
+  - Giải thích (công thức, cách quy đổi, định dạng file) đặt trong tip: `Tip.icon(html, nhãn)` cạnh tiêu đề / dòng, `Tip.hint(tóm tắt, phần còn lại)` (js/ui/tip.js); trên màn hình chỉ giữ việc cần làm và tiêu chuẩn chính. Cảnh báo không đưa vào tip
     (`src/style-vars.ts` chép sang `element.style`). Không chèn thẻ `<style>`; khung in dùng `CSSStyleSheet`.
   - Hỏi xác nhận / nhập bằng `await AppDialog.confirm(msg, { ok: 'Xóa thiết bị', danger: true })` / `AppDialog.prompt(…)`,
     không dùng `alert` / `confirm` / `prompt` của trình duyệt (test chặn). Nhãn nút OK nêu đúng việc sẽ làm.

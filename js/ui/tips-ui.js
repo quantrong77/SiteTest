@@ -78,7 +78,7 @@
     btn.setAttribute('aria-controls', id);
     btn.setAttribute('aria-label', 'Xem giải thích đầy đủ');
     btn.title = 'Xem giải thích đầy đủ';
-    btn.textContent = 'i';
+    if (window.Icons) btn.innerHTML = Icons.svg('info'); else btn.textContent = 'i';
     const at = blk.node; // chèn trước khối nút / bảng (null: cuối khối)
     if (cut.ellipsis) el.insertBefore(document.createTextNode('…'), at);
     el.insertBefore(btn, at);
@@ -102,10 +102,13 @@
     btn.setAttribute('aria-expanded', String(open));
     m.hidden = !open;
     if (open) {
-      // bong bóng sát lề phải màn hình thì lật sang trái
-      m.classList.remove('flip');
-      const r = m.getBoundingClientRect();
-      if (r.right > window.innerWidth - 8) m.classList.add('flip');
+      // giữ bong bóng trong màn hình: dịch ngang (biến CSS --tip-dx, ghi qua CSSOM — CSP cho phép)
+      m.style.removeProperty('--tip-dx');
+      const r = m.getBoundingClientRect(), pad = 8;
+      let dx = 0;
+      if (r.right > window.innerWidth - pad) dx = window.innerWidth - pad - r.right;
+      if (r.left + dx < pad) dx = pad - r.left;
+      if (dx) m.style.setProperty('--tip-dx', `${Math.round(dx)}px`);
     }
   }
 

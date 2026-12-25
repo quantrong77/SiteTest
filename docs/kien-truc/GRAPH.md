@@ -9,16 +9,16 @@
 |---|---:|
 | Tệp Nghiệp vụ (`domain`) | 109 tệp · 22.260 dòng |
 | Tệp Dữ liệu (`data`) | 19 tệp · 3.333 dòng |
-| Tệp Giao diện cổ điển (`ui`) | 61 tệp · 15.688 dòng |
+| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.713 dòng |
 | Tệp Vỏ React (`react`) | 13 tệp · 1.266 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 365 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
 | Tệp Cấu hình nhúng (`config`) | 2 tệp · 0 dòng |
-| Global `window.X` khai báo | 195 |
+| Global `window.X` khai báo | 196 |
 | Loại thiết bị | 8 |
 | Bảng / view / hàm SQL | 21 / 9 / 32 |
-| Cạnh `uses` / `db` | 688 / 52 |
+| Cạnh `uses` / `db` | 697 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
 
@@ -62,7 +62,7 @@ flowchart TD
   ui_app -->|2| data_io
   ui_app -->|10| domain_core
   ui_app -->|2| domain_types__
-  ui_app -->|33| ui_pages
+  ui_app -->|34| ui_pages
   ui_app -->|2| ui_types__
   ui_pages -->|24| data_db
   ui_pages -->|3| data_instruments
@@ -79,7 +79,7 @@ flowchart TD
   ui_types__ -->|13| domain_core
   ui_types__ -->|28| domain_types__
   ui_types__ -->|7| ui_app
-  ui_types__ -->|19| ui_pages
+  ui_types__ -->|20| ui_pages
 ```
 
 ## Loại thiết bị
@@ -294,7 +294,8 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `js/ui/icons.js` | 41 | `Icons` |  | 17 | Icon SVG cho mô-đun giao diện cổ điển (chuỗi HTML) — cùng bộ nét với vỏ React (lucide, giấy phép ISC). Thay các ký tự dùng làm icon (› ‹ × ✓ ✕ ✎ ▾ ▸ ⚠ ○ ●): ký tự hiển thị khác nhau theo phông, không căn giữa được và trình đọc màn hình… |
+| `js/ui/icons.js` | 41 | `Icons` |  | 19 | Icon SVG cho mô-đun giao diện cổ điển (chuỗi HTML) — cùng bộ nét với vỏ React (lucide, giấy phép ISC). Thay các ký tự dùng làm icon (› ‹ × ✓ ✕ ✎ ▾ ▸ ⚠ ○ ●): ký tự hiển thị khác nhau theo phông, không căn giữa được và trình đọc màn hình… |
+| `js/ui/tip.js` | 21 | `Tip` | Icons | 7 | Tip có chủ đích: phần giải thích không cần đọc mỗi lần nằm trong bong bóng sau nút ⓘ, màn hình chỉ giữ việc cần làm. Đóng / mở, Esc, bấm ra ngoài: js/ui/tips-ui.js (dùng chung với bộ tự thu gọn đoạn dài còn sót). Tip.icon(html, label) →… |
 | `js/ui/states.js` | 110 | `States` | AuthUI, Icons | 15 | Trạng thái chung của trang (GĐ 5, docs/KE_HOACH_PRODUCTION.md): đang tải / rỗng / lỗi theo một mẫu — nói rõ việc gì xảy ra và bấm gì tiếp. Lỗi tải dữ liệu không được hiện như danh sách rỗng ("Chưa có…"): dùng States.error có nút Thử… |
 | `js/ui/a11y.js` | 74 | `A11y` |  | 1 | Truy cập (GĐ 6, docs/KE_HOACH_PRODUCTION.md): - vùng cuộn (bảng rộng trên điện thoại, khung có thanh cuộn) không có ô nhập / nút bên trong → nhận tiêu điểm bàn phím (tabindex="0", role="region", tên từ tiêu đề gần nhất) để cuộn được… |
 | `js/ui/dialog.js` | 118 | `AppDialog` | Icons | 22 | Hộp thoại xác nhận / nhập theo giao diện app, thay confirm() / prompt() của trình duyệt. if (!(await AppDialog.confirm('Xóa …?', { ok: 'Xóa thiết bị', danger: true }))) return; const s = await AppDialog.prompt('Nhập ngày …', { title,… |
@@ -312,15 +313,15 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/setup-ui.js` | 369 | `SetupUI` | DB, Common, EquipmentSpecs, EquipmentTypes, Records, Report, Schema, Catalog, FactoryUI, States | 1 | Trình khởi tạo BBTN — bước ① Thiết bị: chọn Trạm → Ngăn (vị trí lắp đặt) → Thiết bị → Pha (tổ 3 máy 1 pha rời) từ danh mục CSDL, rồi áp: gắn ngăn, chọn template theo cấu hình / pha, số chế tạo các máy, tự nạp test report và thông số kỹ… |
 | `js/ui/catalog-ui.js` | 543 | `Catalog` | DB, LocalStore, CatalogTree, Common, EquipmentSpecs, EquipmentTypes, App, AppDialog, FieldSheetUI, Icons, States | 5 | Danh mục Trạm → Ngăn lộ → Thiết bị: cây xổ / thu gọn (thiết bị phụ thuộc xổ dưới máy chính), khung lọc (tìm không dấu, loại, trạng thái — js/domain/catalog-tree.js), thêm/sửa/xóa theo vai trò. Ô nhập có danh sách gợi ý (giá trị mặc định… |
 | `js/ui/equipment-profile-ui.js` | 397 | `EquipProfileUI` | DB, LocalStore, Common, EquipLabel, EquipmentTypes, App, AppDialog, States | 1 | Mã QR thiết bị (X41): trang "Hồ sơ thiết bị" mở khi quét tem (?tb=<id>) và trang "In tem mã QR" (tờ A4 dán tem 3 × 3 cm). Hồ sơ: thông tin, tình trạng kỹ thuật theo lần thí nghiệm gần nhất (Đạt / Cần xem xét / Không đạt), thông số định… |
-| `js/ui/backup-ui.js` | 417 | `BackupUI` | DB, LocalStore, Backup, App, AuthUI, AppDialog, Icons, States | 1 | Trang "Sao lưu dữ liệu" (X43, admin; menu tài khoản → Quản trị): tình trạng sao lưu tự động sang Google Drive, Sao lưu ngay / Hủy / Chạy tiếp, tiến trình theo bảng (tự cập nhật khi đang chạy), lịch sử, kiểm tra cài đặt, tải bản sao về… |
+| `js/ui/backup-ui.js` | 417 | `BackupUI` | DB, LocalStore, Backup, App, AuthUI, AppDialog, Icons, States, Tip | 1 | Trang "Sao lưu dữ liệu" (X43, admin; menu tài khoản → Quản trị): tình trạng sao lưu tự động sang Google Drive, Sao lưu ngay / Hủy / Chạy tiếp, tiến trình theo bảng (tự cập nhật khi đang chạy), lịch sử, kiểm tra cài đặt, tải bản sao về… |
 | `js/ui/qltn-bbtn-page.js` | 247 | `QltnBbtnPage` | QltnBbtn | 1 | Tải BBTN từ QLTN (X45): mã chạy trong tab QLTN qua dấu trang "Tải BBTN từ SiteTest" — đọc lưới biên bản, lưu danh sách (QLTNPACK_manifest_*.json), tải bản xem biên bản thành gói QLTNPACK_*.zip. Nhận trạm / loại: js/domain/qltn-bbtn.js… |
 | `js/ui/qltn-bbtn-ui.js` | 126 | `QltnBbtnUI` | DB, QltnBbtn, App, QltnBbtnPage, States | 1 | Trang ẩn "Tải BBTN từ QLTN" (X45, chỉ admin): bấm 3 lần vào tiêu đề trang Sao lưu dữ liệu để mở. Chọn trạm (danh mục trạm trong CSDL) và loại biên bản → chép cấu hình, kéo dấu trang "Tải BBTN từ SiteTest", tải bbtn.py + cấu hình. Trên… |
-| `js/ui/kconf-ui.js` | 197 | `KConf` | BushingKRepo, DB, BushingK, App, AppDialog, Icons | 1 | Cấu hình bảng hệ số quy đổi tgδ sứ xuyên về 20 °C (QĐ 1901 và theo hãng). Chỉ admin được thêm/sửa/xóa. |
+| `js/ui/kconf-ui.js` | 197 | `KConf` | BushingKRepo, DB, BushingK, App, AppDialog, Icons, Tip | 1 | Cấu hình bảng hệ số quy đổi tgδ sứ xuyên về 20 °C (QĐ 1901 và theo hãng). Chỉ admin được thêm/sửa/xóa. |
 | `js/ui/criteria-ui.js` | 164 | `CriteriaUI` | CriteriaRepo, DB, MakerCriteriaRepo, Criteria, EquipmentTypes, MakerCriteria, QD, App, AppDialog | 1 | Trang "Bộ tiêu chí": các ngưỡng đánh giá theo QĐ 1901 và ngưỡng đơn vị đã chỉnh. Mọi người xem; chỉ admin chỉnh. Giá trị gốc QĐ 1901 luôn hiện cạnh giá trị đang áp dụng; ngưỡng đã chỉnh được ghi vào kết luận tự động của BBTN. |
 | `js/ui/standards-ui.js` | 238 | `StandardsUI` | DB, LocalStore, EquipmentTypes, Library, App, AppDialog, States, Workflow | 2 | Trang quản lý thư viện tài liệu; giao tiếp CSDL chỉ qua DB. |
-| `js/ui/appendix-ui.js` | 695 | `AppendixUI` | BctDocx, DB, DocxTemplate, FileStore, DiranaXlsx, Dirana, IrXlsxFile, LocalStore, Appendix, Criteria, DfrW, Dfr … (+8) | 3 | Trang phụ lục BBTN: quản lý đồ thị OLTC, báo cáo SFRA và phép đo DFR. Trang "Phụ lục BBTN": chụp sóng OLTC và báo cáo SFRA — mở SFRA Analyzer để phân tích, tải báo cáo Word về rồi nạp vào đây; khi xuất BBTN báo cáo được nối nguyên văn… |
+| `js/ui/appendix-ui.js` | 695 | `AppendixUI` | BctDocx, DB, DocxTemplate, FileStore, DiranaXlsx, Dirana, IrXlsxFile, LocalStore, Appendix, Criteria, DfrW, Dfr … (+9) | 3 | Trang phụ lục BBTN: quản lý đồ thị OLTC, báo cáo SFRA và phép đo DFR. Trang "Phụ lục BBTN": chụp sóng OLTC và báo cáo SFRA — mở SFRA Analyzer để phân tích, tải báo cáo Word về rồi nạp vào đây; khi xuất BBTN báo cáo được nối nguyên văn… |
 | `js/ui/pdf-appendix-ui.js` | 133 | `PdfAppendixUI` | FileStore, PdfText, AppDialog, Icons | 5 | Phụ lục PDF đính kèm cuối BBTN (vd báo cáo "CT TEST REPORT" in từ PowerDB / Megger MRCT của TI): file PDF giữ trong kho file của trình duyệt (FileStore), danh sách ở state.att.pdfAppx = [{ id, name, size, pages, title, use, phases? }] —… |
-| `js/ui/import-report-ui.js` | 581 | `ImportReportUI` | DB, DocxTemplate, PdfText, Common, EquipmentTypes, Records, SessionSave, Catalog, DbUI, AppDialog, SaveConflictUI | 1 | Nhập BBTN cũ theo lô. Dữ liệu được lưu nháp tự động; PDF có thể soát cạnh sau. |
+| `js/ui/import-report-ui.js` | 581 | `ImportReportUI` | DB, DocxTemplate, PdfText, Common, EquipmentTypes, Records, SessionSave, Catalog, DbUI, AppDialog, SaveConflictUI, Tip | 1 | Nhập BBTN cũ theo lô. Dữ liệu được lưu nháp tự động; PDF có thể soát cạnh sau. |
 | `js/ui/qltn-ui.js` | 297 | `QltnUI` | LocalStore, EquipmentTypes, App | 1 | Gửi số liệu biên bản sang phiếu nhập QLTN của đơn vị. App dựng gói { tên ô: giá trị } (phiếu theo loại thiết bị: MbaQltn / TiQltn .payload) và chép vào bộ nhớ tạm. Trên trang QLTN, người dùng bấm dấu trang "Điền từ SiteTest" và dán gói… |
 | `js/ui/types/mba/cpc-dialog.js` | 107 | `CpcImport` | Schema, App, AuthUI | 1 | MBA: hộp thoại nhập đặc tính từ hóa biến dòng chân sứ từ file XML CPC 100 (mục 11). Đọc file bằng bộ đọc js/data/instruments/cpc100.js, cho chọn phía/pha/cuộn rồi điền vào lưới bct.*.ex.*. |
 | `js/ui/types/mba/mrct-dialog.js` | 296 | `MrctImport` | Mrct, PdfText, CtCore, Schema, App, AuthUI, PdfAppendixUI | 1 | MBA: hộp thoại nhập số liệu biến dòng chân sứ đo bằng Megger MRCT (mục 11). Nhận file .pdbxml (PowerDB) và báo cáo PDF "CT TEST REPORT"; đọc bằng js/data/instruments/mrct.js. Người dùng gán mỗi CT vào phía/pha của MBA và mỗi lõi vào… |
@@ -330,7 +331,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/types/mba/moist-dfr-ui.js` | 149 | `MoistDfrUI` | DiranaXlsx, Dirana, DfrW, AppDialog, DfrChart | 2 | MBA, mục độ ẩm cách điện rắn: nạp CSV DIRANA đo cách điện cuộn dây (CHL / CLT / CHT), chọn cách điện và pha, xem trước đồ thị tgδ theo tần số; đồ thị đính kèm phụ lục BBTN (DfrW.appendix). Lõi giao diện gọi qua TypeUI.MBA. |
 | `js/ui/types/mba/wa2293-dialog.js` | 213 | `Wa2293Import` | Wa2293, OltcWave, Mba2293, Schema, App, AuthUI | 1 | MBA: hộp thoại nhập số liệu máy đo Haefely 2293 (.csv + .bin cùng tên) vào mục 7 (điện trở một chiều), tỷ số biến và chụp sóng OLTC → phụ lục BBTN. Đọc file bằng js/data/instruments/wa2293.js, ánh xạ vào biểu mẫu bằng… |
 | `js/ui/types/mba/nameplate-dialog.js` | 129 | `NameplateImport` | Ocr, MbaNameplate, App, AuthUI | 1 | MBA: hộp thoại đọc ảnh nameplate (mục 0). OCR bằng js/data/ocr.js, tách trường bằng js/domain/types/mba/nameplate.js. Người dùng xem ảnh, sửa giá trị, chọn ô cần điền. Sau khi điền: ô đọc chưa chắc chắn tô vàng, ô không đọc được tô đỏ… |
-| `js/ui/types/mba/ui.js` | 767 | `TypeUI` | BctDocx, DB, DocxTemplate, IrXlsxFile, HitachiBushing, BushingK, Common, Dfr, OltcWave, QD, Records, Report … (+21) | — | MBA: phần giao diện riêng của loại thiết bị — chú thích từng hạng mục, cấu hình ở mục 0, công cụ mục 5/6/7/8/9/11 (sứ, đối tượng đo tgδ, Haefely 2293 và xem trước chụp sóng OLTC, CPC 100), file test report sứ Hitachi. Lõi giao diện… |
+| `js/ui/types/mba/ui.js` | 768 | `TypeUI` | BctDocx, DB, DocxTemplate, IrXlsxFile, HitachiBushing, BushingK, Common, Dfr, OltcWave, QD, Records, Report … (+22) | — | MBA: phần giao diện riêng của loại thiết bị — chú thích từng hạng mục, cấu hình ở mục 0, công cụ mục 5/6/7/8/9/11 (sứ, đối tượng đo tgδ, Haefely 2293 và xem trước chụp sóng OLTC, CPC 100), file test report sứ Hitachi. Lõi giao diện… |
 | `js/ui/types/ti/cpc-dialog.js` | 113 | `TiCpcImport` | Cpc100, TiImportCpc, TiSchema, AppDialog | 1 | TI: hộp thoại nhập file XML OMICRON CPC 100 (mỗi file một pha): đặc tính từ hóa từng cuộn và tỷ số (card CTRatio). Đọc bằng js/data/instruments/cpc100.js; quyết định ô cần ghi ở js/domain/types/ti/import-cpc.js. Dùng chung khung… |
 | `js/ui/types/ti/mrct-dialog.js` | 144 | `TiMrctImport` | Mrct, PdfText, TiImportMrct, TiSchema, AppDialog, PdfAppendixUI | 1 | TI: hộp thoại nhập số liệu Megger MRCT (.pdbxml PowerDB, PDF "CT TEST REPORT"). Kế thừa phần đọc và gộp file của BCT chân sứ MBA (js/data/instruments/mrct.js); quyết định ô cần ghi ở js/domain/types/ti/import-mrct.js. Dùng chung khung… |
 | `js/ui/types/ti/ui.js` | 72 | `TypeUI` | TiSchema, PdfAppendixUI, TiCpcImport, TiMrctImport | — | Biến dòng điện (TI): phần giao diện riêng của loại thiết bị. Bước ④ "Mẫu & cấu hình" của Khởi tạo: số cuộn thứ cấp, đầu phân dòng và cấp chính xác từng cuộn, giới hạn R cách điện của NSX. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.TI. |
@@ -344,17 +345,17 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/types/kk/ui.js` | 28 | `TypeUI` | KkSchema | — | Kháng điện khô (KK): phần giao diện riêng của loại thiết bị. Bước ④ "Mẫu & cấu hình" của Khởi tạo: mẫu BBTN, kết cấu (kháng trung tính nhiều tầng / kháng hạn dòng 3 pha), số tầng. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.KK. |
 | `js/ui/types/mba/model3d-ui.js` | 737 | `MbaModel3DUI` | LocalStore, Appendix, MbaModel3DMap, App, Workflow | 1 | Dựng mô hình MBA bằng hình khối và nối bộ phận tới schema đang mở. |
 | `js/ui/voice-input.js` | 176 | `VoiceInput` | LocalStore, VnNumber, App, FieldUI | 2 | Nhập số liệu bằng Web Speech API, dùng lại các sự kiện nhập tay của biểu mẫu. Lệnh: "dừng" / "dừng lại", "lùi" / "quay lại", "bỏ qua" / "tiếp", "xóa" / "xóa ô"; còn lại đọc thành số (VnNumber). Trang Nhập hiện trường (ô data-fe): chuyển… |
-| `js/ui/field-ui.js` | 200 | `FieldUI` | LocalStore, Common, EquipmentTypes, FieldEntry, App, Icons, VoiceInput | 3 | Trang "Nhập hiện trường" (HT): nhập từng ô trên điện thoại / máy tính bảng — một ô lớn, nút Trước / Tiếp lớn, đọc số bằng giọng nói tự sang ô kế, bản đồ ô để nhảy nhanh, đánh giá ngay dưới ô. Ô nhập vẫn là [data-k] trong #main nên dùng… |
+| `js/ui/field-ui.js` | 200 | `FieldUI` | LocalStore, Common, EquipmentTypes, FieldEntry, App, Icons, Tip, VoiceInput | 3 | Trang "Nhập hiện trường" (HT): nhập từng ô trên điện thoại / máy tính bảng — một ô lớn, nút Trước / Tiếp lớn, đọc số bằng giọng nói tự sang ô kế, bản đồ ô để nhảy nhanh, đánh giá ngay dưới ô. Ô nhập vẫn là [data-k] trong #main nên dùng… |
 | `js/ui/field-sheet-ui.js` | 284 | `FieldSheetUI` | DB, FieldSheetXlsx, LocalStore, EquipmentTypes, FieldSheet, App | 2 | Nhập từ phiếu hiện trường (Google Sheet, tools/gsheet): người dùng tải file .xlsx của bảng tính, chọn ở bước "Lần thí nghiệm"; app tìm phiếu của đúng thiết bị, hiện bảng đối chiếu rồi điền vào biên bản đang mở. Không ghi đè: ô mới điền,… |
 | `js/ui/trend-inline-ui.js` | 188 | `TrendInlineUI` | DB, LocalStore, Common, Criteria, TrendForecast, TrendInline, App, DbUI, States | 3 | Xu hướng ngay tại ô nhập: tải lịch sử đo của các thiết bị trong biên bản (theo số chế tạo — cả biên bản mới đang lập ở hiện trường, không cần lưu CSDL trước), lưu tạm trong trình duyệt để dùng khi mất mạng; dưới mỗi ô số có lịch sử hiện… |
 | `js/ui/help-ui.js` | 269 | `HelpUI` | App, MobileUI, Workflow | 2 | Trang hướng dẫn trong ứng dụng; bộ chuyển đổi Markdown nhỏ chỉ nhận cú pháp trong tài liệu dự án. |
 | `js/ui/back-to-top.js` | 31 | `BackToTop` |  | — | Nút "Về đầu trang": hiện ở góc phải dưới khi cuộn quá ~0,6 màn hình (trang dài), bấm để cuộn lên đầu. Trang Nhập hiện trường trên điện thoại có thanh nút dính đáy → nút đặt cao hơn (CSS .btt.lift). |
 | `js/ui/mobile-ui.js` | 91 | `MobileUI` |  | 1 | Điện thoại (màn ≤ 700 px): thanh đầu trang tự ẩn khi cuộn xuống để nhường chỗ cho ô nhập số, hiện lại khi cuộn lên hoặc về gần đầu trang. Không ẩn khi đang thao tác trong thanh (menu Mở / Lưu / Xuất, danh sách phiên, tài khoản đang mở).… |
-| `js/ui/tips-ui.js` | 139 | `TipsUI` |  | — | Gọn mắt: đoạn giải thích dài (hint-text, khung ghi chú thông tin) chỉ hiện câu đầu + nút ⓘ; bấm ⓘ mở bong bóng chứa phần còn lại (bấm ra ngoài / Esc để đóng). Tự áp cho mọi trang vẽ vào #main (theo dõi thay đổi DOM). Không thu gọn: cảnh… |
+| `js/ui/tips-ui.js` | 142 | `TipsUI` | Icons | — | Gọn mắt: đoạn giải thích dài (hint-text, khung ghi chú thông tin) chỉ hiện câu đầu + nút ⓘ; bấm ⓘ mở bong bóng chứa phần còn lại (bấm ra ngoài / Esc để đóng). Tự áp cho mọi trang vẽ vào #main (theo dõi thay đổi DOM). Không thu gọn: cảnh… |
 | `js/ui/guide-ui.js` | 261 | `GuideUI` | DB, LocalStore, PdfText, EquipmentTypes, App, AppDialog, HelpUI, Workflow | 1 | Bước 2 "Hướng dẫn đo" của mỗi hạng mục: nội dung Markdown có hình (mặc định theo loại thiết bị — EquipmentTypes.guide), Admin chỉnh cho đơn vị (lưu bảng workflow_guides) và khôi phục mặc định. Hình nằm trong kho file riêng tư của CSDL… |
 | `js/ui/home-ui.js` | 119 | `HomeUI` | DB, Common, EquipmentTypes, App, FieldSyncUI, Icons, States | 1 | Trang chính "Thí nghiệm hiện trường" (C107 GĐ 0.4): chọn loại thiết bị để lập biên bản mới, tiếp tục biên bản đang mở, biên bản gần đây trong CSDL (mọi loại, lọc theo loại). Loại chưa có gói hiện mờ "sắp có" (EquipmentTypes.catalog()).… |
 | `js/ui/react-bridge.js` | 105 | `ReactBridge` | DB, LocalStore, Common, Compare, Criteria, Readiness, SiteReport, App, States, TrendInlineUI, ReactPages | 1 | Cầu nối trang React của luồng C105 (bước 2 LS, bước 5 ĐC, bước 8 BC): app.js vẽ khung <section data-react-page="…">, mô-đun này gom dữ liệu của biên bản đang mở (qua window.App) thành props và gọi window.ReactPages.mount. Tách khỏi… |
-| `js/ui/app.js` | 2239 | `App` | DB, DocxTemplate, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FindingKind, QD, Readiness, Records … (+39) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
+| `js/ui/app.js` | 2239 | `App` | DB, DocxTemplate, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FindingKind, QD, Readiness, Records … (+40) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
 
 ### Vỏ React (`react`)
 

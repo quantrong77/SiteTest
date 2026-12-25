@@ -31,3 +31,19 @@ test('câu đầu quá dài → ngắt ở dấu cách, thêm dấu …', () => 
   assert.ok(c.at <= 170 && c.at >= 30);
   assert.equal(t[c.at], ' ');
 });
+
+// Tip có chủ đích (js/ui/tip.js): nút ⓘ trỏ đúng bong bóng, bộ tự thu gọn bỏ qua
+test('Tip.icon / Tip.hint: nút có aria-controls khớp id bong bóng, có data-notip; không có nội dung thì không vẽ', () => {
+  const c = { window: null }; c.window = c; vm.createContext(c);
+  ['icons.js', 'tip.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', f), 'utf8'), c));
+  const h = c.Tip.icon('Giải thích <b>dài</b>', 'Cách tính');
+  const id = /aria-controls="([^"]+)"/.exec(h)[1];
+  assert.match(h, new RegExp(`<span class="tip-more" id="${id}" role="note" hidden>Giải thích <b>dài</b></span>`));
+  assert.match(h, /aria-label="Cách tính"/);
+  assert.match(h, /data-notip/);
+  assert.match(h, /<svg class="ic ic-info"/);
+  assert.notEqual(/aria-controls="([^"]+)"/.exec(c.Tip.icon('x'))[1], id);
+  assert.equal(c.Tip.icon(''), '');
+  assert.equal(c.Tip.hint('Ngắn.'), '<p class="hint-text" data-notip>Ngắn.</p>');
+  assert.match(c.Tip.hint('Ngắn.', 'Thêm'), /^<p class="hint-text" data-notip>Ngắn\. <span class="tip"/);
+});

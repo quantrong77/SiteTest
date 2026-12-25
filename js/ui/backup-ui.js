@@ -207,7 +207,7 @@
   function zipHTML() {
     const z = S.zip;
     let h = '<details class="bl-zip"' + (z ? ' open' : '') + '><summary>Tải bản sao về máy (.zip)</summary>'
-      + '<p class="note">Đọc toàn bộ dữ liệu bằng tài khoản đang đăng nhập rồi tải một tệp .zip (cùng định dạng thư mục trên Drive). Dùng khi chưa cài Drive hoặc cần một bản cầm tay. Có thể mất vài phút.</p>';
+      + '<p class="note" data-notip>Tải một tệp .zip toàn bộ dữ liệu (cùng định dạng thư mục trên Drive).' + Tip.icon('Đọc bằng tài khoản đang đăng nhập. Dùng khi chưa cài Drive hoặc cần một bản cầm tay. Có thể mất vài phút.') + '</p>';
     if (z && z.running) h += `<progress class="bl-bar" max="${z.n}" value="${z.i}" aria-label="Tiến trình tải bản sao">${z.i}/${z.n}</progress><div>Đang đọc <b>${esc(z.label)}</b> — ${num(z.rows)} dòng</div>`;
     else if (z && z.err) h += `<div class="callout warn">Không tạo được bản sao: ${esc(z.err)}</div>`;
     else if (z && z.done) h += `<div class="callout">Đã tải ${esc(z.name)} — ${num(z.total)} dòng.</div>`;

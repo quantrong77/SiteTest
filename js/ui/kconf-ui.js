@@ -68,7 +68,7 @@
     h += '</tbody></table></div>';
     if (ed) {
       h += `<div class="row-actions"><button class="btn small" data-kc="addRow">+ Thêm dòng</button><button class="btn small" data-kc="import">Nhập từ Excel…</button></div>
-        <div class="hint-text">File Excel: cột 1 là nhiệt độ (°C), các cột sau là hệ số K; tên loại sứ lấy từ tiêu đề cột (vd “Correction to 20°C OIP”). Nhập sẽ thay toàn bộ các dòng của bảng đang sửa.</div>
+        <div class="hint-text" data-notip>Nhập sẽ thay toàn bộ các dòng của bảng đang sửa.${Tip.icon(`File Excel: cột 1 là nhiệt độ (°C), các cột sau là hệ số K; tên loại sứ lấy từ tiêu đề cột (vd “Correction to 20°C OIP”).`)}</div>
         <div class="row-actions"><button class="btn primary" data-kc="save">${F.id && !F.builtin ? 'Lưu thay đổi' : 'Lưu vào CSDL'}</button><button class="btn" data-kc="cancel">Hủy</button>
         ${F.id && !F.builtin ? '<button class="btn danger" data-kc="delete">Xóa bảng</button>' : ''}</div>`;
     }
