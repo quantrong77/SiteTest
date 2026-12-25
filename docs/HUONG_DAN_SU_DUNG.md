@@ -195,7 +195,7 @@ Ba làn của lưu đồ là ba nơi làm việc: app ở văn phòng, CSDL, app
 ### Chuẩn bị (một lần)
 
 - Chủ dự án chạy các migration `20261222000100_field_sync.sql` và `20261223000100_field_files.sql` trong SQL Editor của Supabase.
-- Quản trị cấp vai trò **Hiện trường** cho người đi đo ở trang **Người dùng**. Vai trò này xem được mọi biên bản, chỉ nhập được biên bản được giao, không lưu hay chốt được cả biên bản. Người Nhập liệu, Quản trị cũng được giao nhập hiện trường, không cần thêm vai trò (xem [trình tự quyền](#vai-tro-va-trinh-tu-quyen)).
+- Quản trị cấp vai trò **Hiện trường** cho người đi đo ở trang **Người dùng**. Vai trò này chỉ xem được biên bản được giao cùng lịch sử (xuất xưởng, các lần trước) của chính thiết bị đó, chỉ nhập được biên bản được giao, không lưu hay chốt được cả biên bản. Người Nhập liệu, Quản trị cũng được giao nhập hiện trường, không cần thêm vai trò (xem [trình tự quyền](#vai-tro-va-trinh-tu-quyen)).
 
 ### Ở văn phòng (bước 1–2)
 
@@ -1086,13 +1086,13 @@ Nếu trình duyệt chặn cửa sổ bật lên, cho phép rồi bấm lại.
 
 ### Vai trò và trình tự quyền
 
-Vai trò xếp theo bậc từ thấp lên cao; bậc trên có đủ quyền của các bậc dưới. Mỗi tài khoản chỉ cần một vai trò: chọn bậc cao nhất người đó cần.
+Vai trò xếp theo bậc từ thấp lên cao; bậc trên có đủ quyền của các bậc dưới, trừ Hiện trường chỉ xem phần việc được giao. Mỗi tài khoản chỉ cần một vai trò: chọn bậc cao nhất người đó cần.
 
 | Bậc | Vai trò | Được làm thêm so với bậc dưới | Không được làm |
 |---|---|---|---|
 | 0 | Chờ duyệt | Lập, xuất BBTN trên máy | Xem CSDL |
 | 1 | Chỉ xem | Xem biên bản, xu hướng, danh mục, thư viện; tải tài liệu | Sửa bất cứ gì trên CSDL |
-| 2 | Hiện trường | Nhập số vào biên bản **được giao** khi đang mở hiện trường; gửi ảnh, file máy đo; báo xong hiện trường | Lập, lưu, chốt biên bản; sửa danh mục; giao việc |
+| 2 | Hiện trường | Xem biên bản **được giao** và lịch sử của chính thiết bị đó (cùng sứ, OLTC; cả bộ 3 pha), tiêu chuẩn, thư viện; nhập số khi đang mở hiện trường; gửi ảnh, file máy đo; báo xong hiện trường. Văn phòng bỏ giao thì hết quyền xem | Xem trạm, thiết bị, biên bản khác; lập, lưu, chốt biên bản; sửa danh mục; giao việc |
 | 3 | Nhập liệu | Nhập hiện trường **mọi** biên bản; lập, lưu, chốt biên bản; nhập test report; sửa danh mục; giao, mở lại hiện trường | Phân quyền người dùng; xóa biên bản của người khác |
 | 4 | Quản trị | Duyệt, phân quyền người dùng; xóa biên bản; quản lý thư viện tiêu chuẩn | — |
 

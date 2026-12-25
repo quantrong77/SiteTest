@@ -334,7 +334,7 @@ Ai đọc / ghi bảng nào: bảng "Cơ sở dữ liệu" trong [GRAPH.md](kien
 |---|---|
 | `none` | Mặc định khi đăng ký, chờ Quản trị duyệt; mọi policy đọc yêu cầu khác `none` |
 | `viewer` | Xem dữ liệu |
-| `field` | Hiện trường: chỉ biên bản được giao (`field_can_access`), gửi ô / tệp |
+| `field` | Hiện trường: chỉ đọc biên bản được giao và lịch sử của chính thiết bị đó (`field_equipment_ids`, migration `20261225000100`), chỉ ghi biên bản được giao (`field_can_access`), gửi ô / tệp |
 | `editor` | Nhập liệu: lập, lưu biên bản; thêm / sửa danh mục |
 | `admin` | Quản trị: xóa danh mục, phân quyền, tiêu chí, hệ số, sao lưu / khôi phục |
 
@@ -387,7 +387,7 @@ Test dùng **số liệu giả**; repo công khai nên không có số chế t�
 ## 10. Bảo mật
 - Repo công khai: không commit `js/config.js`, `js/embedded.js`, `.docx/.xlsx/.xlsm/.pdf`, ảnh nameplate, file đo, biên bản thật, văn bản tiêu chuẩn có bản quyền.
 - Chỉ anon / publishable key ở trình duyệt; không bao giờ `service_role`. Bí mật sao lưu (Google OAuth, `BACKUP_CRON_SECRET`) nằm ở Supabase Secrets, chủ dự án tự nhập.
-- RLS cho mọi bảng; tài khoản mới chờ duyệt; xóa danh mục chỉ admin; vai trò Hiện trường chỉ thấy biên bản được giao.
+- RLS cho mọi bảng; tài khoản mới chờ duyệt; xóa danh mục chỉ admin; vai trò Hiện trường chỉ đọc biên bản được giao và lịch sử của chính thiết bị đó (trạm, ngăn, thiết bị khác bị ẩn; test `field-read-scope-sql.test.js`).
 - Không script nội tuyến, không `onclick=`; CSP liệt kê nguồn ngoài; dữ liệu nhận qua `postMessage` được kiểm tra nguồn và làm sạch.
 - Mã chỉ chạy từ chính app (`script-src 'self'`): thư viện tải khi dùng nằm trong `public/lib/`, không nạp script từ CDN; CDN chỉ cấp dữ liệu ngôn ngữ OCR.
 - SheetJS ≥ 0.20.2 (lỗ hổng CVE-2023-30533, CVE-2024-22363 khi đọc file xlsx độc); PDF.js mở với `isEvalSupported: false` (CVE-2024-4367). `test/headers.test.js` kiểm cả hai.

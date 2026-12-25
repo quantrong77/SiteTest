@@ -2914,6 +2914,12 @@
    "migration": "20261223000100_field_files.sql"
   },
   {
+   "id": "rpc:field_equipment_ids",
+   "kind": "rpc",
+   "name": "field_equipment_ids",
+   "migration": "20261225000100_field_read_scope.sql"
+  },
+  {
    "id": "rpc:field_my_jobs",
    "kind": "rpc",
    "name": "field_my_jobs",
@@ -2990,6 +2996,12 @@
    "kind": "rpc",
    "name": "is_admin",
    "migration": "20261023000100_field_test_db.sql"
+  },
+  {
+   "id": "rpc:reads_all",
+   "kind": "rpc",
+   "name": "reads_all",
+   "migration": "20261225000100_field_read_scope.sql"
   },
   {
    "id": "rpc:replace_component",

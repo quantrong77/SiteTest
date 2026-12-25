@@ -17,7 +17,7 @@
 | Tệp Cấu hình nhúng (`config`) | 2 tệp · 0 dòng |
 | Global `window.X` khai báo | 194 |
 | Loại thiết bị | 8 |
-| Bảng / view / hàm SQL | 21 / 9 / 30 |
+| Bảng / view / hàm SQL | 21 / 9 / 32 |
 | Cạnh `uses` / `db` | 668 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
@@ -139,7 +139,7 @@ Mỗi loại có cùng bộ tệp nghiệp vụ: `schema.js` (biểu mẫu ↔ �
 | `replace_session_data` | hàm (RPC) | `20261023000100_field_test_db.sql` | `data/db.js` |
 | `save_session` | hàm (RPC) | `20261220000100_session_dedupe.sql` | `data/db.js` |
 
-Hàm SQL chỉ dùng trong CSDL (trigger, chính sách RLS, gọi từ hàm khác): `can_edit`, `current_role_name`, `equipment_cascade_bay`, `equipment_group_member_check`, `equipment_log_location`, `equipment_sync_location`, `field_can_access`, `field_can_upload`, `field_my_jobs`, `field_path_session`, `field_people`, `field_pull`, `field_push`, `field_role_of`, `field_set_assignees`, `field_set_phase`, `guard_app_user_role`, `guard_field_session`, `handle_new_user`, `handle_user_updated`, `is_admin`, `test_session_set_bay`, `touch_updated_at`.
+Hàm SQL chỉ dùng trong CSDL (trigger, chính sách RLS, gọi từ hàm khác): `can_edit`, `current_role_name`, `equipment_cascade_bay`, `equipment_group_member_check`, `equipment_log_location`, `equipment_sync_location`, `field_can_access`, `field_can_upload`, `field_equipment_ids`, `field_my_jobs`, `field_path_session`, `field_people`, `field_pull`, `field_push`, `field_role_of`, `field_set_assignees`, `field_set_phase`, `guard_app_user_role`, `guard_field_session`, `handle_new_user`, `handle_user_updated`, `is_admin`, `reads_all`, `test_session_set_bay`, `touch_updated_at`.
 
 ## Global dùng chung (sổ đăng ký)
 
