@@ -9,8 +9,8 @@
 |---|---:|
 | Tệp Nghiệp vụ (`domain`) | 109 tệp · 22.260 dòng |
 | Tệp Dữ liệu (`data`) | 19 tệp · 3.333 dòng |
-| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.833 dòng |
-| Tệp Vỏ React (`react`) | 13 tệp · 1.283 dòng |
+| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.836 dòng |
+| Tệp Vỏ React (`react`) | 14 tệp · 1.292 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 365 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
@@ -18,7 +18,7 @@
 | Global `window.X` khai báo | 196 |
 | Loại thiết bị | 8 |
 | Bảng / view / hàm SQL | 21 / 9 / 32 |
-| Cạnh `uses` / `db` | 697 / 52 |
+| Cạnh `uses` / `db` | 699 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
 
@@ -56,7 +56,7 @@ flowchart TD
   domain_blocks -->|2| domain_core
   domain_types__ -->|15| domain_blocks
   domain_types__ -->|119| domain_core
-  react_pages -->|3| react_shell
+  react_pages -->|5| react_shell
   react_shell -->|3| react_pages
   ui_app -->|1| data_db
   ui_app -->|2| data_io
@@ -308,7 +308,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/field-trip-ui.js` | 178 | `FieldTripUI` | DB, FieldTrip, App, AppDialog, FieldSyncUI, Icons | 2 | Trang CSDL, mục "Giao nhập hiện trường" cho biên bản đang mở (văn phòng, vai trò Nhập liệu / Quản trị): chọn người (vai trò Hiện trường…), mở giai đoạn hiện trường, theo dõi, kết thúc và lấy số về máy, mở lại. Chặn lưu đè: trước khi lưu… |
 | `js/ui/field-sync-ui.js` | 399 | `FieldSyncUI` | DB, FileStore, LocalStore, Common, FieldSync, FieldTrip, App, AppDialog, FieldUI | 3 | Nhập hiện trường trên điện thoại: danh sách phiếu được giao (trang chính), mở biên bản từ CSDL, gửi từng ô khi có sóng, lấy số người khác nhập (khoảng 20 giây một lần), chọn khi hai người sửa cùng ô, báo xong hiện trường. Ô nhập vẫn là… |
 | `js/ui/db-ui.js` | 345 | `DbUI` | DB, Common, Records, App, AppendixUI, AuthUI, Catalog, AppDialog, FieldTripUI, Icons, SaveConflictUI, States … (+1) | 4 | Trang CSDL (kết nối, đăng nhập, biên bản đã lưu, nhập Test report). Trang Xu hướng ở trend-ui.js. |
-| `js/ui/trend-ui.js` | 648 | `TrendUI` | DB, Common, Criteria, TrendEval, TrendForecast, App, Icons, States | 1 | Trang Xu hướng (X46): chọn thiết bị, hạng mục, pha, khung thời gian; bảng đánh giá xu hướng từng chuỗi (TrendEval); đồ thị từng chuỗi đã chọn (giá trị hoặc % so với khởi đầu), bật/tắt dự báo; xuất bảng .xlsx và ảnh .png từng đồ thị.… |
+| `js/ui/trend-ui.js` | 649 | `TrendUI` | DB, Common, Criteria, TrendEval, TrendForecast, App, Icons, States | 1 | Trang Xu hướng (X46): chọn thiết bị, hạng mục, pha, khung thời gian; bảng đánh giá xu hướng từng chuỗi (TrendEval); đồ thị từng chuỗi đã chọn (giá trị hoặc % so với khởi đầu), bật/tắt dự báo; xuất bảng .xlsx và ảnh .png từng đồ thị.… |
 | `js/ui/factory-ui.js` | 835 | `FactoryUI` | DB, HitachiBushing, Common, EquipmentTypes, FactoryTree, Records, Factory, Catalog, DbUI, Icons, States | 2 | Trang XX — số liệu xuất xưởng: cây Trạm → Ngăn → Thiết bị → Số chế tạo, tìm nhanh, danh sách các lần FAT đã lưu CSDL và máy trong file .xlsx chỉ nạp trên máy; chuột phải (hoặc nút ⋯, phím ContextMenu / Shift+F10) mở menu Xem · Sửa ·… |
 | `js/ui/setup-ui.js` | 369 | `SetupUI` | DB, Common, EquipmentSpecs, EquipmentTypes, Records, Report, Schema, Catalog, FactoryUI, States | 1 | Trình khởi tạo BBTN — bước ① Thiết bị: chọn Trạm → Ngăn (vị trí lắp đặt) → Thiết bị → Pha (tổ 3 máy 1 pha rời) từ danh mục CSDL, rồi áp: gắn ngăn, chọn template theo cấu hình / pha, số chế tạo các máy, tự nạp test report và thông số kỹ… |
 | `js/ui/catalog-ui.js` | 543 | `Catalog` | DB, LocalStore, CatalogTree, Common, EquipmentSpecs, EquipmentTypes, App, AppDialog, FieldSheetUI, Icons, States | 5 | Danh mục Trạm → Ngăn lộ → Thiết bị: cây xổ / thu gọn (thiết bị phụ thuộc xổ dưới máy chính), khung lọc (tìm không dấu, loại, trạng thái — js/domain/catalog-tree.js), thêm/sửa/xóa theo vai trò. Ô nhập có danh sách gợi ý (giá trị mặc định… |
@@ -355,7 +355,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/guide-ui.js` | 261 | `GuideUI` | DB, LocalStore, PdfText, EquipmentTypes, App, AppDialog, HelpUI, Workflow | 1 | Bước 2 "Hướng dẫn đo" của mỗi hạng mục: nội dung Markdown có hình (mặc định theo loại thiết bị — EquipmentTypes.guide), Admin chỉnh cho đơn vị (lưu bảng workflow_guides) và khôi phục mặc định. Hình nằm trong kho file riêng tư của CSDL… |
 | `js/ui/home-ui.js` | 119 | `HomeUI` | DB, Common, EquipmentTypes, App, FieldSyncUI, Icons, States | 1 | Trang chính "Thí nghiệm hiện trường" (C107 GĐ 0.4): chọn loại thiết bị để lập biên bản mới, tiếp tục biên bản đang mở, biên bản gần đây trong CSDL (mọi loại, lọc theo loại). Loại chưa có gói hiện mờ "sắp có" (EquipmentTypes.catalog()).… |
 | `js/ui/react-bridge.js` | 105 | `ReactBridge` | DB, LocalStore, Common, Compare, Criteria, Readiness, SiteReport, App, States, TrendInlineUI, ReactPages | 1 | Cầu nối trang React của luồng C105 (bước 2 LS, bước 5 ĐC, bước 8 BC): app.js vẽ khung <section data-react-page="…">, mô-đun này gom dữ liệu của biên bản đang mở (qua window.App) thành props và gọi window.ReactPages.mount. Tách khỏi… |
-| `js/ui/app.js` | 2281 | `App` | DB, DocxTemplate, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FindingKind, QD, Readiness, Records … (+40) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
+| `js/ui/app.js` | 2283 | `App` | DB, DocxTemplate, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FindingKind, QD, Readiness, Records … (+40) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
 
 ### Vỏ React (`react`)
 
@@ -366,10 +366,11 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `src/lib/utils.ts` | 6 | — |  | 1 |  |
 | `src/main.tsx` | 117 | `ReactPages` | app-shell.tsx, nav-icons.tsx, react-pages.tsx, style-vars.ts, sw-register.ts, theme.ts | 1 |  |
 | `src/nav-icons.tsx` | 77 | — |  | 5 | Icon thay chữ viết tắt đầu mục (XX, LS, NB, DB, KT, HT, ĐC, BC, PL…) trên thanh bên và ở tiêu đề trang. Hạng mục thí nghiệm đánh số 1…13 giữ số như BBTN. Mã cổ điển (js/ui/*.js) vẫn ghi chữ viết tắt trong <span class="secno">;… |
-| `src/pages/compare-page.tsx` | 116 | — | nav-icons.tsx | 2 | Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị. |
+| `src/pages/compare-page.tsx` | 117 | — | nav-icons.tsx, step-text.ts | 2 | Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị. |
 | `src/pages/history-page.tsx` | 149 | — | nav-icons.tsx | 2 | Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại, hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào (lịch sử… |
-| `src/pages/site-report-page.tsx` | 94 | — | nav-icons.tsx | 2 | Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng… |
+| `src/pages/site-report-page.tsx` | 95 | — | nav-icons.tsx, step-text.ts | 2 | Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng… |
 | `src/react-pages.tsx` | 47 | — | compare-page.tsx, history-page.tsx, site-report-page.tsx | 1 | Cầu nối: mã cổ điển (js/ui/app.js, vẽ trang bằng chuỗi HTML) nhúng trang React viết mới (C105, chuyển dần sang React + TS). app.js vẽ một khung trống rồi gọi window.ReactPages.mount(tên trang, khung, props). Mỗi lần vẽ lại trang, khung… |
+| `src/step-text.ts` | 7 | — |  | 2 | "Bước N · <txt>" theo số bước thật của biên bản đang mở (App.stepText, js/ui/app.js): loại thiết bị không có bước Xuất xưởng thì các bước sau lùi một số — trang React không ghi cứng số bước. |
 | `src/style-vars.ts` | 32 | — |  | 1 | CSP không cho style="…" trong HTML (style-src không có 'unsafe-inline'). Chuỗi HTML của js/ui ghi biến CSS động (độ rộng cột, mức thụt, phần trăm thanh tiến độ, góc xoay ảnh) ở data-sv="--tên:giá trị;--tên-2:…"; hàm này chép sang… |
 | `src/sw-register.ts` | 58 | — |  | 1 | Đăng ký service worker (dist/sw.js, sinh từ src/sw.js) và báo "Có bản mới" khi triển khai bản mới. Không tự tải lại trang: người dùng có thể đang nhập dở — chỉ tải lại khi họ bấm nút (số liệu đã lưu vào LocalStore lúc rời trang). Chạy… |
 | `src/sw.js` | 122 | — |  | — |  |

@@ -1868,7 +1868,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 648,
+   "lines": 649,
    "exports": [
     "TrendUI"
    ],
@@ -2385,7 +2385,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2281,
+   "lines": 2283,
    "exports": [
     "App"
    ],
@@ -2443,7 +2443,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 116,
+   "lines": 117,
    "exports": [],
    "desc": "Bước 5 · Đối chiếu số liệu (C105): mỗi đại lượng đo lần này cạnh xuất xưởng (XX), mốc khởi đầu, lần trước và % lệch. Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị."
   },
@@ -2461,7 +2461,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 94,
+   "lines": 95,
    "exports": [],
    "desc": "Bước 8 · Báo cáo đánh giá tại hiện trường (C105): nhập người lập / người duyệt, kiến nghị; xem trước đúng nội dung sẽ xuất. Nội dung dựng ở lớp nghiệp vụ (SiteReport.build, js/domain/site-report.js) — trang xem trước và tệp .docx dùng…"
   },
@@ -2473,6 +2473,15 @@
    "lines": 47,
    "exports": [],
    "desc": "Cầu nối: mã cổ điển (js/ui/app.js, vẽ trang bằng chuỗi HTML) nhúng trang React viết mới (C105, chuyển dần sang React + TS). app.js vẽ một khung trống rồi gọi window.ReactPages.mount(tên trang, khung, props). Mỗi lần vẽ lại trang, khung…"
+  },
+  {
+   "id": "src/step-text.ts",
+   "kind": "module",
+   "layer": "react",
+   "type": null,
+   "lines": 7,
+   "exports": [],
+   "desc": "\"Bước N · <txt>\" theo số bước thật của biên bản đang mở (App.stepText, js/ui/app.js): loại thiết bị không có bước Xuất xưởng thì các bước sau lùi một số — trang React không ghi cứng số bước."
   },
   {
    "id": "src/style-vars.ts",
@@ -7177,6 +7186,11 @@
    "kind": "uses"
   },
   {
+   "from": "src/pages/compare-page.tsx",
+   "to": "src/step-text.ts",
+   "kind": "uses"
+  },
+  {
    "from": "src/pages/history-page.tsx",
    "to": "src/nav-icons.tsx",
    "kind": "uses"
@@ -7184,6 +7198,11 @@
   {
    "from": "src/pages/site-report-page.tsx",
    "to": "src/nav-icons.tsx",
+   "kind": "uses"
+  },
+  {
+   "from": "src/pages/site-report-page.tsx",
+   "to": "src/step-text.ts",
    "kind": "uses"
   },
   {

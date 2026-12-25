@@ -81,6 +81,8 @@ td > .empty, .empty.inline { margin: 0; padding: 8px 10px; border: 0; background
 table.grid tbody th { position: sticky; left: 0; z-index: 1; box-shadow: inset -1px 0 var(--line); }
 table.grid thead tr:first-child > th:first-child { left: 0; z-index: 2; }
 table.grid tbody th.lbl-cell { background: var(--surface-2); }
+/* Nhãn hàng sửa được: giãn theo nội dung để không cắt chữ (màn rộng); hẹp vẫn theo quy tắc bên dưới */
+@container page (min-width: 601px) { table.grid input.lbl { field-sizing: content; max-width: 34rem; } }
 @container page (max-width: 600px) {
   table.grid tbody th:not(.lbl-cell) { white-space: normal; min-width: 4.5rem; max-width: 9rem; }
   table.grid input.lbl { min-width: 150px; }
@@ -143,3 +145,13 @@ details.row-more[open] > summary { background: var(--brand-50); border-color: va
 .flow-pager.is-static { position: static; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* vạch tải mạng: không chạy hoạt ảnh khi đang ẩn */
 .netbar:not(.on)::before { animation: none; }
+/* Bảng đánh giá xu hướng (10 cột): cột tên chuỗi dính trái, cột Đồ thị (nút Xem) dính phải */
+.tr-eval table { min-width: 86rem; }
+.tr-eval td.tr-base { min-width: 17rem; }
+.tr-eval td:nth-child(8) { min-width: 11.5rem; }
+.tr-eval td.tr-lvl { min-width: 16rem; }
+.tr-eval .tr-src { margin-top: 2px; font-size: var(--fs-2xs); }
+.tr-eval .tr-c-item { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: inset -1px 0 var(--line); }
+.tr-eval .tr-c-pick { position: sticky; right: 0; z-index: 1; background: var(--panel); box-shadow: inset 1px 0 var(--line); text-align: center; }
+.tr-eval thead th.tr-c-item, .tr-eval thead th.tr-c-pick { z-index: 2; }
+.tr-eval td.tr-lvl .badge { margin-bottom: 3px; }

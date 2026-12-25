@@ -2,6 +2,7 @@
 // Dữ liệu dựng ở lớp nghiệp vụ (Compare.table, js/domain/compare.js); trang chỉ lọc và hiển thị.
 import { useMemo, useState } from 'react';
 import { PageIcon } from '../nav-icons';
+import { stepText } from '../step-text';
 
 export interface ComparePoint { value: number; kind: string; date: string; src: 'db' | 'file' | string }
 export interface CompareRow {
@@ -56,7 +57,7 @@ export function ComparePage({ rows, error, noFactory }: ComparePageProps) {
     <>
       <div className="panel-head ph">
         <PageIcon page="compare" />
-        <div className="ph-title"><h2>Đối chiếu số liệu</h2><span className="en">Bước 5 · lần này / xuất xưởng / khởi đầu / lần trước</span></div>
+        <div className="ph-title"><h2>Đối chiếu số liệu</h2><span className="en">{stepText('f5', 'lần này / xuất xưởng / khởi đầu / lần trước')}</span></div>
       </div>
       {error ? <div className="callout warn">{error}</div> : (
         <>

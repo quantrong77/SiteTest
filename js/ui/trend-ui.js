@@ -289,19 +289,20 @@
       + `<span class="tr-n">${rows.length} / ${ctx.table.length} dòng</span><span class="spacer"></span>`
       + `<button type="button" class="btn small" data-tr="xlsx" ${ctx.table.length ? '' : 'disabled'}>Xuất bảng .xlsx</button></div>`;
     if (!rows.length) return h + '<div class="empty">Không có dòng nào ở mức đã chọn.</div>';
-    h += '<div class="table-scroll tr-eval"><table class="ftable"><thead><tr><th>Hạng mục · chuỗi</th><th>Thiết bị / pha</th><th>Số lần đo</th><th>Lần gần nhất</th>'
-      + '<th>So với giá trị khởi đầu</th><th>So lần trước</th><th>Giữa các pha (lần gần nhất)</th><th>Xu hướng (Mann–Kendall)</th><th>Tốc độ / năm</th><th>Chạm ngưỡng QĐ 1901</th><th>Mức</th><th>Căn cứ QĐ 1901</th><th>Đồ thị</th></tr></thead><tbody>';
+    // 10 cột: căn cứ QĐ 1901 ghi dưới tên chuỗi, tốc độ / năm cùng ô xu hướng, chạm ngưỡng dưới nhãn mức;
+    // cột tên chuỗi dính trái, cột Đồ thị dính phải (bảng rộng cuộn ngang vẫn thấy tên và nút Xem)
+    h += '<div class="table-scroll tr-eval"><table class="ftable"><thead><tr><th class="tr-c-item">Hạng mục · chuỗi</th><th>Thiết bị / pha</th><th>Số lần đo</th><th>Lần gần nhất</th>'
+      + '<th>So với giá trị khởi đầu</th><th>So lần trước</th><th>Giữa các pha (lần gần nhất)</th><th>Xu hướng (Mann–Kendall) · tốc độ / năm</th><th>Mức · chạm ngưỡng QĐ 1901</th><th class="tr-c-pick">Đồ thị</th></tr></thead><tbody>';
     rows.forEach(r => {
       const e = r.e, on = T.picked.includes(r.key);
-      h += `<tr><td>${esc(r.itemLabel)} · ${esc(r.series)}</td><td>${esc(e.line)}</td>`
+      h += `<tr><td class="tr-c-item">${esc(r.itemLabel)} · ${esc(r.series)}${e.source ? `<div class="muted tr-src">${esc(e.source)}</div>` : ''}</td><td>${esc(e.line)}</td>`
         + `<td class="num">${e.n}${e.nOut ? ` <span class="muted">(+${e.nOut} ngoài khung)</span>` : ''}</td>`
         + `<td class="num">${e.last ? `${esc(fmt(e.last.value_cmp))} ${esc(r.unit)} <span class="muted">${esc(vn(e.last.test_date))}</span>` : ''}</td>`
         + `<td class="tr-base">${e.changeBase !== null ? `<b>${esc(pct(e.changeBase))}</b> ` : ''}<span class="muted">${esc(e.baseInfo ? e.baseInfo.text : '')}</span></td>`
         + `<td class="num">${esc(pct(e.changePrev))}</td><td class="tr-ph">${phaseHTML(e)}</td>`
-        + `<td>${esc(E().dirText(e.dir))}${e.p !== null ? ` <span class="muted">p = ${esc(fmt(e.p, 3))}</span>` : ''}</td>`
-        + `<td class="num">${e.ratePerYear !== null ? esc(fmt(e.ratePerYear)) : ''}</td><td>${crossText(e)}${ctx.years === 'cycle' && !(e.warn && e.warn.status === 'exceeded') ? ` <span class="muted">(dự báo ${ctx.yearsOf(r.item)} năm)</span>` : ''}</td><td>${levelBadge(e.level)}</td>`
-        + `<td>${e.source ? esc(e.source) : '<span class="muted">—</span>'}</td>`
-        + `<td><button type="button" class="btn small" data-tr="pick" data-v="${esc(r.key)}" aria-pressed="${on}">${on ? 'Đang xem' : 'Xem'}</button></td></tr>`;
+        + `<td>${esc(E().dirText(e.dir))}${e.p !== null ? ` <span class="muted">p = ${esc(fmt(e.p, 3))}</span>` : ''}${e.ratePerYear !== null ? `<div class="num">${esc(fmt(e.ratePerYear))} ${esc(r.unit)}/năm</div>` : ''}</td>`
+        + `<td class="tr-lvl">${levelBadge(e.level)}<div>${crossText(e)}${ctx.years === 'cycle' && !(e.warn && e.warn.status === 'exceeded') ? ` <span class="muted">(dự báo ${ctx.yearsOf(r.item)} năm)</span>` : ''}</div></td>`
+        + `<td class="tr-c-pick"><button type="button" class="btn small" data-tr="pick" data-v="${esc(r.key)}" aria-pressed="${on}">${on ? 'Đang xem' : 'Xem'}</button></td></tr>`;
     });
     return h + '</tbody></table></div>';
   }

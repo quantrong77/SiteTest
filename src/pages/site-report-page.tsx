@@ -3,6 +3,7 @@
 // Xuất: nút data-act="siteReport" (app.js dựng BBTN như Xuất BBTN rồi chèn báo cáo vào đầu tệp).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageIcon } from '../nav-icons';
+import { stepText } from '../step-text';
 
 type Block =
   | { type: 'p'; text: string; bold?: boolean; italic?: boolean; size?: number; align?: string }
@@ -70,14 +71,14 @@ export function SiteReportPage({ input, separate, usingAuto, onField }: SiteRepo
     <>
       <div className="panel-head ph">
         <PageIcon page="siteReport" />
-        <div className="ph-title"><h2>Báo cáo đánh giá tại hiện trường</h2><span className="en">Bước 8 · một tệp .docx: báo cáo + BBTN (phụ lục)</span></div>
+        <div className="ph-title"><h2>Báo cáo đánh giá tại hiện trường</h2><span className="en">{stepText('f8', 'một tệp .docx: báo cáo + BBTN (phụ lục)')}</span></div>
       </div>
       <p className="hint-text">
         Báo cáo tổng hợp từ biên bản đang lập: thông tin thiết bị, điều kiện so sánh, đánh giá theo tiêu chuẩn (bước 6), xu hướng (bước 7),
         kết luận và kiến nghị. BBTN đầy đủ (như nút Xuất BBTN) nối ngay sau, sang trang mới, đánh số trang lại từ 1.
       </p>
       {separate && <div className="callout warn">Biên bản đang xuất BBTN tách từng pha — báo cáo hiện trường cần BBTN chung 3 pha (chọn ở bước 3 · KT).</div>}
-      {usingAuto && <div className="callout">Kết luận đang lấy theo gợi ý tự động. Sửa kết luận ở <button type="button" className="btn small" data-nav="summary">Bước 6 · Tổng hợp &amp; kết luận ›</button></div>}
+      {usingAuto && <div className="callout">Kết luận đang lấy theo gợi ý tự động. Sửa kết luận ở <button type="button" className="btn small" data-nav="summary">{stepText('f6', 'Tổng hợp & kết luận')} ›</button></div>}
       <div className="fields sr-fields">
         <label className="field"><span>Người lập (ký bên phải)</span><input value={f.preparer} onChange={set('preparer')} onBlur={save('preparer')} placeholder="Họ và tên" /></label>
         <label className="field"><span>Người duyệt (ký bên trái)</span><input value={f.approver} onChange={set('approver')} onBlur={save('approver')} placeholder="Họ và tên" /></label>

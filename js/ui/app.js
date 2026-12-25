@@ -231,6 +231,8 @@
     return Object.fromEntries(ids.map((id, i) => [id, String(i + 1)]));
   }
   const stepLabel = (groupId, nos) => { const st = Flow.STEPS.find(s => s.id === groupId); return st && nos[groupId] ? `${nos[groupId]} · ${st.label}` : ''; };
+  // "Bước N · <txt>" theo số bước thật của biên bản (loại không có bước Xuất xưởng: các bước sau lùi một số)
+  const stepText = (groupId, txt) => { const n = stepNos(navItems())[groupId]; const st = Flow.STEPS.find(s => s.id === groupId); const t = txt || (st && st.label) || ''; return n ? `Bước ${n} · ${t}` : t; };
   const FIELD_NAV = id => ['home', 'general', 'field', 'equipment'].includes(id);
   // Hạng mục thí nghiệm trên thanh bên, đánh số như BBTN. Mẫu chung 3 pha: mục 11 (đáp ứng tần số quét SFRA) không phải
   // hạng mục nhập liệu — báo cáo SFRA nạp ở trang Phụ lục → thêm mục 11 mở trang Phụ lục để số thứ tự liền mạch 1–13
@@ -972,7 +974,7 @@
   }
 
   function renderSummary() {
-    let h = headHTML('Σ', 'Tổng hợp & kết luận', 'Bước 6 · Đánh giá theo tiêu chuẩn');
+    let h = headHTML('Σ', 'Tổng hợp & kết luận', stepText('f6'));
     h += Tip.hint('Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản.', 'Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.');
     h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Tiêu chuẩn (đạt / xem xét / không đạt / thiếu)</th><th>Xu hướng (đạt / vượt ngưỡng)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
     const byKind = FindingKind.split(res.findings);
@@ -990,27 +992,27 @@
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">Bước 8 · Báo cáo &amp; xuất${Icons.svg('chevron-right')}</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">${esc(stepText('f8'))}${Icons.svg('chevron-right')}</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
     h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
     h += findingsHTML('*', 'standard');
     const nt = FindingKind.split(res.findings).trend.length;
-    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">Bước 7 · Xu hướng${Icons.svg('chevron-right')}</button></div>`;
+    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">${esc(stepText('f7'))}${Icons.svg('chevron-right')}</button></div>`;
     return `<section class="panel">${h}</section>`;
   }
   // Bước 8 (C105): Gửi sang QLTN — hộp chọn hạng mục / chép dữ liệu (QltnUI), dấu trang điền phiếu
   function renderQltnPage() {
-    let h = headHTML('QL', 'Gửi sang QLTN', 'Bước 8 · điền phiếu QLTN không phải gõ lại');
+    let h = headHTML('QL', 'Gửi sang QLTN', stepText('f8', 'điền phiếu QLTN không phải gõ lại'));
     if (!qltnOn()) return `<section class="panel">${h}<div class="callout warn">Gửi sang QLTN hiện có cho MBA (phiếu QLTN “máy biến áp lực 220kV/500kV”: mẫu 3 pha 110–220 kV, mẫu theo pha, tổ 3 máy một pha), biến dòng điện, biến điện áp, kháng điện và máy cắt.</div></section>`;
     const n = schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status && !res.sec[s.id].skipped).length;
     h += Tip.hint(`Chép số liệu của biên bản đang lập sang phiếu “${esc(qltnForm().title)}” trên trang QLTN.`, 'Chọn hạng mục / ô cần chép (nạp nhiều lần: ô đã chép không chọn lại), bấm <b>Chép dữ liệu</b>, rồi trên trang QLTN bấm dấu trang <b>Điền từ SiteTest</b> và dán. App không kết nối tới QLTN, không ghi, chuyển hoàn thành hay ký phiếu.');
     h += `<ol class="steps-list"><li>Lần đầu: mở hộp thoại, kéo nút <b>Điền từ SiteTest</b> lên thanh dấu trang (Ctrl+Shift+B).</li><li>Chọn hạng mục / ô, bấm <b>Chép dữ liệu</b>.</li><li>Trên phiếu QLTN: bấm dấu trang, dán (Ctrl+V), kiểm tra ô viền xanh, tự bấm <b>Ghi phiếu</b>.</li></ol>`;
     h += `<div class="row-actions"><button class="btn primary" data-act="qltn">Chọn hạng mục &amp; chép dữ liệu…</button>${oltcAppxOn() ? '<button class="btn" data-nav="oltcAppx">Phụ lục chụp sóng OLTC' + Icons.svg('chevron-right') + '</button>' : ''}</div>`;
-    if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở bước 4 trước khi chép.</div>';
+    if (!n) h += '<div class="callout">Biên bản chưa có hạng mục nào có số liệu — nhập ở ' + esc(stepText('f4')) + ' trước khi chép.</div>';
     return `<section class="panel">${h}</section>`;
   }
   // Bước 8 (C105): tệp .docx riêng chỉ có phụ lục chụp sóng OLTC (đính kèm lên QLTN)
   function renderOltcAppxPage() {
-    let h = headHTML('SO', 'Phụ lục chụp sóng OLTC', 'Bước 8 · tệp .docx riêng để đính kèm');
+    let h = headHTML('SO', 'Phụ lục chụp sóng OLTC', stepText('f8', 'tệp .docx riêng để đính kèm'));
     const att = state.att && state.att.oltc ? Object.keys(state.att.oltc) : [];
     const skipped = !!(res.sec.oltc && res.sec.oltc.skipped);
     h += Tip.hint('Tệp .docx chỉ có phụ lục chụp sóng OLTC, để đính kèm lên phiếu QLTN.', 'Gồm dạng sóng và bảng số liệu các lần chuyển nấc đã chọn, cùng khổ giấy, đầu trang của template BBTN, đánh số “Trang x/y” theo tệp. Đính kèm lên phiếu QLTN: khung <b>Tài liệu đính kèm</b> → <b>Chọn file</b> → <b>Tải lên</b>. Phụ lục này cũng nằm trong BBTN khi xuất BBTN.');
@@ -1022,7 +1024,7 @@
   }
   // Bước 7 (C105): các dòng đánh giá xu hướng của biên bản đang lập, trước đồ thị CSDL
   function trendEvalHTML() {
-    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', 'Bước 7 · biên bản đang lập')}<div class="hint-text" data-notip>So với giá trị khởi đầu và lần thí nghiệm trước${Tip.icon('Giá trị khởi đầu: xuất xưởng / sau lắp đặt / sau sửa chữa. Ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29).')} <button type="button" class="btn small" data-nav="history">Bước 2 · Các lần thí nghiệm trước${Icons.svg('chevron-right')}</button></div>${findingsHTML('*', 'trend')}</section>`;
+    return `<section class="panel">${headHTML('↗', 'Đánh giá xu hướng', stepText('f7', 'biên bản đang lập'))}<div class="hint-text" data-notip>So với giá trị khởi đầu và lần thí nghiệm trước${Tip.icon('Giá trị khởi đầu: xuất xưởng / sau lắp đặt / sau sửa chữa. Ngưỡng xu hướng theo QĐ 1901 (vd R60@20 giảm &gt; 30 %, Điều 29).')} <button type="button" class="btn small" data-nav="history">${esc(stepText('f2', 'Các lần thí nghiệm trước'))}${Icons.svg('chevron-right')}</button></div>${findingsHTML('*', 'trend')}</section>`;
   }
 
   let factoryTab = 0;
@@ -2242,7 +2244,7 @@
     applyTemplate, applyHeadFills, cellLabel, setupGo, templateName, get hasTemplate() { return !!templateData(); }, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
     exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
-    loadTrend: () => loadInlineTrend(),
+    loadTrend: () => loadInlineTrend(), stepText,
     // biên bản mới cho một thiết bị của danh mục (Hồ sơ thiết bị): chọn loại, điền sẵn trạm / ngăn / thiết bị ở bước Khởi tạo
     async newRecordFor(code, picks) { await chooseTypeDone(code); Object.assign(state.cfg, picks || {}); renderMain(); persist(); },
     rebuild(schemaChanged) { if (schemaChanged) schema = T().buildSchema(state.cfg); recompute(); renderNav(); renderMain(); persist(); },
