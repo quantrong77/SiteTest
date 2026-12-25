@@ -55,6 +55,7 @@ Lưu đồ công việc và hướng dẫn cho người dùng: mục **`PH` Phi�
 - **Tạo phiếu ngay ở hiện trường** (nút **+ Tạo phiếu mới**): gõ để tìm nhanh Trạm → Ngăn → Thiết bị trong DM_THIETBI (trạm chưa có cột Ngăn thì bỏ bước Ngăn), không dấu hoặc theo số chế tạo (mẫu phiếu, số chế tạo, mã thiết bị tự lấy theo danh mục), chu kỳ, ngày, người thí nghiệm. Thiết bị đã có phiếu chưa lấy vào app thì form hỏi **Mở phiếu đã có** / **Vẫn tạo phiếu mới**. Thiết bị chưa có trong danh mục: gõ tên, chọn mẫu (phiếu không có mã thiết bị, app khớp theo số chế tạo). Phiếu tạo từ form cũng hiện trong danh sách ở HOME.
 - Có **Hoàn tác**, hỏi lại khi bỏ tích mục đã có số, cảnh báo khi phiếu đã "Đã lấy vào app".
 - Tiến độ và cột Đánh giá nhanh cập nhật sau mỗi lần ghi (như khi nhập trên Sheet).
+- **Đọc số bằng micro bàn phím:** ở ô số bấm **Gõ chữ / đọc số (🎤 bàn phím)**, rồi bấm 🎤 trên bàn phím điện thoại (Gboard, iPhone) và đọc vd "sáu mươi nghìn", "một phẩy năm", "lớn hơn mười nghìn". Form đổi chữ thành số khi lưu (60000, 1,5, > 10000) và báo lại để kiểm tra; sai thì bấm Hoàn tác. Câu có từ không phải số (vd "không đo") giữ nguyên chữ. Form không có nút micro riêng: khung Apps Script chặn micro của trang (máy tính báo bị chặn, điện thoại treo). Trên máy tính: đọc chính tả của Windows (**Win + H**) không có tiếng Việt, đọc tiếng Việt sẽ ra chữ sai; đọc số bằng tiếng Anh ("seven hundred five" → 705) hoặc gõ tay.
 
 **Cài đặt (chủ file, một lần, trên máy tính):**
 1. Trong Apps Script bấm **+ → Tập lệnh**, đặt tên `NhapLieu`, dán [apps-script/NhapLieu.gs](apps-script/NhapLieu.gs).

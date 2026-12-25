@@ -282,3 +282,35 @@ test('form: chọn nhanh điện áp đo cách điện — cao thế 2500/5000 V
   // các ô kV (tgδ, thử AC) không có gợi ý V
   assert.ok(quick('MBA_110').every(c => /^ir\./.test(c.k)));
 });
+
+// Nhập bằng giọng nói: hàm speechNum trong <script id="speech"> của FormNhapLieu.html
+function loadSpeech() {
+  const html = fs.readFileSync(path.join(DIR, 'FormNhapLieu.html'), 'utf8');
+  const m = /<script id="speech">([\s\S]*?)<\/script>/.exec(html);
+  assert.ok(m, 'có khối <script id="speech">');
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(m[1].replace(/if \(typeof module[\s\S]*$/, ''), ctx);
+  return ctx.speechNum;
+}
+
+test('giọng nói: số đọc tiếng Việt → chữ ghi vào ô (dấu phẩy thập phân, không dấu chấm nghìn)', () => {
+  const sn = loadSpeech();
+  const cases = [
+    ['sáu mươi nghìn', '60000'], ['một trăm nghìn', '100000'], ['một nghìn hai trăm', '1200'], ['một nghìn không trăm linh năm', '1005'],
+    ['hai mươi lăm', '25'], ['hai mươi mốt', '21'], ['ba mươi tư', '34'], ['mười lăm', '15'], ['hai lăm', '25'], ['một trăm linh năm', '105'],
+    ['ba trăm năm mươi', '350'], ['bốn nghìn năm trăm', '4500'], ['một triệu hai trăm nghìn', '1200000'], ['năm', '5'],
+    ['một phẩy năm', '1,5'], ['không phẩy không năm', '0,05'], ['một phẩy hai mươi lăm', '1,25'], ['mười hai phẩy năm', '12,5'], ['không chấm tám', '0,8'],
+    ['60.000', '60000'], ['1,5', '1,5'], ['0.62', '0,62'], ['60000', '60000'], ['60 nghìn', '60000'], ['5 phẩy 2', '5,2'],
+    ['lớn hơn mười nghìn', '> 10000'], ['âm năm', '-5'], ['năm trăm vôn', '500'], ['hai nghìn mê ga ôm', '2000'], ['Sáu Mươi Nghìn', '60000'],
+    ['sáu mươi nghìn.', '60000'], ['xin chào', ''], ['không đo', ''], ['Đạt', ''], ['không có', ''], ['', ''], [null, ''],
+  ];
+  cases.forEach(([say, want]) => assert.strictEqual(sn(say), want, JSON.stringify(say)));
+});
+
+test('giọng nói: không dùng micro của trang (khung Apps Script chặn); chữ do micro bàn phím ghi vào ô số được đổi thành số khi lưu', () => {
+  const html = fs.readFileSync(path.join(DIR, 'FormNhapLieu.html'), 'utf8');
+  assert.doesNotMatch(html, /SpeechRecognition|data-act="mic"/, 'không còn nút 🎤 của trang (treo trên điện thoại, bị chặn trên máy tính)');
+  assert.match(html, /function spoken\(raw, kind\) \{/);
+  assert.match(html, /var val = normVal\(spoken\(v\.value, c\.kind\), c\.kind\);/, 'trang một ô');
+  assert.match(html, /var val = normVal\(spoken\(el\.value, c\.kind\), c\.kind\);/, 'trang bảng');
+  assert.strictEqual((html.match(/'Gõ chữ \/ đọc số \(🎤 bàn phím\)'/g) || []).length, 3);
+});

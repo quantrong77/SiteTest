@@ -66,6 +66,7 @@
   textarea.val { font-size: 18px; font-weight: 500; min-height: 140px; }
   .kb { display: flex; justify-content: flex-end; margin-top: 6px; }
   .kb button { border: 1px solid var(--line); background: #fff; border-radius: 10px; min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .kb { gap: 8px; flex-wrap: wrap; }
   .opts { display: grid; gap: 8px; }
   .opt { min-height: 56px; border: 2px solid var(--line); background: #fff; border-radius: var(--r); font-size: 18px; font-weight: 600; text-align: left; padding: 8px 14px; }
   .opt[aria-pressed="true"] { border-color: var(--brand-2); background: var(--brand-tint); }
@@ -144,6 +145,55 @@
 </div>
 <div class="quick" id="quick" hidden></div>
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" id="mActs"></div></div></div>
+<script id="speech">
+// Số đọc bằng giọng nói (tiếng Việt) → chữ ghi vào ô: "sáu mươi nghìn" → "60000", "một phẩy năm" → "1,5", "lớn hơn mười nghìn" → "> 10000".
+// Không thấy số → ''. Hàm thuần (test chạy trong Node: test/gsheet-form.test.js).
+function speechNum(text) {
+  var D = { 'không': 0, 'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'nhăm': 5, 'sáu': 6, 'bảy': 7, 'bẩy': 7, 'tám': 8, 'chín': 9 };
+  var MUL = { 'mười': 1, 'mươi': 1, 'trăm': 1, 'nghìn': 1, 'ngàn': 1, 'triệu': 1 };
+  var s = String(text == null ? '' : text).toLowerCase().normalize('NFC').replace(/[!?;:"“”]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+  var pre = '', m = /^(lớn hơn|bé hơn|nhỏ hơn|hơn|trên|dưới)(\s|$)/.exec(s);
+  if (m) { pre = /^(lớn hơn|hơn|trên)$/.test(m[1]) ? '> ' : '< '; s = s.slice(m[0].length); }
+  var neg = /^âm(\s|$)/.test(s); if (neg) s = s.replace(/^âm\s*/, '');
+  s = s.replace(/\s*(mê ?ga ?ôm|mêga ?ôm|mega ?ôm|mω|ôm|ω|ki ?lô ?vôn|kv|vôn|mi ?li ?giây|ms|mi ?li ?ôm|micrô ?ôm|µω|ppm|độ c|độ|phần trăm|%)$/, '');
+  if (/^[-+]?\d[\d.,\s]*$/.test(s)) { // máy nhận giọng nói đã ghi sẵn chữ số: "60.000", "1,5"
+    var t = s.replace(/\s/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+    else if (/^\d+\.\d+$/.test(t)) t = t.replace('.', ',');
+    return /^[-+]?\d+(,\d+)?$/.test(t) ? pre + (neg ? '-' : '') + t : '';
+  }
+  var ok = function (w) { return w in D || w in MUL || /^\d+([.,]\d+)?$/.test(w) || /^(phẩy|chấm|lẻ|linh|,)$/.test(w); };
+  var toks = s.split(' ').filter(Boolean);
+  if (!toks.length || !toks.every(ok)) return ''; // có từ không phải số ("không đo", "xin chào") → không đổi
+  var cut = toks.indexOf('phẩy'); if (cut < 0) cut = toks.indexOf('chấm'); if (cut < 0) cut = toks.indexOf(',');
+  var ip = cut < 0 ? toks : toks.slice(0, cut), dp = cut < 0 ? null : toks.slice(cut + 1);
+  // không có hàng chục / trăm / nghìn: đọc từng chữ số ("hai lăm" = 25, "không năm" = 05)
+  function part(ws, keepZero) {
+    ws = ws.filter(function (w) { return w !== 'lẻ' && w !== 'linh'; });
+    if (!ws.length) return '';
+    if (!ws.some(function (w) { return w in MUL; })) {
+      var dg = ws.map(function (w) { return w in D ? String(D[w]) : w.replace(/[.,]/g, ''); }).join('');
+      return keepZero ? dg : String(Number(dg));
+    }
+    var total = 0, cur = 0, lastD = null, prev = '';
+    ws.forEach(function (w) {
+      if (/^\d/.test(w)) { cur += Number(w.replace(/[.,]/g, '')); lastD = null; }
+      else if (w in D) { cur += D[w]; lastD = D[w]; }
+      else if (w === 'mười') { cur += 10; lastD = null; }
+      else if (w === 'mươi') { if (lastD !== null) cur += lastD * 9; lastD = null; }
+      else if (w === 'trăm') { cur = cur === 0 && prev !== 'không' ? 100 : cur * 100; lastD = null; }
+      else if (w === 'nghìn' || w === 'ngàn') { total += (cur || 1) * 1000; cur = 0; lastD = null; }
+      else if (w === 'triệu') { total = (total + (cur || 1)) * 1000000; cur = 0; lastD = null; }
+      prev = w;
+    });
+    return String(total + cur);
+  }
+  var a = part(ip, false), b = dp ? part(dp, true) : '';
+  if (!a && !b) return '';
+  return pre + (neg ? '-' : '') + (a || '0') + (b ? ',' + b : '');
+}
+if (typeof module !== 'undefined') module.exports = { speechNum: speechNum };
+</script>
 <script>
 (function () {
   'use strict';
@@ -362,7 +412,7 @@
       h += '<label class="lbl" for="v">' + esc(lbl) + '</label><input class="val" id="v" autocomplete="off" enterkeyhint="next" value="' + esc(c.val) + '"'
         + (numMode ? ' inputmode="decimal"' : '') + '>'
         + (c.quick ? '<div class="qk">' + c.quick.vals.map(function (q) { return '<button type="button" data-qv="' + esc(q) + '">' + esc(q + ' ' + c.quick.unit) + '</button>'; }).join('') + '</div>' : '')
-        + (c.kind === 'num' ? '<div class="kb"><button type="button" data-act="abc">' + (S.abc ? 'Bàn phím số' : 'Gõ chữ (> , /, …)') + '</button></div>' : '');
+        + (c.kind === 'num' ? '<div class="kb">' + '<button type="button" data-act="abc">' + (S.abc ? 'Bàn phím số' : 'Gõ chữ / đọc số (🎤 bàn phím)') + '</button></div>' : '');
     }
     h += '<div id="note"></div>';
     h += pageFoot();
@@ -388,7 +438,8 @@
       document.querySelectorAll('th.rl').forEach(function (th) { var r = S.m.cells[+th.id.slice(2)]; var old = th.querySelector('.ev'); if (old) old.remove(); th.insertAdjacentHTML('beforeend', evBadge(r.key)); });
       return;
     }
-    var c = S.m.cells[S.at], v = $('v') ? $('v').value : c.val, h = '';
+    var c = S.m.cells[S.at], raw = $('v') ? $('v').value : c.val, v = spoken(raw, c.kind), h = '';
+    if (v !== raw) h += '<div class="note info">Lưu thành: <b>' + esc(v) + '</b></div>';
     var odd = oddness(c, normVal(v, c.kind));
     if (odd) h += '<div class="note warn">' + esc(odd) + '</div>';
     if (c.kind === 'num' && String(v).trim() && isNaN(num(v)) && !/^[\/\-–]$/.test(String(v).trim())) h += '<div class="note info">Không phải số. Vẫn lưu được nếu đúng ý (vd "&gt; 10000").</div>';
@@ -402,7 +453,8 @@
     if (S.m.cells[S.at].gid != null) return commitTable();
     var c = S.m.cells[S.at], v = $('v');
     if (!v || locked()) return true;
-    var val = normVal(v.value, c.kind);
+    var val = normVal(spoken(v.value, c.kind), c.kind);
+    if (val !== normVal(v.value, c.kind)) say('Đọc thành số: "' + v.value.trim() + '" → ' + val);
     if (val === String(c.val).trim()) return true;
     var odd = oddness(c, val);
     if (odd && S.confirmAt !== S.at) {
@@ -454,7 +506,7 @@
     $('title').textContent = m.info.thietbi + ' · ' + m.info.tram;
     var h = '<div class="crumb">' + esc(s.title) + (c.group ? ' › ' + esc(c.group) : '') + '</div><div class="gtitle">' + esc(c.grid) + '</div>';
     if (cells.some(function (x) { return x.kind === 'num'; }))
-      h += '<div class="kb"><button type="button" data-act="abc">' + (S.abc ? 'Bàn phím số' : 'Gõ chữ (> , /, …)') + '</button></div>';
+      h += '<div class="kb">' + '<button type="button" data-act="abc">' + (S.abc ? 'Bàn phím số' : 'Gõ chữ / đọc số (🎤 bàn phím)') + '</button></div>';
     h += '<div class="tblw"><table class="grid"><thead><tr><th></th>' + cols.map(function (i) { return '<th scope="col">' + esc(colName[i]) + '</th>'; }).join('') + '</tr></thead><tbody>';
     rows.forEach(function (r) {
       h += '<tr><th scope="row" class="rl" id="rl' + r.j + '">' + esc(r.row) + evBadge(r.key) + '</th>';
@@ -510,7 +562,8 @@
   function cellChange(el, confirmOdd) {
     var j = +el.dataset.j, c = S.m.cells[j];
     if (locked()) return;
-    var val = normVal(el.value, c.kind);
+    var val = normVal(spoken(el.value, c.kind), c.kind);
+    if (val !== normVal(el.value, c.kind)) { el.value = val; say('Đọc thành số → ' + val); }
     if (val === String(c.val).trim()) { delete S.hold[j]; el.classList.remove('odd'); showHolds(); return; }
     if (!confirmOdd && c.kind === 'num' && oddness(c, val)) { S.hold[j] = val; el.classList.add('odd'); showHolds(); return; }
     delete S.hold[j]; el.classList.remove('odd');
@@ -772,6 +825,21 @@
     S.at = c.j; S.view = 'entry'; render();
   }
 
+  // ---------- đọc số bằng micro của bàn phím ----------
+  // Form chạy trong khung Apps Script: Google chặn micro của trang, nên dùng micro bàn phím (Gboard, iPhone).
+  // Bàn phím ghi chữ ("sáu mươi nghìn", "1 phẩy 5") vào ô số → đổi thành số khi lưu.
+  function spoken(raw, kind) {
+    var t = String(raw == null ? '' : raw);
+    if (kind !== 'num' || !/[a-zà-ỹđ]/i.test(t)) return t;
+    var v = speechNum(t);
+    return v || t;
+  }
+  // Máy tính không có bàn phím ảo kèm micro: nút "Gõ chữ / đọc số" chỉ đổi bàn phím → nói rõ cách đọc trên máy tính
+  function voiceHint() {
+    if (!S.abc || !window.matchMedia || window.matchMedia('(pointer: coarse)').matches) return;
+    say('Máy tính: nút này chỉ cho gõ chữ, không tự ghi âm. Đọc chính tả của Windows (Win + H) không có tiếng Việt: đọc số bằng tiếng Anh (vd "seven hundred five" → 705) hoặc gõ tay. Đọc tiếng Việt dùng điện thoại.');
+  }
+
   // ---------- sự kiện ----------
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest('button'); if (!t || t.disabled) return;
@@ -800,8 +868,8 @@
     if (a === 'new') return newForm();
     if (a === 'create') return create(false);
     if (a === 'other') { S.nw.other = !S.nw.other; if (!S.nw.other) { if (!devicesOf(S.nw.tram).length) S.nw.tram = ''; S.nw.bay = ''; S.nw.tb = ''; } return renderNew(); }
-    if (a === 'abc' && !$('v')) { S.abc = !S.abc; t.textContent = S.abc ? 'Bàn phím số' : 'Gõ chữ (> , /, …)'; document.querySelectorAll('input.gc').forEach(function (el) { var c = S.m.cells[+el.dataset.j]; if (c.kind === 'num') { if (S.abc) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', 'decimal'); } }); return; }
-    if (a === 'abc') { var v = $('v').value; S.abc = !S.abc; renderEntry(); $('v').value = v; return; }
+    if (a === 'abc' && !$('v')) { S.abc = !S.abc; t.textContent = S.abc ? 'Bàn phím số' : 'Gõ chữ / đọc số (🎤 bàn phím)'; document.querySelectorAll('input.gc').forEach(function (el) { var c = S.m.cells[+el.dataset.j]; if (c.kind === 'num') { if (S.abc) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', 'decimal'); } }); voiceHint(); return; }
+    if (a === 'abc') { var v = $('v').value; S.abc = !S.abc; renderEntry(); $('v').value = v; voiceHint(); return; }
     if (a === 'done') {
       var p = pct(S.m.progress);
       if (p < 100) return modal('Báo xong hiện trường?', '<p>Mới nhập ' + esc(S.m.progress) + '. Hạng mục không làm nên bỏ tích "Thực hiện" trước.</p>',
