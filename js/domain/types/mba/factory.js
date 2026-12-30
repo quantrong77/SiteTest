@@ -783,7 +783,7 @@
         if (!row) continue;
         const label = String(row[0] || ''), pair = pairKey(label);
         if (!pair) continue;
-        const tap = tapKey(String(row[1] || '-').replace(/^Tap\\s*/i, '')) || '-';
+        const tap = tapKey(String(row[1] || '-').replace(/^Tap\s*/i, '')) || '-';
         const entry = get(row, pair, tap);
         if (lossCol >= 0 && ukCol >= 0) {
           const loss = num(row[lossCol]), uk = num(row[ukCol]);

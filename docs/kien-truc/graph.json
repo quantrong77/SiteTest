@@ -73,6 +73,7 @@
   "js/domain/blocks/ct-core.js",
   "js/domain/blocks/report-blocks.js",
   "js/domain/blocks/import-common.js",
+  "js/domain/blocks/type-common.js",
   "js/domain/blocks/mineru-pages.js",
   "js/domain/types/mba/factory.js",
   "js/domain/types/mba/schema.js",
@@ -145,6 +146,7 @@
   "js/domain/types/kk/import-report.js",
   "js/domain/types/kk/index.js",
   "js/data/local-store.js",
+  "js/data/libs.js",
   "js/data/docx.js",
   "js/data/bct-docx.js",
   "js/data/file-store.js",
@@ -362,7 +364,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 43,
+   "lines": 39,
    "exports": [
     "TestItems"
    ],
@@ -384,7 +386,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 424,
+   "lines": 406,
    "exports": [
     "TrendForecast"
    ],
@@ -648,7 +650,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 53,
+   "lines": 68,
    "exports": [
     "FieldTrip"
    ],
@@ -659,7 +661,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 203,
+   "lines": 211,
    "exports": [
     "FieldSync"
    ],
@@ -670,7 +672,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 131,
+   "lines": 130,
    "exports": [
     "Library"
    ],
@@ -752,6 +754,17 @@
     "ImportCommon"
    ],
    "desc": "Hàm dùng chung cho bộ đọc BBTN cũ (.docx / PDF → khối của ReportBlocks): trang 1 thông tin chung, ngày, số chế tạo 3 pha, đánh giá ở bảng hạng mục, và gán hàng số liệu cho khóa hàng của biểu mẫu khi PDF tách nhãn hàng thành nhiều dòng.…"
+  },
+  {
+   "id": "js/domain/blocks/type-common.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 109,
+   "exports": [
+    "TypeCommon"
+   ],
+   "desc": "Phần giống hệt nhau giữa các loại thiết bị (CSV, DCL, KH, KK, MC, TI, TU). MBA có bản riêng vì phần theo pha khác hẳn. sections(state, schema, findings, { recheck }) → { id: { status, counts, text, skipped } } tổng hợp theo hạng mục…"
   },
   {
    "id": "js/domain/blocks/mineru-pages.js",
@@ -946,7 +959,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 992,
+   "lines": 991,
    "exports": [
     "MbaPdfImportReport"
    ],
@@ -999,7 +1012,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TI",
-   "lines": 248,
+   "lines": 225,
    "exports": [
     "TiEvaluate"
    ],
@@ -1010,7 +1023,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TI",
-   "lines": 115,
+   "lines": 101,
    "exports": [
     "TiRows"
    ],
@@ -1021,7 +1034,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TI",
-   "lines": 237,
+   "lines": 227,
    "exports": [
     "TiReport"
    ],
@@ -1065,7 +1078,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TI",
-   "lines": 177,
+   "lines": 163,
    "exports": [
     "QltnForms",
     "TiQltn"
@@ -1086,7 +1099,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TU",
-   "lines": 221,
+   "lines": 220,
    "exports": [
     "TuSchema"
    ],
@@ -1097,7 +1110,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TU",
-   "lines": 356,
+   "lines": 334,
    "exports": [
     "TuEvaluate"
    ],
@@ -1108,7 +1121,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TU",
-   "lines": 105,
+   "lines": 91,
    "exports": [
     "TuRows"
    ],
@@ -1119,7 +1132,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TU",
-   "lines": 224,
+   "lines": 213,
    "exports": [
     "TuReport"
    ],
@@ -1141,7 +1154,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TU",
-   "lines": 114,
+   "lines": 113,
    "exports": [
     "TuImportM4000"
    ],
@@ -1152,7 +1165,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TU",
-   "lines": 264,
+   "lines": 236,
    "exports": [
     "QltnForms",
     "TuIndQltn",
@@ -1185,7 +1198,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KH",
-   "lines": 283,
+   "lines": 264,
    "exports": [
     "KhEvaluate"
    ],
@@ -1196,7 +1209,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KH",
-   "lines": 108,
+   "lines": 94,
    "exports": [
     "KhRows"
    ],
@@ -1207,7 +1220,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KH",
-   "lines": 241,
+   "lines": 232,
    "exports": [
     "KhReport"
    ],
@@ -1229,7 +1242,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KH",
-   "lines": 244,
+   "lines": 230,
    "exports": [
     "KhQltn",
     "QltnForms"
@@ -1261,7 +1274,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MC",
-   "lines": 305,
+   "lines": 288,
    "exports": [
     "McEvaluate"
    ],
@@ -1272,7 +1285,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MC",
-   "lines": 142,
+   "lines": 128,
    "exports": [
     "McRows"
    ],
@@ -1283,7 +1296,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MC",
-   "lines": 282,
+   "lines": 272,
    "exports": [
     "McReport"
    ],
@@ -1316,7 +1329,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MC",
-   "lines": 240,
+   "lines": 226,
    "exports": [
     "McQltn",
     "QltnForms"
@@ -1348,7 +1361,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "DCL",
-   "lines": 162,
+   "lines": 143,
    "exports": [
     "DclEvaluate"
    ],
@@ -1359,7 +1372,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "DCL",
-   "lines": 99,
+   "lines": 85,
    "exports": [
     "DclRows"
    ],
@@ -1370,7 +1383,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "DCL",
-   "lines": 202,
+   "lines": 191,
    "exports": [
     "DclReport"
    ],
@@ -1412,7 +1425,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "CSV",
-   "lines": 149,
+   "lines": 130,
    "exports": [
     "CsvEvaluate"
    ],
@@ -1423,7 +1436,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "CSV",
-   "lines": 96,
+   "lines": 82,
    "exports": [
     "CsvRows"
    ],
@@ -1434,7 +1447,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "CSV",
-   "lines": 195,
+   "lines": 185,
    "exports": [
     "CsvReport"
    ],
@@ -1476,7 +1489,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KK",
-   "lines": 145,
+   "lines": 126,
    "exports": [
     "KkEvaluate"
    ],
@@ -1487,7 +1500,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KK",
-   "lines": 88,
+   "lines": 74,
    "exports": [
     "KkRows"
    ],
@@ -1498,7 +1511,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KK",
-   "lines": 166,
+   "lines": 156,
    "exports": [
     "KkReport"
    ],
@@ -1536,11 +1549,22 @@
    "desc": "Kho lưu cục bộ trên trình duyệt (localStorage) — nơi duy nhất trong js/ đọc / ghi localStorage. Trình duyệt có thể chặn lưu trữ hoặc đầy bộ nhớ: mọi hàm đều bọc try/catch, đọc lỗi trả giá trị mặc định, ghi lỗi trả false (app vẫn chạy,…"
   },
   {
+   "id": "js/data/libs.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 13,
+   "exports": [
+    "Libs"
+   ],
+   "desc": "Thư viện lớn không cần lúc mở app (Excel, zip, mã QR): tải nền sau khi app chạy (src/main.tsx), nơi dùng gọi `await Libs.need('XLSX')` trước — đã có thì chạy tiếp ngay, chưa có thì chờ tải."
+  },
+  {
    "id": "js/data/docx.js",
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 756,
+   "lines": 757,
    "exports": [
     "DocxTemplate"
    ],
@@ -1595,7 +1619,7 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 387,
+   "lines": 388,
    "exports": [
     "PdfText"
    ],
@@ -1617,7 +1641,7 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 613,
+   "lines": 620,
    "exports": [
     "DB"
    ],
@@ -1860,7 +1884,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 171,
+   "lines": 172,
    "exports": [
     "AbnormalUI"
    ],
@@ -1871,7 +1895,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 178,
+   "lines": 173,
    "exports": [
     "FieldTripUI"
    ],
@@ -1882,7 +1906,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 399,
+   "lines": 418,
    "exports": [
     "FieldSyncUI"
    ],
@@ -1893,7 +1917,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 345,
+   "lines": 349,
    "exports": [
     "DbUI"
    ],
@@ -1904,7 +1928,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 649,
+   "lines": 652,
    "exports": [
     "TrendUI"
    ],
@@ -1915,7 +1939,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 835,
+   "lines": 836,
    "exports": [
     "FactoryUI"
    ],
@@ -1948,7 +1972,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 397,
+   "lines": 404,
    "exports": [
     "EquipProfileUI"
    ],
@@ -1992,7 +2016,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 197,
+   "lines": 198,
    "exports": [
     "KConf"
    ],
@@ -2014,7 +2038,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 238,
+   "lines": 239,
    "exports": [
     "StandardsUI"
    ],
@@ -2025,7 +2049,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 695,
+   "lines": 697,
    "exports": [
     "AppendixUI"
    ],
@@ -2047,7 +2071,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 595,
+   "lines": 603,
    "exports": [
     "ImportReportUI"
    ],
@@ -2124,7 +2148,7 @@
    "kind": "module",
    "layer": "ui",
    "type": "MBA",
-   "lines": 149,
+   "lines": 150,
    "exports": [
     "MoistDfrUI"
    ],
@@ -2157,7 +2181,7 @@
    "kind": "module",
    "layer": "ui",
    "type": "MBA",
-   "lines": 768,
+   "lines": 772,
    "exports": [
     "TypeUI"
    ],
@@ -2322,7 +2346,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 284,
+   "lines": 286,
    "exports": [
     "FieldSheetUI"
    ],
@@ -2388,7 +2412,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 261,
+   "lines": 262,
    "exports": [
     "GuideUI"
    ],
@@ -2421,7 +2445,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2295,
+   "lines": 2325,
    "exports": [
     "App"
    ],
@@ -2459,7 +2483,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 117,
+   "lines": 141,
    "exports": [
     "ReactPages"
    ],
@@ -2596,7 +2620,7 @@
    "kind": "module",
    "layer": "edge",
    "type": null,
-   "lines": 365,
+   "lines": 367,
    "exports": [],
    "desc": "Edge Function `backup` (X43): sao lưu dữ liệu thô mọi bảng CSDL sang Google Drive của chủ dự án (Gmail thường, OAuth: khóa làm mới). Gọi bởi: lịch pg_cron mỗi ngày 2:00 + kiểm tra 5 phút / lần (đầu `x-backup-secret`), hoặc admin bấm…"
   },
@@ -3384,6 +3408,11 @@
   },
   {
    "from": "js/data/docx.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/docx.js",
    "to": "js/vendor/jszip.min.js",
    "kind": "uses"
   },
@@ -3483,6 +3512,21 @@
    "kind": "uses"
   },
   {
+   "from": "js/domain/blocks/type-common.js",
+   "to": "js/domain/criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/blocks/type-common.js",
+   "to": "js/domain/report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/blocks/type-common.js",
+   "to": "js/domain/types/mba/qltn.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/domain/bushing-hitachi.js",
    "to": "js/domain/common.js",
    "kind": "uses"
@@ -3574,6 +3618,11 @@
   },
   {
    "from": "js/domain/types/csv/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/evaluate.js",
    "to": "js/domain/criteria.js",
    "kind": "uses"
   },
@@ -3649,6 +3698,11 @@
   },
   {
    "from": "js/domain/types/csv/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/report.js",
    "to": "js/domain/common.js",
    "kind": "uses"
   },
@@ -3674,6 +3728,11 @@
   },
   {
    "from": "js/domain/types/csv/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/csv/to-rows.js",
    "to": "js/domain/report.js",
    "kind": "uses"
   },
@@ -3686,6 +3745,11 @@
    "from": "js/domain/types/csv/to-rows.js",
    "to": "type:CSV",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/dcl/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/dcl/evaluate.js",
@@ -3764,6 +3828,11 @@
   },
   {
    "from": "js/domain/types/dcl/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/report.js",
    "to": "js/domain/common.js",
    "kind": "uses"
   },
@@ -3794,6 +3863,11 @@
   },
   {
    "from": "js/domain/types/dcl/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/dcl/to-rows.js",
    "to": "js/domain/report.js",
    "kind": "uses"
   },
@@ -3810,6 +3884,11 @@
   {
    "from": "js/domain/types/kh/evaluate.js",
    "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
    "kind": "uses"
   },
   {
@@ -3909,6 +3988,11 @@
   },
   {
    "from": "js/domain/types/kh/qltn.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/qltn.js",
    "to": "js/domain/report.js",
    "kind": "uses"
   },
@@ -3931,6 +4015,11 @@
    "from": "js/domain/types/kh/qltn.js",
    "to": "type:KH",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/kh/report.js",
@@ -3974,6 +4063,11 @@
   },
   {
    "from": "js/domain/types/kh/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kh/to-rows.js",
    "to": "js/domain/qd1901.js",
    "kind": "uses"
   },
@@ -3996,6 +4090,11 @@
    "from": "js/domain/types/kh/to-rows.js",
    "to": "type:KH",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/kk/evaluate.js",
@@ -4074,6 +4173,11 @@
   },
   {
    "from": "js/domain/types/kk/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/kk/report.js",
    "to": "js/domain/common.js",
    "kind": "uses"
   },
@@ -4096,6 +4200,11 @@
    "from": "js/domain/types/kk/schema.js",
    "to": "type:KK",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kk/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/kk/to-rows.js",
@@ -4534,6 +4643,11 @@
   },
   {
    "from": "js/domain/types/mc/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/evaluate.js",
    "to": "js/domain/criteria.js",
    "kind": "uses"
   },
@@ -4629,6 +4743,11 @@
   },
   {
    "from": "js/domain/types/mc/qltn.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/qltn.js",
    "to": "js/domain/common.js",
    "kind": "uses"
   },
@@ -4651,6 +4770,11 @@
    "from": "js/domain/types/mc/qltn.js",
    "to": "type:MC",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/mc/report.js",
@@ -4679,6 +4803,11 @@
   },
   {
    "from": "js/domain/types/mc/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mc/to-rows.js",
    "to": "js/domain/report.js",
    "kind": "uses"
   },
@@ -4695,6 +4824,11 @@
   {
    "from": "js/domain/types/ti/evaluate.js",
    "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
    "kind": "uses"
   },
   {
@@ -4824,6 +4958,11 @@
   },
   {
    "from": "js/domain/types/ti/qltn.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/qltn.js",
    "to": "js/domain/report.js",
    "kind": "uses"
   },
@@ -4846,6 +4985,11 @@
    "from": "js/domain/types/ti/qltn.js",
    "to": "type:TI",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/ti/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/ti/report.js",
@@ -4879,6 +5023,11 @@
   },
   {
    "from": "js/domain/types/ti/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/ti/to-rows.js",
    "to": "js/domain/qd1901.js",
    "kind": "uses"
   },
@@ -4900,6 +5049,11 @@
   {
    "from": "js/domain/types/tu/evaluate.js",
    "to": "js/domain/blocks/ct-core.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/evaluate.js",
+   "to": "js/domain/blocks/type-common.js",
    "kind": "uses"
   },
   {
@@ -5019,6 +5173,11 @@
   },
   {
    "from": "js/domain/types/tu/qltn.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/qltn.js",
    "to": "js/domain/report.js",
    "kind": "uses"
   },
@@ -5041,6 +5200,11 @@
    "from": "js/domain/types/tu/qltn.js",
    "to": "type:TU",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/tu/report.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/tu/report.js",
@@ -5079,6 +5243,11 @@
   },
   {
    "from": "js/domain/types/tu/to-rows.js",
+   "to": "js/domain/blocks/type-common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/tu/to-rows.js",
    "to": "js/domain/qd1901.js",
    "kind": "uses"
   },
@@ -5105,6 +5274,11 @@
   {
    "from": "js/ui/abnormal-ui.js",
    "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
+   "to": "js/data/libs.js",
    "kind": "uses"
   },
   {
@@ -5139,6 +5313,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/data/local-store.js",
    "kind": "uses"
   },
@@ -5165,6 +5344,11 @@
   {
    "from": "js/ui/app.js",
    "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/domain/field-trip.js",
    "kind": "uses"
   },
   {
@@ -5434,6 +5618,11 @@
   },
   {
    "from": "js/ui/appendix-ui.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/appendix-ui.js",
    "to": "js/data/local-store.js",
    "kind": "uses"
   },
@@ -5525,6 +5714,11 @@
   {
    "from": "js/ui/backup-ui.js",
    "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
+   "to": "js/data/libs.js",
    "kind": "uses"
   },
   {
@@ -5684,6 +5878,11 @@
   },
   {
    "from": "js/ui/db-ui.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
    "to": "js/domain/records.js",
    "kind": "uses"
   },
@@ -5749,6 +5948,11 @@
   },
   {
    "from": "js/ui/equipment-profile-ui.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/equipment-profile-ui.js",
    "to": "js/data/local-store.js",
    "kind": "uses"
   },
@@ -5770,11 +5974,6 @@
   {
    "from": "js/ui/equipment-profile-ui.js",
    "to": "js/ui/app.js",
-   "kind": "uses"
-  },
-  {
-   "from": "js/ui/equipment-profile-ui.js",
-   "to": "js/ui/dialog.js",
    "kind": "uses"
   },
   {
@@ -5849,6 +6048,11 @@
   },
   {
    "from": "js/ui/field-sheet-ui.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sheet-ui.js",
    "to": "js/data/local-store.js",
    "kind": "uses"
   },
@@ -5900,6 +6104,11 @@
   {
    "from": "js/ui/field-sync-ui.js",
    "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/ui/auth-ui.js",
    "kind": "uses"
   },
   {
@@ -5985,6 +6194,11 @@
   {
    "from": "js/ui/guide-ui.js",
    "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
+   "to": "js/data/libs.js",
    "kind": "uses"
   },
   {
@@ -6109,6 +6323,11 @@
   },
   {
    "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
    "to": "js/domain/records.js",
    "kind": "uses"
   },
@@ -6134,6 +6353,11 @@
   },
   {
    "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/field-trip-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
    "to": "js/ui/save-conflict-ui.js",
    "kind": "uses"
   },
@@ -6150,6 +6374,11 @@
   {
    "from": "js/ui/kconf-ui.js",
    "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/data/libs.js",
    "kind": "uses"
   },
   {
@@ -6369,6 +6598,11 @@
   },
   {
    "from": "js/ui/standards-ui.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/standards-ui.js",
    "to": "js/data/local-store.js",
    "kind": "uses"
   },
@@ -6475,6 +6709,11 @@
   {
    "from": "js/ui/trend-ui.js",
    "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/trend-ui.js",
+   "to": "js/data/libs.js",
    "kind": "uses"
   },
   {
@@ -6649,6 +6888,11 @@
   },
   {
    "from": "js/ui/types/mba/moist-dfr-ui.js",
+   "to": "js/data/libs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/moist-dfr-ui.js",
    "to": "js/domain/dfr-winding.js",
    "kind": "uses"
   },
@@ -6765,6 +7009,11 @@
   {
    "from": "js/ui/types/mba/ui.js",
    "to": "js/data/instruments/ir-xlsx.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/types/mba/ui.js",
+   "to": "js/data/libs.js",
    "kind": "uses"
   },
   {
