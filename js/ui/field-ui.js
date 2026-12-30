@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const LS = 'bbtn-mba.field';
-  const ST_TEXT = { pass: 'Đạt', warn: 'Cần xem xét', fail: 'Không đạt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
+  const { ST_TEXT } = Common;
   let F = { sec: '', grid: '', order: {}, idx: 0 };
   F = Object.assign(F, LocalStore.getJSON(LS, {}));
   const save = () => LocalStore.setJSON(LS, F);

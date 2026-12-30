@@ -111,7 +111,7 @@
     return node.children.flatMap(leaves);
   }
 
-  const vnDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
+  const { vnDate } = Common;
   const showVal = r => (ok(r.value) || (r.value !== null && r.value !== undefined && r.value !== '') ? String(r.value) : (r.value_text || '—'));
 
   // rows: dòng measurements đang có ({ id, value, value_text, value_norm, note }); edits: { id: chuỗi người nhập }

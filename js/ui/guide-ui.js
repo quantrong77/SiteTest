@@ -7,12 +7,12 @@
   const LS = 'bbtn-mba.guides';
   const G = { rows: {}, loaded: '', loading: false, missing: false, urls: {}, edit: null, busy: '' };
   const esc = s => App.esc(s);
-  const isAdmin = () => typeof DB !== 'undefined' && DB.role === 'admin';
-  const signedIn = () => typeof DB !== 'undefined' && DB.client && DB.user && DB.role !== 'none';
+  const isAdmin = () => Common.isAdmin(window.DB);
+  const signedIn = () => Common.canRead(window.DB);
   const classOf = () => EquipmentTypes.codeOf(App.state);
   const typeGuide = () => (App.type || {}).guide || null;
   const keyOf = secId => `${classOf()}|${secId}`;
-  const vn = iso => String(iso || '').slice(0, 10).split('-').reverse().join('/');
+  const vn = Common.vnDate;
 
   G.rows = LocalStore.getJSON(LS, {});
   const cache = () => LocalStore.setJSON(LS, G.rows);

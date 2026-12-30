@@ -77,6 +77,13 @@
     [/bất\s+thường|đột\s+xuất/i, 'ABNORMAL'], [/dự\s+phòng/i, 'SPARE'], [/lắp\s+đặt/i, 'SAT'],
   ];
   const KIND_LABEL = { FAT: 'Xuất xưởng (FAT)', SAT: 'Sau lắp đặt', PERIODIC: 'Định kỳ', AFTER_REPAIR: 'Sau sửa chữa', ABNORMAL: 'Bất thường', SPARE: 'Dự phòng', OTHER: 'Khác' };
+  // Tên ngắn dùng trong câu / cột hẹp (không có OTHER: nơi dùng ghi “lần đo”)
+  const KIND_NAME = Object.fromEntries(Object.entries(KIND_LABEL).filter(([k]) => k !== 'OTHER').map(([k, t]) => [k, t.replace(/\s*\(FAT\)$/, '')]));
+  // yyyy-mm-dd… → dd/mm/yyyy; chữ khác giữ nguyên
+  const vnDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
+  // Quyền hiển thị nút / trang theo vai trò (db: window.DB). Quyền thật do RLS của CSDL quyết định.
+  const canRead = db => !!(db && db.user && db.role && db.role !== 'none');
+  const isAdmin = db => canRead(db) && db.role === 'admin';
   // Chữ đọc từ BBTN cũ khớp một lựa chọn (không phân biệt hoa thường, khoảng trắng, dạng Unicode) → đúng chữ của lựa chọn
   const optionOf = (text, options) => {
     // gạch chéo / gạch ngang (OCR hay đọc "Sau sửa chữa – đại tu") coi như nhau
@@ -117,5 +124,5 @@
   // không điền vào biên bản, lưu biên bản có số thật thì ghi đè vào thiết bị này (DB.ensureEquipment)
   const isTempSerial = s => /^TAM-/i.test(String(s == null ? '' : s).trim());
 
-  window.Common = { serialKey, sameSerial, isTempSerial, cleanSerial, RANK, worst, ST_TEXT, toNum, ok, notNumber, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
+  window.Common = { serialKey, sameSerial, isTempSerial, cleanSerial, RANK, worst, ST_TEXT, toNum, ok, notNumber, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, KIND_NAME, vnDate, canRead, isAdmin, kindOf, optionOf, isoDate, sitePhase };
 })();

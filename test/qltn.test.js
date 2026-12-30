@@ -259,3 +259,17 @@ test('QLTN: OLTC ở cuộn cao áp — không ghi ô tiêu đề; số liệu �
   assert.ok(!list.some(x => ['300', '700'].includes(x.value)));
   assert.equal(Q.noteFor(schema), '');
 });
+
+test('QLTN: chiếu từng máy của tổ (mẫu 3P) đánh giá với lịch sử đo như biên bản đang mở', () => {
+  const ctx = load(CORE), Q = ctx.MbaQltn;
+  const cfg = Object.assign(ctx.EquipmentTypes.get('MBA').defaultCfg(), { template: '3P', topology: 'bank1p', ps: { A: 'SN-A', B: 'SN-B', C: 'SN-C' } });
+  const schema = ctx.Schema.build(cfg), IR = ctx.MbaRows.IR_CFG.r0;
+  const state = { type: 'MBA', cfg, v: { 'meta.serial': 'SN-A', 'meta.date': '01/02/2026', 'ir.B.t': '20', 'ir.B.meas.r0.r15': '4000', 'ir.B.meas.r0.r60': '6000' }, att: {}, sum: { tick: {}, ev: {} } };
+  const history = [{ session_id: 's1', serial_no: 'SN-B', item: 'IR', param: 'R60', config: IR, phase: '', tap: '', value_cmp: 20000, cmp_basis: 'norm', kind: 'FAT', test_date: '2020-01-01' }];
+  const res = ctx.Evaluate.evaluate(state, null, schema, { history });
+  const ev = opts => (Q.values(state, res, schema, Object.assign({ phase: 'B' }, opts)).find(x => x.key === '@ev.ir') || {}).value;
+  assert.equal(res.sec.ir.status, 'fail');
+  assert.equal(ev({ history }), 'Không đạt');
+  assert.notEqual(ev({}), 'Không đạt');
+  assert.notEqual(ev({ history, sessionId: 's1' }), 'Không đạt'); // phiên đang mở không tính là lần trước
+});

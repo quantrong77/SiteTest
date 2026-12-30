@@ -839,7 +839,7 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
     // Dải điều chỉnh điện áp (file XX → ô nhập ở mục 8): tỷ số định mức từng nấc HV:MV, HV:LV, MV:LV theo điện áp cuộn dây;
     // tổ 3 máy 1 pha đã đấu tam giác (lvMode delta; MBA 3 pha không áp dụng) đo tỷ số dây phía hạ áp → × √3 như cách tính cũ
     const TR = typeof MbaTapRange !== 'undefined'
-      ? MbaTapRange.resolve({ specs: F && F.data.specs, input: cfg.tapRange, vector: txt('meta.vector'), oltcWinding: cfg.oltcWinding }) : null;
+      ? MbaTapRange.resolve({ specs: F && F.data.specs, input: cfg.tapRange, vector: txt('meta.vector'), oltcWinding: Schema.oltcSide(cfg) }) : null;
     const trNom = (pair, tap) => (TR ? MbaTapRange.ratio(TR, pair, tap) * (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1) : NaN);
     const ratioGroups = [
       { g: 'ratio.hm', label: 'HV:MV', nominal: tap => { const t = trNom('HV:MV', tap); if (ok(t)) return t; const r = F && F.ratioTap(tap); return r ? (r.nominal || r.hvKV / r.mvKV) : NaN; },

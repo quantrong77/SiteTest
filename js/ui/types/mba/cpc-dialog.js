@@ -12,7 +12,7 @@
   // trung tính: mẫu chung 3 pha có N của từng máy A, B, C (NA, NB, NC)
   const PH = { hv: ['A', 'B', 'C'], mv: ['A', 'B', 'C'], lv: ['a', 'b', 'c'] };
   const PHASES = new Proxy(PH, { get: (o, k) => (k === 'n' ? Schema.bctNeutral(App.state.cfg) : o[k]) });
-  const MAXCORE = { hv: 6, mv: 5, n: 3, lv: 4 }; // số cuộn tối đa template hỗ trợ
+  const MAXCORE = Schema.BCT_MAX; // số cuộn tối đa template hỗ trợ
   let files = [];
   let locked = null; // { side, phase } khi tải XML cho một ô pha cụ thể
 

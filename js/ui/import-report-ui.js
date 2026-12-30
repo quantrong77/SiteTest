@@ -346,17 +346,21 @@
     }
   }
 
-  function evalOf(it, A) {
-    const state = activeState(it, A), T = typeOf(state);
-    const schema = T.buildSchema(state.cfg);
-    return { state, schema, res: T.evaluate(state, fxFor(state, A), schema) };
+  // Đánh giá để lưu: có lịch sử đo như màn hình nhập (tiêu chí so với giá trị khởi đầu / lần trước)
+  async function evalOf(it, A) {
+    const state = activeState(it, A), T = typeOf(state), FX = fxFor(state, A);
+    const schema = T.buildSchema(state.cfg), type = T, base = T.evaluate(state, FX, schema);
+    let history = [], note = '';
+    try { history = await TrendInlineUI.historyOf({ state, schema, type, res: base }); } catch (e) { note = `Chưa tải được lịch sử đo (${e.message}): đánh giá chưa so với lần trước.`; }
+    if (!history.length) return { state, schema, res: base, note };
+    return { state, schema, res: T.evaluate(state, FX, schema, { history, sessionId: state.db && state.db.sessionId }), note };
   }
 
   // o.silent: tự lưu hàng loạt — gặp bản đã có / bản đã chốt thì không hỏi, trả null kèm ghi chú
   // o.asNew + o.existing: "Lần khác / thay thế…" — bắt buộc chọn lần khác trong ngày (lý do) hoặc thay thế bản đã có
   async function save(it, A, status, o = {}) {
-    const { state, schema, res } = evalOf(it, A);
-    if (!o.asNew && window.FieldTripUI) await FieldTripUI.beforeSave(state); // không lưu đè số hiện trường
+    if (!o.asNew && window.FieldTripUI) await FieldTripUI.beforeSave(activeState(it, A)); // không lưu đè số hiện trường
+    const { state, schema, res, note } = await evalOf(it, A); // sau khi lấy số hiện trường: đánh giá đúng số sẽ lưu
     const sig = FieldTrip.sig(state), fieldRev = state.db && state.db.fieldRev, oldId = state.db && state.db.sessionId;
     status = status || 'final';
     it.saveNotice = '';
@@ -380,6 +384,7 @@
     it.saved = { id: r.id, status: r.status };
     it.dup = null;
     if (r.action !== 'inserted') it.saveNotice = SaveConflictUI.doneText(r) + '.';
+    if (note) it.saveNotice = `${it.saveNotice} ${note}`.trim();
     noteEqBay(state, r.equipmentId);
     if (A.state.imported && A.state.imported.importId === it.id) A.persist();
     try {

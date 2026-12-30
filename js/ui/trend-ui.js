@@ -6,7 +6,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => App.esc(s);
   const fmt = (x, d) => (x === null || x === undefined || x === '' || !Number.isFinite(Number(x)) ? '' : Common.fmt(Number(x), d));
-  const vn = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
+  const vn = Common.vnDate;
   const ST = { pass: 'Đạt', warn: 'Cần xem xét', fail: 'Không đạt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
   const CUR_LABEL = 'Biên bản đang nhập';
   const MAX_CHARTS = 12;
@@ -185,10 +185,10 @@
     const c = T.current;
     if (!c) return rows;
     const eq = (T.equipment || []).find(e => e.id === T.eqId);
-    if (!eq || String(eq.serial_no || '').trim() !== String(c.serial_no || '').trim()) return rows;
+    if (!eq || !Common.sameSerial(eq.serial_no, c.serial_no)) return rows;
     const key = E().seriesKey(c);
     const rest = rows.filter(r => !(c.session_id && r.session_id === c.session_id && E().seriesKey(r) === key));
-    const same = rest.filter(r => E().seriesKey(r) === key && r.serial_no === c.serial_no && (r.phase || '') === (c.phase || '')).sort((a, b) => a.test_date.localeCompare(b.test_date));
+    const same = rest.filter(r => E().seriesKey(r) === key && Common.sameSerial(r.serial_no, c.serial_no) && (r.phase || '') === (c.phase || '')).sort((a, b) => a.test_date.localeCompare(b.test_date));
     const last = same[same.length - 1] || {};
     const base = Number(last.base_value), v = Number(c.value_cmp);
     return rest.concat([Object.assign({}, c, {

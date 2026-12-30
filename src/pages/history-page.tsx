@@ -18,6 +18,8 @@ export interface HistoryPageProps {
   date: string;
   rows: HistoryRow[];
   loggedIn: boolean;
+  /** mốc khởi đầu của danh sách cũ → mới — quy tắc chung TrendInline.baseOf */
+  baseOf: (list: Session[], isReset: (s: Session) => boolean) => Session | undefined;
   /** phiên CSDL của biên bản đang mở (đã lưu) — không tính là lần trước */
   sessionId?: string | null;
   /** đang tải lịch sử từ CSDL */
@@ -57,7 +59,7 @@ const iso = (d: string) => {
 };
 const vn = (d: string) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
 
-export function HistoryPage({ serial, date, rows, loggedIn, sessionId, loading, loadError }: HistoryPageProps) {
+export function HistoryPage({ serial, date, rows, loggedIn, baseOf, sessionId, loading, loadError }: HistoryPageProps) {
   const until = iso(date);
   // cùng điều kiện với TrendInline.series: bỏ phiên đang mở, chỉ lần đo trước ngày thí nghiệm
   const all = groupSessions(rows).filter(s => !sessionId || s.key !== sessionId);
@@ -65,8 +67,7 @@ export function HistoryPage({ serial, date, rows, loggedIn, sessionId, loading, 
   const after = all.length - before.length;
   // mốc khởi đầu cùng thứ tự với xu hướng (TrendInline.series): lần sau sửa chữa lấy làm khởi đầu mới → xuất xưởng → sau lắp đặt → lần sớm nhất.
   // Mốc thực tế từng đại lượng có thể khác nếu lần đó không đo đại lượng ấy (xem ô xu hướng).
-  const resets = before.filter(s => s.reset);
-  const base = resets[resets.length - 1] || before.find(s => s.kind === 'FAT') || before.find(s => s.kind === 'SAT') || before[0];
+  const base = baseOf(before, s => !!s.reset);
   const prev = before[before.length - 1];
 
   return (

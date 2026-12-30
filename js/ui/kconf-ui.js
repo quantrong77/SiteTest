@@ -7,7 +7,7 @@
   const TYPES = ['OIP', 'RIP', 'RIS', 'RBP', 'GIF'];
 
   const K = { sel: null, form: null, loading: false, loaded: false };
-  const isAdmin = () => typeof DB !== 'undefined' && DB.role === 'admin';
+  const isAdmin = () => Common.isAdmin(window.DB);
   const num = v => { const s = String(v ?? '').trim().replace(',', '.'); return s === '' ? null : Number(s); };
   const fmtK = v => (v === null || v === undefined || v === '' ? '' : String(v).replace('.', ','));
   const clone = t => JSON.parse(JSON.stringify(t));

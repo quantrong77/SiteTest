@@ -10,6 +10,8 @@ interface LocalStoreApi {
 }
 
 declare var LocalStore: LocalStoreApi;
+/** js/domain/common.js — phần dùng ở các tệp có kiểm tra kiểu */
+declare var Common: { ST_TEXT: Record<string, string>; KIND_NAME: Record<string, string>; vnDate(d: unknown): string; [name: string]: any };
 declare const __BUILD_ID__: string;
 
 interface Window {

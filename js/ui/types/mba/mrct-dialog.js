@@ -15,8 +15,8 @@
   const PH = { hv: ['A', 'B', 'C'], lv: ['a', 'b', 'c'] };
   const PHASES = new Proxy(PH, { get: (o, k) => (k === 'mv' ? ['A', 'B', 'C'].concat(Schema.bctNeutral(App.state.cfg)) : o[k]) });
   const isN = p => /^N/.test(p || '');
-  const MAXCORE = { hv: 6, mv: 5, lv: 4 }; // số cuộn tối đa template hỗ trợ
-  const EXMAX = { hv: 6, mv: 5, lv: 4, n: 3 };
+  const MAXCORE = Schema.BCT_MAX; // số cuộn tối đa template hỗ trợ
+  const EXMAX = Schema.BCT_MAX;
   let files = [], report = [], pdfFiles = [];
   // file không có số liệu đo (chưa đánh dấu cuộn đã thí nghiệm, không có bảng kết quả): bỏ qua, chỉ liệt kê
   const EMPTY = /không có cuộn nào được đánh dấu|không tìm thấy bảng kết quả|không có số liệu biến dòng/i;

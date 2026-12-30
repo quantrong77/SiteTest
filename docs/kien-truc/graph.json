@@ -322,7 +322,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 121,
+   "lines": 128,
    "exports": [
     "Common"
    ],
@@ -377,7 +377,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 159,
+   "lines": 160,
    "exports": [
     "TrendInline"
    ],
@@ -817,7 +817,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 916,
+   "lines": 923,
    "exports": [
     "Schema"
    ],
@@ -839,7 +839,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 114,
+   "lines": 117,
    "exports": [
     "MbaTapRange"
    ],
@@ -1963,7 +1963,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 836,
+   "lines": 835,
    "exports": [
     "FactoryUI"
    ],
@@ -2095,7 +2095,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 623,
+   "lines": 628,
    "exports": [
     "ImportReportUI"
    ],
@@ -2381,7 +2381,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 188,
+   "lines": 196,
    "exports": [
     "TrendInlineUI"
    ],
@@ -2469,7 +2469,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2391,
+   "lines": 2390,
    "exports": [
     "App"
    ],
@@ -2536,7 +2536,7 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 149,
+   "lines": 150,
    "exports": [],
    "desc": "Bước 2 · Lịch sử thí nghiệm (C105): các lần thí nghiệm trước của thiết bị trong biên bản, theo phiên (ngày, loại, hạng mục, số giá trị); lần nào là mốc khởi đầu, lần nào là lần trước. Chỉ hiển thị — dữ liệu do app.js truyền vào (lịch sử…"
   },
@@ -3514,6 +3514,11 @@
   },
   {
    "from": "js/domain/abnormal-stats.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/abnormal-stats.js",
    "to": "js/domain/equipment-types.js",
    "kind": "uses"
   },
@@ -3628,6 +3633,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/domain/readiness.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/domain/records.js",
    "to": "js/domain/common.js",
    "kind": "uses"
@@ -3644,6 +3654,11 @@
   },
   {
    "from": "js/domain/session-save.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/site-report.js",
    "to": "js/domain/common.js",
    "kind": "uses"
   },
@@ -3670,6 +3685,11 @@
   {
    "from": "js/domain/trend-forecast.js",
    "to": "js/domain/trend-inline.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/trend-inline.js",
+   "to": "js/domain/common.js",
    "kind": "uses"
   },
   {
@@ -5359,6 +5379,11 @@
   },
   {
    "from": "js/ui/abnormal-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/abnormal-ui.js",
    "to": "js/ui/app.js",
    "kind": "uses"
   },
@@ -5809,6 +5834,11 @@
   },
   {
    "from": "js/ui/backup-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/backup-ui.js",
    "to": "js/ui/app.js",
    "kind": "uses"
   },
@@ -5910,6 +5940,11 @@
   {
    "from": "js/ui/criteria-ui.js",
    "to": "js/data/maker-criteria-repo.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/criteria-ui.js",
+   "to": "js/domain/common.js",
    "kind": "uses"
   },
   {
@@ -6299,6 +6334,11 @@
   },
   {
    "from": "js/ui/guide-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/guide-ui.js",
    "to": "js/domain/equipment-types.js",
    "kind": "uses"
   },
@@ -6463,6 +6503,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/trend-inline-ui.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/ui/kconf-ui.js",
    "to": "js/data/bushing-k-repo.js",
    "kind": "uses"
@@ -6480,6 +6525,11 @@
   {
    "from": "js/ui/kconf-ui.js",
    "to": "js/domain/bushing-k.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/kconf-ui.js",
+   "to": "js/domain/common.js",
    "kind": "uses"
   },
   {
@@ -6534,6 +6584,11 @@
   },
   {
    "from": "js/ui/qltn-bbtn-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-bbtn-ui.js",
    "to": "js/domain/qltn-bbtn.js",
    "kind": "uses"
   },
@@ -6565,6 +6620,11 @@
   {
    "from": "js/ui/qltn-ui.js",
    "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/qltn-ui.js",
+   "to": "js/ui/trend-inline-ui.js",
    "kind": "uses"
   },
   {
@@ -6600,6 +6660,11 @@
   {
    "from": "js/ui/react-bridge.js",
    "to": "js/domain/site-report.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/react-bridge.js",
+   "to": "js/domain/trend-inline.js",
    "kind": "uses"
   },
   {
@@ -7465,6 +7530,11 @@
   {
    "from": "js/ui/users-ui.js",
    "to": "js/data/db.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/users-ui.js",
+   "to": "js/domain/common.js",
    "kind": "uses"
   },
   {

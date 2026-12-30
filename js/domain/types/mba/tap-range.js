@@ -93,14 +93,17 @@
 
   // Nhãn nấc → số nấc (1…): "1", "9a", "9B", "Tap 10" → 1, 9, 9, 10
   const tapIndex = tap => { const m = String(tap == null ? '' : tap).match(/(\d+)/); return m ? +m[1] : NaN; };
+  const tapFactor = (R, i) => 1 + (R.plus - (i - 1)) * R.step / 100;
   // Điện áp cuộn dây của phía k ở nấc tap (phía có bộ điều áp thay đổi theo nấc; không có nấc → định mức)
   function windingKV(R, k, tap) {
     const base = R.winding_kv[k];
     if (k !== R.winding || tap === undefined || tap === null || tap === '') return base;
     const i = tapIndex(tap), n = R.plus + R.minus + 1;
     if (!(i >= 1 && i <= n)) return NaN;
-    return base * (1 + (R.plus - (i - 1)) * R.step / 100);
+    return base * tapFactor(R, i);
   }
+  // Điện áp dây (như ghi trên nameplate) của phía có bộ điều áp ở nấc tap
+  const lineKV = (R, tap) => R.kv[R.winding] * tapFactor(R, tapIndex(tap));
   // Tỷ số định mức của cặp 'HV:MV' | 'HV:LV' | 'MV:LV' ở nấc tap (theo điện áp cuộn dây)
   function ratio(R, pair, tap) {
     if (!R) return NaN;
@@ -110,5 +113,5 @@
   }
   const tapCount = R => (R ? R.plus + R.minus + 1 : 0);
 
-  window.MbaTapRange = { parseVoltage, parseSteps, parseCount, connections, fromSpecs, fromInput, resolve, ratio, windingKV, tapIndex, tapCount };
+  window.MbaTapRange = { parseVoltage, parseSteps, parseCount, connections, fromSpecs, fromInput, resolve, ratio, windingKV, lineKV, tapIndex, tapCount };
 })();

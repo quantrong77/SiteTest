@@ -8,7 +8,7 @@
   const Q = () => window.QltnBbtn;
   /** subs: danh mục trạm (undefined: chưa tải); picked: tên trạm đã chọn; q: ô tìm */
   const S = { subs: /** @type {any[]|undefined} */ (undefined), err: '', picked: new Set(), cats: new Set(window.QltnBbtn ? QltnBbtn.CATS.map(c => c.c) : []), q: '', out: '', deleted: true };
-  const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
+  const isAdmin = () => Common.isAdmin(window.DB);
   const HEAD = '<div class="panel-head"><span class="secno">SL</span><h2>Tải BBTN từ QLTN</h2><span class="en">QLTN download</span></div>';
 
   async function load() {

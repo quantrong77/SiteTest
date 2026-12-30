@@ -9,7 +9,7 @@
   const esc = s => A.esc(s);
   const ITEM = () => (window.DbUI && DbUI.ITEM) || {};
   const num = x => (x === null || x === undefined || x === '' || !Number.isFinite(Number(x)) ? '' : String(+Number(x).toPrecision(10)).replace('.', ','));
-  const vnDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
+  const { vnDate } = Common;
 
   const data = { equipment: null, sessions: null, subs: null, bays: null, groups: null, loading: false, error: '', forUser: null };
   const ui = { query: '', selected: '', open: new Set(), detail: null, menu: null, form: null };
@@ -286,7 +286,6 @@
 
   // ---------------------------------------------------------------- G2: thay thiết bị con, lịch sử vị trí, tổ máy
   const today = () => new Date().toISOString().slice(0, 10);
-  const vn = d => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
   const formHead = (title, canSave, saveText) => `<div class="fx-detail-head"><h3>${title}</h3><span class="spacer"></span>`
     + (canSave ? `<button class="btn primary" data-act="fxFormSave">${saveText || 'Lưu'}</button>` : '') + `<button class="btn" data-act="fxFormCancel">${canSave ? 'Hủy' : 'Đóng'}</button></div>`;
   const showForm = () => { ui.detail = null; refresh('detail'); const box = $('#fxDetailBox'); if (box) { box.scrollIntoView({ block: 'nearest' }); const first = box.querySelector('input, select'); if (first) first.focus(); } };
@@ -337,7 +336,7 @@
     let h = formHead(`Lưu test report sứ lên CSDL — ${esc(f.fileName)}`, can && picked.length, `Lưu ${picked.length} sứ`);
     h += '<div class="grid-wrap"><table class="grid fx-table"><thead><tr><th>Lưu</th><th>S/N sứ</th><th>Ngày TN</th><th>Trong danh mục</th><th>Số liệu xuất xưởng</th></tr></thead><tbody>'
       + f.plan.map(r => `<tr><td><input type="checkbox" data-fxbu="${esc(r.serial)}" ${v.pick[r.serial] ? 'checked' : ''} ${r.reason || !can ? 'disabled' : ''} aria-label="Lưu sứ ${esc(r.serial)}"></td>`
-        + `<th>${esc(r.serial)}</th><td>${esc(vn(r.date)) || '<span class="muted">không ghi</span>'}</td>`
+        + `<th>${esc(r.serial)}</th><td>${esc(vnDate(r.date)) || '<span class="muted">không ghi</span>'}</td>`
         + `<td>${r.eq ? esc(r.where || 'Đã có') : `<span class="badge st-warn" title="${esc(r.reason)}">Chưa có</span>`}${r.eq && r.reason ? ` <span class="muted">${esc(r.reason)}</span>` : ''}</td>`
         + `<td>${r.hasFat ? '<span class="badge st-warn" title="Lưu lại sẽ ghi đè lần FAT này, kể cả giá trị đã sửa tay">Đã có — ghi đè</span>' : 'Chưa có'}</td></tr>`).join('')
       + '</tbody></table></div>';
@@ -375,7 +374,7 @@
     if (!f.rows.length) h += '<div class="callout">Chưa có lịch sử vị trí (CSDL chưa chạy migration G2, hoặc thiết bị chưa gắn ngăn).</div>';
     else {
       const val = (r, k) => (Object.prototype.hasOwnProperty.call(f.edits, `${r.id}|${k}`) ? f.edits[`${r.id}|${k}`] : (r[k] || ''));
-      const inp = (r, k, type) => (can ? `<input ${type ? `type="${type}"` : ''} data-fxloc="${esc(r.id)}|${k}" value="${esc(String(val(r, k)).slice(0, type ? 10 : 500))}" aria-label="${k}">` : esc(type ? vn(r[k]) : r[k] || ''));
+      const inp = (r, k, type) => (can ? `<input ${type ? `type="${type}"` : ''} data-fxloc="${esc(r.id)}|${k}" value="${esc(String(val(r, k)).slice(0, type ? 10 : 500))}" aria-label="${k}">` : esc(type ? vnDate(r[k]) : r[k] || ''));
       h += '<div class="grid-wrap"><table class="grid fx-table"><thead><tr><th>Trạm</th><th>Ngăn</th><th>Từ ngày</th><th>Đến ngày</th><th>Ghi chú</th></tr></thead><tbody>'
         + f.rows.map(r => `<tr><td>${esc(r.substation_name)}</td><th>${esc(r.bay_code)}${r.to_date ? '' : ' <span class="badge st-pass">đang lắp</span>'}</th>`
           + `<td>${inp(r, 'from_date', 'date')}</td><td>${r.to_date ? inp(r, 'to_date', 'date') : '—'}</td><td>${inp(r, 'note')}</td></tr>`).join('')
@@ -429,7 +428,7 @@
     h += '</div>';
     if (f.history && f.history.length) {
       h += '<h4>Lịch sử thành viên</h4><div class="grid-wrap"><table class="grid fx-table"><thead><tr><th>Pha</th><th>Số chế tạo</th><th>Từ ngày</th><th>Đến ngày</th><th>Ghi chú</th></tr></thead><tbody>'
-        + f.history.map(m => `<tr><th>${esc(m.phase)}</th><td>${esc(m.serial_no)}${m.to_date ? '' : ' <span class="badge st-pass">đang lắp</span>'}</td><td>${esc(vn(m.from_date))}</td><td>${esc(vn(m.to_date))}</td><td>${esc(m.note || '')}</td></tr>`).join('')
+        + f.history.map(m => `<tr><th>${esc(m.phase)}</th><td>${esc(m.serial_no)}${m.to_date ? '' : ' <span class="badge st-pass">đang lắp</span>'}</td><td>${esc(vnDate(m.from_date))}</td><td>${esc(vnDate(m.to_date))}</td><td>${esc(m.note || '')}</td></tr>`).join('')
         + '</tbody></table></div>';
     }
     h += '<div class="hint-text">Tổ 3 MBA 1 pha rời: trình khởi tạo BBTN lấy máy các pha theo tổ này (không đoán theo ngăn). '

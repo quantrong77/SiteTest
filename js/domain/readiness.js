@@ -22,13 +22,13 @@
   /** @typedef {{ label: string, nav?: string, setup?: string, act?: string }} Fix */
   /** @typedef {{ id: string, title: string, level: 'ok' | 'warn' | 'todo', text: string, fix?: Fix }} Check */
 
-  const KIND = /** @type {Record<string, string>} */ ({ FAT: 'xuất xưởng', SAT: 'sau lắp đặt', PERIODIC: 'định kỳ', AFTER_REPAIR: 'sau sửa chữa', ABNORMAL: 'bất thường', SPARE: 'dự phòng' });
+  const KIND = /** @type {Record<string, string>} */ (Common.KIND_NAME);
   const iso = (/** @type {string} */ d) => {
     const s = String(d || '').trim();
     const m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
     return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s.slice(0, 10);
   };
-  const vn = (/** @type {string} */ d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
+  const vn = Common.vnDate;
 
   /** Các lần thí nghiệm trước (theo phiên), cũ → mới. Cùng điều kiện với TrendInline.series: bỏ phiên đang mở và lần đo
    * không trước ngày thí nghiệm của biên bản
@@ -85,7 +85,7 @@
     const ss = sessions(x.history, x.date, x.sessionId);
     if (ss.length) {
       const last = ss[ss.length - 1];
-      out.push({ id: 'history', title: 'Lịch sử thí nghiệm', level: 'ok', text: `${ss.length} lần trước; gần nhất: ${KIND[last.kind] || 'lần đo'} ${vn(last.date)}.`, fix: { label: 'Xem lịch sử', nav: 'history' } });
+      out.push({ id: 'history', title: 'Lịch sử thí nghiệm', level: 'ok', text: `${ss.length} lần trước; gần nhất: ${(KIND[last.kind] || 'lần đo').toLowerCase()} ${vn(last.date)}.`, fix: { label: 'Xem lịch sử', nav: 'history' } });
     } else if (x.historyKnown) {
       out.push({ id: 'history', title: 'Lịch sử thí nghiệm', level: 'todo', text: 'Chưa có lần thí nghiệm trước trong CSDL — xu hướng chỉ so được với xuất xưởng.', fix: { label: 'Nhập BBTN cũ', nav: 'importReport' } });
     } else {

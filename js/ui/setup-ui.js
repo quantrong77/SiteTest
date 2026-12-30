@@ -14,7 +14,7 @@
   const SERIAL_KEY = { A: 'meta.serial', B: 'meta.serialB', C: 'meta.serialC' };
   const PH = EquipmentSpecs.PHASES;
   const up = x => String(x || '').trim().toUpperCase();
-  const vnDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || ''); };
+  const { vnDate } = Common;
   // các lần FAT đã lưu CSDL (biết số chế tạo nào đã có giá trị khởi đầu)
   const fat = { list: null, forUser: null, loading: false };
   async function loadFat(force) {
@@ -317,12 +317,12 @@
 
   // bước ②: điền lại theo số chế tạo đang nhập (thiết bị trong danh mục hoặc test report)
   async function refill() {
-    const serial = String(A.state.v['meta.serial'] || (A.state.cfg.ps || {}).A || '').trim().toUpperCase();
+    const serial = String(A.state.v['meta.serial'] || (A.state.cfg.ps || {}).A || '').trim();
     if (!serial) throw new Error('Chưa có số chế tạo');
     let eq = null, where = {};
     if (signedIn()) {
       if (!C().subs) await Catalog.load();
-      eq = (C().eqs || []).find(e => !e.parent_id && e.class_code === classCode() && String(e.serial_no || '').trim().toUpperCase() === serial) || null;
+      eq = (C().eqs || []).find(e => !e.parent_id && e.class_code === classCode() && Common.sameSerial(e.serial_no, serial)) || null;
       if (eq) where = { substation: eq.substation_name, bay: eq.bay_name || eq.bay_code };
     }
     const r = await fillSpecs(eq, where);

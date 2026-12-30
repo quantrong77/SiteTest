@@ -151,6 +151,14 @@
     prepare(ctx); // trang có thể đã dựng lại trong lúc chờ: dùng ngữ cảnh mới nhất
     decorate(root);
   }
+  // Lịch sử của một biên bản không mở trên màn hình (nhập BBTN cũ theo lô) để đánh giá khi lưu; không đụng lịch sử của
+  // biên bản đang mở. Chưa đăng nhập → bản lưu tạm; lỗi mạng ném ra cho nơi gọi báo.
+  async function historyOf(c) {
+    const pack = rowsOf(c, true), serials = pack ? serialsOf(pack) : [];
+    if (!serials.length) return [];
+    const online = window.DB && DB.user && DB.trendForSerials;
+    return TrendInline.expand((online ? await DB.trendForSerials(serials) : readCache(serials.join('|'))) || []);
+  }
   function reset() { hist = []; loadedFor = ''; cells = new Map(); seq++; st = { loading: false, error: null, fresh: false }; }
   // Trạng thái tải lịch sử từ CSDL cho trang Lịch sử (bước 2): đang tải / lỗi (đang dùng bản lưu tạm) / đã tải mới
   let st = { loading: false, error: null, fresh: false };
@@ -184,5 +192,5 @@
   });
 
   States.onRetry('history', () => App.loadTrend());
-  window.TrendInlineUI = { prepare, decorate, load, reset, has, history, cellMap, status };
+  window.TrendInlineUI = { prepare, decorate, load, reset, has, history, historyOf, cellMap, status };
 })();

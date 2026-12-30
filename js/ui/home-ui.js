@@ -7,7 +7,7 @@
   const H = { sessions: null, loading: false, error: '', filter: '' };
 
   const esc = s => App.esc(s);
-  const signedIn = () => !!(window.DB && DB.user && DB.role && DB.role !== 'none');
+  const signedIn = () => Common.canRead(window.DB);
   // mã CSDL (equipment.class_code) → loại thiết bị trên trang chính
   const typeOfClass = cls => EquipmentTypes.catalog().find(t => t.classCode === cls) || null;
 

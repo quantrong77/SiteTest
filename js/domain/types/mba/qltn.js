@@ -177,11 +177,11 @@
     cfg.template = ph; cfg.topology = 'bank1p'; cfg.reportScope = 'combined';
     const tgt = Schema.build(cfg);
     const st = MbaReport.phaseState(state, schema, tgt, ph);
-    return { state: st, res: Evaluate.evaluate(st, opts.FX || null, tgt), schema: tgt, phase: ph };
+    return { state: st, res: Evaluate.evaluate(st, opts.FX || null, tgt, { history: opts.history, sessionId: opts.sessionId }), schema: tgt, phase: ph };
   }
 
   // Danh sách giá trị cần điền (bỏ ô trống). Hạng mục không thực hiện (cfg.skip) không có số liệu.
-  // opts (mẫu 3P): { phase: 'A' | 'B' | 'C', FX: số liệu xuất xưởng đang dùng }
+  // opts (mẫu 3P): { phase: 'A' | 'B' | 'C', FX: số liệu xuất xưởng đang dùng, history, sessionId: lịch sử đo như biên bản đang mở }
   function values(state0, res0, schema0, opts) {
     const { state, res, schema } = project(state0, res0, schema0, opts);
     const st = window.Report && Report.performed ? Report.performed(state, schema, Schema.ATT_SECTIONS) : state;

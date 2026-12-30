@@ -8,7 +8,7 @@
   const ROLE_BADGE = { none: 'st-warn', viewer: 'st-info', field: 'st-info', editor: 'st-pass', admin: 'st-pass' };
   let users = null, usersErr = null, loading = false;
 
-  const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
+  const isAdmin = () => Common.isAdmin(window.DB);
   const when = t => (t ? new Date(t).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
   function rowHTML(u) {

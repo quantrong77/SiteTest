@@ -167,6 +167,13 @@
     const k = cfg && (cfg.template === 'custom' ? cfg.layout : cfg.template);
     return k === LAYOUT_3P ? LAYOUT_3P : k === LAYOUT_110 ? LAYOUT_110 : '1P';
   };
+  // Kiểu máy ↔ bố cục biểu mẫu (khóa template A/B/C cũng là bố cục theo pha)
+  const topologyOf = layout => (layout === LAYOUT_3P ? 'bank1p' : layout === LAYOUT_110 ? 'threePhase' : 'single1p');
+  const layoutForTopology = topology => (topology === 'bank1p' ? LAYOUT_3P : topology === 'threePhase' ? LAYOUT_110 : '1P');
+  // Cuộn đặt OLTC mà biểu mẫu đang dùng: chỉ mẫu 110–220 kV đổi được sang trung áp; lựa chọn còn sót khi đổi mẫu không tính
+  const oltcSide = cfg => (cfg && cfg.oltcWinding === 'MV' && layoutOf(cfg) === LAYOUT_110 ? 'MV' : 'HV');
+  // Số cuộn biến dòng chân sứ tối đa trên template theo phía
+  const BCT_MAX = { hv: 6, mv: 5, lv: 4, n: 3 };
   // Cuộn hạ áp đo khi tổ 3 máy 1 pha đã đấu tam giác (cfg.lvMode 'delta'): tỷ số HV:LV, MV:LV × √3, R hạ áp XX × 2/3.
   // MBA 3 pha chung một vỏ: xuất xưởng cũng đo trên cuộn tam giác đã đấu → không quy đổi, bỏ qua lvMode.
   const lvBankDelta = cfg => !!cfg && cfg.lvMode === 'delta' && cfg.topology !== 'threePhase' && layoutOf(cfg) !== LAYOUT_110;
@@ -553,7 +560,7 @@
       const custom = cfg.taps && cfg.taps.length === 19 && cfg.taps.join() !== DEFAULT_TAPS.join();
       const s = build1P(Object.assign({}, cfg, { taps: custom ? cfg.taps : TAPS_19 }));
       const s110 = withOltcField(Object.assign(remapTables(s, MAP_110), { layout: LAYOUT_110, tables: 71 }));
-      return cfg.oltcWinding === 'MV' ? oltcOnMV(s110, cfg) : s110;
+      return oltcSide(cfg) === 'MV' ? oltcOnMV(s110, cfg) : s110;
     }
     return build1P(cfg);
   }
@@ -912,5 +919,5 @@
   // Duyệt biểu mẫu: hàm chung ở js/domain/common.js (trường đầu/cuối biên bản lấy từ schema.head/tail)
   const { eachGrid, eachField } = Common;
 
-  window.Schema = { unitPhaseOf, LV_UNIT, dcrTemp, dcrRefOf, dcrMidMoves, HV_MEAS, OLTC_WINDINGS, BASELINE_RESETS, ATT_SECTIONS, REASONS, LAYOUT_3P, LAYOUT_110, MAP_110, TAPS_19, layoutOf, lvBankDelta, TAPS_17, build, eachGrid, eachField, META, CLOSING, SUMMARY_ROWS, DEFAULT_TAPS, BCT_SIDES, BCT_TABLES, bctNeutral, bctPhases, bctUnit, bctPhaseText, bctSides, BCT_SIDE_TXT, BCT_N_CORES };
+  window.Schema = { unitPhaseOf, LV_UNIT, dcrTemp, dcrRefOf, dcrMidMoves, HV_MEAS, OLTC_WINDINGS, BASELINE_RESETS, ATT_SECTIONS, REASONS, LAYOUT_3P, LAYOUT_110, topologyOf, layoutForTopology, oltcSide, BCT_MAX, MAP_110, TAPS_19, layoutOf, lvBankDelta, TAPS_17, build, eachGrid, eachField, META, CLOSING, SUMMARY_ROWS, DEFAULT_TAPS, BCT_SIDES, BCT_TABLES, bctNeutral, bctPhases, bctUnit, bctPhaseText, bctSides, BCT_SIDE_TXT, BCT_N_CORES };
 })();

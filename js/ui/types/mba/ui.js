@@ -264,14 +264,14 @@
     const st = A.state, esc = A.esc, T = MbaTapRange, f = (x, d) => Common.fmt(x, d);
     const FX = A.FX, vector = String(st.v['meta.vector'] || '').trim();
     const fromXX = FX ? T.fromSpecs(FX.data.specs) : null;
-    const R = fromXX || T.fromInput(st.cfg.tapRange, vector, st.cfg.oltcWinding);
+    const R = fromXX || T.fromInput(st.cfg.tapRange, vector, Schema.oltcSide(st.cfg));
     const bank = Schema.lvBankDelta(st.cfg), k3 = pair => (bank && /LV$/.test(pair) ? Math.sqrt(3) : 1);
     const n = T.tapCount(R), mid = R ? R.plus + 1 : 0;
     const kOf = (pair, tap) => T.ratio(R, pair, tap) * k3(pair);
     const hasMV = R && Number.isFinite(R.winding_kv.MV);
     // bảng tóm tắt: nấc đầu, giữa, cuối (đủ để đối chiếu nhanh với nameplate)
     const preview = R ? `<div class="grid-wrap"><table class="ftable tr-prev"><thead><tr><th>Nấc</th><th>U ${R.winding} (kV)</th>${hasMV ? '<th>K HV:MV</th>' : ''}<th>K HV:LV</th>${hasMV ? '<th>K MV:LV</th>' : ''}</tr></thead><tbody>`
-      + [1, mid, n].filter((x, i, a) => a.indexOf(x) === i).map(t => `<tr><td>${t}</td><td>${f(R.kv[R.winding] * (1 + (R.plus - (t - 1)) * R.step / 100), 3)}</td>`
+      + [1, mid, n].filter((x, i, a) => a.indexOf(x) === i).map(t => `<tr><td>${t}</td><td>${f(T.lineKV(R, t), 3)}</td>`
         + `${hasMV ? `<td>${f(kOf('HV:MV', String(t)), 4)}</td>` : ''}<td>${f(kOf('HV:LV', String(t)), 4)}</td>${hasMV ? `<td>${f(kOf('MV:LV', String(t)), 4)}</td>` : ''}</tr>`).join('')
       + `</tbody></table></div>` : '';
     const how = R ? `Tổ đấu ${esc(R.vector || 'chưa rõ — coi HV, MV nối sao, LV tam giác')}: điện áp cuộn = U dây / √3 với cuộn nối sao, = U dây với cuộn tam giác (giá trị ghi "/√3" là điện áp cuộn). `
@@ -284,7 +284,7 @@
     const cf = (k, label, ph, note) => A.cfgField(`tapRange.${k}`, label, { note }).replace('<input ', `<input placeholder="${esc(ph)}" `);
     return `<div class="callout${R ? '' : ' warn'}"><b>Dải điều chỉnh điện áp</b> — ${FX ? 'file xuất xưởng không có dòng "Dải điều chỉnh điện áp"' : 'chưa có số liệu xuất xưởng'}; nhập để tính tỷ số định mức từng nấc (ΔK ở 8.1 HV:MV, 8.2 HV:LV, 8.3 MV:LV).`
       + `<div class="fields">${cf('hv', 'Uđm HV (kV)', '225 hoặc 500/√3')}${cf('steps', 'Số nấc mỗi phía', '8 (= ±8) hoặc +8/-8')}${cf('step', 'Bước điều chỉnh (%)', '1,25')}${cf('mv', 'Uđm MV (kV)', '115 — để trống nếu 2 cuộn dây')}${cf('lv', 'Uđm LV (kV)', '23')}</div>`
-      + `<div class="hint-text">Bộ điều áp ở cuộn ${st.cfg.oltcWinding === 'MV' ? 'trung áp' : 'cao áp'}${Schema.layoutOf(st.cfg) === Schema.LAYOUT_110 ? ' (đổi ở cấu hình "OLTC ở cuộn")' : ''}. Tổ đấu dây lấy ở mục Thông tin chung${vector ? ` (${esc(vector)})` : ' — chưa nhập'}. ${how}</div>${preview}</div>`;
+      + `<div class="hint-text">Bộ điều áp ở cuộn ${Schema.oltcSide(st.cfg) === 'MV' ? 'trung áp' : 'cao áp'}${Schema.layoutOf(st.cfg) === Schema.LAYOUT_110 ? ' (đổi ở cấu hình "OLTC ở cuộn")' : ''}. Tổ đấu dây lấy ở mục Thông tin chung${vector ? ` (${esc(vector)})` : ' — chưa nhập'}. ${how}</div>${preview}</div>`;
   }
 
   // ---------------------------------------------------------------- BBTN riêng từng pha: bổ sung số liệu 2 pha còn lại từ CSDL

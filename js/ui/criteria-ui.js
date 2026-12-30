@@ -6,7 +6,7 @@
   const esc = s => App.esc(s);
   const C = { loading: false, loaded: false };
   const typeCode = () => EquipmentTypes.codeOf(App.state);
-  const isAdmin = () => typeof DB !== 'undefined' && DB.role === 'admin';
+  const isAdmin = () => Common.isAdmin(window.DB);
   const fmtV = v => String(v).replace('.', ',');
   const num = v => { const s = String(v ?? '').trim().replace(',', '.'); return s === '' ? '' : Number(s); };
 

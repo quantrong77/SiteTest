@@ -10,7 +10,7 @@
   let data = null, err = null, loading = false, title = null, shown = PAGE;
   const F = Object.assign({}, window.AbnormalStats ? AbnormalStats.DEFAULTS : {});
 
-  const canRead = () => !!(window.DB && DB.user && DB.role && DB.role !== 'none');
+  const canRead = () => Common.canRead(window.DB);
   const result = () => S().build(data, F, title || (title = S().titler()));
 
   async function load(force) {

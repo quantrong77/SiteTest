@@ -23,7 +23,7 @@
     const state = App.state;
     return {
       serial: String(state.v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || ''), date: String(state.v['meta.date'] || ''),
-      rows: TrendInlineUI.history(), loggedIn: !!(window.DB && DB.user), sessionId: (state.db && state.db.sessionId) || null,
+      rows: TrendInlineUI.history(), baseOf: TrendInline.baseOf, loggedIn: !!(window.DB && DB.user), sessionId: (state.db && state.db.sessionId) || null,
       // tải lịch sử từ CSDL: đang tải / lỗi (States.explain: câu dễ hiểu + việc nên làm)
       loading: !!TrendInlineUI.status().loading, loadError: TrendInlineUI.status().error ? States.explain(TrendInlineUI.status().error) : null,
     };

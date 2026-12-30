@@ -4,14 +4,14 @@
 (function () {
   'use strict';
 
-  const ST_TEXT = { fail: 'Không đạt', warn: 'Cần xem xét' };
+  const ST_TEXT = { fail: Common.ST_TEXT.fail, warn: Common.ST_TEXT.warn };
   const SESS_TEXT = { draft: 'Nháp', final: 'Đã chốt' };
   // Loại thiết bị con (sứ, OLTC, biến dòng chân sứ): đánh giá nằm trong biên bản của máy chính → không đếm riêng
   const COMPONENT = ['SU', 'OLTC', 'BCT'];
 
   const str = x => (x == null ? '' : String(x).trim());
   const fold = x => str(x).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
-  const vnDate = d => (/^\d{4}-\d{2}-\d{2}/.test(str(d)) ? str(d).slice(0, 10).split('-').reverse().join('/') : str(d));
+  const vnDate = d => Common.vnDate(str(d));
 
   // Pha / vị trí đọc từ cột "location" của dòng đánh giá ("pha A – …", "cao áp (HV) – A [S-hv-A]", "Sứ a"); không rõ → ''
   function phaseOf(loc) {

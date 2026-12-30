@@ -221,9 +221,11 @@
     if (window.FieldSyncUI) FieldSyncUI.changed(); // phiếu hiện trường: ô sửa vào hàng chờ gửi CSDL
   }
 
+  // Lịch sử đo để đánh giá so với giá trị khởi đầu / lần trước — dùng chung cho màn hình và mọi bản xuất
+  const evalOpts = () => ({ history: TrendInlineUI.history(), sessionId: state.db && state.db.sessionId });
   function recompute() {
     // lịch sử đo của thiết bị (CSDL / bản lưu tạm) → đánh giá xu hướng so với giá trị khởi đầu / lần trước
-    res = T().evaluate(state, fxOn(), schema, { history: TrendInlineUI.history(), sessionId: state.db && state.db.sessionId });
+    res = T().evaluate(state, fxOn(), schema, evalOpts());
   }
 
   // ---------------------------------------------------------------- nav
@@ -422,7 +424,7 @@
     if (!(window.DB && DB.user) && !TrendInlineUI.history().length) return head + '<div class="sess-empty">Đăng nhập CSDL để xem và mở các phiên thí nghiệm khác.</div>' + all;
     const list = Readiness.sessionList(TrendInlineUI.history(), state.db && state.db.sessionId);
     if (!list.length) return head + '<div class="sess-empty">Chưa có phiên nào khác của thiết bị trong CSDL.</div>' + all;
-    const vn = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : d; };
+    const vn = Common.vnDate;
     return head + list.map(x => x.kind === 'FAT'
       ? `<div class="sess-item off" title="Lần xuất xưởng nhập từ Test report: chỉ có số liệu, không có biểu mẫu BBTN"><b>${esc(vn(x.date))}</b> ${esc(KL[x.kind] || x.kind)}<span class="note">${x.n} giá trị · chỉ số liệu</span></div>`
       : `<button type="button" class="sess-item" role="menuitem" data-act="sessOpen" data-id="${esc(x.id)}" data-label="${esc(`${vn(x.date)} · ${KL[x.kind] || x.kind}`)}"><b>${esc(vn(x.date))}</b> ${esc(KL[x.kind] || x.kind)}<span class="note">${x.n} giá trị</span></button>`).join('') + all;
@@ -770,8 +772,7 @@
     if (!key || !EMB.templates[key] || state.cfg.template === key || (state.cfg.template === 'custom' && !force)) return false;
     const before = schema.layout;
     state.cfg.template = key;
-    const layout = Schema.layoutOf(state.cfg);
-    state.cfg.topology = layout === Schema.LAYOUT_3P ? 'bank1p' : layout === Schema.LAYOUT_110 ? 'threePhase' : 'single1p';
+    state.cfg.topology = Schema.topologyOf(Schema.layoutOf(state.cfg));
     if (state.cfg.topology !== 'bank1p') state.cfg.reportScope = 'combined';
     applyFactoryDefaults(state.cfg);
     schema = T().buildSchema(state.cfg);
@@ -921,10 +922,9 @@
     // loại không có số liệu xuất xưởng: bỏ các ô file .xlsx, "Chưa có số liệu xuất xưởng", nhiệt độ đo của file
     const fxPage = typeHas('factory'), D = fxPage && FX && FX.data, U = TU();
     const topology = state.cfg.topology || 'single1p';
-    const topologyOfTemplate = key => key === '3P' ? 'bank1p' : key === '110' ? 'threePhase' : 'single1p';
-    const templates = Object.keys(EMB.templates).filter(k => !EquipmentTypes.has(k) && topologyOfTemplate(k) === topology); // khóa trùng mã loại (vd TI) là mẫu của loại khác
+    const templates = Object.keys(EMB.templates).filter(k => !EquipmentTypes.has(k) && Schema.topologyOf(k) === topology); // khóa trùng mã loại (vd TI) là mẫu của loại khác
     const custom = customTemplate();
-    if (custom && topologyOfTemplate(custom.layout || state.cfg.layout) === topology) templates.push('custom');
+    if (custom && Schema.topologyOf(custom.layout || state.cfg.layout) === topology) templates.push('custom');
     const templateOptions = templates.map(k => [k, k === 'custom' ? `Tùy chỉnh: ${custom.name}` : EMB.templates[k].name]);
     let h = `<h3>${fxPage ? 'Template & số liệu xuất xưởng' : 'Template'}</h3><div class="fields">`;
     h += cfgField('template', 'Mẫu BBTN theo cấu hình', { options: templateOptions.length ? templateOptions : [[state.cfg.template, topology === 'bank1p' ? 'Mẫu chung 3 MBA một pha' : topology === 'threePhase' ? 'Mẫu MBA ba pha' : 'Mẫu MBA một pha']] });
@@ -1612,8 +1612,8 @@
       if (/^ps\.[ABC]$/.test(el.dataset.cfg)) setTimeout(loadInlineTrend, 0);
       if (el.dataset.cfg === 'topology') {
         const topology = el.value;
-        const standard = topology === 'bank1p' ? '3P' : topology === 'threePhase' ? '110' : 'A';
-        const requiredLayout = topology === 'bank1p' ? '3P' : topology === 'threePhase' ? '110' : '1P';
+        const requiredLayout = Schema.layoutForTopology(topology);
+        const standard = requiredLayout === '1P' ? 'A' : requiredLayout;
         if (state.cfg.template === 'custom' && state.cfg.layout !== requiredLayout) {
           state.cfg.topology = previousTopology;
           toast(`Template tùy chỉnh hiện tại có bố cục ${state.cfg.layout}; nạp template phù hợp trước khi đổi cấu hình.`, 'warn');
@@ -1631,8 +1631,7 @@
         }
       } else if (el.dataset.cfg === 'template') {
         if (state.cfg.template === 'custom') { const c = customTemplate(); if (c && c.layout) state.cfg.layout = c.layout; }
-        const layout = Schema.layoutOf(state.cfg);
-        state.cfg.topology = layout === Schema.LAYOUT_3P ? 'bank1p' : layout === Schema.LAYOUT_110 ? 'threePhase' : 'single1p';
+        state.cfg.topology = Schema.topologyOf(Schema.layoutOf(state.cfg));
         if (state.cfg.topology !== 'bank1p') state.cfg.reportScope = 'combined';
         applyFactoryDefaults(state.cfg);
         if (state.cfg.topology === 'bank1p') {
@@ -2079,7 +2078,7 @@
         const phaseState = R.phaseState(state, schema, phaseSchema, phase);
         const serial = phaseState.v['meta.serial'];
         const phaseFX = state.cfg.noFactory ? null : (FXS.find(entry => entry.api.has(serial)) || {}).api || null;
-        const phaseRes = T().evaluate(phaseState, phaseFX, phaseSchema);
+        const phaseRes = T().evaluate(phaseState, phaseFX, phaseSchema, evalOpts());
         const phaseApp = Object.assign({}, App, { state: phaseState, res: phaseRes, schema: phaseSchema, FX: phaseFX });
         const assets = Object.assign(
           TU().reportAssets ? await TU().reportAssets(phaseApp) : {},
@@ -2323,8 +2322,8 @@
       if (!is3P && !is110 && t.tables.length < T().report.minTables) toast(`Template có ${t.tables.length} bảng, khác mẫu chuẩn (${T().report.stdTables}) — kiểm tra kỹ file xuất`, 'warn');
       lsSet(LS_TPL, JSON.stringify({ name: f.name, b64: abToB64(buf), layout }));
       state.cfg.template = 'custom';
-      state.cfg.layout = is3P ? '3P' : is110 ? '110' : '1P';
-      state.cfg.topology = is3P ? 'bank1p' : is110 ? 'threePhase' : 'single1p';
+      state.cfg.layout = is3P || is110 ? layout : '1P';
+      state.cfg.topology = Schema.topologyOf(layout);
       if (state.cfg.topology !== 'bank1p') state.cfg.reportScope = 'combined';
       applyFactoryDefaults(state.cfg);
       if (state.cfg.topology === 'bank1p') {

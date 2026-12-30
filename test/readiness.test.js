@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./harness');
 
-const R = () => load(['js/domain/readiness.js']).Readiness;
+const R = () => load(['js/domain/common.js', 'js/domain/readiness.js']).Readiness;
 const base = extra => Object.assign({ serial: 'SN-A', date: '05/12/2026', reason: 'Định kỳ', vector: 'YNa0d11', noFactory: false, factoryAvail: true,
   historyKnown: true, history: [] }, extra);
 const by = (list, id) => list.find(c => c.id === id);
@@ -52,7 +52,7 @@ test('Sẵn sàng: tổ đấu dây có chữ O → cảnh báo, sửa thành s�
 });
 
 test('Sẵn sàng: lần trước bỏ phiên đang mở (đã lưu CSDL) và lần đo không trước ngày thí nghiệm — như TrendInline.series', () => {
-  const ctx = load(['js/domain/readiness.js']);
+  const ctx = load(['js/domain/common.js', 'js/domain/readiness.js']);
   const rows = [
     { session_id: 's1', test_date: '2019-01-10', kind: 'FAT' },
     { session_id: 's2', test_date: '2023-03-02', kind: 'PERIODIC' },

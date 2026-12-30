@@ -30,12 +30,12 @@
    *   | { type: 'sign', left: { title: string, name: string }, right: { title: string, name: string, place?: string } }} Block
    */
 
-  const ST = /** @type {Record<string, string>} */ ({ pass: 'Đạt', warn: 'Cần xem xét', fail: 'Không đạt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' });
-  const KIND = /** @type {Record<string, string>} */ ({ FAT: 'Xuất xưởng', SAT: 'Sau lắp đặt', PERIODIC: 'Định kỳ', AFTER_REPAIR: 'Sau sửa chữa', ABNORMAL: 'Bất thường', SPARE: 'Dự phòng' });
+  const ST = /** @type {Record<string, string>} */ (Common.ST_TEXT);
+  const KIND = /** @type {Record<string, string>} */ (Common.KIND_NAME);
   const RANK = /** @type {Record<string, number>} */ ({ fail: 0, warn: 1, missing: 2, pass: 3, info: 4 });
   const W = 9600; // bề rộng bảng (twip, ~17 cm)
   const s = (/** @type {unknown} */ x) => String(x ?? '').trim();
-  const vn = (/** @type {string} */ d) => { const m = s(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : s(d); };
+  const vn = (/** @type {string} */ d) => Common.vnDate(s(d));
   const isTrend = (/** @type {Finding} */ f) => !!f.trend;
   const h = (/** @type {string} */ text) => /** @type {Block} */ ({ type: 'p', text, bold: true, size: 12, keepNext: true, after: 60 });
   const p = (/** @type {string} */ text, o = {}) => /** @type {Block} */ (Object.assign({ type: 'p', text }, o));

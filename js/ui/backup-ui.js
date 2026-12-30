@@ -21,7 +21,7 @@
     F.hour = sc && sc.hour != null ? sc.hour : 2;
   }
 
-  const isAdmin = () => !!(window.DB && DB.user && DB.role === 'admin');
+  const isAdmin = () => Common.isAdmin(window.DB);
   const vnTime = t => { const d = new Date(t); return isNaN(+d) ? '' : d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
   const num = n => Number(n || 0).toLocaleString('vi-VN');
   const dur = (a, b) => durMs(new Date(b || Date.now()) - new Date(a));

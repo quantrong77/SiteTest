@@ -194,7 +194,7 @@
     dialog().showModal();
   }
   // Tổ 3 MBA một pha: mục theo máy (không tải, cách điện, tgδ, độ ẩm) lấy máy của pha chọn; ghi nhớ ô đã chép riêng từng pha
-  const qOpts = () => ({ phase: last.phase || undefined, FX: last.App.FX || null });
+  const qOpts = () => ({ phase: last.phase || undefined, FX: last.App.FX || null, history: TrendInlineUI.history(), sessionId: (last.App.state.db || {}).sessionId });
   function load(phase) {
     const { state, res, schema } = last.App;
     last.phase = phase;

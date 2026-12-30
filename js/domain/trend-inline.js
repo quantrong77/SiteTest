@@ -22,8 +22,10 @@
   const serial = x => String(x || '').trim().toUpperCase();
 
   // Mốc khởi đầu của dãy đã xếp cũ → mới (cùng quy tắc với v_trend_delta)
-  const pickBase = (old, item) => old.filter(r => resetCovers(r, item)).pop()
+  // isReset: lần nào được lấy làm khởi đầu mới (trang Lịch sử gọi với danh sách phiên)
+  const baseOf = (old, isReset) => old.filter(isReset).pop()
     || old.find(r => r.kind === 'FAT') || old.find(r => r.kind === 'SAT') || old[0];
+  const pickBase = (old, item) => baseOf(old, r => resetCovers(r, item));
 
   // history: dòng v_trend_delta; target: { item, param, config, phase, tap, serial_no, value_cmp, cmp_basis }
   // opts: { sessionId (phiên đang mở — loại ra), testDate (ISO; chỉ lấy lần đo trước ngày này) }
@@ -149,11 +151,10 @@
   }
 
   // Tên loại lần thí nghiệm trong dòng so sánh
-  const KIND_TEXT = { FAT: 'xuất xưởng', SAT: 'sau lắp đặt', PERIODIC: 'định kỳ', AFTER_REPAIR: 'sau sửa chữa', ABNORMAL: 'bất thường', SPARE: 'dự phòng' };
-  const kindText = r => KIND_TEXT[r && r.kind] || 'lần đo';
+  const kindText = r => (Common.KIND_NAME[r && r.kind] || 'lần đo').toLowerCase();
   // Nhãn ngắn ở ô xu hướng: loại lần đo + năm, vd "ĐK 2023"
   const KIND_SHORT = { FAT: 'XX', SAT: 'LĐ', PERIODIC: 'ĐK', AFTER_REPAIR: 'SC', ABNORMAL: 'BT', SPARE: 'DP' };
   const shortOf = r => `${KIND_SHORT[r && r.kind] || 'Lần'} ${String((r && r.test_date) || '').slice(0, 4)}`.trim();
 
-  window.TrendInline = { series, warn, refOnly, pct, baseInfo, expand, joinBushingPhase, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
+  window.TrendInline = { series, baseOf, warn, refOnly, pct, baseInfo, expand, joinBushingPhase, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
 })();

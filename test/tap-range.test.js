@@ -72,3 +72,18 @@ test('MBA 3 pha: cấu hình cũ "Tổ 3 pha đã đấu tam giác" (lvMode delt
   assert.equal(S.lvBankDelta({ template: '3P', topology: 'bank1p', lvMode: 'delta' }), true);
   assert.equal(S.lvBankDelta({ template: '3P', topology: 'bank1p', lvMode: 'unit' }), false);
 });
+
+test('lựa chọn OLTC trung áp còn sót khi đổi về mẫu theo pha / chung 3 pha: tỷ số định mức vẫn theo nấc cuộn cao áp', () => {
+  const ctx = load(CORE), T = ctx.EquipmentTypes.get('MBA'), S = ctx.Schema;
+  const run = (template, topology, oltcWinding) => {
+    const cfg = Object.assign(T.defaultCfg(), { template, topology, oltcWinding, tapRange: { hv: '225', steps: '8', step: '1.25', mv: '115', lv: '23' } });
+    const schema = T.buildSchema(cfg), v = { 'meta.serial': 'SN-GIA', 'meta.vector': 'YNa0d11' };
+    ['ratio.hm', 'ratio.hl'].forEach(id => { v[`${id}.${ctx.Common.findGrid(schema, id).rows[0].k}.A`] = '2.1544'; });
+    return T.evaluate({ type: 'MBA', v, cfg, sum: { tick: {}, ev: {} }, att: {} }, null, schema).calc;
+  };
+  for (const [t, topo] of [['A', 'single1p'], ['3P', 'bank1p']]) assert.deepEqual(run(t, topo, 'MV'), run(t, topo, 'HV'), t);
+  assert.equal(S.oltcSide({ template: '110', oltcWinding: 'MV' }), 'MV');
+  assert.equal(S.oltcSide({ template: 'custom', layout: '110', oltcWinding: 'MV' }), 'MV');
+  assert.equal(S.oltcSide({ template: '3P', oltcWinding: 'MV' }), 'HV');
+  for (const l of ['1P', '3P', '110']) assert.equal(S.layoutForTopology(S.topologyOf(l)), l);
+});
