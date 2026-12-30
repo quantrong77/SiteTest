@@ -969,7 +969,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 815,
+   "lines": 820,
    "exports": [
     "MbaScanReport"
    ],

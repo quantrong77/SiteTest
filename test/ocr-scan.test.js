@@ -285,10 +285,16 @@ test('mẫu nhãn "(…)/": bìa, số biên bản nhiều trang, sứ không gh
     ['Trạm giả', 'SN-GIA', '225/115/24/11 kV', 'YNa0d11', 'Sau lắp đặt', '07/11/2018', '31', '61']);
   assert.equal(r.reportNo, '1234/NPTS3-CA');
   assert.deepEqual([v['b.hv.meas.serial.C'], v['b.hv.meas.tgd1.A'], v['b.hv.meas.c1.B'], v['b.hv.meas.c1.d'], v['b.hv.meas.tgd2.C'], v['b.hv.meas.tgd2.d']], ['S-3', '0.21', '302.2', 'UST', '0.53', 'GAR']);
-  assert.ok(r.warnings.some(w => /không ghi tên pha/.test(w)));
   // "Uo (V)" = 10,000 mà P > U·I → thật ra là kV; "A-C" là cặp C-A
   assert.deepEqual([v['nl.hv.AB.u'], v['nl.hv.CA.i'], v['nl.hv.CA.p']], ['10', '0.0173', '91.7']);
   assert.deepEqual(vals(v, 'ratio.hm.t1'), ['2.151', '2.152', '2.153']);
+});
+test('không tải trên cuộn cao áp in "Uo (V)", "Io (A)": nhập theo kV và mA', () => {
+  const pages = fakeSlashReport(), t = pages[0].tables[1];
+  t.rows[0][2].text = 'I_o (A)';
+  const r = MbaScanReport.read(pages, 'gia.pdf'), v = r.state.v;
+  assert.deepEqual([v['nl.hv.AB.u'], v['nl.hv.AB.i'], v['nl.hv.CA.i'], v['nl.hv.AB.p']], ['10', '0.0121', '0.0173', '61.5']);
+  assert.ok(r.warnings.some(w => /đã nhập theo kV và mA/.test(w)));
 });
 test('R một chiều ghi "qui đổi về 75 °C": lưu số đo, quy đổi lại đúng số trên biên bản', () => {
   const r = MbaScanReport.read(fakeSlashReport(), 'gia.pdf'), v = r.state.v;

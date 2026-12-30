@@ -193,11 +193,16 @@
   }
 
   // Tiêu đề "Uo (V)" mà số đo là "10,000": 10 V hay 10 kV? Tổn hao không thể lớn hơn U·I: đọc là V mà P > U·I thì đơn vị thật là kV.
+  // Đo trên cuộn cao áp mà ghi "10,000 V" và dòng từ 1 A trở lên: thật ra là 10 kV và mA (chủ dự án xác nhận 30/12/2026).
   // Còn lại không kết luận được từ biên bản → giữ theo tiêu đề và nhắc soát.
   function checkNoLoad(v, key, uKv, iMa, ctx) {
     const [u, i, p] = ['u', 'i', 'p'].map(k => Number(v[`${key}.${k}`]));
     if (uKv || !(u > 0 && u < 0.1 && i > 0 && p > 0)) return;
-    if (p > u * 1000 * i) {
+    if (/^nl\.hv\./.test(key) && !iMa && i >= 1) {
+      v[`${key}.u`] = String(+(u * 1000).toFixed(4));
+      v[`${key}.i`] = String(+(i / 1000).toPrecision(6));
+      ctx.once('Không tải: tiêu đề in Uo (V), Io (A) nhưng số đo là kV và mA — đã nhập theo kV và mA.');
+    } else if (p > u * 1000 * i) {
       v[`${key}.u`] = String(+(u * 1000).toFixed(4));
       ctx.once('Không tải: tiêu đề ghi Uo (V) nhưng tổn hao lớn hơn U·I nếu hiểu là V — đã nhập U theo kV, đối chiếu PDF.');
     } else if (!iMa) ctx.once('Không tải: tiêu đề cột ghi Uo (V), Io (A), đã nhập đúng theo tiêu đề. Nếu thực tế đo bằng kV và mA thì sửa lại trong biểu mẫu.');
@@ -271,14 +276,14 @@
       });
       rows = table.rows.slice(1);
     } else if (/so che tao|serial/.test(first) && /dien ap do|test voltage|so do|diagram/.test(first)) {
-      // mẫu không có hàng "Pha A | Pha B | Pha C": hàng số chế tạo mang luôn tiêu đề cột điện áp đo, sơ đồ đo
+      // mẫu không có hàng "Pha A | Pha B | Pha C": hàng số chế tạo mang luôn tiêu đề cột điện áp đo, sơ đồ đo;
+      // các cột lần lượt là pha A, B, C từ trái sang phải (chủ dự án xác nhận 30/12/2026)
       const cols = side === 'lv' ? ['a', 'b', 'c'] : ['A', 'B', 'C', 'N'];
       let p = 0;
       head = table.rows[0].map((c, i) => {
         const f = fold(cellText(c));
         return { x0: c.x0, x1: c.x1, key: i === 0 ? 'lab' : /dien ap|voltage/.test(f) ? 'u' : /so do|diagram/.test(f) ? 'd' : (cols[p++] || '') };
       });
-      ctx.once('Bảng sứ không ghi tên pha: các cột được hiểu lần lượt là pha A, B, C — đối chiếu số chế tạo sứ.');
     }
     if (!head) { ctx.once('Bảng sứ không nhận ra tiêu đề cột — chưa nhập, nhập tay theo PDF.'); return null; }
     let group = 1;
