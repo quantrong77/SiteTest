@@ -158,7 +158,7 @@ test('đọc BBTN scan giả: bìa, cách điện (bỏ bảng quy đổi 20 °C
   assert.deepEqual([v['b.hv.meas.serial.C'], v['b.hv.meas.tgd1.A'], v['b.hv.meas.c1.C'], v['b.hv.meas.tgd1.u'], v['b.hv.meas.c1.d']], ['S-003', '0.43', '378.2', '10', 'UST']);
   // R một chiều: "oN" là C-N, "2350" → 235,0, "ló" là nấc 3, "5 TẢ" bỏ
   assert.deepEqual([v['dcr.hv.t1.C'], v['dcr.hv.t2.A'], v['dcr.hv.t3.B'], v['dcr.hv.t3.C'], v['dcr.mv.r.C'], v['dcr.hv.t']], ['238.5', '235.0', '235.8', undefined, '99.94', '30']);
-  assert.equal(r.state.cfg.oltcWinding, 'hv');
+  assert.equal(r.state.cfg.oltcWinding, 'HV');
   // BCT: tỷ số 600/1,000 → 600; "1200/1000" là 1200/1,000; pha N về biểu mẫu phía trung áp
   assert.deepEqual([v['bct.hv.ratio.w1s2.A'], v['bct.hv.ratio.w1s2.Ae'], v['bct.hv.ratio.w2s2.A'], v['bct.mv.ratio.w1s2.N']], ['600', '-0.01', '1200', '797.607']);
   assert.equal(v['bct.visual'], 'Bình thường');
@@ -172,4 +172,81 @@ test('PDF có lớp chữ thường (không có bảng OCR) → vẫn dùng bộ
   const pages = [Object.assign([{ str: 'không phải BBTN', x: 0, y: 0, w: 10 }], { pageWidth: 595, pageHeight: 842 })];
   assert.equal(MbaScanReport.detect(pages), false);
   assert.throws(() => T.importPdfReport(pages, 'x.pdf', {}), /PTC3\/BM\.01/);
+});
+
+// ---------- OLTC ở cuộn trung áp, máy tự ngẫu, ba bảng tỷ số biến ----------
+const RATIO = { hl: ['UAO/Uac', 'UBO/Uba', 'UCO/Ucb'], hm: ['UAO/UAmO', 'UBO/UBmO', 'UCO/UCmO'], ml: ['UAmO/Uac', 'UBmO/Uba', 'UCmO/Ucb'] };
+const TAPS = [1, 2, 3, 4];
+const tbl = (y0, ...rows) => ({ y0, rows });
+function fakeMvReport(vector) {
+  const p1 = page([[20, 'Số biên bản: 7/NPTS3-CA'], [600, '3. Đo điện trở cách điện (Insulation resistance)'], [900, 'Trị số tgδ các cuộn dây (tgδ of windings) t = 23⁰C'],
+    [1200, '6. Winding DC resistance t=30°C'], [1250, 'a. Cuộn dây cao thế 225kV (H.V Winding)'], [1450, 'b. Cuộn dây trung thế 115kV (M.V Winding)']], [
+    tbl(200, row(['BIÊN BẢN THÍ NGHIỆM MÁY BIẾN ÁP LỰC (Power transformer test report)', 1400]), row(['Điện áp định mức (kV): 225/115/23', 700], ['Tổ đấu dây (Vector group): ' + vector, 700])),
+    tbl(700, row('Đối tượng đo', 'R15', 'R60', 'Kht', 'Điện áp đo'), row('Cao/Hạ,Vỏ (HV/LV&E)', '7000', '9000', '1,29', '5000'), row('Hạ/Cao,Vỏ (LV/HV&E)', '8000', '9900', '1,24', '5000')),
+    tbl(1000, row('Đối tượng đo', 'tgδ (%)', 'C (pF)', 'Điện áp đo (kV)'), row('Cao/Hạ,Vỏ (HV/LV&E)', '0,21', '13000', '10'), row('Hạ/Cao,Vỏ (LV/HV&E)', '0,22', '14000', '10')),
+    // cuộn cao áp không có bộ điều áp: cột đầu là pha A, không phải nấc
+    tbl(1300, row('AO', 'BO', 'CO', 'ΔRmax (%)'), row('600,5', '601,2', '599,8', '0,2')),
+    tbl(1500, row('Nắc (Tap)', 'AmO', 'BmO', 'CmO', 'ΔRmax (%)'), row('1', '310,0', '310,4', '309,8', '0,2'), row('2', '305,0', '305,3', '325,0', '6,4')),
+  ]);
+  // bảng R một chiều nối tiếp không tiêu đề; bảng cao/trung có phần trung/hạ bắt đầu ở giữa
+  const p2 = page([[500, '7. Tỷ số biến (Voltage ratio)']], [
+    tbl(60, row('3', '300,0', '300,2', '299,9', '0,1'), row('4', '295,0', '295,1', '294,9', '0,1')),
+    tbl(600, row(...RATIO.hl), row('12,601', '12,602', '12,600')),
+    tbl(900, row('Nấc', ...RATIO.hm), row('1', '1,700', '1,701', '1,700'), row('2', '1,730', '1,830', '1,731'), row('3', '1,760', '1,760', '1,761')),
+  ]);
+  const p3 = page([], [
+    tbl(60, row('4', '1,790', '1,791', '1,790'), row('Nấc', ...RATIO.ml), ...TAPS.map(t => row(String(t), `7,${t}00`, `7,${t}01`, `7,${t}00`))),
+    tbl(700, row('Nấc', 'Cột lạ', 'Cột khác'), row('1', '9,111', '9,222')),
+  ]);
+  return [p1, p2, p3];
+}
+const vals = (v, key) => ['A', 'B', 'C'].map(p => v[`${key}.${p}`]);
+
+test('OLTC ở cuộn trung áp: chọn đúng cuộn, bảng nối trang tiếp nấc, ba bảng tỷ số về đúng chỗ', () => {
+  const r = MbaScanReport.read(fakeMvReport('YNa0d11'), 'gia.pdf'), v = r.state.v;
+  assert.equal(r.state.cfg.oltcWinding, 'MV');
+  assert.deepEqual(vals(v, 'dcr.hv.r'), ['600.5', '601.2', '599.8']);
+  assert.deepEqual(TAPS.map(t => v[`dcr.mv.t${t}.A`]), ['310.0', '305.0', '300.0', '295.0']);
+  assert.equal(v['dcr.hv.t'], '30');
+  assert.deepEqual(vals(v, 'ratio.hl.r'), ['12.601', '12.602', '12.600']);
+  assert.deepEqual(TAPS.map(t => v[`ratio.hm.t${t}.A`]), ['1.700', '1.730', '1.760', '1.790']);
+  assert.deepEqual(TAPS.map(t => v[`ratio.ml.t${t}.B`]), ['7.101', '7.201', '7.301', '7.401']);
+  // tiêu đề không nhận ra: không đoán bảng, chỉ nhắc
+  assert.ok(!Object.values(v).includes('9.111'));
+  assert.ok(r.warnings.some(w => /không nhận ra tiêu đề bảng/.test(w)));
+});
+
+test('lệch pha bất thường: chỉ nhắc soát, giữ nguyên số trên biên bản', () => {
+  const r = MbaScanReport.read(fakeMvReport('YNa0d11'), 'gia.pdf'), v = r.state.v;
+  assert.equal(v['ratio.hm.t2.B'], '1.830');
+  assert.equal(v['dcr.mv.t2.C'], '325.0');
+  const w = r.warnings.filter(x => /lệch bất thường/.test(x));
+  assert.equal(w.length, 2);
+  assert.ok(w.some(x => /cao \/ trung, nấc 2.*pha B/.test(x)) && w.some(x => /trung áp, nấc 2.*pha C/.test(x)));
+  assert.equal(MbaScanReport.phaseOutlier({ A: '100', B: '100', C: '101.9' }, 2), null);
+});
+
+test('"Cao/Hạ,Vỏ": máy tự ngẫu → hàng Cao+Trung kèm nhắc; máy khác → không ghi, liệt kê số', () => {
+  const a = MbaScanReport.read(fakeMvReport('YNa0d11'), 'gia.pdf');
+  assert.deepEqual(['ir.meas.r0.r60', 'ir.meas.r1.r60', 'wtgd.meas.r0.tgd', 'wtgd.meas.r1.c', 'wtgd.t'].map(k => a.state.v[k]), ['9000', '9900', '0.21', '14000', '23']);
+  assert.ok(a.warnings.some(w => /tự ngẫu/.test(w)));
+  const b = MbaScanReport.read(fakeMvReport('YNyn0d11'), 'gia.pdf');
+  assert.ok(!Object.keys(b.state.v).some(k => /^(ir|wtgd)\.meas\./.test(k)));
+  assert.equal(b.warnings.filter(w => /không nêu cuộn trung áp/.test(w)).length, 4);
+  assert.ok(b.warnings.some(w => w.includes('9000')));
+});
+
+test('biểu mẫu thiếu hàng cho nấc: liệt kê số chưa nhập', () => {
+  const p = fakeMvReport('YNa0d11');
+  p[2].tables[0].rows.push(row('40', '6,000', '6,001', '6,000'));
+  const r = MbaScanReport.read(p, 'gia.pdf');
+  assert.ok(r.warnings.some(w => /không có chỗ cho 1 hàng.*nấc 40: 6,000/.test(w)));
+});
+
+test('nhiệt độ với số 0 viết trên, đề mục "Winding DC resistance", tiêu đề tỷ số', () => {
+  assert.equal(MbaScanReport.temperature('t = 23⁰C'), '23');
+  assert.equal(MbaScanReport.heading('Winding DC resistance', []).sec, 'dcr');
+  const g = t => { const c = MbaScanReport.ratioCol(t); return c && c.grid + c.ph; };
+  assert.deepEqual(['UAB/UAmBm', 'UCO/UCmO', 'UBO/Uba', 'UAmBm/Uab', 'UBmO/Uba', 'Sai số (%)'].map(g),
+    ['ratio.hmA', 'ratio.hmC', 'ratio.hlB', 'ratio.mlA', 'ratio.mlB', null]);
 });
