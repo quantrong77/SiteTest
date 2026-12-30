@@ -661,7 +661,7 @@
     catch (e) { return { w: REFS_DEFAULT, hidden: false }; }
   })();
   const saveRefs = () => LocalStore.setJSON(LS_REFS, refsUi);
-  const refsLayoutClass = () => `wf-layout${refsUi.hidden ? ' refs-hidden' : ''}`;
+  const refsLayoutClass = () => `wf-layout${refsUi.hidden || activePdfReview ? ' refs-hidden' : ''}`;
   function applyRefs() {
     $$('.wf-layout').forEach(el => { el.className = refsLayoutClass(); el.style.setProperty('--refs-w', refsUi.w + 'px'); });
     $$('.wf-split').forEach(el => el.setAttribute('aria-valuenow', refsUi.w));
@@ -885,7 +885,7 @@
     const fix = f => !f ? '' : f.act ? `<button type="button" class="btn small" data-act="readyFix" data-fix="${esc(f.act)}">${esc(f.label)}</button>`
       : f.setup ? `<button type="button" class="btn small" data-act="setupStep" data-step="${esc(f.setup)}">${esc(f.label)}</button>`
         : `<button type="button" class="btn small" data-nav="${esc(f.nav)}">${esc(f.label)}${Icons.svg('chevron-right')}</button>`;
-    return `<details class="ready-box${nBad ? ' has-todo' : ''}" ${nBad ? 'open' : ''}><summary><b>Sẵn sàng so sánh</b> <span class="hint-text">${nBad ? `— còn ${nBad} điểm cần xem` : '— đủ điều kiện so với xuất xưởng và lịch sử'}</span></summary>`
+    return `<details class="ready-box${nBad ? ' has-todo' : ''}" ${nBad && !activePdfReview ? 'open' : ''}><summary><b>Sẵn sàng so sánh</b> <span class="hint-text">${nBad ? `— còn ${nBad} điểm cần xem` : '— đủ điều kiện so với xuất xưởng và lịch sử'}</span></summary>`
       + `<ul class="ready-list">${checks.map(c => `<li class="ready-${c.level}"><span class="ready-ic" aria-hidden="true">${ICON[c.level]}</span><b>${esc(c.title)}:</b> <span>${esc(c.text)}</span> ${fix(c.fix)}</li>`).join('')}</ul></details>`;
   }
 
@@ -1239,6 +1239,7 @@
     }
     const dl = FX ? `<datalist id="dlSerials">${FX.data.order.map(s => `<option value="${esc(s)}">`).join('')}</datalist>` : '';
     if (!SHARED_PAGES.includes(current)) html = crumbsHTML() + html;
+    if (activePdfReview) html = pdfJumpHTML() + html;
     const tail = (current === 'home' ? '' : pagerHTML()) + dl;
     // soát song song: khung PDF đang mở giữ nguyên (không nạp lại, không mất trang đang xem), chỉ vẽ lại khung biểu mẫu
     const shell = activePdfReview && main.querySelector(':scope > .pdf-review-shell');
@@ -1254,6 +1255,7 @@
     }
     if (keepScroll) { main.scrollTop = keepScroll.main; if (window.scrollY !== keepScroll.win) window.scrollTo(0, keepScroll.win); }
     try { afterRenderMain(main); } catch (err) { States.report(err, `Hoàn tất trang ${current}`); }
+    if (activePdfReview && !samePage) scrollToData();
   }
   function afterRenderMain(main) {
     updateComputed();
@@ -1307,6 +1309,26 @@
     return `${status}${save}${done}<button class="btn small" type="button" data-act="closePdfReview">Đóng soát song song</button>`;
   }
   function updatePdfToolbar() { const el = $('#pdfRevActs'); if (el) el.innerHTML = pdfToolbarActs(); }
+  // hạng mục → số ô đang có số
+  function readCounts() {
+    const n = {}, of = secOf();
+    Object.keys(state.v).forEach(k => { const id = String(state.v[k] ?? '').trim() && of(k); if (id) n[id] = (n[id] || 0) + 1; });
+    return n;
+  }
+  // Khung biểu mẫu khi soát thấp: phần đầu hạng mục (nút, bước, ghi chú) đẩy bảng số xuống khuất → cuộn tới ô có số đầu tiên
+  function scrollToData() {
+    const form = $('.pdf-review-form'), bar = form && form.querySelector('.pdf-review-jump');
+    const hit = form && [...form.querySelectorAll('.wf-main table input[data-k]')].find(i => i.value && i.offsetParent);
+    if (!hit) return;
+    form.scrollTop += hit.closest('table').getBoundingClientRect().top - form.getBoundingClientRect().top - bar.offsetHeight - 44;
+  }
+  // Số đã đọc từ BBTN nằm ở nhiều hạng mục: thanh nút đi thẳng tới từng hạng mục có số, kèm số ô đã nhập
+  function pdfJumpHTML() {
+    const n = readCounts(), list = schema.sections.filter(s => n[s.id]);
+    const btn = (id, text, count) => `<button type="button" class="btn small${current === id ? ' primary' : ''}" data-nav="${esc(id)}" title="${esc(text)}"${current === id ? ' aria-current="page"' : ''}><span>${esc(text)}</span>${count ? `<b>${count}</b>` : ''}</button>`;
+    return `<nav class="pdf-review-jump" aria-label="Hạng mục có số liệu đã đọc">${btn('general', 'Thông tin chung')}`
+      + `${list.map(s => btn(s.id, `${s.no}. ${s.title}`, n[s.id])).join('')}${list.length ? '' : '<span class="hint-text">Chưa đọc được số liệu đo nào.</span>'}</nav>`;
+  }
   function pdfReviewHTML(formHTML) {
     if (!activePdfReview) return formHTML;
     return `<div class="pdf-review-shell" data-url="${esc(activePdfReview.url)}">
@@ -2278,7 +2300,13 @@
         fileName: pdfReview.fileName || pdfReview.blob.name || 'BBTN.pdf',
         returnTo: pdfReview.returnTo || 'general',
       };
-      recompute(); current = 'general'; renderMain(); persist(); loadInlineTrend();
+      recompute(); current = 'general';
+      // soát BBTN đã đủ số chế tạo, ngày: mở thẳng hạng mục đầu tiên có số liệu đo; thiếu thì ở Thông tin chung để bổ sung
+      if (activePdfReview && String(state.v['meta.serial'] || '').trim() && Common.isoDate(state.v['meta.date'])) {
+        const n = readCounts(), first = schema.sections.find(s => n[s.id] > 2);
+        if (first) current = first.id;
+      }
+      renderMain(); persist(); loadInlineTrend();
     },
   };
   boot().catch(err => {

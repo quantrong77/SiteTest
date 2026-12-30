@@ -289,7 +289,7 @@ main.legacy-main .panel {
 .pdf-review-shell {
   display: flex;
   min-height: 480px;
-  height: calc(100vh - 230px);
+  height: calc(100vh - 160px);
   flex-direction: column;
   gap: 10px;
 }
@@ -343,6 +343,35 @@ main.legacy-main .panel {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-lg);
   background: var(--panel);
+}
+
+.pdf-review-jump {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--panel);
+  padding: 6px 8px;
+}
+
+.pdf-review-jump .btn > span {
+  overflow: hidden;
+  max-width: 104px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* soát cạnh PDF: khung hẹp, khung tài liệu tham khảo luôn ẩn (refsLayoutClass) để dành chỗ cho bảng số liệu */
+.pdf-review-form .wf-refs-toggle {
+  display: none;
+}
+
+/* thanh bước không dính: đã có thanh hạng mục dính ở đầu khung, dính cả hai sẽ che tiêu đề bảng */
+main.legacy-main .pdf-review-form .wf-bar {
+  position: static;
 }
 
 .pdf-review-source iframe {
