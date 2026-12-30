@@ -74,6 +74,7 @@
   "js/domain/blocks/report-blocks.js",
   "js/domain/blocks/import-common.js",
   "js/domain/blocks/mineru-pages.js",
+  "js/domain/blocks/mineru-blocks.js",
   "js/domain/types/mba/factory.js",
   "js/domain/types/mba/schema.js",
   "js/domain/types/mba/model3d-map.js",
@@ -736,7 +737,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 151,
+   "lines": 152,
    "exports": [
     "ReportBlocks"
    ],
@@ -758,11 +759,22 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 153,
+   "lines": 155,
    "exports": [
     "MineruPages"
    ],
    "desc": "Kết quả OCR của MinerU (tệp <tên>.mineru.json do tools/ocr-mineru.ps1 tạo) → trang như PdfText.extractWithOcr trả về: mỗi trang là mảng { str, x, y, w } kèm lines [{ text, x0, y0, x1, y1 }], tables [{ x0, y0, x1, y1, rows: [[{ x0, x1,…"
+  },
+  {
+   "id": "js/domain/blocks/mineru-blocks.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 121,
+   "exports": [
+    "MineruBlocks"
+   ],
+   "desc": "Trang từ kết quả OCR MinerU (MineruPages.toPages) → khối đoạn / bảng như .docx (ReportBlocks.blocksOf) hoặc dòng chữ có toạ độ, cho bộ đọc BBTN cũ của TI, TU, MC, DCL, CSV, KH, KK. MinerU đã tách sẵn ô bảng nên không dựng lại bảng từ…"
   },
   {
    "id": "js/domain/types/mba/factory.js",
@@ -1032,7 +1044,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "TI",
-   "lines": 241,
+   "lines": 249,
    "exports": [
     "TiImportReport"
    ],
@@ -1218,7 +1230,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "KH",
-   "lines": 375,
+   "lines": 383,
    "exports": [
     "KhImportReport"
    ],
@@ -1294,7 +1306,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MC",
-   "lines": 388,
+   "lines": 389,
    "exports": [
     "McImportReport"
    ],
@@ -1381,7 +1393,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "DCL",
-   "lines": 164,
+   "lines": 175,
    "exports": [
     "DclImportReport"
    ],
@@ -1595,7 +1607,7 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 387,
+   "lines": 388,
    "exports": [
     "PdfText"
    ],
@@ -2047,7 +2059,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 595,
+   "lines": 611,
    "exports": [
     "ImportReportUI"
    ],
@@ -2625,6 +2637,7 @@
    "dir": "ti",
    "features": [
     "importReport",
+    "ocrSidecar",
     "qltn"
    ],
    "variants": [
@@ -2643,6 +2656,7 @@
    "dir": "tu",
    "features": [
     "importReport",
+    "ocrSidecar",
     "qltn"
    ],
    "variants": [
@@ -2666,6 +2680,7 @@
    "dir": "kh",
    "features": [
     "importReport",
+    "ocrSidecar",
     "qltn"
    ],
    "variants": [
@@ -2689,6 +2704,7 @@
    "dir": "mc",
    "features": [
     "importReport",
+    "ocrSidecar",
     "qltn"
    ],
    "variants": [
@@ -2706,7 +2722,8 @@
    "label": "Dao cách ly, dao tiếp địa",
    "dir": "dcl",
    "features": [
-    "importReport"
+    "importReport",
+    "ocrSidecar"
    ],
    "variants": [
     {
@@ -2723,7 +2740,8 @@
    "label": "Chống sét van",
    "dir": "csv",
    "features": [
-    "importReport"
+    "importReport",
+    "ocrSidecar"
    ],
    "variants": [
     {
@@ -2740,7 +2758,8 @@
    "label": "Kháng điện khô",
    "dir": "kk",
    "features": [
-    "importReport"
+    "importReport",
+    "ocrSidecar"
    ],
    "variants": [
     {
@@ -3483,6 +3502,11 @@
    "kind": "uses"
   },
   {
+   "from": "js/domain/blocks/report-blocks.js",
+   "to": "js/domain/blocks/mineru-blocks.js",
+   "kind": "uses"
+  },
+  {
    "from": "js/domain/bushing-hitachi.js",
    "to": "js/domain/common.js",
    "kind": "uses"
@@ -3846,6 +3870,11 @@
    "from": "js/domain/types/kh/evaluate.js",
    "to": "type:KH",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/kh/import-report.js",
+   "to": "js/domain/blocks/mineru-blocks.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/kh/import-report.js",
@@ -4556,6 +4585,11 @@
    "from": "js/domain/types/mc/evaluate.js",
    "to": "type:MC",
    "kind": "belongs"
+  },
+  {
+   "from": "js/domain/types/mc/import-report.js",
+   "to": "js/domain/blocks/mineru-blocks.js",
+   "kind": "uses"
   },
   {
    "from": "js/domain/types/mc/import-report.js",

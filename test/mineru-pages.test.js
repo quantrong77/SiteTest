@@ -44,6 +44,7 @@ test('công thức → chữ thường: nhiệt độ, ký hiệu, tiêu đề t
   assert.equal(f('t = 30^{0}C'), 't = 30°C');
   assert.equal(f('t = 38\\ ^{\\circ} C'), 't = 38°C');
   assert.equal(f('\\Omega'), 'Ω');
+  assert.equal(f('22.000:\\sqrt{3} / 110:\\sqrt 3'), '22.000:√3/110:√3');
   assert.equal(f('U_{AO}/U_{AmO}'), 'UAO/UAmO');
   assert.equal(f('U _ { \\mathrm { B m O } } / U _ { \\mathrm { b a } }'), 'UBmO/Uba');
   assert.equal(f('\\Delta K_{\\max} (\\%)'), 'Δ Kmax (%)');
@@ -112,11 +113,6 @@ test('đọc tệp kèm: đúng mã băm → trang; sai mã băm hoặc tệp h�
   assert.equal(r.pages[0].lines[0].text, 'Dòng giả');
   await assert.rejects(io.PdfText.readSidecar(pdf, sidecarOf('a.mineru.json', 'PDF khác')), /mã băm không khớp/);
   await assert.rejects(io.PdfText.readSidecar(pdf, fakeFile('a.mineru.json', '{')), /hỏng/);
-});
-
-test('chỉ loại có chức năng ocrSidecar nhận tệp kèm', () => {
-  assert.equal(ctx.EquipmentTypes.feature('MBA', 'ocrSidecar'), true);
-  ['TI', 'TU', 'MC'].forEach(t => assert.equal(ctx.EquipmentTypes.feature(t, 'ocrSidecar'), false, t));
 });
 
 test('đề mục kế tiếp bị gán làm tiêu đề bảng phía trên: vẫn đứng sau bảng', () => {

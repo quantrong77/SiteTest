@@ -68,7 +68,7 @@
   EquipmentTypes.register({
     code: 'MC', label: 'Máy cắt', classCode: 'MC',
     // chưa có: số liệu xuất xưởng. File TM1800: js/domain/types/mc/import-tm1800.js
-    features: { qltn: true, importReport: true },
+    features: { qltn: true, importReport: true, ocrSidecar: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'sf6', label: 'Máy cắt SF6 ≥110 kV', qd1901: 'Điều 12 Bảng 19 mục II' }],
     cycleMatrix,

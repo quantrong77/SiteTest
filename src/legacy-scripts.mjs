@@ -50,6 +50,7 @@ export default [
   'js/domain/blocks/report-blocks.js',
   'js/domain/blocks/import-common.js',
   'js/domain/blocks/mineru-pages.js',
+  'js/domain/blocks/mineru-blocks.js',
   'js/domain/types/mba/factory.js',
   'js/domain/types/mba/schema.js',
   'js/domain/types/mba/model3d-map.js',

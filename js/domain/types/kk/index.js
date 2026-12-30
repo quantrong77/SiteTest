@@ -37,7 +37,7 @@
 
   EquipmentTypes.register({
     code: 'KK', label: 'Kháng điện khô', classCode: 'KK',
-    features: { importReport: true },
+    features: { importReport: true, ocrSidecar: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [
       { id: 'ki', label: 'Kháng hạn dòng (pha A, B, C)', qd1901: 'Điều 16 Bảng 27' },

@@ -23,6 +23,8 @@
     s = s.replace(/\\(?:mathrm|mathbf|mathit|text|textrm|operatorname)\s*\{([^{}]*)\}/g, (m, t) => (/^\s*\S(\s+\S)*\s*$/.test(t) ? t.replace(/\s+/g, '') : t));
     // dấu độ viết thành số mũ: "30^{0}C", "^{\circ}", "^o"
     s = s.replace(/\^\s*(?:\{\s*(?:\\circ|0|o)\s*\}|\\circ|[0o](?=\s*C\b))/g, '°');
+    // căn bậc hai của tỷ số TU: "110:\sqrt{3}", "\sqrt 3" → "√3"
+    s = s.replace(/\\sqrt\s*(?:\{([^{}]*)\})?/g, (m, t) => '√' + (t || '').trim()).replace(/√\s+/g, '√');
     s = s.replace(/\\([A-Za-z]+)/g, (m, n) => (SYMBOL[n] !== undefined ? SYMBOL[n] : '')).replace(/\\([%#&_$])/g, '$1').replace(/\\[,;:! ]?/g, ' ');
     return s.replace(/\s*[_^]\s*(?:\{\s*)?/g, '').replace(/\s*\}/g, '').replace(/[{$]/g, '').replace(/\s*\/\s*/g, '/').replace(/(\d)\s*,\s+(\d)/g, '$1,$2').replace(/\s*°\s*(?=C\b)/g, '°').replace(/\s+/g, ' ').trim();
   }
@@ -119,7 +121,7 @@
       // y của mảng chữ tính từ đáy trang (như lớp chữ PDF), y của lines / tables tính từ đỉnh trang
       lines.forEach(l => words.push({ str: l.text, x: l.x0, y: H - l.y1, w: l.x1 - l.x0 }));
       tables.forEach(t => t.rows.forEach(r => r.forEach(c => { if (c.text) words.push({ str: c.text, x: c.x0 + 6, y: H - c.y1, w: c.x1 - c.x0 - 12 }); })));
-      return Object.assign(words, { lines, tables, pageWidth: W, pageHeight: H, scanned: true });
+      return Object.assign(words, { lines, tables, pageWidth: W, pageHeight: H, scanned: true, mineru: true });
     });
   }
 

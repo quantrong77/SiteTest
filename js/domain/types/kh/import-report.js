@@ -65,7 +65,7 @@
   // ---------------------------------------------------------------- đề mục kết quả (số thứ tự có thể không có: BBTN app xuất)
   const SECS = [
     ['visual', /^(?:\d+\.\s*)?Kiểm tra bên ngoài\s*\(Visual/i], ['ir', /^(?:\d+\.\s*)?Đo điện trở cách điện\s*\(Measurement of insulation/i],
-    ['bushing', /^(?:\d+\.\s*)?Trị số tgδ các sứ/i], ['wtgd', /^(?:\d+\.\s*)?Trị số tgδ các cuộn dây/i],
+    ['bushing', /^(?:\d+\.\s*)?(?:Trị số tgδ các sứ|Trị số(?!.*(?:quy đổi|corrected)).*\(\s*tgδ of (?:the )?bushings)/i], ['wtgd', /^(?:\d+\.\s*)?(?:Trị số tgδ các cuộn dây|Trị số(?!.*(?:quy đổi|corrected)).*\(\s*tgδ of (?:the )?windings)/i],
     ['dcr', /^(?:\d+\.\s*)?Điện trở một chiều các cuộn dây/i], ['imp', /^(?:\d+\.\s*)?Đo trở kháng/i],
     ['moisture', /^(?:\d+\.\s*)?Đo hàm lượng ẩm/i], ['bct', /^(?:\d+\.\s*)?Kiểm tra biến dòng chân sứ/i],
     ['end', /THIẾT\s+BỊ\s+THÍ\s+NGHIỆM|Testing instruments|^\(\(END\)\)$/i],
@@ -90,6 +90,13 @@
         if (uCx) cols.push({ k: 'u', cx: uCx });
         return;
       }
+      // OCR MinerU: tiêu đề liền chỉ số trong một ô (R15", R60", R600", Kht)
+      const rx = l.chunks.map(c => ({ m: str(c.t).match(/^(R\s*(15|60|600)|K\s*ht|PI)\b/i), cx: c.cx })).filter(x => x.m);
+      if (rx.filter(x => x.m[2]).length >= 2) {
+        cols = rx.map(x => ({ k: x.m[2] ? `r${x.m[2]}` : /^K/i.test(x.m[1]) ? 'kht' : 'pi', cx: x.cx }));
+        if (uCx) cols.push({ k: 'u', cx: uCx });
+        return;
+      }
       // chỉ số dưới của tiêu đề (R₁₅ R₆₀ R₆₀₀ Kₕₜ) là dòng riêng: "15 60 600 ht"
       if (l.chunks.some(c => c.t === 'ht') || (l.chunks.length && l.chunks.every(c => /^(15|60|600|ht|'')$/.test(str(c.t))))) return;
       if (/^Lõi từ\s*-\s*Gông từ/i.test(t)) row = 'cc';
@@ -107,7 +114,7 @@
   }
 
   // 3. Sứ: cột A B C N + U đo + sơ đồ đo; hàng theo nhãn trái gần nhất. U / sơ đồ gộp 2 hàng (tgδ + C) → theo nhóm lõi–ty sứ / ty sứ–vỏ
-  const B_LABEL = [['type', /^Kiểu loại/i], ['manuf', /^Hãng sản xuất/i], ['serial', /^Số chế tạo/i], ['tgd', /^tgδ/i], ['c1', /^C1\b/i], ['c2', /^C2\b/i], ['r', /^Rcđ/i]];
+  const B_LABEL = [['type', /^Kiểu loại/i], ['manuf', /^Hãng sản xuất/i], ['serial', /^Số chế tạo/i], ['tgd', /^tgδ/i], ['c1', /^C1\b/i], ['c2', /^C2\b/i], ['r', /^Rc[đd]/i]];
   function bushingTable(lines, v) {
     const hdr = lines.find(l => l.chunks.filter(c => COLS4.includes(c.t)).length >= 2);
     if (!hdr) return;
@@ -243,7 +250,7 @@
     if (sec.visual) { const t = plain(sec.visual); if (t) v['visual.text'] = t; }
     if (sec.ir) { const ls = measured('ir'); tempOf(ls, 'ir.t'); irTable(ls, v); }
     if (sec.bushing) {
-      const ls = measured('bushing', t => { const m = t.match(/loại sứ\s*:\s*([A-Za-z]+)/i); if (m && KhSchema.BTYPES.includes(m[1].toUpperCase())) v['b.btype'] = m[1].toUpperCase(); });
+      const ls = measured('bushing', t => { const m = t.match(/loại\s+s\S+\s*:\s*([A-Za-z]+)/i); if (m && KhSchema.BTYPES.includes(m[1].toUpperCase())) v['b.btype'] = m[1].toUpperCase(); });
       tempOf(ls, 'b.t'); bushingTable(ls, v);
     }
     if (sec.wtgd) { const ls = measured('wtgd'); tempOf(ls, 'wtgd.t'); wtgdTable(ls, v); }
@@ -352,6 +359,7 @@
 
   // PDF (trang = mảng { str, x, y, w } từ PdfText): dòng theo toạ độ, bỏ đầu / chân trang lặp lại
   function linesOf(pages) {
+    if (window.MineruBlocks && MineruBlocks.is(pages)) return MineruBlocks.lines(pages, 'BIÊN BẢN THÍ NGHIỆM KHÁNG DẦU');
     const byPage = (pages || []).map(p => ReportBlocks.pdfLines(p));
     const edge = ls => ls.filter((l, k) => k < 3 || k >= ls.length - 2);
     const seen = {};

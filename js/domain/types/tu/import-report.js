@@ -250,7 +250,7 @@
   }
   // PDF (trang = mảng { str, x, y, w } từ PdfText): dựng khối rồi đọc như .docx
   function readPdf(pages, fileName, opts) {
-    const blocks = ReportBlocks.blocksOfPdf(pages);
+    const blocks = ReportBlocks.blocksOfPdf(pages, { title: 'BIÊN BẢN THÍ NGHIỆM BIẾN ĐIỆN ÁP' });
     if (!isTu(blocks)) throw new Error(`${fileName}: không phải BBTN biến điện áp (không thấy "BIÊN BẢN THÍ NGHIỆM BIẾN ĐIỆN ÁP")`);
     const out = parse(blocks, fileName);
     if (opts && opts.ocr) out.warnings.push('PDF scan: số liệu đọc qua OCR có thể sai chữ số hoặc lệch cột — soát kỹ từng bảng.');

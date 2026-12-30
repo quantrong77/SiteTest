@@ -47,7 +47,7 @@
 
   EquipmentTypes.register({
     code: 'DCL', label: 'Dao cách ly, dao tiếp địa', classCode: 'DCL',
-    features: { importReport: true },
+    features: { importReport: true, ocrSidecar: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'std', label: 'Dao cách ly, dao tiếp địa', qd1901: 'Điều 13 Bảng 22' }],
     cycleMatrix,

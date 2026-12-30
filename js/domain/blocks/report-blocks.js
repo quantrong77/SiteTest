@@ -1,7 +1,7 @@
 // Dựng lại BBTN (.docx hoặc PDF) thành dãy khối đoạn / bảng để bộ đọc BBTN cũ của từng loại thiết bị nhận dạng theo nội dung
 // (TI, TU). Hàm thuần, không truy cập trình duyệt (DocxTemplate truyền vào; PDF là mảng { str, x, y, w } từ PdfText).
 //   blocksOf(tpl)               → [{ type: 'p', text } | { type: 'table', rows: [[ô]] }] (ô: các đoạn nối bằng xuống dòng)
-//   blocksOfPdf(pages, { hdr }) → như trên, dựng từ toạ độ chữ
+//   blocksOfPdf(pages, { hdr, title }) → như trên, dựng từ toạ độ chữ (title: tiêu đề biên bản của loại, dùng khi OCR MinerU sót trang 1)
 (function () {
   'use strict';
 
@@ -74,6 +74,7 @@
 
   // opts.hdr: chữ tiêu đề bảng riêng của loại thiết bị (thêm vào HDR_BASE), vd TU "Usơ cấp", "Nhà chế tạo"
   function blocksOfPdf(pages, opts) {
+    if (window.MineruBlocks && MineruBlocks.is(pages)) return MineruBlocks.blocks(pages, opts && opts.title); // OCR MinerU đã tách sẵn ô bảng
     const HDR = opts && opts.hdr ? new RegExp(`${HDR_BASE.source.slice(0, -1)}|${opts.hdr.source})`, 'i') : HDR_BASE;
     const linesByPage = (pages || []).map(pdfLines);
     // đầu / chân trang: dòng nằm trong 3 dòng đầu hoặc 2 dòng cuối trang và lặp ở ≥ 2 trang (tên hàng bảng như "1S1-1S2"

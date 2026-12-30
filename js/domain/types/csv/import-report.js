@@ -121,7 +121,7 @@
     return parse(blocks, fileName);
   }
   function readPdf(pages, fileName, opts) {
-    const blocks = ReportBlocks.blocksOfPdf(pages, { hdr: HDR });
+    const blocks = ReportBlocks.blocksOfPdf(pages, { hdr: HDR, title: 'BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM CHỐNG SÉT VAN' });
     if (!isMine(blocks)) throw new Error(`${fileName}: không phải BBTN chống sét van (không thấy "BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM CHỐNG SÉT VAN")`);
     const out = parse(blocks, fileName);
     if (opts && opts.ocr) out.warnings.push('PDF scan: số liệu đọc qua OCR có thể sai chữ số hoặc lệch cột — soát kỹ từng bảng.');

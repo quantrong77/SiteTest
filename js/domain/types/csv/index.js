@@ -45,7 +45,7 @@
 
   EquipmentTypes.register({
     code: 'CSV', label: 'Chống sét van', classCode: 'CSV',
-    features: { importReport: true },
+    features: { importReport: true, ocrSidecar: true },
     units: ['single'], groupKind: 'SET_3P',
     variants: [{ id: 'zno', label: 'Chống sét van không khe hở', qd1901: 'Điều 15 Bảng 26 mục II' }],
     cycleMatrix,

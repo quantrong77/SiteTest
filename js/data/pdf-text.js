@@ -210,11 +210,12 @@
 
   // OCR từng trang chưa có lớp chữ (hoặc lớp chữ hỏng); PDF.js dựng ảnh, Tesseract.js nhận dạng ngay trên trình duyệt.
   // opts.force: OCR lại mọi trang, bỏ lớp chữ có sẵn; opts.tables = false: không tách lưới bảng
+  // opts.only: chỉ OCR các trang này (số thứ tự từ 0)
   // opts.ready: { pages, engine } đã OCR sẵn ngoài app (readSidecar) — dùng thay Tesseract khi PDF có trang cần OCR
   async function extractWithOcr(file, onProgress, options) {
     const opts = options || {};
     const pages = await readTextPages(file);
-    const missing = pages.map((page, index) => (!page.length || opts.force || poorTextLayer(page) ? index : -1)).filter(index => index >= 0);
+    const missing = pages.map((page, index) => ((!opts.only || opts.only.includes(index)) && (!page.length || opts.force || poorTextLayer(page)) ? index : -1)).filter(index => index >= 0);
     const replaced = missing.filter(index => pages[index].length).length;
     if (!missing.length) return { pages, ocrPages: 0, replacedPages: 0, confidence: null };
     if (opts.ready) return { pages: opts.ready.pages, ocrPages: missing.length, replacedPages: replaced, confidence: null, engine: opts.ready.engine };

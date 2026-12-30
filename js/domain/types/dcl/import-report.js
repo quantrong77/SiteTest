@@ -31,9 +31,11 @@
   const PH = ['A', 'B', 'C'];
   const last = n => r => (r.length > n ? r.slice(-n) : null);
 
+  const AUX_HDR = /Hàng kẹp|Clamps/i;
+
   function parse(blocks, fileName) {
     const v = {}, warnings = [];
-    let sec = null, headDone = false, visualNext = false, auxPh = '';
+    let sec = null, headDone = false, visualNext = false, auxPh = '', auxHead = {};
     const tables = { op: [], ir: [], rc: [], motor: [], aux: [] };
     const hvText = [], sums = {};
     const put = (k, x) => { x = str(x); if (x && x !== '/' && x !== '-') v[k] = x; };
@@ -45,7 +47,16 @@
           // BBTN PDF: phần kết quả có thể dính vào cuối bảng trang 1
           return;
         }
-        if (sec === 'aux') tables.aux.push({ ph: auxPh, rows: b.rows });
+        if (sec === 'aux') {
+          // OCR MinerU có khi bỏ sót dòng "- Pha B" giữa hai bảng: bảng có tiêu đề thứ hai trên cùng trang là của pha kế tiếp
+          const headed = b.page !== undefined && b.rows.some(r => r.some(c => AUX_HDR.test(c)));
+          if (headed && auxPh && auxPh !== 'C' && auxHead.ph === auxPh && auxHead.page === b.page) {
+            auxPh = PH[PH.indexOf(auxPh) + 1];
+            warnings.push(`OCR không đọc được nhãn pha của một bảng tiếp điểm phụ — đã đọc là pha ${auxPh}, soát lại.`);
+          }
+          if (headed) auxHead = { ph: auxPh, page: b.page };
+          tables.aux.push({ ph: auxPh, rows: b.rows });
+        }
         else if (tables[sec]) tables[sec].push(...b.rows);
         return;
       }
@@ -54,7 +65,7 @@
       const hit = SECS.find(([, re]) => re.test(t));
       if (hit) {
         sec = hit[0]; visualNext = sec === 'visual';
-        const tm = sec === 'ir' && t.match(/t\s*=\s*([-\d.,]+)\s*o?\s*C/i); if (tm) v['ir.t'] = tm[1];
+        const tm = sec === 'ir' && t.match(/t\s*=\s*([-\d.,]+)\s*[o°º]?\s*C/i); if (tm) v['ir.t'] = tm[1];
         return;
       }
       if (sec === 'visual' && visualNext) { v['visual.text'] = t; visualNext = false; return; }
@@ -87,7 +98,7 @@
     // 7. Tiếp điểm phụ: Hàng kẹp | Tiếp điểm | Điện trở; bảng nối trang (không tiêu đề) thuộc pha đang đọc
     const aux = { '': [], A: [], B: [], C: [] };
     tables.aux.forEach(tb => tb.rows.forEach(r => {
-      if (r.some(c => /Hàng kẹp|Clamps/i.test(c))) return;
+      if (r.some(c => AUX_HDR.test(c))) return;
       const cells = r.map(str);
       // dấu trang của PDF ("((END))"), hàng trống: bỏ
       if (cells.length < 3 || cells.some(c => /^\(\(.*\)\)$/.test(c)) || !cells.slice(-3).some(Boolean)) return;
@@ -153,7 +164,7 @@
     return parse(blocks, fileName);
   }
   function readPdf(pages, fileName, opts) {
-    const blocks = ReportBlocks.blocksOfPdf(pages, { hdr: HDR });
+    const blocks = ReportBlocks.blocksOfPdf(pages, { hdr: HDR, title: 'BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM DAO CÁCH LY' });
     if (!isMine(blocks)) throw new Error(`${fileName}: không phải BBTN dao cách ly (không thấy "BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM DAO CÁCH LY")`);
     const out = parse(blocks, fileName);
     if (opts && opts.ocr) out.warnings.push('PDF scan: số liệu đọc qua OCR có thể sai chữ số hoặc lệch cột — soát kỹ từng bảng.');

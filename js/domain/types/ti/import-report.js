@@ -16,7 +16,7 @@
 
   // Dựng khối từ .docx / PDF: khối dùng chung js/domain/blocks/report-blocks.js (TI, TU)
   const blocksOf = tpl => ReportBlocks.blocksOf(tpl);
-  const blocksOfPdf = pages => ReportBlocks.blocksOfPdf(pages);
+  const blocksOfPdf = pages => ReportBlocks.blocksOfPdf(pages, { title: 'BIÊN BẢN THÍ NGHIỆM BIẾN DÒNG ĐIỆN' });
 
   // ---------------------------------------------------------------- trang 1
   const HEAD = [
@@ -74,7 +74,7 @@
     ['pol', /^Kiểm tra ký hiệu đầu cực/i], ['ratio', /^Tỷ số biến/i], ['dcr', /^Điện trở một chiều/i], ['hv', /^Thí nghiệm điện thế xoay chiều/i],
     ['end', /^THI[ẾE]T\s+B[ỊI]\s+TH[ÍI]\s+NGHI[ỆE]M|Testing instruments/i],
   ];
-  const T_OF = /t\s*=\s*([-\d.,]+)\s*o?\s*C/i;
+  const T_OF = /t\s*=\s*([-\d.,]+)\s*[o°º]?\s*C/i;
 
   function parse(blocks, fileName) {
     const v = {}, cfg = EquipmentTypes.get('TI').defaultCfg(), warnings = [], sumEval = {};
@@ -85,6 +85,7 @@
     const put = (k, x) => { x = str(x); if (x && x !== '/' && x !== '-') v[k] = x; };
     const tgdSeen = { 'tgd.s1': new Set(), 'tgd.s2': new Set() };
     let visualNext = false;
+    const exSeen = new Set();
 
     blocks.forEach(b => {
       if (b.type === 'p') {
@@ -131,7 +132,7 @@
         const k = /^Sơ cấp/i.test(l) ? 'p' : (l.match(/^Thứ cấp\s*(\d)/i) || [])[1] ? `w${l.match(/^Thứ cấp\s*(\d)/i)[1]}` : null;
         if (!k || r.length < 4) return;
         if (k !== 'p') seeW(+k.slice(1));
-        lbl[k] = l;
+        lbl[k] = l.replace(/\)\s*\((?:Pri|\d\s*(?:st|nd|rd|th)).*$/i, ')'); // OCR nối liền nhãn tiếng Anh
         PH.forEach((ph, i) => put(`ti.ir.${k}.${ph}`, first(r[1 + i])));
       });
       if (sec === 'tgd') rows.forEach(r => {
@@ -153,6 +154,13 @@
           if (!m || !exPhase) return;
           const w = +m[1];
           seeW(w);
+          // OCR MinerU có khi bỏ sót dòng "+ Pha B": cuộn đã đọc xuất hiện lại là bảng của pha kế tiếp, không ghi đè pha trước
+          if (b.page !== undefined && exSeen.has(exPhase + w)) {
+            if (exPhase === 'C') return;
+            exPhase = PH[PH.indexOf(exPhase) + 1];
+            warnings.push(`OCR không đọc được nhãn pha của một bảng từ hóa — đã đọc là pha ${exPhase}, soát lại.`);
+          }
+          exSeen.add(exPhase + w);
           (exPend || []).forEach((x, i) => { if (i < 4) put(`ti.ex.${exPhase}.w${w}u.p${i + 1}`, first(x)); });
           r.slice(1).forEach((x, i) => { if (i < 4) put(`ti.ex.${exPhase}.w${w}i.p${i + 1}`, first(x)); });
           exPend = null;

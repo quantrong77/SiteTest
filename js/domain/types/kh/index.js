@@ -60,7 +60,7 @@
   EquipmentTypes.register({
     code: 'KH', label: 'Kháng điện dầu', classCode: 'KH',
     // chưa có: số liệu xuất xưởng, nhập BBTN cũ, nhập file máy đo, hướng dẫn đo. Phiếu QLTN: js/domain/types/kh/qltn.js
-    features: { qltn: true, importReport: true },
+    features: { qltn: true, importReport: true, ocrSidecar: true },
     units: ['single'], groupKind: 'BANK_1P',
     variants: [{ id: '3p', label: 'Kháng 3 pha chung một máy' }, { id: 'bank', label: 'Tổ 3 máy 1 pha rời (mỗi máy một BBTN)' }],
     cycleMatrix,

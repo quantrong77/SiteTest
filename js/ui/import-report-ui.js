@@ -225,6 +225,21 @@
 
   // Loại thiết bị nhận kết quả OCR MinerU (.mineru.json) đi kèm PDF
   const sidecarOk = A => EquipmentTypes.feature(A.type.code, 'ocrSidecar');
+  // MinerU có khi bỏ sót bảng thông tin chung ở trang 1: đọc bù riêng trang đó bằng OCR của app, chỉ điền ô còn thiếu
+  async function fillHead(T, f, parsed, onProgress) {
+    const v = parsed.state.v, blank = k => !String(v[k] || '').trim();
+    if (!blank('meta.serial') && !blank('meta.date')) return;
+    let got = 0;
+    try {
+      const x = await PdfText.extractWithOcr(f, onProgress, { force: true, only: [0] });
+      if (x.pages[0].tables) x.pages[0].mineru = true; // OCR theo ô của app cùng dạng trang với MinerU: đọc thẳng theo ô bảng
+      const head = T.importPdfReport(x.pages.slice(0, 1), f.name, { ocr: true }).state.v;
+      Object.keys(head).filter(k => /^meta\./.test(k) && blank(k) && String(head[k] || '').trim()).forEach(k => { v[k] = head[k]; got++; });
+    } catch (e) { console.warn('Đọc bù trang 1 lỗi', e); }
+    parsed.warnings = parsed.warnings.filter(w => !(/^Không đọc được số chế tạo/.test(w) && !blank('meta.serial')) && !(/^Không đọc được ngày/.test(w) && Common.isoDate(v['meta.date'])));
+    if (got) parsed.warnings.unshift(`MinerU bỏ sót thông tin chung ở trang 1: ${got} ô được đọc bù bằng OCR của app, kém chính xác hơn — soát kỹ số chế tạo, ngày thí nghiệm.`);
+  }
+
   async function readFiles(files, A) {
     const side = MineruPages.pair(files), useSide = sidecarOk(A);
     if (!useSide && (side.of.size || side.alone.length)) A.toast(`${A.type.label} chưa dùng tệp .mineru.json — đọc PDF như bình thường`, 'warn');
@@ -275,6 +290,7 @@
           it.ocrPages = extracted.ocrPages;
           it.ocrConfidence = extracted.confidence;
           if (it.ocrPages) engine = extracted.engine || 'tesseract';
+          if (extracted.engine) await fillHead(T, f, parsed, onProgress);
           if (it.sideNote) parsed.warnings.unshift(it.sideNote);
           if (extracted.engine) parsed.warnings.push('Đọc từ kết quả OCR MinerU (.mineru.json). Soát lại từng trường theo PDF gốc.');
           else if (it.ocrPages) {
