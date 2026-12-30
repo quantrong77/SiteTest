@@ -47,6 +47,8 @@
   // Giữ mã lỗi của Supabase Auth để giao diện diễn giải thành thông báo dễ hiểu
   const authChk = ({ data, error }) => { if (error) throw Object.assign(new Error(error.message), { code: error.code, status: error.status }); return data; };
 
+  // Vai trò lần trước của tài khoản trên máy này: chỉ để hiện đúng trang khi hỏi vai trò bị lỗi mạng (quyền thật do CSDL kiểm)
+  const LS_ROLE = 'bbtn-mba.lastRole';
   async function refreshUser() {
     if (!client) return null;
     const { data } = await client.auth.getSession();
@@ -55,7 +57,9 @@
     if (user) {
       const meta = user.user_metadata || {};
       const r = await client.from('app_users').select('role, full_name, avatar_url').eq('user_id', user.id).maybeSingle();
-      const row = r.data || {};
+      let row = r.data || {};
+      if (r.error) { const last = LocalStore.getJSON(LS_ROLE, null); if (last && last.id === user.id) row = last; }
+      else LocalStore.setJSON(LS_ROLE, { id: user.id, role: row.role || 'none', full_name: row.full_name || null, avatar_url: row.avatar_url || null });
       role = row.role || 'none';
       profile = {
         email: user.email,
@@ -217,7 +221,7 @@
   async function saveField(pack, state, status, opts = {}) {
     if (!pack.session.test_date) throw new Error('Thiếu/không đọc được ngày thí nghiệm (dd/mm/yyyy)');
     const appState = JSON.parse(JSON.stringify(state));
-    delete appState.db;
+    delete appState.db; delete appState.sig; // chỉ dùng trên máy này
     const ids = await ensureEquipment(pack.refs, state.cfg.bayId || null, state.cfg.eqClaim || null);
     const equipmentId = ids[pack.mainRef];
     const session = Object.assign({}, pack.session, { app_state: appState });
@@ -322,7 +326,10 @@
   }
   async function downloadDoc(path) { return chk(await need().storage.from(BUCKET).download(path)); }
 
-  const listSessions = async () => chk(await need().from('v_session_list').select('*').order('test_date', { ascending: false }).limit(500));
+  // max: chỉ cần các lần gần nhất (trang chính); không có → đọc hết theo trang (trước đây cắt ở 500, biên bản cũ hơn không tìm thấy)
+  const listSessions = async max => (max
+    ? chk(await need().from('v_session_list').select('*').order('test_date', { ascending: false }).order('id').limit(max))
+    : pageAll(() => need().from('v_session_list').select('*').order('test_date', { ascending: false }).order('id')));
   // Số liệu xuất xưởng: các lần thí nghiệm FAT; số liệu đo của một lần (kèm số chế tạo / loại / vị trí của thiết bị)
   // Supabase trả tối đa 1000 dòng mỗi lần (limit lớn hơn vẫn bị cắt, không báo lỗi): danh sách có thể dài thì đọc theo trang (pageAll),
   // sắp xếp kèm id để các trang không trùng / sót dòng

@@ -40,3 +40,16 @@ test('chữ trạng thái giai đoạn', () => {
   assert.equal(F.phaseText('done'), 'Hiện trường đã báo xong');
   assert.equal(F.phaseText(null), 'Chưa giao hiện trường');
 });
+
+test('biên bản đã sửa từ lần lưu gần nhất: hỏi trước khi thay', () => {
+  const st = { v: { 'meta.serial': 'GIA-1', 'ir.a': '5' }, cfg: {}, db: { sessionId: 's' } };
+  assert.equal(F.dirty(st), false, 'biên bản cũ chưa có dấu, đã lưu CSDL');
+  st.sig = F.sig(st);
+  assert.equal(F.dirty(st), false);
+  st.v['ir.b'] = '';
+  assert.equal(F.dirty(st), false, 'ô trống không tính');
+  st.v['ir.a'] = '6';
+  assert.equal(F.dirty(st), true);
+  assert.equal(F.dirty({ v: { 'ir.a': '5' }, cfg: {} }), true, 'chưa lưu CSDL, có số');
+  assert.equal(F.dirty({ v: { 'meta.date': '01/01/2026' }, cfg: {} }), false);
+});

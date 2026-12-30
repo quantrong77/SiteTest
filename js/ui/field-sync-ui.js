@@ -15,7 +15,13 @@
   const store = Object.assign({ dev: '', s: {} }, LocalStore.getJSON(LS, {}));
   if (!store.dev) store.dev = Math.random().toString(36).slice(2, 10);
   store.s = store.s || {};
-  const save = () => { LocalStore.setJSON(LS, store); };
+  // Trình duyệt không cho ghi (đầy bộ nhớ, chế độ riêng tư): báo ngay — số chỉ còn trong tab đang mở, đóng tab là mất
+  let saveFailed = false;
+  const save = () => {
+    const ok = LocalStore.setJSON(LS, store);
+    if (!ok && !saveFailed) Notify.show({ type: 'error', title: 'Máy không lưu được số chờ gửi', msg: 'Bộ nhớ trình duyệt đầy hoặc bị chặn. Đừng đóng trang cho tới khi thanh trạng thái báo “Đã gửi hết”.', timeout: 0 });
+    saveFailed = !ok;
+  };
   let seq = 0;
   const mkCid = () => `${store.dev}-${Date.now().toString(36)}-${(++seq).toString(36)}`;
 
@@ -28,9 +34,10 @@
 
   // ---------------------------------------------------------------- hàng chờ
   // Biên bản trên máy → ô khác lần trước vào hàng chờ. Ô có khóa CSDL không nhận: ghi lỗi một lần, không gửi.
+  let replacing = false; // đang thay biên bản bằng bản lấy từ CSDL: base đã mới, biên bản còn cũ → không so
   function capture() {
     const S = active();
-    if (!S) return;
+    if (!S || replacing) return;
     const d = FieldSync.diff(S.base, FieldSync.snapshot(App.state));
     if (!d.edits.length && !d.bad.length) return;
     FieldSync.enqueue(S, d.edits, mkCid);
@@ -67,6 +74,8 @@
     if (!S) return;
     capture();
     const res = await DB.fieldPull(S.sid, S.rev);
+    // đã mở biên bản khác trong lúc chờ mạng: bỏ kết quả (rev giữ nguyên, lần sau lấy lại) — không ghi số phiếu này vào biên bản kia
+    if (active() !== S) return;
     capture(); // ô vừa gõ trong lúc chờ mạng: vào hàng chờ trước khi ghi số người khác
     const r = FieldSync.afterPull(S, res);
     U.pulledAt = Date.now();
@@ -74,7 +83,8 @@
     if (r.full && r.state) {
       // văn phòng mở lại (hoặc máy quá cũ): nạp lại cả biên bản, giữ trang đang xem
       const page = App.currentSection();
-      App.openState(r.state, Object.assign({}, App.state.db, { fieldRev: S.rev }));
+      replacing = true;
+      try { App.openState(r.state, Object.assign({}, App.state.db, { fieldRev: S.rev })); } finally { replacing = false; }
       S.base = FieldSync.snapshot(App.state);
       save();
       App.go(page);
@@ -176,13 +186,14 @@
     const S = active();
     if (!S || !list || !list.length) return;
     S.files = S.files || [];
+    const eq = (App.state.db && App.state.db.equipmentId) || null; // lúc gửi có thể đang mở biên bản khác
     let n = 0;
     for (const raw of Array.from(list)) {
       if (raw.size > MAX_FILE) { App.toast(`${raw.name}: lớn hơn 25 MB, không gửi.`, 'warn'); continue; }
       const f = await shrink(raw), id = mkCid();
       try { await FileStore.put('fsync-' + id, { name: f.name, type: f.type, bytes: await f.arrayBuffer() }); }
       catch (e) { App.toast(`Không giữ được ${raw.name} trên máy: ${e.message}`, true); continue; }
-      S.files.push({ id, name: f.name, type: f.type || '', size: f.size, kind: FieldSync.fileKind(f.type), path: FieldSync.filePath(S.sid, f.name, new Date(), id), err: '' });
+      S.files.push({ id, name: f.name, type: f.type || '', size: f.size, kind: FieldSync.fileKind(f.type), path: FieldSync.filePath(S.sid, f.name, new Date(), id), eq, err: '' });
       n++;
     }
     save(); updateBar();
@@ -191,12 +202,12 @@
   async function pushFiles(sid) {
     const S = store.s[sid];
     if (!S || !(S.files || []).length) return;
-    const eq = (App.state.db && App.state.db.sessionId === sid && App.state.db.equipmentId) || null;
+    const curEq = (App.state.db && App.state.db.sessionId === sid && App.state.db.equipmentId) || null;
     for (const f of S.files.slice()) {
       const rec = await FileStore.get('fsync-' + f.id);
       if (!rec) { S.files = S.files.filter(x => x !== f); save(); continue; }
       try {
-        await DB.fieldUpload(sid, eq, f.path, f.name, f.kind, new Blob([rec.bytes], { type: rec.type || f.type || 'application/octet-stream' }));
+        await DB.fieldUpload(sid, f.eq || curEq, f.path, f.name, f.kind, new Blob([rec.bytes], { type: rec.type || f.type || 'application/octet-stream' }));
       } catch (e) {
         if (/fetch|network|Failed|timeout/i.test(e.message || '')) throw e;
         f.err = e.message || 'Không gửi được'; save(); continue;
@@ -273,14 +284,11 @@
   async function openJob(id) {
     if (activeId() === id) { App.go('field'); return; }
     const job = (U.jobs || []).find(j => j.id === id) || {};
-    const st = App.state, hasLocal = Object.keys(FieldTrip.dataOf(st).v).some(k => !/^meta\.(date|time|reason)$/.test(k));
-    if (hasLocal && !(st.db && st.db.sessionId)) {
-      const ok = await AppDialog.confirm('Biên bản đang mở trên máy này chưa lưu lên CSDL. Mở phiếu hiện trường sẽ thay biên bản đó trên máy. Tiếp tục?', { ok: 'Mở phiếu', title: 'Mở phiếu hiện trường' });
-      if (!ok) return;
-    }
+    if (!(await App.confirmReplace('Mở phiếu hiện trường', 'Mở phiếu'))) return;
     let res;
     try { res = await DB.fieldPull(id, 0); } catch (e) { App.toast('Không mở được phiếu: ' + e.message, true); return; }
     if (!res || res.ok === false) { App.toast((res && res.message) || 'Không mở được phiếu', true); return; }
+    capture(); // số vừa gõ ở phiếu đang mở: vào hàng chờ trước khi thay biên bản
     let S = store.s[id], state;
     if (S && (S.queue.length || S.conflicts.length)) state = FieldSync.afterPull(S, res).state; // số chưa gửi của lần trước giữ nguyên
     else { S = store.s[id] = FieldSync.create(id, res.rev, res.app_state); S.phase = res.phase; S.status = res.status; state = res.app_state; }
@@ -293,14 +301,25 @@
     App.toast(`Đã mở ${[job.substation, job.bay, job.serial_no].filter(Boolean).join(' · ') || 'phiếu hiện trường'}. Số nhập được gửi từng ô.`);
   }
 
+  // Gom ô vừa gõ, chờ lượt gửi đang chạy (nếu có) rồi gửi hết
+  async function sendAll() {
+    capture();
+    for (let i = 0; U.busy && i < 100; i++) await new Promise(r => setTimeout(r, 150));
+    await tick(true);
+  }
   async function finish() {
     const S = active();
     if (!S) return;
-    await tick(true);
+    await sendAll();
+    if (active() !== S) return;
     const why = FieldSync.finishBlock(S);
     if (why) { App.toast(why, 'warn'); return; }
     const ok = await AppDialog.confirm('Báo xong hiện trường? Văn phòng sẽ lấy số về để soát và lưu. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.', { ok: 'Báo xong', title: 'Xong hiện trường' });
-    if (!ok) return;
+    if (!ok || active() !== S) return;
+    // trong lúc hỏi có thể có số mới (gõ dở, người khác gửi): gửi nốt, còn vướng thì không báo xong
+    await sendAll();
+    const late = active() === S ? FieldSync.finishBlock(S) : 'Đã mở biên bản khác, chưa báo xong.';
+    if (late) { App.toast(late, 'warn'); return; }
     try {
       const r = await DB.fieldSetPhase(S.sid, 'done');
       if (r && r.ok === false) { App.toast(r.message || 'Không báo xong được', true); return; }
@@ -395,5 +414,5 @@
   });
 
   const resetJobs = () => { U.jobs = null; };
-  window.FieldSyncUI = { jobsHTML, afterRender, changed, tick, resetJobs, get store() { return store; } };
+  window.FieldSyncUI = { jobsHTML, afterRender, changed, capture, tick, resetJobs, get store() { return store; } };
 })();
