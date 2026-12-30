@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const { worst, toNum, ok, fmt, findGrid } = Common;
+  const { toNum, ok, fmt, findGrid } = Common;
   const REF = {
     dcl: 'QĐ 1901 Điều 13 Bảng 22',
     ir: 'QĐ 1901 Điều 13 (sơ cấp – đất, giữa các cực ≥1000 MΩ, Mêgômmet ≥2500 V; mạch điều khiển ≥2 MΩ, 500 V)',
@@ -132,31 +132,12 @@
         meas: `${ns.map(x => fmt(x, 2)).join(' / ')} Ω`, limit: `≤ ${fmt(auxMax, 0)} Ω (${typeB ? 'loại 200 mA' : 'loại 2–10 A'})`, status: m <= auxMax + 1e-9 ? 'pass' : 'fail', basis: R.aux, keys: [k] });
     });
 
-    // Tổng hợp theo hạng mục
-    const sec = {};
-    for (let i = findings.length - 1; i >= 0; i--) if (Report.isSkipped(state, findings[i].sec)) findings.splice(i, 1);
-    schema.sections.forEach(s => { sec[s.id] = { status: null, counts: { pass: 0, warn: 0, fail: 0, missing: 0, info: 0 } }; });
-    findings.forEach(f => { const S = sec[f.sec]; if (!S) return; S.counts[f.status]++; S.status = worst(S.status, f.status); });
-    Object.values(sec).forEach(S => {
-      S.text = !S.status ? '' : S.status === 'fail' ? 'Không đạt' : S.status === 'warn' ? 'Cần xem xét' : S.status === 'missing' ? 'Thiếu dữ liệu' : 'Đạt';
-    });
-    schema.sections.forEach(s => { if (Report.isSkipped(state, s.id)) Object.assign(sec[s.id], { skipped: true, text: 'Không thực hiện' }); });
-    return { calc, findings, sec, notes, xx };
+    return { calc, findings, sec: TypeCommon.sections(state, schema, findings), notes, xx };
   }
 
-  function autoConclusion(res, schema) {
-    const by = st => schema.sections.filter(s => res.sec[s.id] && res.sec[s.id].status === st).map(s => `${s.no}. ${s.title}`);
-    const failed = by('fail'), warned = by('warn'), missing = by('missing');
-    if (!schema.sections.some(s => res.sec[s.id] && res.sec[s.id].status)) return '';
-    const parts = [];
-    if (failed.length) parts.push(`Hạng mục chưa đạt: ${failed.join('; ')}. Đề nghị kiểm tra, thí nghiệm bổ sung và báo cáo người có thẩm quyền xem xét trước khi đóng điện.`);
-    if (warned.length) parts.push(`Hạng mục cần theo dõi/xem xét: ${warned.join('; ')}.`);
-    if (missing.length) parts.push(`Hạng mục còn thiếu dữ liệu đánh giá: ${missing.join('; ')}.`);
-    if (!failed.length && !warned.length && !missing.length) parts.push('Các hạng mục đã kiểm định, thí nghiệm đạt tiêu chuẩn theo QĐ 1901/QĐ-EVNNPT.');
-    const own = Criteria.changedText('DCL');
-    if (own) parts.push(own);
-    return parts.join(' ');
-  }
+  const autoConclusion = (res, schema) => TypeCommon.conclusion(res, schema, {
+    code: 'DCL', passed: 'Các hạng mục đã kiểm định, thí nghiệm đạt tiêu chuẩn theo QĐ 1901/QĐ-EVNNPT.',
+  });
 
   window.DclEvaluate = { evaluate, autoConclusion, hvTest, HV_TABLE, REF };
 })();

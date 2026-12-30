@@ -177,17 +177,7 @@
       }
     }
 
-    const fallback = tpl.bodyPara(INSTRUMENTS);
-    Object.keys(HEADINGS).reverse().forEach(id => {
-      const list = blocks[id];
-      if (!list || !list.length) return;
-      const el = tpl.bodyPara(HEADINGS[id]);
-      if (el) { tpl.insertBlocksAfter(el, list); return; }
-      const s = schema.sections.find(x => x.id === id);
-      const title = p(`${s ? s.title : id}:`, { bold: true, keepNext: true });
-      if (fallback) tpl.insertBlocksBefore(fallback, [title].concat(list)); else tpl.appendBlocks([title].concat(list));
-      miss.push(`đề mục "${s ? s.title : id}" (đã chèn trước phần thiết bị thí nghiệm)`);
-    });
+    TypeCommon.placeBlocks(tpl, { heads: HEADINGS, blocks, before: INSTRUMENTS, p, titleOf: TypeCommon.titleIn(schema), miss });
     return { cells, miss };
   }
 

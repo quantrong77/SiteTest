@@ -3,16 +3,13 @@
 // Số liệu máy khác trong tổ nhập để so sánh (R một chiều, trở kháng) không lưu vào máy này. Hàm thuần: không gọi Supabase.
 (function () {
   'use strict';
-  const { RANK, toNum, ok, str, findGrid, kindOf, isoDate } = Common;
+  const { toNum, ok, str, findGrid } = Common;
 
   function fieldRows(state, res, schema, opts = {}) {
     state = Report.performed(state, schema, {});
     const v = state.v, cfg = state.cfg;
     const unit = schema.unit || '';
-    const statusOf = {};
-    res.findings.forEach(f => (f.keys || []).forEach(k => {
-      if (!statusOf[k] || RANK[f.status] > RANK[statusOf[k]]) statusOf[k] = f.status;
-    }));
+    const statusOf = TypeCommon.statusByKey(res.findings);
     const serial = str(v['meta.serial']);
     if (!serial) throw new Error('Chưa nhập số chế tạo (thông tin chung)');
     const rated = {
@@ -89,19 +86,8 @@
       }));
     });
 
-    const amb = toNum(v['meta.ambT']);
-    const session = {
-      kind: kindOf(v['meta.reason']), test_date: isoDate(v['meta.date']), report_no: (state.imported && state.imported.reportNo) || null, reason: str(v['meta.reason']) || null,
-      ambient_temp_c: ok(amb) ? amb : null, humidity_pct: ok(toNum(v['meta.hum'])) ? toNum(v['meta.hum']) : null,
-      source: state.imported ? 'manual' : 'field_app', ...(state.imported ? { source_file: state.imported.file || null } : {}), template_code: 'KH',
-      conclusion: str(v['meta.conclusion']) || KhEvaluate.autoConclusion(res, schema, state) || null, remark: str(v['meta.remark']) || null,
-      summary: Object.fromEntries(Object.entries(res.sec).map(([k, s]) => [k, { status: s.status, text: s.text, counts: s.counts }])),
-    };
-    const findings = res.findings.map(f => ({
-      section: f.sec, item: f.item, location: f.loc || null, measured: f.meas || null, converted: f.conv || null, reference: f.ref || null,
-      deviation: f.dev || null, limit_text: f.limit || null, status: f.status, basis: f.basis || null, note: f.note || null,
-    }));
-    return { mainRef: key, refs, rows, session, findings };
+    const session = TypeCommon.sessionOf(state, res, 'KH', KhEvaluate.autoConclusion(res, schema));
+    return { mainRef: key, refs, rows, session, findings: TypeCommon.findingRows(res) };
   }
 
   window.KhRows = { fieldRows };

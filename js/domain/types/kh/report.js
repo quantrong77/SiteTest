@@ -224,16 +224,7 @@
     }
 
     // chèn bảng: theo thứ tự ngược để đề mục sau không bị dời khi tìm
-    const fallback = tpl.bodyPara(INSTRUMENTS);
-    Object.keys(HEADINGS).reverse().forEach(id => {
-      const list = blocks[id];
-      if (!list || !list.length) return;
-      const el = tpl.bodyPara(HEADINGS[id]);
-      if (el) { tpl.insertBlocksAfter(el, list); return; }
-      const title = p(`${HEAD_NAMES[id]}:`, { bold: true, keepNext: true });
-      if (fallback) tpl.insertBlocksBefore(fallback, [title].concat(list)); else tpl.appendBlocks([title].concat(list));
-      miss.push(`đề mục "${HEAD_NAMES[id]}" (đã chèn trước phần thiết bị thí nghiệm)`);
-    });
+    TypeCommon.placeBlocks(tpl, { heads: HEADINGS, blocks, before: INSTRUMENTS, p, titleOf: id => HEAD_NAMES[id], miss });
     return { cells, miss };
   }
 
