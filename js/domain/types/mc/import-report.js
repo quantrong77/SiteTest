@@ -218,7 +218,7 @@
       ['c', /^Thời gian đóng/i], ['pir', /^Thời gian tham gia của điện trở đóng trước/i], ['co', /^Thời gian tiếp xúc trong chu trình CO/i],
       ['dead', /^Thời gian ngừng tiếp xúc/i],
       ['g_in', /trong 1 pha|\(Diff\. time in phase\)/i], ['g_ph', /giữa các pha|\(Diff\. time between phases\)/i],
-      ['s_o1', new RegExp(`^Cuộn cắt ${T1} \\(Open|^Cắt \\(Open`, 'i')], ['s_o2', new RegExp(`^Cuộn cắt ${T2} \\(Open`, 'i')], ['s_c', /^(?:Cuộn )?Đóng \(Close/i], ['s_pir', /^Điện trở đóng trước \(PIR\)/i],
+      ['s_o1', new RegExp(`^Cuộn cắt ${T1} \\(Open|^Cắt \\(Open`, 'i')], ['s_o2', new RegExp(`^Cuộn cắt ${T2} \\(Open`, 'i')], ['s_c', /^(?:Cuộn )?Đóng(?:\s*\d)?\s*\(Close/i], ['s_pir', /^Điện trở đóng trước \(PIR\)/i],
     ]);
     const sfT = sec.sf6 && readTable(sec.sf6, [
       ['p', /^Áp lực khí SF6/i], ['ppm', /^Độ ẩm khí.*ppm/i], ['dew', /^Độ ẩm khí.*(?:0F|°C|ºC|oC)|^Nhiệt độ điểm sương/i], ['pur', /^Độ tinh khiết/i],

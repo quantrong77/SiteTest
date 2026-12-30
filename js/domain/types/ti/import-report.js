@@ -74,7 +74,7 @@
     ['pol', /^Kiểm tra ký hiệu đầu cực/i], ['ratio', /^Tỷ số biến/i], ['dcr', /^Điện trở một chiều/i], ['hv', /^Thí nghiệm điện thế xoay chiều/i],
     ['end', /^THI[ẾE]T\s+B[ỊI]\s+TH[ÍI]\s+NGHI[ỆE]M|Testing instruments/i],
   ];
-  const T_OF = /t\s*=\s*([-\d.,]+)\s*o?\s*C/i;
+  const T_OF = /t\s*=\s*([-\d.,]+)\s*[o°º]?\s*C/i;
 
   function parse(blocks, fileName) {
     const v = {}, cfg = EquipmentTypes.get('TI').defaultCfg(), warnings = [], sumEval = {};

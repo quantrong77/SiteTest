@@ -80,7 +80,7 @@
   // ---------------------------------------------------------------- đề mục kết quả
   const SECS = [['visual', /^Kiểm tra bên ngoài/i], ['ir', /^Đo điện trở cách điện/i], ['dcr', /^(Đo\s+)?Điện trở một chiều/i], ['imp', /^Đo trở kháng/i],
     ['end', /^THI[ẾE]T\s+B[ỊI]\s+TH[ÍI]\s+NGHI[ỆE]M|Testing instruments/i]];
-  const T_OF = /t\s*=\s*([-\d.,]+)\s*o?\s*C/i;
+  const T_OF = /t\s*=\s*([-\d.,]+)\s*[o°º]?\s*C/i;
   const tapLabel = i => Array.from({ length: i + 1 }, (_, j) => `T${j + 1}`).join('+');
   const firstLine = s => str(String(s).split('\n')[0]);
 

@@ -54,7 +54,7 @@
       const hit = SECS.find(([, re]) => re.test(t));
       if (hit) {
         sec = hit[0]; visualNext = sec === 'visual';
-        const tm = sec === 'ir' && t.match(/t\s*=\s*([-\d.,]+)\s*o?\s*C/i); if (tm) v['ir.t'] = tm[1];
+        const tm = sec === 'ir' && t.match(/t\s*=\s*([-\d.,]+)\s*[o°º]?\s*C/i); if (tm) v['ir.t'] = tm[1];
         return;
       }
       if (sec === 'visual' && visualNext) { v['visual.text'] = t; visualNext = false; return; }
