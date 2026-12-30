@@ -62,10 +62,19 @@
   const secOf = () => { if (secOfSchema !== schema) { secOfSchema = schema; secOfFn = Common.sectionOfKey(schema); } return secOfFn; };
   // Chạy một thao tác sửa số liệu (nhập file, điền tự động, xóa…) và ghi một bước hoàn tác cho mỗi hạng mục bị đổi
   async function track(label, fn) {
+    if (fieldLocked(true)) return undefined;
     const before = EditHistory.snapshot(state);
     try { return await fn(); } finally { EditHistory.record(label, before, state, secOf(), T().attSections); updateEditTools(); }
   }
+  // Phiếu hiện trường đã báo xong (hoặc biên bản đã chốt): CSDL không nhận thêm số của người hiện trường → khóa nhập
+  let lockToldAt = 0;
+  function fieldLocked(tell) {
+    const why = window.FieldSyncUI && FieldSyncUI.locked ? FieldSyncUI.locked() : '';
+    if (why && tell && Date.now() - lockToldAt > 4000) { lockToldAt = Date.now(); toast(why, 'warn'); }
+    return !!why;
+  }
   function undoSection(sec) {
+    if (fieldLocked(true)) return;
     const st = EditHistory.undo(sec, state);
     if (!st) return;
     editStart = null;
@@ -950,7 +959,7 @@
     else if (step === 'eval') body = findingsHTML(s.id);
     else if (s.id === 'shortCircuit') body = AppendixUI.shortCircuitHTML(App) + `<div class="wf-sum" data-fsum="${s.id}"></div>`;
     else {
-      body = trendAlertHTML(s.id) + (U.intro ? U.intro(s.id, App) : '') + (U.sectionTools ? U.sectionTools(s.id, App) : '');
+      body = hiddenHTML(s.id) + trendAlertHTML(s.id) + (U.intro ? U.intro(s.id, App) : '') + (U.sectionTools ? U.sectionTools(s.id, App) : '');
       if (s.fields) body += '<div class="fields">' + s.fields.map(f => sectionField(f)).join('') + '</div>';
       (s.grids || []).forEach(g => { body += gridHTML(g); });
       (s.groups || []).forEach(gr => {
@@ -990,6 +999,16 @@
     return custom || fieldHTML(f);
   }
 
+  // Ghi tay "Đạt" cho hạng mục tự động Không đạt: bắt buộc lý do (lưu cùng biên bản, không ghi vào BBTN)
+  function sumWhyHTML(s) {
+    const t = String((state.sum.why || {})[s.id] || '');
+    return `<input class="sum-why" data-sumwhy="${s.id}" value="${esc(t)}" placeholder="Lý do (bắt buộc)" aria-invalid="${t ? 'false' : 'true'}" aria-label="Lý do ghi Đạt khi đánh giá tự động Không đạt — hạng mục ${esc(String(s.no))}" autocomplete="off">`;
+  }
+  // Số đã nhập nhưng hàng không còn trên biểu mẫu (đổi cuộn đặt OLTC, giảm số cuộn…): báo ngay trong hạng mục
+  function hiddenHTML(secId) {
+    const n = FinalCheck.hiddenCells(schema, secId, state.v).length;
+    return n ? `<div class="callout warn" data-notip>Có <b>${n} ô</b> đã nhập không nằm trên biểu mẫu với cấu hình đang chọn: không đánh giá, không xuất BBTN. Số vẫn lưu trong biên bản, nếu vừa đổi cấu hình thì chọn lại cấu hình trước để xem.</div>` : '';
+  }
   function renderSummary() {
     let h = headHTML('Σ', 'Tổng hợp & kết luận', stepText('f6'));
     h += Tip.hint('Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản.', 'Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.');
@@ -1005,7 +1024,7 @@
         <td><span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span></td>
         ${(() => { const c = FindingKind.counts(byKind.standard.filter(f => f.sec === s.id)), tl = byKind.trend.filter(f => f.sec === s.id), tb = tl.filter(f => f.trendFail).length;
           return `<td class="num">${c.pass} / ${c.warn} / ${c.fail} / ${c.missing}</td><td class="num">${tl.length ? `${tl.length - tb} / ${tb ? `<b class="t-fail">${tb}</b>` : 0}` : '—'}</td>`; })()}
-        <td><select data-sumev="${s.id}" aria-label="Ghi vào BBTN — hạng mục ${esc(String(s.no))}. ${esc(s.title)}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select></td></tr>`;
+        <td><select data-sumev="${s.id}" aria-label="Ghi vào BBTN — hạng mục ${esc(String(s.no))}. ${esc(s.title)}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select>${FinalCheck.needsReason(S.status, ev) ? sumWhyHTML(s) : ''}</td></tr>`;
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
@@ -1527,6 +1546,8 @@
   async function onInput(e) {
     const el = e.target;
     if (activePdfReview && !pdfDirty && el.closest && el.closest('.pdf-review-form')) { pdfDirty = true; updatePdfToolbar(); }
+    const D = el.dataset;
+    if ((D.k || D.g || D.hk || D.lbl || D.skipsec || D.cfg || D.fxo || D.dtslide !== undefined || D.sumtick || D.sumev !== undefined || D.sumwhy) && fieldLocked(true)) { if (e.type === 'change') renderMain(); return; }
     if (el.dataset.dtslide !== undefined) { onDtSlide(el, e); return; }
     if (el.dataset.k) {
       const val = el.dataset.dt !== undefined ? dtFromInput(el) : el.value;
@@ -1659,7 +1680,19 @@
     } else if (el.dataset.sumtick) {
       state.sum.tick[el.dataset.sumtick] = el.checked; persist();
     } else if (el.dataset.sumev !== undefined && e.type === 'change') {
-      state.sum.ev[el.dataset.sumev] = el.value; persist();
+      const id = el.dataset.sumev;
+      state.sum.ev[id] = el.value; persist();
+      if (FinalCheck.needsReason((res.sec[id] || {}).status, el.value)) {
+        renderMain();
+        const w = $(`#main [data-sumwhy="${CSS.escape(id)}"]`);
+        if (w) w.focus();
+      } else { const w = $(`#main [data-sumwhy="${CSS.escape(id)}"]`); if (w) renderMain(); }
+    } else if (el.dataset.sumwhy) {
+      state.sum.why = state.sum.why || {};
+      const t = el.value.trim();
+      if (t) state.sum.why[el.dataset.sumwhy] = t; else delete state.sum.why[el.dataset.sumwhy];
+      el.setAttribute('aria-invalid', t ? 'false' : 'true');
+      persist();
     }
   }
   function onSerialChange() {
@@ -1687,6 +1720,13 @@
     try { rated = await DB.equipmentRated(T().classCode, sn); } catch (_) { return; } // mất mạng: giữ cấu hình hiện tại
     const w = rated && rated.oltc_winding;
     if (!['HV', 'MV'].includes(w) || w === state.cfg.oltcWinding || String(state.v['meta.serial'] || '').trim() !== sn) return;
+    // đã nhập số theo cấu hình đang chọn: đổi sẽ ẩn các ô đó → hỏi trước
+    const rec = state, next = T().buildSchema(Object.assign({}, state.cfg, { oltcWinding: w }));
+    const hide = FinalCheck.hiddenCells(next, null, state.v).length - FinalCheck.hiddenCells(schema, null, state.v).length;
+    if (hide > 0) {
+      const yes = await AppDialog.confirm(`CSDL ghi máy ${sn} có bộ điều áp ở cuộn ${w === 'MV' ? 'trung áp' : 'cao áp'}, biên bản đang chọn cuộn ${w === 'MV' ? 'cao áp' : 'trung áp'}. Đổi theo CSDL thì ${hide} ô đã nhập không còn trên biểu mẫu (số vẫn giữ).`, { ok: 'Đổi theo CSDL', cancel: 'Giữ như biên bản', title: 'Cuộn đặt OLTC' });
+      if (!yes || state !== rec || state.cfg.oltcWinding === w) return;
+    }
     state.cfg.oltcWinding = w;
     schema = T().buildSchema(state.cfg); recompute(); renderMain(); persist();
     toast(`Máy ${sn} trong CSDL có bộ điều áp ở cuộn ${w === 'MV' ? 'trung áp' : 'cao áp'} — đã chọn theo CSDL (đổi ở mục 0 nếu cần)`, 'info');

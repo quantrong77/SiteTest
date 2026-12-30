@@ -16,6 +16,8 @@
 .kv dd { margin: 0; }
 .summary-table td, .summary-table th { padding: 7px 8px; }
 .summary-table select { border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 3px 6px; }
+.summary-table .sum-why { display: block; width: 100%; min-width: 150px; margin-top: 4px; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.summary-table .sum-why[aria-invalid="true"] { border-color: var(--fail); }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
 .tabs button { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-md); padding: 4px 10px; font-size: var(--fs-xs); cursor: pointer; }
 .tabs button.on { background: var(--accent); color: var(--on-dark); border-color: var(--accent); }

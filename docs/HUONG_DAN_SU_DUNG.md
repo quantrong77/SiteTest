@@ -241,7 +241,7 @@ Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè đư
 
      ![Thanh Phiếu hiện trường báo 1 ô xung đột: số của bạn, số trên CSDL, người nhập và giờ; nút Giữ số của tôi, Lấy số trên CSDL](img/33-ht-xung-dot.webp)
 
-5. Nhập xong, bấm **Xong hiện trường**. Nút chỉ chạy khi đã gửi hết ô, ảnh, file và không còn ô xung đột. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.
+5. Nhập xong, bấm **Xong hiện trường**. Nút chỉ chạy khi đã gửi hết ô, ảnh, file và không còn ô xung đột. Sau khi báo xong, các ô nhập trên máy hiện trường bị khóa; muốn nhập thêm phải nhờ văn phòng mở lại.
 
 ### Lấy số về và chốt (bước 6–7)
 
@@ -251,6 +251,8 @@ Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè đư
    ![Trang chính văn phòng, mục Biên bản đang ở hiện trường: tình trạng, số lượt nhập, giờ cập nhật, người được giao; nút Mở xem ở văn phòng, Nhập như hiện trường](img/30-ht-tien-do.webp)
 
 7. Đối chiếu, đánh giá, **Lưu & chốt (final)**, xuất BBTN như thường.
+
+Khi bấm **Lưu & chốt** hoặc **Xong hiện trường**, app liệt kê hạng mục Không đạt, thiếu dữ liệu, chưa nhập và ô không phải số. Bạn vẫn chốt hoặc báo xong được. Riêng hạng mục tự động Không đạt mà ghi tay **Đạt** ở trang Tổng hợp & kết luận thì phải ghi lý do trước khi chốt; lý do lưu cùng biên bản, không in vào BBTN.
 
 ## `PH` Phiếu hiện trường (Google Sheet)
 

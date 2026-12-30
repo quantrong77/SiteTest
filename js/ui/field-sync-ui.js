@@ -77,7 +77,8 @@
     // đã mở biên bản khác trong lúc chờ mạng: bỏ kết quả (rev giữ nguyên, lần sau lấy lại) — không ghi số phiếu này vào biên bản kia
     if (active() !== S) return;
     capture(); // ô vừa gõ trong lúc chờ mạng: vào hàng chờ trước khi ghi số người khác
-    const r = FieldSync.afterPull(S, res);
+    const wasLocked = locked(), r = FieldSync.afterPull(S, res);
+    if (locked() !== wasLocked) U.pendingRender = true; // văn phòng / người khác báo xong, mở lại: vẽ lại để khóa / mở ô nhập
     U.pulledAt = Date.now();
     U.got = 0;
     if (r.full && r.state) {
@@ -319,7 +320,9 @@
     if (why) { App.toast(why, 'warn'); return; }
     const held = Object.keys(S.hold || {});
     if (held.length) App.toast(`Văn phòng cần chọn lại cấu hình: ${held.map(keyLabel).join('; ')}`, 'warn');
-    const ok = await AppDialog.confirm('Báo xong hiện trường? Văn phòng sẽ lấy số về để soát và lưu. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.', { ok: 'Báo xong', title: 'Xong hiện trường' });
+    App.recompute();
+    const lines = FinalCheck.fieldLines(FinalCheck.review(App.state, App.res, App.schema));
+    const ok = await AppDialog.confirm(`${lines.length ? `Còn điểm cần xem:\n${lines.map(x => `– ${x}`).join('\n')}\n\n` : ''}Báo xong hiện trường? Văn phòng sẽ lấy số về để soát và lưu. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.`, { ok: 'Báo xong', title: 'Xong hiện trường' });
     if (!ok || active() !== S) return;
     // trong lúc hỏi có thể có số mới (gõ dở, người khác gửi): gửi nốt, còn vướng thì không báo xong
     await sendAll();
@@ -331,7 +334,7 @@
       S.phase = 'done'; save();
       U.jobs = null;
       App.toast('Đã báo xong hiện trường.');
-      updateBar();
+      App.render();
     } catch (e) { App.toast('Không báo xong được: ' + e.message, true); }
   }
 
@@ -400,8 +403,19 @@
     const bar = document.querySelector('#main [data-fs-bar]');
     if (bar) { const h = barBody(); if (h) bar.innerHTML = h; else bar.remove(); }
   }
+  // Người hiện trường không nhập thêm được khi đã báo xong (văn phòng vẫn nhập được) hoặc biên bản đã chốt → lý do, '' = nhập được
+  function locked() {
+    const S = active();
+    if (!S) return '';
+    if (S.status && S.status !== 'draft') return 'Biên bản đã chốt: không nhập thêm.';
+    if (S.phase && S.phase !== 'open' && !DB.canEdit()) return 'Đã báo xong hiện trường: nhờ văn phòng mở lại để nhập thêm.';
+    return '';
+  }
   // app gọi sau mỗi lần vẽ trang
   function afterRender(current, main) {
+    if (current !== 'home' && main && locked()) {
+      main.querySelectorAll('[data-k], [data-g], [data-cfg], [data-skipsec], [data-hk], [data-lbl], [data-fxo], [data-sumev], [data-sumtick], [data-sumwhy]').forEach(el => { if ('disabled' in el) el.disabled = true; });
+    }
     if (current === 'home' || !active() || !main) return;
     if (main.querySelector('[data-fs-bar]')) return;
     const host = main.querySelector('.pdf-review-form') || main;
@@ -435,5 +449,5 @@
   });
 
   const resetJobs = () => { U.jobs = null; };
-  window.FieldSyncUI = { jobsHTML, afterRender, changed, capture, tick, resetJobs, get store() { return store; } };
+  window.FieldSyncUI = { locked, jobsHTML, afterRender, changed, capture, tick, resetJobs, get store() { return store; } };
 })();

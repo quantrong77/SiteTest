@@ -44,6 +44,7 @@ export default [
   'js/domain/dfr-winding.js',
   'js/domain/vn-number.js',
   'js/domain/field-entry.js',
+  'js/domain/final-check.js',
   'js/domain/field-sheet.js',
   'js/domain/field-trip.js',
   'js/domain/field-sync.js',

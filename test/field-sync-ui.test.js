@@ -25,9 +25,10 @@ function setup(opts = {}) {
     addEventListener() {},
     LocalStore: { getJSON: (k, d) => (mem.has(k) ? JSON.parse(mem.get(k)) : d), setJSON: (k, v) => { if (opts.full) return false; mem.set(k, JSON.stringify(v)); return true; } },
     Notify: { show: o => log.notify.push(o) },
-    AppDialog: { confirm: async () => { if (ctx.onConfirm) ctx.onConfirm(); return true; } },
+    AppDialog: { confirm: async m => { log.ask = m; if (ctx.onConfirm) ctx.onConfirm(); return true; } },
     FileStore: { put: async (k, v) => { mem.set(k, v); }, get: async k => mem.get(k), del: async k => { mem.delete(k); } },
     Common: { isTempSerial: () => false },
+    FinalCheck: { review: () => ({}), fieldLines: () => ['Chưa nhập: 3. Hạng mục giả'] },
   };
   ctx.window = ctx;
   ctx.App = {
@@ -140,4 +141,19 @@ test('cấu hình đổi ở hiện trường: CSDL cũ thì báo chưa gửi, C
   await t.ctx.FieldSyncUI.tick(true);
   assert.equal(t.ctx.App.state.cfg.hvMeas, 'SER');
   assert.equal(built, true, 'biểu mẫu dựng lại theo cấu hình mới');
+});
+
+test('báo xong: hộp hỏi liệt kê hạng mục chưa nhập; báo xong rồi thì khóa nhập với người hiện trường, văn phòng vẫn nhập được', async () => {
+  const t = setup();
+  await t.open('A');
+  assert.equal(t.ctx.FieldSyncUI.locked(), '');
+  t.click({ fs: 'finish' });
+  await tickUntil(() => t.log.phase.length);
+  assert.match(t.log.ask, /Chưa nhập: 3\. Hạng mục giả/);
+  await tickUntil(() => t.S('A').phase === 'done');
+  assert.match(t.ctx.FieldSyncUI.locked(), /báo xong/);
+  t.ctx.DB.canEdit = () => true;
+  assert.equal(t.ctx.FieldSyncUI.locked(), '');
+  t.S('A').status = 'final';
+  assert.match(t.ctx.FieldSyncUI.locked(), /chốt/);
 });

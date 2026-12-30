@@ -233,6 +233,15 @@
       } else if (act === 'dbSave' || act === 'dbSaveFinal' || act === 'dbSaveAsNew') {
         const st = App.state, asNew = act === 'dbSaveAsNew';
         App.recompute();
+        if (act === 'dbSaveFinal') {
+          const chk = FinalCheck.review(st, App.res, App.schema), lines = FinalCheck.finalLines(chk);
+          if (chk.needReason.length) {
+            busy = false; App.go('summary');
+            Notify.show({ type: 'warn', title: 'Chưa chốt', msg: `Ghi lý do cho hạng mục ghi tay Đạt trong khi đánh giá tự động Không đạt: ${chk.needReason.map(s => `${s.no}. ${s.title}`).join('; ')}.` });
+            return;
+          }
+          if (lines.length && !(await AppDialog.confirm(`Biên bản còn điểm cần xem:\n${lines.map(x => `– ${x}`).join('\n')}\n\nVẫn chốt?`, { ok: 'Vẫn chốt', cancel: 'Quay lại soát', title: 'Soát trước khi chốt' }))) return;
+        }
         const sig = FieldTrip.sig(st); // số tại lúc lưu; ô gõ thêm trong lúc chờ CSDL vẫn tính là chưa lưu
         const serial = String(st.v['meta.serial'] || '').trim(), date = Common.isoDate(st.v['meta.date']);
         // Lưu thành biên bản mới: đã có bản cùng ngày → bắt buộc chọn lần khác trong ngày (có lý do) hoặc thay thế bản cũ

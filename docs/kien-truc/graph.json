@@ -62,6 +62,7 @@
   "js/domain/dfr-winding.js",
   "js/domain/vn-number.js",
   "js/domain/field-entry.js",
+  "js/domain/final-check.js",
   "js/domain/field-sheet.js",
   "js/domain/field-trip.js",
   "js/domain/field-sync.js",
@@ -634,6 +635,17 @@
     "FieldEntry"
    ],
    "desc": "Nhập hiện trường (màn hình nhỏ): danh sách các ô số cần nhập của một hạng mục, theo thứ tự đi từng ô. Bỏ ô tự tính (calc), ô gợi ý tự tính (auto — vẫn sửa được ở trang đầy đủ), ô chữ / lựa chọn, ô không áp dụng (skip). order: 'row' —…"
+  },
+  {
+   "id": "js/domain/final-check.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 78,
+   "exports": [
+    "FinalCheck"
+   ],
+   "desc": "Soát trước khi chốt biên bản (văn phòng) và trước khi báo xong hiện trường: hạng mục Không đạt, thiếu dữ liệu, chưa nhập, ô không phải số, đánh giá ghi tay khác đánh giá tự động. Chỉ liệt kê để người làm quyết định; không đổi kết quả…"
   },
   {
    "id": "js/domain/field-sheet.js",
@@ -1918,7 +1930,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 439,
+   "lines": 453,
    "exports": [
     "FieldSyncUI"
    ],
@@ -1929,7 +1941,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 349,
+   "lines": 358,
    "exports": [
     "DbUI"
    ],
@@ -2457,7 +2469,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2351,
+   "lines": 2391,
    "exports": [
     "App"
    ],
@@ -3603,6 +3615,16 @@
   {
    "from": "js/domain/field-sheet.js",
    "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/final-check.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/final-check.js",
+   "to": "js/domain/field-entry.js",
    "kind": "uses"
   },
   {
@@ -5402,6 +5424,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/domain/final-check.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/domain/finding-kind.js",
    "kind": "uses"
   },
@@ -5932,6 +5959,11 @@
   },
   {
    "from": "js/ui/db-ui.js",
+   "to": "js/domain/final-check.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
    "to": "js/domain/records.js",
    "kind": "uses"
   },
@@ -6148,6 +6180,11 @@
   {
    "from": "js/ui/field-sync-ui.js",
    "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/domain/final-check.js",
    "kind": "uses"
   },
   {
