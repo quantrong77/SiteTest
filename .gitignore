@@ -4,6 +4,9 @@ js/embedded.js
 *.xlsx
 *.xlsm
 *.pdf
+# kết quả OCR MinerU của BBTN scan (tools/ocr-mineru.ps1): chứa số liệu thật
+*.mineru.json
+*.mineru.json.tmp
 ~$*
 
 # Cấu hình kết nối Supabase của từng máy (mẫu: js/config.example.js)
