@@ -101,8 +101,9 @@
     else if (/bien dong chan su|bushing type current/.test(f)) out.sec = 'bct';
     else if (/dieu ap duoi tai|on.?load tap/.test(f)) out.sec = 'oltc';
     else if (/quet dap ung|sfra|ham luong am|dirana|thiet bi phu tro|thiet bi thi nghiem|testing instrument/.test(f)) out.sec = 'other';
-    const kv = (f.match(/(?:su phia|phia|cuon day [a-z ]*?the)\s*(\d{2,3})\s*k?v/) || [])[1];
+    const kv = (f.match(/(?:su phia|phia|cuon day [a-z ]*?the|\bsu[rx]?\s*xuyen)\s*(\d{2,3})\s*k?v/) || [])[1];
     if (kv) out.side = sideOfKv(Number(kv), volts);
+    else if (/\bsu[rx]?\s*xuyen trung tinh|neutral bushing/.test(f)) out.side = 'mv'; // cột N nằm ở biểu mẫu phía trung áp
     if (/cao the|h\.?\s?v\.? winding/.test(f)) out.side = 'hv';
     else if (/trung the|m\.?\s?v\.? winding/.test(f)) out.side = 'mv';
     else if (/ha the|l\.?\s?v\.? winding/.test(f)) out.side = 'lv';
@@ -116,7 +117,7 @@
     if (!v.length) return kv >= 150 ? 'hv' : kv >= 60 ? 'mv' : 'lv';
     const near = v.reduce((best, x) => (Math.abs(x - kv) < Math.abs(best - kv) ? x : best), v[0]);
     const i = v.indexOf(near);
-    return v.length === 2 ? (i === 0 ? 'hv' : 'lv') : i === 0 ? 'hv' : i === v.length - 1 ? 'lv' : 'mv';
+    return v.length === 2 ? (i === 0 ? 'hv' : 'lv') : i === 0 ? 'hv' : i === 1 ? 'mv' : 'lv';
   }
 
   const PH = ['A', 'B', 'C'];
@@ -125,8 +126,8 @@
   // cột tiêu đề chứa tâm ô dữ liệu
   const colOf = (cols, c) => cols.findIndex(h => (c.x0 + c.x1) / 2 > h.x0 && (c.x0 + c.x1) / 2 < h.x1);
 
-  // sơ đồ đo tgδ: UST / GST / GSTg — chữ khác (ô gạch xóa, OCR lỗi) bỏ qua
-  const diagram = t => { const m = String(t || '').toUpperCase().replace(/\s/g, '').match(/^(UST|GSTG|GST)/); return m ? (m[1] === 'GSTG' ? 'GSTg' : m[1]) : ''; };
+  // sơ đồ đo tgδ: UST / GST / GSTg, cách ghi của Doble GAR / GND — chữ khác (ô gạch xóa, OCR lỗi) bỏ qua
+  const diagram = t => { const m = String(t || '').toUpperCase().replace(/\s/g, '').match(/^(UST|GSTG|GST|GAR|GND)/); return m ? (m[1] === 'GSTG' ? 'GSTg' : m[1]) : ''; };
   function put(v, key, value, isText) {
     const s = isText ? String(value || '').replace(/\s+/g, ' ').trim() : num(value);
     if (!s || s === '/' || String(v[key] || '').trim()) return false;
@@ -136,7 +137,8 @@
   // ---------- bảng từng hạng mục ----------
   function readCover(table, v, out) {
     const cells = table.rows.flat().map(cellText).filter(Boolean);
-    const after = t => (t.match(/[:：]\s*(.*)$/) || [])[1] || '';
+    // "(Serial N°): 123" hoặc "(Serial N°)/ 123": trị số đứng sau dấu ":" hay "/" liền sau ngoặc tiếng Anh
+    const after = t => (t.match(/^.*?\)\s*[:：/]\s*(.*)$/) || t.match(/[:：]\s*(.*)$/) || [])[1] || '';
     const KEYS = [
       ['meta.project', /\(\s*project\s*\)/], ['meta.site', /\(\s*site\s*\)/], ['meta.manuf', /\(\s*manufacturer\s*\)/],
       ['meta.serial', /\(\s*serial/], ['meta.year', /year of manufacture/], ['meta.type', /\(\s*type\s*\)/],
@@ -148,8 +150,8 @@
       const f = fold(t);
       KEYS.forEach(([k, re]) => { if (re.test(f) && !v[k]) put(v, k, after(t), true); });
       if (/ambient|moi truong/.test(f)) {
-        const tm = t.match(/temp[^)]*\)\s*[:=]?\s*(\d{1,2}(?:[.,]\d)?)/i) || t.match(/(\d{1,2})\s*[°º]\s*c/i);
-        const hm = t.match(/humidity\)?\s*[:=]?\s*(\d{1,3})/i);
+        const tm = t.match(/temp[^)]*\)\s*[:=/]?\s*(\d{1,2}(?:[.,]\d)?)/i) || t.match(/(\d{1,2})\s*[°º]\s*c/i);
+        const hm = t.match(/humidity\)?\s*[:=/]?\s*(\d{1,3})/i);
         if (tm) put(v, 'meta.ambT', tm[1]);
         if (hm) put(v, 'meta.hum', hm[1]);
       }
@@ -159,6 +161,8 @@
     if (vis && /dat|pass/.test(fold(vis.map(cellText).slice(1).join(' ')))) out.visual = 'Đạt';
     if (v['meta.date']) v['meta.date'] = (v['meta.date'].match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/) || []).slice(1, 4).map((x, i) => (i < 2 ? x.padStart(2, '0') : x)).join('/') || v['meta.date'];
     // điện áp, công suất: giữ số và đơn vị như biên bản ("225/115/23" kV, "250/250/50" MVA)
+    // "(225±8x1,25%)/115": bỏ dải nấc, giữ điện áp
+    if (v['meta.voltage']) v['meta.voltage'] = v['meta.voltage'].replace(/\s*[±+][^)/]*/g, '');
     if (v['meta.voltage'] && !/kv/i.test(v['meta.voltage'])) v['meta.voltage'] = v['meta.voltage'].replace(/[^\d/.,]/g, '') + ' kV';
     if (v['meta.power'] && !/mva/i.test(v['meta.power'])) v['meta.power'] = v['meta.power'].replace(/[^\d/.,]/g, '') + ' MVA';
     if (v['meta.current'] && !/\bA\b/.test(v['meta.current'])) v['meta.current'] = v['meta.current'].replace(/[^\d/.,]/g, '') + ' A';
@@ -188,18 +192,29 @@
     });
   }
 
-  function readNoLoad(table, v) {
+  // Tiêu đề "Uo (V)" mà số đo là "10,000": 10 V hay 10 kV? Tổn hao không thể lớn hơn U·I: đọc là V mà P > U·I thì đơn vị thật là kV.
+  // Còn lại không kết luận được từ biên bản → giữ theo tiêu đề và nhắc soát.
+  function checkNoLoad(v, key, uKv, iMa, ctx) {
+    const [u, i, p] = ['u', 'i', 'p'].map(k => Number(v[`${key}.${k}`]));
+    if (uKv || !(u > 0 && u < 0.1 && i > 0 && p > 0)) return;
+    if (p > u * 1000 * i) {
+      v[`${key}.u`] = String(+(u * 1000).toFixed(4));
+      ctx.once('Không tải: tiêu đề ghi Uo (V) nhưng tổn hao lớn hơn U·I nếu hiểu là V — đã nhập U theo kV, đối chiếu PDF.');
+    } else if (!iMa) ctx.once('Không tải: tiêu đề cột ghi Uo (V), Io (A), đã nhập đúng theo tiêu đề. Nếu thực tế đo bằng kV và mA thì sửa lại trong biểu mẫu.');
+  }
+  function readNoLoad(table, v, ctx) {
     const { head, body } = columns(table, f => (/^u|dien ap/.test(f) ? 'u' : /^i|lo\b|\(ma\)|\(a\)/.test(f) && !/terminal|doi tuong/.test(f) ? 'i'
       : /noi tat|short/.test(f) ? 's' : /nac|tap/.test(f) ? 'tap' : /doi tuong|terminal/.test(f) ? 'obj' : /^p|ton hao|loss/.test(f) ? 'p' : ''));
     const headTxt = table.rows[0].map(c => fold(cellText(c)));
     const uKv = !headTxt.some(t => /\(v\)/.test(t)), iMa = headTxt.some(t => /ma\)/.test(t));
     fixColumns(head, body);
-    body.forEach((r, i) => {
+    body.forEach(r => {
       const lab = fold(cellText(r[0])).replace(/\s/g, '');
       // "a-(b+c)" / "A-N": hạ áp (chữ thường, đo ở điện áp thấp) hoặc cao áp
       const lv = /^[abc]-/.test(lab) && cellText(r[0]).trim()[0] === cellText(r[0]).trim()[0].toLowerCase();
       const grid = lv ? 'nl.lv' : 'nl.hv', rows = lv ? ['ab', 'bc', 'ca'] : ['AB', 'BC', 'CA'];
-      const ph = { a: 0, b: 1, c: 2 }[lab[0]];
+      // "A-C" là cặp pha C-A
+      const ph = /^a-?c$/.test(lab) ? 2 : { a: 0, b: 1, c: 2 }[lab[0]];
       if (ph === undefined) return;
       const key = `${grid}.${rows[ph]}`;
       r.forEach(c => {
@@ -209,7 +224,7 @@
         if (k === 'p') put(v, `${key}.p`, t);
         if (k === 's') put(v, `${key}.s`, t.replace(/\s/g, '').replace(/^([abcABC])[t4]([abcABC])$/, '$1+$2'), true);
       });
-      void i;
+      checkNoLoad(v, key, uKv, iMa, ctx);
     });
   }
 
@@ -243,7 +258,7 @@
   }
 
   // bảng sứ: cột là pha, hàng là đại lượng; head: tiêu đề cột của bảng (có thể từ trang trước nếu bảng nối trang)
-  function readBushing(table, v, side, prevHead) {
+  function readBushing(table, v, side, prevHead, ctx) {
     const first = fold(table.rows[0].map(cellText).join(' '));
     let head = prevHead, rows = table.rows;
     if (/pha|phase/.test(first)) {
@@ -255,8 +270,17 @@
         return { x0: c.x0, x1: c.x1, key };
       });
       rows = table.rows.slice(1);
+    } else if (/so che tao|serial/.test(first) && /dien ap do|test voltage|so do|diagram/.test(first)) {
+      // mẫu không có hàng "Pha A | Pha B | Pha C": hàng số chế tạo mang luôn tiêu đề cột điện áp đo, sơ đồ đo
+      const cols = side === 'lv' ? ['a', 'b', 'c'] : ['A', 'B', 'C', 'N'];
+      let p = 0;
+      head = table.rows[0].map((c, i) => {
+        const f = fold(cellText(c));
+        return { x0: c.x0, x1: c.x1, key: i === 0 ? 'lab' : /dien ap|voltage/.test(f) ? 'u' : /so do|diagram/.test(f) ? 'd' : (cols[p++] || '') };
+      });
+      ctx.once('Bảng sứ không ghi tên pha: các cột được hiểu lần lượt là pha A, B, C — đối chiếu số chế tạo sứ.');
     }
-    if (!head) return null;
+    if (!head) { ctx.once('Bảng sứ không nhận ra tiêu đề cột — chưa nhập, nhập tay theo PDF.'); return null; }
     let group = 1;
     rows.forEach(row => {
       const labels = row.filter(c => { const k = (head[colOf(head, c)] || {}).key; return !k || k === 'lab'; }).map(cellText).join(' ');
@@ -392,6 +416,9 @@
       if (known.length >= 2) {
         flush();
         const grid = known[0].grid;
+        // một cột pha OCR lỗi ("UAN/UMnN"): ô có dấu "/" nhận pha còn thiếu
+        const lost = PH.filter(p => !known.some(x => x.ph === p)), odd = labels.map((x, i) => (!x && /\/.*n/i.test(cellText(row[i])) && !/tap/i.test(cellText(row[i])) ? i : -1)).filter(i => i >= 0);
+        if (known.length === 2 && lost.length === 1 && odd.length === 1) { labels[odd[0]] = { grid, ph: lost[0] }; known.push(labels[odd[0]]); }
         cur = known.every(x => x.grid === grid)
           ? { grid, head: row.map((c, i) => ({ x0: c.x0, x1: c.x1, key: labels[i] ? labels[i].ph : i === 0 ? 'tap' : '' })) } : null;
         if (!cur) body.push(row);
@@ -454,6 +481,23 @@
     });
   }
 
+  // Đề mục "… ở nhiệt độ t = 35 °C, qui đổi về 75 °C": số trong bảng là R ở 75 °C, biểu mẫu giữ số đo rồi tự quy đổi →
+  // đổi ngược về nhiệt độ đo (cùng cách với BBTN Word, xem dcrFrom75 ở import-report.js). Giữ thêm hai số lẻ để quy đổi lại ra đúng số in.
+  function dcrToMeasured(v, cfg, ctx) {
+    if (!(ctx.dcrRef > 0)) return;
+    let t0 = '';
+    Object.keys(v).filter(k => /^dcr\.(?:hv|mv|lv)\.\w+\.[ABC]$/.test(k)).forEach(k => {
+      const t = Number(v[`${k.split('.').slice(0, 2).join('.')}.t`] || NaN);
+      if (!Number.isFinite(t) || t === ctx.dcrRef) return;
+      const dec = (v[k].split('.')[1] || '').length;
+      v[k] = QD.convDCR(Number(v[k]), ctx.dcrRef, t).toFixed(dec + 2);
+      t0 = t;
+    });
+    if (t0 === '') return;
+    cfg.dcrRefT = String(ctx.dcrRef);
+    ctx.notes.push(`R một chiều trên biên bản đã quy đổi về ${ctx.dcrRef} °C: biểu mẫu ghi số đo ở ${comma(t0)} °C, cột "@${ctx.dcrRef} °C" khớp số trên PDF.`);
+  }
+
   // ---------- biến dòng chân sứ ----------
   // "1S1-1S2" (OCR: "1SI-1S2", "251-252", "2581-254", "3S1-383") → { w: 1, s: 2 }
   function ctTerminal(text) {
@@ -502,7 +546,65 @@
     return { head, side };
   }
   // tỷ số: hàng tiêu đề 1 "Pha A | Pha B …", hàng 2 "Tỷ số đo | Sai số (%)" từng pha; ô "600/1,000" → 600 / 1,000 = 600
+  // Mẫu ghi theo số hiệu CT: "CT1,CT2,CT3 | S1-S2 | …" — mỗi nhóm CT (một CT cho mỗi pha) là một cuộn thứ cấp, đánh số theo
+  // thứ tự trong bảng, giống bảng cách điện "Thứ cấp 1, 2, 3". Bảng trung tính xếp hai nhóm cạnh nhau trên một hàng.
+  const ctGroup = t => /^(?:C\s*T\s*\d+(?:\s*[,;.]\s*C\s*T\s*\d+)*|N\d)$/i.test(String(t || '').trim());
+  const ctShort = t => { const m = String(t || '').replace(/\s/g, '').toUpperCase().replace(/[IL|]/g, '1').match(/^[S5$](\d)-\d?[S58$](\d)$/); return m ? { from: +m[1], s: +m[2] } : null; };
+  const isCtTable = (table, prev) => !!(prev && prev.ct) || table.rows.some(r => r.some(c => ctGroup(cellText(c))));
+  function readCtTable(kind, table, v, side, cores, prev, ctx) {
+    const own = phaseHead(table.rows[0], side);
+    if (!own && !(prev && prev.ct)) return null;
+    let st = prev;
+    if (own) {
+      const phases = own.filter(h => h.key);
+      const heads = kind === 'dcr' ? phases.map(h => ({ x0: h.x0, x1: h.x1, ph: h.key, kind: 'm' })) : (table.rows[1] || []).map(c => {
+        const ph = phases.find(h => overlap(h, c) > 0.5 * (c.x1 - c.x0)), f = fold(cellText(c));
+        return { x0: c.x0, x1: c.x1, ph: ph && ph.key, kind: /sai so|error/.test(f) ? 'e' : /ty so|meas/.test(f) ? 'm' : '' };
+      }).filter(h => h.ph && h.kind);
+      const parts = table.rows[0].filter(c => /cuon\s*day|winding/.test(fold(cellText(c)))).map(c => ({ x0: c.x0, w: 0 }));
+      st = { ct: true, side, heads, parts: parts.length ? parts : [{ x0: -Infinity, w: 0 }], n: 0, last: {} };
+      st.parts[0].x0 = -Infinity;
+    }
+    const mid = c => (c.x0 + c.x1) / 2, name = kind === 'dcr' ? 'R một chiều' : 'Tỷ số', left = [];
+    (own ? table.rows.slice(kind === 'dcr' ? 1 : 2) : table.rows).forEach(row => st.parts.forEach((part, i) => {
+      const end = i + 1 < st.parts.length ? st.parts[i + 1].x0 : Infinity;
+      const cells = row.filter(c => mid(c) > part.x0 && mid(c) < end);
+      const g = cells.find(c => ctGroup(cellText(c)));
+      if (g) {
+        part.w = ++st.n; part.name = cellText(g).replace(/\s/g, '');
+        ctx.ct.add(`${part.name} → cuộn ${part.w}`);
+      }
+      const tc = cells.find(c => ctShort(cellText(c))), term = tc && ctShort(cellText(tc));
+      const vals = cells.filter(c => c !== g && c !== tc && num(cellText(c)));
+      if (!vals.length) return;
+      const text = `${part.name || '?'} ${tc ? cellText(tc) : '?'}: ${vals.map(cellText).join(' | ')}`;
+      if (!term || !part.w || term.from !== 1 || term.s < 2 || term.s > 5) { left.push(text); return; }
+      vals.forEach(c => {
+        const h = st.heads.find(x => mid(c) > x.x0 && mid(c) < x.x1);
+        if (!h) return;
+        const sd = ctSide(st.side, h.ph), key = `bct.${sd}.${kind}.w${part.w}s${term.s}.${h.ph}`, t = cellText(c).replace(/\s/g, '');
+        if (h.kind === 'e') { const e = Number(num(t)); if (Math.abs(e) <= 10) put(v, `${key}e`, t); return; }
+        const n = kind === 'dcr' ? Number(num(t)) : ctRatio(t);
+        if (!(n > 0 && n < (kind === 'dcr' ? 200 : 100000))) return;
+        // cả đoạn S1-Sn phải lớn hơn đoạn ngắn hơn của cùng cuộn (R và tỷ số đều tăng theo n)
+        const lk = `${part.w}.${h.ph}`, before = st.last[lk];
+        if (before && term.s > before.s && n <= before.n) { ctx.once(`${name} biến dòng chân sứ ${text}: nhỏ hơn đoạn S1-S${before.s} của cùng cuộn, có thể biên bản ghi nhầm đầu dây — chưa nhập, đối chiếu PDF.`); return; }
+        st.last[lk] = { s: term.s, n };
+        if (put(v, key, kind === 'dcr' ? t : String(+n.toFixed(3)))) cores[sd] = Math.max(cores[sd] || 0, part.w);
+      });
+    }));
+    if (left.length) ctx.notes.push(`${name} biến dòng chân sứ: biểu mẫu chỉ có các đoạn từ S1 — chưa nhập ${left.join('; ')}.`);
+    return st;
+  }
+  // "800/0,9990" → 800,801; mất dấu thập phân "800/10000" → 800/1,0000
+  function ctRatio(t) {
+    const m = String(t).match(/^(\d+(?:[.,]\d+)?)\/(\d+(?:[.,]\d+)?)$/);
+    if (!m) return NaN;
+    const den = /^\d{4,}$/.test(m[2]) ? Number(m[2]) / 10 ** (m[2].length - 1) : Number(num(m[2]));
+    return Number(num(m[1])) / den;
+  }
   function readBctRatio(table, v, side, cores, prev, ctx) {
+    if (isCtTable(table, prev)) return readCtTable('ratio', table, v, side, cores, prev, ctx);
     const own = table.rows.length > 2 && phaseHead(table.rows[0], side);
     if (!own && !prev) return null;
     const phases = (own || []).filter(h => h.key);
@@ -530,6 +632,7 @@
     return { head: sub };
   }
   function readBctDcr(table, v, side, cores, prev, ctx) {
+    if (isCtTable(table, prev)) return readCtTable('dcr', table, v, side, cores, prev, ctx);
     const own = phaseHead(table.rows[0], side);
     if (!own && !prev) return null;
     const head = own || prev.head, body = own ? table.rows.slice(1) : table.rows;
@@ -575,6 +678,20 @@
     return /transformer test report|testing results|ket qua thi nghiem|bien ban thi nghiem may bien ap/.test(txt);
   }
 
+  // Số biên bản viết tay lặp lại ở đầu mọi trang, mỗi trang OCR một kiểu ("56.78", "5648", "56/78"): lấy số có trong tên file,
+  // không có thì số đọc được ở nhiều trang nhất → { no, sure }
+  function reportNoOf(lines, fileName) {
+    const votes = new Map();
+    lines.forEach(t => {
+      const m = fold(t).match(/bien ban\s*[:：]\s*(\d[\d./ ]{0,8}?)\s*\/?\s*npts/), n = m ? m[1].replace(/\D/g, '') : '';
+      if (n && n.length <= 5) votes.set(n, (votes.get(n) || 0) + 1);
+    });
+    const named = (String(fileName || '').match(/(?:^|[^\d])(\d{1,5})[\s_-]*NPTS/i) || [])[1];
+    if (named && votes.has(named)) return { no: named, sure: true };
+    const top = [...votes.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { no: top ? top[0] : '', sure: votes.size < 2, all: [...votes.keys()] };
+  }
+
   function read(pages, fileName) {
     if (!detect(pages)) throw new Error(fileName + ': không nhận dạng được BBTN MBA dạng bảng sau OCR.');
     const v = {}, notes = [], out = {};
@@ -588,8 +705,8 @@
     });
     blocks.sort((a, b) => a.pi - b.pi || a.y - b.y);
     // số biên bản (viết tay, OCR không chắc): chỉ lấy khi là số
-    const rn = blocks.map(b => b.line || '').map(t => fold(t).match(/bien ban\s*[:：]\s*(\d{1,5})\s*\/?\s*npts/)).find(Boolean);
-    const reportNo = rn ? `${rn[1]}/NPTS3-CA` : '';
+    const rn = reportNoOf(blocks.map(b => b.line || ''), fileName);
+    const reportNo = rn.no ? `${rn.no}/NPTS3-CA` : '';
     // bìa: bảng đầu tiên của trang 1
     const cover = blocks.find(b => b.pi === 0 && b.table);
     if (cover) readCover(cover.table, v, out);
@@ -600,7 +717,8 @@
     const bank = {}, cores = {};
     let ratioPrev = null;
     const allText = blocks.map(b => (b.line != null ? b.line : b.table.rows.flat().map(cellText).join(' '))).join(' ');
-    const ctx = { notes, auto: /\b[YV]N\s*a\s*[0oO]?\s*d/i.test(allText) };
+    const ctx = { notes, ct: new Set(), dcrRef: 0, auto: /\b[YV]N\s*a\s*[0oO]?\s*d/i.test(allText),
+      once: n => { if (!notes.includes(n)) notes.push(n); } };
     const oltcText = [];
     blocks.forEach(b => {
       if (b.line != null) {
@@ -608,6 +726,7 @@
         const fl = fold(b.line);
         // trong mục biến dòng chân sứ: "b. Đo điện trở cách điện", "e. Tỷ số biến", "f. Điện trở một chiều" là mục con
         if (sec === 'bct' && ['ir', 'ratio', 'dcr'].includes(h.sec)) { bctSub = h.sec; side = ''; bctPrev = null; h.sec = ''; }
+        if (sec === 'bct' && /dac tinh tu hoa|excitation curve/.test(fl)) { bctSub = 'ex'; side = ''; bctPrev = null; }
         if (h.sec) { sec = h.sec; side = ''; bushHead = null; bctSub = ''; dcrHead = bctPrev = null; ratioPrev = null; }
         if (h.side) { if (h.side !== side) dcrHead = bctPrev = null; side = h.side; }
         if (sec === 'bct') {
@@ -615,7 +734,8 @@
           if (/kiem tra ben ngoai|general inspection/.test(fl) && after) put(v, 'bct.visual', after, true);
           if (/cuc tinh|terminal marking/.test(fl) && after) put(v, 'bct.polarity', after, true);
           if (h.temp && bctSub === 'ir') put(v, 'bct.t_ir', h.temp);
-          if (h.temp && bctSub === 'dcr') put(v, 'bct.t_dcr', h.temp);
+          // R của BCT ghi ở 75 °C (nhiệt độ quy đổi), ngoài khoảng nhiệt độ môi trường của temperature()
+          if (bctSub === 'dcr') put(v, 'bct.t_dcr', h.temp || (fl.match(/\bt\s*=\s*(75)\b/) || [])[1] || '');
           return;
         }
         if (h.temp) {
@@ -625,6 +745,7 @@
           if (sec === 'wtgd') put(v, 'wtgd.t', temp);
           if (sec === 'dcr') ['hv', 'mv', 'lv'].forEach(s => put(v, `dcr.${s}.t`, temp));
         }
+        if (sec === 'dcr') ctx.dcrRef = ctx.dcrRef || Number((fl.match(/qu[iy] doi ve\s*(\d{2,3})/) || [])[1] || 0);
         const f = fold(b.line);
         if (/kiem tra ben ngoai|visual inspection/.test(f)) { const m = b.line.match(/\)\s*[:：]\s*(.+)$/); if (m) put(v, 'visual.text', m[1], true); }
         // "Đúng như nhãn máy YNa0d11" → ghi ký hiệu tổ đấu dây (app so với nhãn máy); OCR đọc "Y" thành "V"
@@ -645,18 +766,19 @@
         return;
       }
       if (sec !== 'dcr' && sec !== 'bct' && t.rows[0].filter(c => dcrCol(cellText(c))).length >= 2) { readDcr(t, bank, '', null); return; }
-      if (sec === 'noload') readNoLoad(t, v);
+      if (sec === 'noload') readNoLoad(t, v, ctx);
       else if (sec === 'ir') readIR(t, v, ctx);
       else if (sec === 'bush') {
         if (side && side !== bushSide) { bushHead = null; bushSide = side; }
         const s = bushSide || side || 'hv';
-        bushHead = readBushing(t, v, s, bushHead);
+        bushHead = readBushing(t, v, s, bushHead, ctx);
       } else if (sec === 'wtgd') readWindingTgd(t, v, ctx);
       else if (sec === 'dcr') dcrHead = readDcr(t, bank, side, dcrHead);
       else if (sec === 'bct') {
         if (bctSub === 'ir') bctPrev = readBctIr(t, v, side, volts, cores, bctPrev);
         else if (bctSub === 'ratio') bctPrev = readBctRatio(t, v, side, cores, bctPrev, ctx);
         else if (bctSub === 'dcr') bctPrev = readBctDcr(t, v, side, cores, bctPrev, ctx);
+        else if (bctSub === 'ex') ctx.once('Đặc tính từ hóa biến dòng chân sứ (điểm gối Vknee, Iknee): biểu mẫu ghi theo ba điểm đo — chưa nhập, xem PDF.');
       }
       else if (sec === 'ratio') ratioPrev = readRatio(t, bank, ratioPrev, ctx);
       else if (sec === 'oltc') t.rows.forEach(r => r.forEach(c => oltcText.push(cellText(c))));
@@ -671,12 +793,15 @@
     const taps = sd => (bank[`dcr.${sd}`] || []).length;
     if (taps('mv') > 2 && taps('mv') > taps('hv')) cfg.oltcWinding = 'MV';
     writeBank(bank, v, EquipmentTypes.get('MBA').buildSchema(cfg), notes);
+    dcrToMeasured(v, cfg, ctx);
+    if (ctx.ct.size) notes.push(`Biến dòng chân sứ ghi theo số hiệu CT, đã nhập theo thứ tự: ${[...ctx.ct].join('; ')}.`);
     if (ctx.auto && ctx.mapped) notes.push('Biên bản ghi "Cao/Hạ,Vỏ", "Hạ/Cao,Vỏ": máy tự ngẫu nên đã nhập vào hàng "Cao, Trung ~ Hạ, Vỏ" và "Hạ ~ Cao, Trung, Vỏ" — kiểm tra lại sơ đồ đo.');
     const count = measurementCount(v);
     const warnings = ['BBTN scan (mẫu NPTS3-CA) đọc bằng OCR theo ô bảng — đối chiếu từng số liệu với PDF gốc trước khi lưu.'];
     if (!String(v['meta.serial'] || '').trim()) warnings.push('Chưa đọc được số chế tạo — nhập lại trong biểu mẫu.');
     if (!Common.isoDate(v['meta.date'])) warnings.push('Chưa đọc được ngày thí nghiệm — nhập lại trong biểu mẫu.');
     if (!reportNo) warnings.push('Chưa đọc được số biên bản (viết tay) — nhập lại nếu cần.');
+    else if (!rn.sure) warnings.push(`Số biên bản viết tay, các trang đọc khác nhau (${rn.all.join(', ')}) — đã lấy ${rn.no}, đối chiếu PDF.`);
     warnings.push(count ? `Đã tự nhận dạng ${count} ô số liệu đo.` : 'Chưa lấy được số liệu đo; nhập / soát trong biểu mẫu.');
     notes.forEach(n => warnings.push(n));
     const state = {
@@ -686,5 +811,5 @@
     return { state, layout: '110', count, warnings, reportNo, pages: pages.length };
   }
 
-  window.MbaScanReport = { read, detect, fixDecimals, temperature, terminalRow, ratioCol, phaseOutlier, heading, reasonOf, num };
+  window.MbaScanReport = { read, detect, fixDecimals, temperature, terminalRow, ratioCol, reportNoOf, phaseOutlier, heading, reasonOf, num };
 })();

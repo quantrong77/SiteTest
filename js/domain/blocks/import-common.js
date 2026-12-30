@@ -5,6 +5,7 @@
 //   normDate(s)                       "05/02/2023", "ngày 5 tháng 2 năm 2023" → "05/02/2023" ('' nếu không đọc được)
 //   serials(s)                        "A1, A2; A3" | "A1/A2/A3" | "Pha A: A1, Pha B: A2…" | "SN-4/...-5/...-6" → [A, B, C]
 //   sumEval(rows)                     bảng hạng mục trang 1 → { số mục: 'Đạt' | 'Không đạt' }
+//   titleType(text)                   tên biên bản ở trang 1 → mã loại thiết bị ('MBA', 'TI'…; '' nếu không rõ)
 //   assignRows(rows, matchers, take)  hàng bảng → { khóa: [giá trị] }: nhãn khớp regex → khóa; hàng số không nhãn → khóa
 //                                     của nhãn gần nhất phía trên (PDF: nhãn hai dòng, số nằm ở dòng giữa)
 (function () {
@@ -97,5 +98,14 @@
     return out;
   }
 
-  window.ImportCommon = { str, isVal, normDate, readHead, serials, splitSerials, sumEval, assignRows };
+  // Tên biên bản "BIÊN BẢN … THÍ NGHIỆM <thiết bị>" → mã loại: để báo khi người dùng chọn nhầm loại thiết bị
+  const TITLES = [['MBA', /^may bi[ae]n ap/], ['TU', /^bi[ae]n dien ap|^may bi[ae]n dien ap/], ['TI', /^(?:may )?bi[ae]n dong/], ['MC', /^may cat/],
+    ['DCL', /^dao cach ly|^dao tiep dia/], ['CSV', /^chong set/], ['KK', /^khang (?:dien )?kho/], ['KH', /^khang/]];
+  function titleType(text) {
+    const f = String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ');
+    const m = f.match(/bien ban (?:kiem dinh va )?thi nghiem (.{0,40})/), hit = m && TITLES.find(([, re]) => re.test(m[1]));
+    return hit ? hit[0] : '';
+  }
+
+  window.ImportCommon = { titleType, str, isVal, normDate, readHead, serials, splitSerials, sumEval, assignRows };
 })();

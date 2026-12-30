@@ -277,6 +277,10 @@
             catch (e) { it.sideNote = `Không dùng ${side.of.get(f).name}: ${e.message}`; }
           }
           let extracted = await PdfText.extractWithOcr(f, onProgress, { ready }), redone = false;
+          const kind = ImportCommon.titleType(Array.from(extracted.pages[0] || []).map(w => w.str).join(' '));
+          if (kind && kind !== T.code && EquipmentTypes.has(kind)) {
+            throw new Error(`Đây là BBTN ${EquipmentTypes.get(kind).label.toLowerCase()}, app đang mở ${T.label.toLowerCase()}. Về Trang chủ, chọn ${EquipmentTypes.get(kind).label} rồi nhập lại file này`);
+          }
           try {
             parsed = T.importPdfReport(extracted.pages, f.name, { ocr: extracted.ocrPages > 0 });
           } catch (e) {

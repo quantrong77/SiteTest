@@ -7,9 +7,9 @@
 
 | Thành phần | Số lượng |
 |---|---:|
-| Tệp Nghiệp vụ (`domain`) | 112 tệp · 23.265 dòng |
+| Tệp Nghiệp vụ (`domain`) | 112 tệp · 23.400 dòng |
 | Tệp Dữ liệu (`data`) | 20 tệp · 3.655 dòng |
-| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.881 dòng |
+| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.885 dòng |
 | Tệp Vỏ React (`react`) | 14 tệp · 1.294 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 365 dòng |
@@ -18,7 +18,7 @@
 | Global `window.X` khai báo | 200 |
 | Loại thiết bị | 8 |
 | Bảng / view / hàm SQL | 21 / 9 / 32 |
-| Cạnh `uses` / `db` | 709 / 52 |
+| Cạnh `uses` / `db` | 711 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
 
@@ -56,7 +56,7 @@ flowchart TD
   data_io -->|1| domain_types__
   domain_blocks -->|2| domain_core
   domain_types__ -->|17| domain_blocks
-  domain_types__ -->|121| domain_core
+  domain_types__ -->|122| domain_core
   react_pages -->|5| react_shell
   react_shell -->|3| react_pages
   ui_app -->|1| data_db
@@ -68,7 +68,7 @@ flowchart TD
   ui_pages -->|24| data_db
   ui_pages -->|3| data_instruments
   ui_pages -->|27| data_io
-  ui_pages -->|1| domain_blocks
+  ui_pages -->|2| domain_blocks
   ui_pages -->|69| domain_core
   ui_pages -->|4| domain_types__
   ui_pages -->|1| react_shell
@@ -159,7 +159,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
 | `js/domain/common.js` | 113 | `Common` |  | 49 | Hàm thuần dùng chung cho mọi loại thiết bị: số, định dạng, xếp hạng kết quả, duyệt biểu mẫu, loại lần thí nghiệm và ngày. Không truy cập DOM, mạng hay file. |
-| `js/domain/qd1901.js` | 421 | `QD` |  | 26 | Tiêu chí & phép quy đổi theo QĐ 1901/QĐ-EVNNPT (29/09/2025). Mọi ngưỡng ở đây đều trích từ văn bản gốc; chỗ nào QĐ dẫn về nhà sản xuất thì ngưỡng NSX được đọc từ file xuất xưởng / cấu hình, không tự tạo. |
+| `js/domain/qd1901.js` | 421 | `QD` |  | 27 | Tiêu chí & phép quy đổi theo QĐ 1901/QĐ-EVNNPT (29/09/2025). Mọi ngưỡng ở đây đều trích từ văn bản gốc; chỗ nào QĐ dẫn về nhà sản xuất thì ngưỡng NSX được đọc từ file xuất xưởng / cấu hình, không tự tạo. |
 | `js/domain/criteria.js` | 45 | `Criteria` | QD | 16 | Bộ tiêu chí đánh giá: ngưỡng gốc theo QĐ 1901 (QD.LIMITS) và ngưỡng đơn vị đã chỉnh (Admin cấu hình, nạp từ CSDL qua js/data/criteria-repo.js). Lớp nghiệp vụ đánh giá theo Criteria.limits(); khi có ngưỡng khác QĐ 1901, kết quả và kết… |
 | `js/domain/maker-criteria.js` | 87 | `MakerCriteria` |  | 5 | Tiêu chuẩn theo hãng (C107 GĐ 1.4): giới hạn của nhà sản xuất theo hãng / kiểu / cấp điện áp, vd R cách điện cuộn thứ cấp TI, TU. Bảng CSDL maker_criteria (Admin sửa ở trang Bộ tiêu chí, nạp qua js/data/maker-criteria-repo.js); chưa nạp… |
 | `js/domain/test-items.js` | 43 | `TestItems` | QD | 3 | Hạng mục thí nghiệm dùng chung cho mọi loại thiết bị (MBA, kháng điện, TI, TU…): quy đổi nhiệt độ theo QĐ 1901 và phép so sánh – đánh giá cơ bản. Mỗi loại thiết bị tự dựng câu chữ kết quả (vị trí, tham chiếu) quanh các hàm này. Ngưỡng… |
@@ -197,7 +197,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/domain/qltn-bbtn.js` | 91 | `QltnBbtn` |  | 2 | Tải BBTN từ QLTN (X45, admin, trang ẩn): cấu hình (trạm chọn từ danh mục, loại biên bản), cách nhận trạm từ chuỗi thiết bị trên lưới QLTN (mã dấu trang chạy trong tab QLTN: js/ui/qltn-bbtn-page.js). Xếp thư mục, đọc PDF, Excel:… |
 | `js/domain/blocks/ct-core.js` | 187 | `CtCore` | QD, TestItems | 9 | Khối hạng mục dùng chung "Lõi TI": điện trở cách điện thứ cấp, tỷ số biến và sai số, điện trở một chiều (quy về 75 °C), đặc tính từ hóa V-A. Dùng cho biến dòng chân sứ của MBA (BCT), TI độc lập và BCT của kháng điện. Chỉ hàm thuần: dựng… |
 | `js/domain/blocks/report-blocks.js` | 152 | `ReportBlocks` | MineruBlocks | 7 | Dựng lại BBTN (.docx hoặc PDF) thành dãy khối đoạn / bảng để bộ đọc BBTN cũ của từng loại thiết bị nhận dạng theo nội dung (TI, TU). Hàm thuần, không truy cập trình duyệt (DocxTemplate truyền vào; PDF là mảng { str, x, y, w } từ… |
-| `js/domain/blocks/import-common.js` | 101 | `ImportCommon` |  | — | Hàm dùng chung cho bộ đọc BBTN cũ (.docx / PDF → khối của ReportBlocks): trang 1 thông tin chung, ngày, số chế tạo 3 pha, đánh giá ở bảng hạng mục, và gán hàng số liệu cho khóa hàng của biểu mẫu khi PDF tách nhãn hàng thành nhiều dòng.… |
+| `js/domain/blocks/import-common.js` | 111 | `ImportCommon` |  | 1 | Hàm dùng chung cho bộ đọc BBTN cũ (.docx / PDF → khối của ReportBlocks): trang 1 thông tin chung, ngày, số chế tạo 3 pha, đánh giá ở bảng hạng mục, và gán hàng số liệu cho khóa hàng của biểu mẫu khi PDF tách nhãn hàng thành nhiều dòng.… |
 | `js/domain/blocks/mineru-pages.js` | 155 | `MineruPages` |  | 2 | Kết quả OCR của MinerU (tệp <tên>.mineru.json do tools/ocr-mineru.ps1 tạo) → trang như PdfText.extractWithOcr trả về: mỗi trang là mảng { str, x, y, w } kèm lines [{ text, x0, y0, x1, y1 }], tables [{ x0, y0, x1, y1, rows: [[{ x0, x1,… |
 | `js/domain/blocks/mineru-blocks.js` | 121 | `MineruBlocks` |  | 3 | Trang từ kết quả OCR MinerU (MineruPages.toPages) → khối đoạn / bảng như .docx (ReportBlocks.blocksOf) hoặc dòng chữ có toạ độ, cho bộ đọc BBTN cũ của TI, TU, MC, DCL, CSV, KH, KK. MinerU đã tách sẵn ô bảng nên không dựng lại bảng từ… |
 | `js/domain/types/mba/factory.js` | 1108 | `Factory` |  | 4 | Đọc file số liệu xuất xưởng (.xlsx) → cấu trúc tra cứu theo SỐ CHẾ TẠO. Định vị theo nhãn/tiêu đề cột thay vì địa chỉ ô cố định, để file sửa đổi nhẹ vẫn đọc được. Nhận hai bố cục: cột theo "Máy N (số chế tạo)" (vd test report AT1) và… |
@@ -217,7 +217,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/domain/types/mba/nameplate.js` | 230 | `MbaNameplate` |  | 1 | MBA: tách thông tin thiết bị từ chữ OCR của ảnh nameplate → các ô mục 0 (và kiểu OLTC, I0 nameplate). Mỗi trường trả { value, conf (0–100), status: 'ok' \| 'check' \| 'missing', raw, why, weak }; weak = giá trị nhiều khả năng sai (thiếu… |
 | `js/domain/types/mba/import-report.js` | 138 | `MbaImportReport` | Common, EquipmentTypes, QD, Report, MbaReport, Schema | 1 | MBA: đọc ngược BBTN cũ (.docx đã điền số liệu theo các mẫu app hỗ trợ) thành biên bản của app để soát và lưu CSDL làm chuỗi xu hướng. Dùng đúng ánh xạ ô (bảng, hàng, cột) của schema dùng để xuất BBTN; ô tự tính bỏ qua (app tính lại).… |
 | `js/domain/types/mba/import-report-pdf.js` | 992 | `MbaPdfImportReport` | Common, EquipmentTypes, Schema | 1 | Đọc BBTN MBA PTC3/NPTS BM.01 (PDF có lớp chữ hoặc đã OCR) thành dữ liệu biểu mẫu. Chỉ nhập trị số đo gốc; các trị số quy đổi trong PDF được bỏ qua để app tự tính lại. |
-| `js/domain/types/mba/import-report-scan.js` | 690 | `MbaScanReport` | Common, EquipmentTypes, Schema | 1 | Đọc BBTN MBA cũ dạng scan (mẫu NPTS3-CA, Trung tâm Dịch vụ kỹ thuật 3, 2019–2021) sau OCR theo ô bảng: mỗi trang có lines [{ text, y0 }] (chữ ngoài bảng) và tables [{ y0, rows: [[{ x0, x1, text, rowspan }]] }] (PdfText.extractWithOcr).… |
+| `js/domain/types/mba/import-report-scan.js` | 815 | `MbaScanReport` | Common, EquipmentTypes, QD, Schema | 1 | Đọc BBTN MBA cũ dạng scan (mẫu NPTS3-CA, Trung tâm Dịch vụ kỹ thuật 3, 2019–2021) sau OCR theo ô bảng: mỗi trang có lines [{ text, y0 }] (chữ ngoài bảng) và tables [{ y0, rows: [[{ x0, x1, text, rowspan }]] }] (PdfText.extractWithOcr).… |
 | `js/domain/types/mba/guide.js` | 492 | `MbaGuide` |  | — | Hướng dẫn đo mặc định từng hạng mục MBA (bước 2 "Hướng dẫn đo"), Markdown. Tổng hợp từ: [QĐ] QĐ 1901/QĐ-EVNNPT (29/09/2025), Chương V — Quy trình thí nghiệm, kiểm định MBA (Điều 26–44) [QT] QT-KĐMBA — Quy trình kiểm định máy biến áp,… |
 | `js/domain/types/mba/index.js` | 148 | — | EquipmentTypes, QD, Evaluate, MbaPdfImportReport, MbaScanReport, MbaImportReport, MbaReport, Schema | — | Đăng ký loại thiết bị Máy biến áp (MBA): biểu mẫu theo template BBTN MBA 500 kV, đánh giá QĐ 1901, file Test report xuất xưởng, dòng CSDL và cách ghi BBTN. |
 | `js/domain/types/ti/schema.js` | 125 | `TiSchema` | CtCore | 8 | Biến dòng điện (TI) kín dầu ≥110 kV — biểu mẫu nhập liệu theo template BBTN TI của đơn vị (một BBTN cho bộ 3 máy 1 pha A, B, C; mỗi pha một số chế tạo). Hạng mục theo QĐ 1901 Điều 10 Bảng 9 mục II. Bảng tỷ số, R một chiều, từ hóa và R… |
@@ -327,7 +327,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/standards-ui.js` | 238 | `StandardsUI` | DB, LocalStore, EquipmentTypes, Library, App, AppDialog, States, Workflow | 2 | Trang quản lý thư viện tài liệu; giao tiếp CSDL chỉ qua DB. |
 | `js/ui/appendix-ui.js` | 695 | `AppendixUI` | BctDocx, DB, DocxTemplate, FileStore, DiranaXlsx, Dirana, IrXlsxFile, LocalStore, Appendix, Criteria, DfrW, Dfr … (+9) | 3 | Trang phụ lục BBTN: quản lý đồ thị OLTC, báo cáo SFRA và phép đo DFR. Trang "Phụ lục BBTN": chụp sóng OLTC và báo cáo SFRA — mở SFRA Analyzer để phân tích, tải báo cáo Word về rồi nạp vào đây; khi xuất BBTN báo cáo được nối nguyên văn… |
 | `js/ui/pdf-appendix-ui.js` | 133 | `PdfAppendixUI` | FileStore, PdfText, AppDialog, Icons | 5 | Phụ lục PDF đính kèm cuối BBTN (vd báo cáo "CT TEST REPORT" in từ PowerDB / Megger MRCT của TI): file PDF giữ trong kho file của trình duyệt (FileStore), danh sách ở state.att.pdfAppx = [{ id, name, size, pages, title, use, phases? }] —… |
-| `js/ui/import-report-ui.js` | 611 | `ImportReportUI` | DB, DocxTemplate, PdfText, MineruPages, Common, EquipmentTypes, Records, SessionSave, Catalog, DbUI, AppDialog, SaveConflictUI … (+1) | 1 | Nhập BBTN cũ theo lô. Dữ liệu được lưu nháp tự động; PDF có thể soát cạnh sau. |
+| `js/ui/import-report-ui.js` | 615 | `ImportReportUI` | DB, DocxTemplate, PdfText, ImportCommon, MineruPages, Common, EquipmentTypes, Records, SessionSave, Catalog, DbUI, AppDialog … (+2) | 1 | Nhập BBTN cũ theo lô. Dữ liệu được lưu nháp tự động; PDF có thể soát cạnh sau. |
 | `js/ui/qltn-ui.js` | 297 | `QltnUI` | LocalStore, EquipmentTypes, App | 1 | Gửi số liệu biên bản sang phiếu nhập QLTN của đơn vị. App dựng gói { tên ô: giá trị } (phiếu theo loại thiết bị: MbaQltn / TiQltn .payload) và chép vào bộ nhớ tạm. Trên trang QLTN, người dùng bấm dấu trang "Điền từ SiteTest" và dán gói… |
 | `js/ui/types/mba/cpc-dialog.js` | 107 | `CpcImport` | Schema, App, AuthUI | 1 | MBA: hộp thoại nhập đặc tính từ hóa biến dòng chân sứ từ file XML CPC 100 (mục 11). Đọc file bằng bộ đọc js/data/instruments/cpc100.js, cho chọn phía/pha/cuộn rồi điền vào lưới bct.*.ex.*. |
 | `js/ui/types/mba/mrct-dialog.js` | 296 | `MrctImport` | Mrct, PdfText, CtCore, Schema, App, AuthUI, PdfAppendixUI | 1 | MBA: hộp thoại nhập số liệu biến dòng chân sứ đo bằng Megger MRCT (mục 11). Nhận file .pdbxml (PowerDB) và báo cáo PDF "CT TEST REPORT"; đọc bằng js/data/instruments/mrct.js. Người dùng gán mỗi CT vào phía/pha của MBA và mỗi lõi vào… |

@@ -494,6 +494,7 @@ Khi soát, để ý các dòng nhắc ở cột Trạng thái:
 | "chưa nhập" | App không biết số thuộc hàng nào, số được liệt kê để nhập tay. |
 | "Không đọc được số chế tạo" / "… ngày thí nghiệm" | MinerU có khi bỏ sót cả bảng thông tin chung ở trang 1. Nhập tay theo PDF trước khi lưu. |
 | "không đọc được nhãn pha" | DCL: OCR sót dòng "- Pha B"; app đọc là pha kế tiếp. Đối chiếu PDF. |
+| "Đây là BBTN …, app đang mở …" | Đang mở nhầm loại thiết bị. Về **Trang chủ**, chọn đúng loại rồi nhập lại. |
 | "Không dùng … mã băm không khớp" | Tệp `.mineru.json` thuộc PDF khác, hoặc PDF đã đổi. Chạy lại script. |
 
 - Không đổi tên riêng PDF hay tệp `.mineru.json`: hai tệp phải cùng tên, cùng thư mục.

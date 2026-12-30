@@ -748,7 +748,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 101,
+   "lines": 111,
    "exports": [
     "ImportCommon"
    ],
@@ -969,7 +969,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 690,
+   "lines": 815,
    "exports": [
     "MbaScanReport"
    ],
@@ -2059,7 +2059,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 611,
+   "lines": 615,
    "exports": [
     "ImportReportUI"
    ],
@@ -4313,6 +4313,11 @@
   },
   {
    "from": "js/domain/types/mba/import-report-scan.js",
+   "to": "js/domain/qd1901.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-scan.js",
    "to": "js/domain/types/mba/schema.js",
    "kind": "uses"
   },
@@ -6124,6 +6129,11 @@
   {
    "from": "js/ui/import-report-ui.js",
    "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/blocks/import-common.js",
    "kind": "uses"
   },
   {

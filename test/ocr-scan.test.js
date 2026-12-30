@@ -243,6 +243,77 @@ test('biểu mẫu thiếu hàng cho nấc: liệt kê số chưa nhập', () =>
   assert.ok(r.warnings.some(w => /không có chỗ cho 1 hàng.*nấc 40: 6,000/.test(w)));
 });
 
+// ---------- mẫu nhãn "(…)/ trị số", BCT ghi theo số hiệu CT, R một chiều đã quy về 75 °C ----------
+function fakeSlashReport() {
+  const p1 = page([[20, 'Số biên bản : 12.34 / NPTS 3/CA'], [900, '2. Dòng điện và tổn hao không tải ở điện áp thấp (No load current and no load loss)/']], [
+    tbl(200, row(['BIÊN BẢN THÍ NGHIỆM MÁY BIẾN ÁP LỰC (Power transformer test report)', 1400]),
+      row(['Tên dự án/tên trạm (Project)/ Trạm giả', 700], ['Số chế tạo (Serial N°)/ SN-GIA', 700]),
+      row(['Điện áp định mức (Rated voltage)(kV)/(225±8x1,25%)/115/(24±2x2,5%)/11', 700], ['Tổ đấu dây (Vector group)/ YNa0d11', 700]),
+      row(['Lý do thí nghiệm (Purpose of test)/ Sau lắp đặt', 700], ['Ngày thí nghiệm (Date)/ 7/11/2018', 700]),
+      row(['Điều kiện môi trường(Ambient condition)/ t (Temp.)/ 31°C, Độ ẩm (Humidity)/ 61%', 1400])),
+    tbl(1000, row('Đối tượng đo (Tested terminals)', 'U_o (V)', 'I_o (mA)', 'P_o (W)', 'Nối tắt (Short)'), row('A-B', '10,000', '12,1', '61,5', 'C-N'), row('B-C', '10,000', '12,2', '61,6', 'A-N'), row('A-C', '10,000', '17,3', '91,7', 'B-N')),
+  ]);
+  const p2 = page([[20, 'Số biên bản : 1234 / NPTS 3/CA'], [40, '5. Trị số tgδ các sứ đầu vào ở nhiệt độ (tgδ of bushings at the temperature)/ t= 30°C'], [60, 'a. Súr phía 220kV / (220kV bushings)'],
+    [700, '7. Điện trở một chiều các cuộn dây ở nhiệt độ (Winding DC resistance) t = 35°C, qui đổi về 75°C'], [720, 'a. Cuộn dây cao thế 220kV (H,V Winding)/ (mΩ)'],
+    [1200, '8. Tỷ số biến (Voltage ratio) (V/V)']], [
+    tbl(100, row(['Số chế tạo (Serial N°)', 300], 'S-1', 'S-2', 'S-3', 'Điện áp đo (kV) (Test voltage)', 'Sơ đồ đo (Diagram)'),
+      row(['Giữa lõi - ty sứ (Core-test tap)', 150, 2], ['tgδ (%)', 150], '0,21', '0,22', '0,23', ['10', 200, 2], ['UST', 200, 2]),
+      [{ x0: 250, x1: 400, text: 'C1 (pF)' }, { x0: 400, x1: 600, text: '301,1' }, { x0: 600, x1: 800, text: '302,2' }, { x0: 800, x1: 1000, text: '303,3' }],
+      row(['Ty sứ - Vỏ (Test tap-Earth)', 150], ['tgδ (%)', 150], '0,51', '0,52', '0,53', '0,5', 'GAR')),
+    tbl(800, row('', 'AN', 'BN', 'CN', 'ΔR_max(%)'), row('1', '641,00', '640,00', '640,50', '0,16'), row('2', '633,00', '632,00', '632,50', '0,16')),
+    tbl(1300, row('Nấc (Tap)', 'UAN/UMnN', 'UBN/UBmN', 'UCN/UCmN'), row('1', '2,151', '2,152', '2,153')),
+  ]);
+  const three = (kind, ...p) => row('Cuộn dây (Winding)', 'Đầu phân dòng (Teminal)', ...p.map(x => [`Pha ${x} (Phase ${x})`, kind === 'ratio' ? 400 : 200]));
+  const sub = n => [{ x0: 0, x1: 0, text: '' }].slice(1).concat(Array.from({ length: n * 2 }, (_, i) => ({ x0: 500 + i * 200, x1: 700 + i * 200, text: i % 2 ? 'Sai số (%) (Ratio error)' : 'Tỷ số đo (Meas, value)' })));
+  // hàng nằm dưới ô gộp "CT…": thiếu ô đầu, vị trí cột giữ nguyên
+  const under = (...c) => c.map((text, i) => ({ x0: 300 + i * 200, x1: 500 + i * 200, text }));
+  const p3 = page([[20, 'Số biên bản : 12/34 / NPTS 3/CA'], [60, '12.Kiểm tra biến dòng chân sứ (Bushing type current transformer testing)/'], [100, 'd. Tỷ số biến (Ratio) /'], [150, '+ Sứ xuyên 220kV ( 220kV bushing)'],
+    [600, '+ Sứ xuyên trung tính (neutral bushing)'], [900, 'e. Điện trở một chiều ở nhiệt độ (Winding resistance at the temperature) t = 75°C; (Ω)'], [950, '+ Phía 110kV và trung tính']], [
+    tbl(200, three('ratio', 'A', 'B', 'C'), sub(3), row('CT1,CT2,CT3', 'S1-S2', '400/0,9950', '-0,50', '400/1,0000', '0,00', '400/1,0000', '0,00'),
+      under('S1-S3', '800/10000', '0,00', '800/1,0000', '0,00', '800/1,0000', '0,00'), under('S2-S3', '400/0,9970', '-0,30', '400/1,0000', '0,00', '400/1,0000', '0,00'),
+      row('CT15', 'S1-S2', '-', '-', '400/1,0100', '1,00', '-', '-')),
+    tbl(700, row('Cuộn dây (Winding)', 'Đầu', ['Pha N (Phase N)', 400], 'Cuộn dây (Winding)', 'Đầu', ['Pha N (Phase N)', 400]),
+      [500, 700, 1300, 1500].map((x, i) => ({ x0: x, x1: x + 200, text: i % 2 ? 'Sai số (%)' : 'Tỷ số đo' })),
+      row('CT13', 'S1-S2', '400/1,0020', '0,20', 'CT14', 'S1-S2', '400/1,0010', '0,10')),
+    tbl(1000, three('dcr', 'Am', 'Bm', 'Cm', 'N'), row('CT7,CT8', 'S1-S2', '1,901', '1,902', '1,903', '1,9406'), under('S1-S3', '3,201', '3,202', '3,203', '-'), under('S1-S4', '1,501', '1,502', '1,503', '-')),
+  ]);
+  return [p1, p2, p3];
+}
+test('mẫu nhãn "(…)/": bìa, số biên bản nhiều trang, sứ không ghi pha, không tải, tỷ số thiếu một tiêu đề', () => {
+  const r = MbaScanReport.read(fakeSlashReport(), 'gia.pdf'), v = r.state.v;
+  assert.deepEqual(['project', 'serial', 'voltage', 'vector', 'reason', 'date', 'ambT', 'hum'].map(k => v['meta.' + k]),
+    ['Trạm giả', 'SN-GIA', '225/115/24/11 kV', 'YNa0d11', 'Sau lắp đặt', '07/11/2018', '31', '61']);
+  assert.equal(r.reportNo, '1234/NPTS3-CA');
+  assert.deepEqual([v['b.hv.meas.serial.C'], v['b.hv.meas.tgd1.A'], v['b.hv.meas.c1.B'], v['b.hv.meas.c1.d'], v['b.hv.meas.tgd2.C'], v['b.hv.meas.tgd2.d']], ['S-3', '0.21', '302.2', 'UST', '0.53', 'GAR']);
+  assert.ok(r.warnings.some(w => /không ghi tên pha/.test(w)));
+  // "Uo (V)" = 10,000 mà P > U·I → thật ra là kV; "A-C" là cặp C-A
+  assert.deepEqual([v['nl.hv.AB.u'], v['nl.hv.CA.i'], v['nl.hv.CA.p']], ['10', '0.0173', '91.7']);
+  assert.deepEqual(vals(v, 'ratio.hm.t1'), ['2.151', '2.152', '2.153']);
+});
+test('R một chiều ghi "qui đổi về 75 °C": lưu số đo, quy đổi lại đúng số trên biên bản', () => {
+  const r = MbaScanReport.read(fakeSlashReport(), 'gia.pdf'), v = r.state.v;
+  assert.equal(v['dcr.hv.t'], '35');
+  assert.equal(r.state.cfg.dcrRefT, '75');
+  assert.deepEqual(vals(v, 'dcr.hv.t1').map(x => (x * (235 + 75) / (235 + 35)).toFixed(2)), ['641.00', '640.00', '640.50']);
+});
+test('biến dòng chân sứ ghi theo số hiệu CT: nhóm CT → cuộn, hai nhóm trung tính cạnh nhau, đoạn không từ S1 chỉ nhắc', () => {
+  const r = MbaScanReport.read(fakeSlashReport(), 'gia.pdf'), v = r.state.v, g = k => v['bct.' + k];
+  assert.deepEqual([g('hv.ratio.w1s2.A'), g('hv.ratio.w1s2.Ae'), g('hv.ratio.w1s3.A'), g('hv.ratio.w2s2.B'), g('hv.ratio.w2s2.A')], ['402.01', '-0.50', '800', '396.04', undefined]);
+  assert.deepEqual([g('mv.ratio.w1s2.N'), g('mv.ratio.w2s2.N'), g('mv.ratio.w2s2.Ne')], ['399.202', '399.6', '0.10']);
+  assert.deepEqual([g('t_dcr'), g('mv.dcr.w1s2.N'), g('mv.dcr.w1s3.C'), g('mv.dcr.w1s4.A')], ['75', '1.9406', '3.203', undefined]);
+  assert.ok(r.warnings.some(w => /S2-S3: 400\/0,9970/.test(w)) && r.warnings.some(w => /S1-S4.*ghi nhầm đầu dây/.test(w)));
+});
+test('số biên bản viết tay: ưu tiên số có trong tên file, không thì số nhiều trang đọc giống nhau', () => {
+  const L = ['Số biên bản : 5648 / NPTS 3/CA', 'Số biên bản : 56/78 / NPTS 3/CA', 'Số biên bản : 5648 / NPTS 3/CA'];
+  assert.equal(MbaScanReport.reportNoOf(L, 'x_5678-NPTS3-CA.pdf').no, '5678');
+  assert.deepEqual([MbaScanReport.reportNoOf(L, 'x.pdf').no, MbaScanReport.reportNoOf(L, 'x.pdf').sure], ['5648', false]);
+});
+test('tên biên bản ở trang 1 → loại thiết bị', () => {
+  const t = ctx.ImportCommon.titleType;
+  assert.deepEqual(['BIÊN BẢN THÍ NGHIỆM MÁY BIỂN ÁP LỰC', 'BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM MÁY CẮT', 'BIÊN BẢN THÍ NGHIỆM BIẾN DÒNG ĐIỆN', 'BIÊN BẢN THÍ NGHIỆM BIẾN ĐIỆN ÁP',
+    'BIÊN BẢN KIỂM ĐỊNH VÀ THÍ NGHIỆM DAO CÁCH LY', 'BIÊN BẢN THÍ NGHIỆM KHÁNG KHÔ', 'BIÊN BẢN THÍ NGHIỆM KHÁNG DẦU', 'KẾT QUẢ THÍ NGHIỆM'].map(t), ['MBA', 'MC', 'TI', 'TU', 'DCL', 'KK', 'KH', '']);
+});
+
 test('nhiệt độ với số 0 viết trên, đề mục "Winding DC resistance", tiêu đề tỷ số', () => {
   assert.equal(MbaScanReport.temperature('t = 23⁰C'), '23');
   assert.equal(MbaScanReport.heading('Winding DC resistance', []).sec, 'dcr');
