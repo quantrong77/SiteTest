@@ -728,7 +728,7 @@
         if (!got) { const { label, api } = await factoryFromDb(p.a); A.addFactoryApi(label, api); return; }
         const { doc, blob } = got;
         if (act === 'fxDownload') { A.download(blob, doc.file_name); return; }
-        A.addFactoryFile(doc.file_name, await blob.arrayBuffer());
+        await A.addFactoryFile(doc.file_name, await blob.arrayBuffer());
       });
       return;
     }

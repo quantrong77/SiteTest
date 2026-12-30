@@ -2,6 +2,12 @@
 // Chạy dev: src/main.tsx nạp từng file theo danh sách này. Build: tools/legacy-bundle.mjs gộp thành gói có mã băm
 // (thư viện giữ file riêng; js/config.js, js/embedded.js vẫn nạp riêng lúc chạy, có thể không có).
 // test/layers.test.js kiểm tra danh sách đủ mọi file js/domain, js/data, js/ui và đúng thứ tự lớp.
+// Thư viện không cần lúc mở app → biến toàn cục của nó: tải nền sau khi app chạy, hoặc khi Libs.need(tên) gọi tới.
+export const LAZY = {
+  'js/vendor/jszip.min.js': 'JSZip',
+  'js/vendor/xlsx.full.min.js': 'XLSX',
+  'js/vendor/qrcode.js': 'qrcode',
+};
 export default [
   'js/vendor/jszip.min.js',
   'js/vendor/xlsx.full.min.js',
@@ -124,6 +130,7 @@ export default [
   'js/domain/types/kk/import-report.js',
   'js/domain/types/kk/index.js',
   'js/data/local-store.js',
+  'js/data/libs.js',
   'js/data/docx.js',
   'js/data/bct-docx.js',
   'js/data/file-store.js',

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import LIST from '../src/legacy-scripts.mjs';
+import LIST, { LAZY } from '../src/legacy-scripts.mjs';
 
 const require = createRequire(import.meta.url);
 const { minifyClassic } = require('./legacy-min.cjs');
@@ -30,7 +30,7 @@ export function bundle(root) {
     if (kind === 0) {
       const fileName = `assets/${path.basename(p, '.js')}-${hash(code)}.js`;
       files.push({ fileName, source: code });
-      order.push({ path: fileName, versioned: false, optional: false });
+      order.push({ path: fileName, versioned: false, optional: false, lazy: LAZY[p] });
     } else app.push([p, code]);
   }
   let out = '', line = 0;
@@ -58,7 +58,7 @@ export default function legacyBundle(root) {
     resolveId(id) { return id === VID ? RID : null; },
     load(id) {
       if (id !== RID) return null;
-      const list = isBuild ? out.order : LIST.map(p => ({ path: p, versioned: true, optional: RUNTIME.has(p) }));
+      const list = isBuild ? out.order : LIST.map(p => ({ path: p, versioned: true, optional: RUNTIME.has(p), lazy: LAZY[p] }));
       return `export default ${JSON.stringify(list)};`;
     },
     generateBundle() {

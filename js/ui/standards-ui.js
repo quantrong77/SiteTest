@@ -211,6 +211,7 @@
     }
     if (!target.matches('[data-lib-excel]') || !target.files[0]) return;
     try {
+      await Libs.need('XLSX');
       const workbook = XLSX.read(await target.files[0].arrayBuffer());
       const sheet = workbook.Sheets['Danh muc'];
       if (!sheet) throw new Error('Không tìm thấy sheet “Danh muc”.');

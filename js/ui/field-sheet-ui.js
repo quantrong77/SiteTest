@@ -35,6 +35,7 @@
     A = app;
     fileName = file.name;
     const st = A.state;
+    await Libs.need('XLSX');
     const found = FieldSheetXlsx.read(await file.arrayBuffer(), (st.cfg && st.cfg.decSep) || ',');
     if (!found.length) {
       A.toast('File không có phiếu hiện trường. Ở Google Sheet "Phiếu hiện trường" chọn Tệp → Tải xuống → Microsoft Excel (.xlsx) rồi chọn lại file đó.', 'warn');
@@ -177,6 +178,7 @@
       await navigator.clipboard.writeText(tsv);
       app.toast(`Đã chép ${rows.length} thiết bị. Mở tab DM_THIETBI trên Google Sheet, chọn ô A2 rồi dán (Ctrl+V).`);
     } catch (_) {
+      await Libs.need('XLSX');
       app.download(FieldSheetXlsx.catalogBlob(rows), 'DM_THIETBI.xlsx');
       app.toast(`Trình duyệt không cho chép — đã tải DM_THIETBI.xlsx (${rows.length} thiết bị). Mở file, chép các dòng rồi dán vào ô A1 của DM_THIETBI.`);
     }

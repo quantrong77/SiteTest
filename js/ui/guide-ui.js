@@ -176,6 +176,7 @@
     const T = typeGuide(), cls = classOf(), report = [];
     for (const f of files) {
       if (/\.docx$/i.test(f.name)) {
+        await Libs.need('JSZip');
         const zip = await JSZip.loadAsync(f);
         let ok = 0, skip = [];
         for (const im of T.imagesOfDoc('dt')) {

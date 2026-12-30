@@ -89,11 +89,31 @@ window.addEventListener('resize', () => {
 (window as unknown as { importModule: (url: string) => Promise<unknown> }).importModule = url => import(/* @vite-ignore */ url);
 const scriptBase = import.meta.env.BASE_URL;
 const failedScripts: string[] = [];
-await Promise.all(legacyScripts.map(({ path, versioned, optional }) => new Promise<void>(resolve => {
+function scriptFor({ path, versioned }: { path: string; versioned: boolean }) {
   const script = document.createElement('script');
   script.async = false;
   // ?v=mã bản build cho file không có mã băm trong tên: mỗi lần triển khai là URL mới → trình duyệt không dùng script cũ
   script.src = new URL(`${scriptBase}${path}${versioned ? `?v=${__BUILD_ID__}` : ''}`, document.baseURI).href;
+  return script;
+}
+// Thư viện lớn không cần lúc mở app (LAZY trong src/legacy-scripts.mjs): js gọi qua Libs.need(tên). Lỗi mạng → lần gọi sau thử lại.
+const libs = new Map<string, Promise<void>>();
+function loadLib(name: string): Promise<void> {
+  const known = libs.get(name), item = legacyScripts.find(s => s.lazy === name);
+  if (known) return known;
+  if (!item) return Promise.reject(new Error(`Không có thư viện ${name}`));
+  const p = new Promise<void>((resolve, reject) => {
+    const script = scriptFor(item);
+    script.onload = () => resolve();
+    script.onerror = () => { script.remove(); libs.delete(name); reject(new Error(`Không nạp được ${item.path}`)); };
+    document.body.append(script);
+  });
+  libs.set(name, p);
+  return p;
+}
+(window as unknown as { loadLib: typeof loadLib }).loadLib = loadLib;
+await Promise.all(legacyScripts.filter(s => !s.lazy).map(item => new Promise<void>(resolve => {
+  const { path, optional } = item, script = scriptFor(item);
   script.onload = () => resolve();
   script.onerror = () => {
     if (!optional) { console.warn(`Không nạp được script: ${path}`); failedScripts.push(path); }
@@ -112,6 +132,10 @@ if (failedScripts.length && !('App' in window) && mainArea && !mainArea.children
     <div class="row-actions"><button type="button" class="btn small primary" id="reloadApp">Tải lại trang</button></div></div></section>`;
   document.getElementById('reloadApp')?.addEventListener('click', () => location.reload());
 }
+
+// Tải nền các thư viện còn lại lúc rảnh, lần lượt: tới khi cần thì đã có sẵn, mất mạng giữa chừng vẫn dùng được
+const idle = (fn: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+idle(async () => { for (const s of legacyScripts) if (s.lazy) await loadLib(s.lazy).catch(() => { /* thử lại khi cần */ }); });
 
 // Dùng được khi mất mạng (GĐ 8): đăng ký sau khi mã app đã nạp xong để không tranh băng thông lần mở đầu
 void registerServiceWorker();

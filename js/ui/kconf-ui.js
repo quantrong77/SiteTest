@@ -158,6 +158,7 @@
         readLoose();
         const f = await pickXlsx();
         if (!f) return;
+        await Libs.need('XLSX');
         const t = BushingK.fromArrayBuffer(await f.arrayBuffer());
         K.form.columns = t.columns; K.form.rows = t.rows;
         if (!K.form.name) K.form.name = f.name.replace(/\.xlsx?$/i, '');

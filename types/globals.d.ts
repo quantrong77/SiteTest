@@ -20,6 +20,6 @@ interface Window {
 
 /** Danh sách script cổ điển cần nạp (tools/legacy-bundle.mjs): dev = từng file, build = gói có mã băm */
 declare module 'virtual:legacy-scripts' {
-  const scripts: { path: string; versioned: boolean; optional: boolean }[];
+  const scripts: { path: string; versioned: boolean; optional: boolean; lazy?: string }[];
   export default scripts;
 }
