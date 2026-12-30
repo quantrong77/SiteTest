@@ -283,7 +283,7 @@ Ba kênh, dùng tùy điều kiện:
 
 | Kênh | Cách chạy | Lưu ở | Mô-đun |
 |---|---|---|---|
-| **Giao hiện trường trên app** | Văn phòng giao biên bản (`fieldTrip`) cho tài khoản vai trò Hiện trường; điện thoại gửi **từng ô** khi có sóng, hàng chờ khi mất sóng, phát hiện xung đột, gửi ảnh / file máy đo | `field_assignments`, `field_edits`, Storage; RPC `field_push`, `field_pull` | `FieldTrip`, `FieldSync`, `field-sync-ui.js`, `field-trip-ui.js` |
+| **Giao hiện trường trên app** | Văn phòng giao biên bản (`fieldTrip`) cho tài khoản vai trò Hiện trường; điện thoại gửi **từng ô** (cả cấu hình thiết bị `cfg:…`, migration `20261230000100`) khi có sóng, hàng chờ khi mất sóng, phát hiện xung đột, gửi ảnh / file máy đo | `field_assignments`, `field_edits`, Storage; RPC `field_push`, `field_pull` | `FieldTrip`, `FieldSync`, `field-sync-ui.js`, `field-trip-ui.js` |
 | **Phiếu Google Sheet** | Mỗi phiếu một tab; Web App Apps Script cho điện thoại (lưu từng ô, hàng chờ `localStorage`, xung đột, cột *Đánh giá nhanh*, đọc số bằng micro bàn phím) | Google Sheet của đơn vị | `tools/gsheet/` (`Code.gs`, `NhapLieu.gs`, `FormNhapLieu.html`, `Spec.gs` sinh từ `build-spec.cjs` + `rules.cjs`) |
 | **Lấy phiếu vào app** | Tải `.xlsx` của bảng tính, app đọc tab phiếu và điền vào biên bản | biên bản trên app | `FieldSheet`, `field-sheet-xlsx.js`, `field-sheet-ui.js` |
 

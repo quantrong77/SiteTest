@@ -32,9 +32,10 @@ function device(user, tag) {
     const r = await rpc(user, 'field_pull', sid, 0);
     d.st = JSON.parse(JSON.stringify(r.app_state));
     d.S = F.create(sid, r.rev, d.st);
+    d.S.cfg = !!r.cfg;
   };
   d.type = (k, val) => { d.st.v[k] = val; };
-  d.capture = () => F.enqueue(d.S, F.diff(d.S.base, F.snapshot(d.st)).edits, mk);
+  d.capture = () => F.enqueue(d.S, F.capture(d.S, F.snapshot(d.st)).edits, mk);
   d.flush = async () => {
     d.capture();
     const sent = F.batch(d.S);
@@ -141,4 +142,18 @@ test('văn phòng mở lại: máy lấy cả biên bản, số chưa gửi vẫ
   await a.flush();
   assert.equal(F.state(a.S), 'synced');
   assert.equal((await serverState()).v['x.A'], '5');
+});
+
+test('đổi cấu hình ở một máy: máy kia và CSDL nhận được, không gửi vòng lại', async () => {
+  const a = device(P1, 'a5'), b = device(P2, 'b5');
+  await a.open(); await b.open();
+  a.st.cfg.oltcWinding = 'MV'; a.st.cfg.bctCores = { mv: 3, hv: 4 };
+  await a.flush();
+  assert.deepEqual((await serverState()).cfg.bctCores, { hv: 4, mv: 3 });
+  await b.pull();
+  assert.equal(b.st.cfg.oltcWinding, 'MV');
+  assert.equal(await b.flush(), null, 'không gửi ngược');
+  await a.pull();
+  assert.equal(await a.flush(), null);
+  assert.equal(F.state(a.S), 'synced');
 });

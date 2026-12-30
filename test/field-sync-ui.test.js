@@ -121,3 +121,23 @@ test('máy không ghi được hàng chờ: báo một lần', async () => {
   t.ctx.App.state.v['ir.y'] = '1'; t.ctx.FieldSyncUI.capture();
   assert.equal(t.log.notify.length, 1);
 });
+
+test('cấu hình đổi ở hiện trường: CSDL cũ thì báo chưa gửi, CSDL mới thì gửi; cấu hình máy khác đổi thì dựng lại biểu mẫu', async () => {
+  const t = setup();
+  let built = null;
+  t.ctx.App.rebuild = s => { built = s; };
+  t.ctx.Common.eachField = () => {};
+  t.server.A.app_state.cfg = { oltcWinding: 'HV' };
+  await t.open('A');
+  t.ctx.App.state.cfg.oltcWinding = 'MV'; t.ctx.FieldSyncUI.capture();
+  assert.equal(t.S('A').queue.length, 0);
+  assert.ok(t.S('A').hold['cfg:oltcWinding']);
+  const pull = t.ctx.DB.fieldPull;
+  t.ctx.DB.fieldPull = async (sid, rev) => Object.assign(await pull(sid, rev), { cfg: true });
+  await t.ctx.FieldSyncUI.tick(true); await t.ctx.FieldSyncUI.tick(true);
+  assert.ok(t.log.push.some(x => x.k === 'cfg:oltcWinding' && x.val === '"MV"'));
+  t.server.A.rev = 2; t.server.A.changes = [{ k: 'cfg:hvMeas', val: '"SER"', by: 'Người khác' }];
+  await t.ctx.FieldSyncUI.tick(true);
+  assert.equal(t.ctx.App.state.cfg.hvMeas, 'SER');
+  assert.equal(built, true, 'biểu mẫu dựng lại theo cấu hình mới');
+});

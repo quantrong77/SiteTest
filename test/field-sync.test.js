@@ -145,3 +145,34 @@ test('ô đang xung đột mà người khác sửa tiếp: hiện số mới nh
   F.afterPull(S, { ok: true, rev: 4, phase: 'open', changes: [{ k: 'v:a', val: '3' }] });
   assert.equal(S.conflicts.length, 0);
 });
+
+test('cấu hình thiết bị: gửi theo khóa cfg khi CSDL nhận được; CSDL cũ thì giữ lại, không mất', () => {
+  const doc = { v: {}, cfg: { oltcWinding: 'HV', bctCores: { mv: 4, hv: 4 }, pir: '', skip: { oltc: true }, bayId: 'b', pickSub: 's', template: 'custom' } };
+  assert.deepEqual(J(F.snapshot(doc)), { 'skip:oltc': '1', 'cfg:oltcWinding': '"HV"', 'cfg:bctCores': '{"hv":4,"mv":4}', 'cfg:pir': '""' });
+  const S = F.create('s', 1, doc), take = () => { const d = F.capture(S, F.snapshot(doc)); F.enqueue(S, d.edits, cid); return d; };
+  doc.cfg.oltcWinding = 'MV'; doc.v.a = '1';
+  take();
+  assert.deepEqual(J(S.queue.map(q => q.k)), ['v:a'], 'CSDL cũ: chỉ gửi ô số liệu');
+  assert.deepEqual(J(S.hold), { 'cfg:oltcWinding': { old: '"HV"', val: '"MV"' } });
+  // mở lại phiếu (lấy cả biên bản): cấu hình chưa gửi vẫn giữ và vẫn tính là đã đổi
+  const r = F.afterPull(S, { ok: true, full: true, rev: 1, phase: 'open', status: 'draft', cfg: true, app_state: { v: {}, cfg: { oltcWinding: 'HV', bctCores: { hv: 4, mv: 4 } } } });
+  assert.equal(r.state.cfg.oltcWinding, 'MV');
+  F.rebase(S, F.snapshot(r.state));
+  // CSDL đã cập nhật: tự gửi
+  F.enqueue(S, F.capture(S, F.snapshot(r.state)).edits, cid);
+  assert.ok(S.queue.some(q => q.k === 'cfg:oltcWinding' && q.old === '"HV"' && q.val === '"MV"'));
+  assert.deepEqual(J(S.hold), {});
+});
+
+test('cấu hình từ máy khác: ghi vào biên bản; jsonb đổi thứ tự khóa không tính là khác; phiên cũ không gửi cả loạt', () => {
+  const S = F.create('s', 1, { v: {}, cfg: { bctCores: { hv: 4, mv: 4 }, taps: ['1', '2'] } });
+  const r = F.afterPull(S, { ok: true, cfg: true, rev: 2, phase: 'open', changes: [{ k: 'cfg:bctCores', val: '{"mv": 4, "hv": 4}' }, { k: 'cfg:taps', val: '["1", "2", "3"]' }] });
+  assert.deepEqual(J(r.apply.map(x => x.k)), ['cfg:taps']);
+  const doc = { v: {}, cfg: { bctCores: { hv: 4, mv: 4 }, taps: ['1', '2'] } };
+  F.setIn(doc, 'cfg:taps', r.apply[0].val);
+  assert.deepEqual(J(doc.cfg.taps), ['1', '2', '3']);
+  assert.equal(F.capture(S, F.snapshot(doc)).edits.length, 0);
+  const old = F.create('s', 1, { v: { a: '1' }, cfg: {} });
+  delete old.cb; delete old.hold; old.cfg = true;
+  assert.equal(F.capture(old, F.snapshot({ v: { a: '1' }, cfg: { hvMeas: 'SER' } })).edits.length, 0);
+});

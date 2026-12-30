@@ -25,17 +25,49 @@
     return out.sort();
   }
 
-  // Dấu số liệu (ô có giá trị, hạng mục bỏ) để biết biên bản đã sửa từ lần lưu / mở gần nhất chưa
-  function sig(st) {
-    const d = dataOf(st), s = JSON.stringify([Object.entries(d.v).sort((a, b) => (a[0] < b[0] ? -1 : 1)), d.skip]);
+  // Phần ngoài ô số liệu của biên bản: cấu hình thiết bị, đánh giá ghi tay, phụ lục, số liệu xuất xưởng nhập tay.
+  // Khóa chọn trạm / ngăn (chỉ để tra danh mục) không tính. Dãy dài (dạng sóng, ảnh) chỉ lấy độ dài và vài điểm.
+  const CFG_PICK = /^(skip|layout|bayId|pick[A-Z]\w*|eqClaim|eqTempSn)$/;
+  function brief(x) {
+    if (typeof x === 'string') return x.length > 400 ? [x.length, x.slice(0, 60), x.slice(-60)] : x;
+    if (Array.isArray(x)) {
+      if (x.length > 60 && typeof x[0] !== 'object') return [x.length, x[0], x[x.length >> 2], x[x.length >> 1], x[x.length - 1]];
+      return x.map(brief);
+    }
+    if (x && typeof x === 'object') {
+      const o = {};
+      Object.keys(x).sort().forEach(k => { const y = brief(x[k]); if (!empty(y)) o[k] = y; });
+      return o;
+    }
+    return x;
+  }
+  const empty = y => y === undefined || y === null || y === '' || (typeof y === 'object' && !Array.isArray(y) && !Object.keys(y).length);
+  function restOf(st) {
+    const cfg = {};
+    Object.entries((st && st.cfg) || {}).forEach(([k, x]) => { if (!CFG_PICK.test(k)) cfg[k] = x; });
+    return brief({ cfg, sum: (st && st.sum) || {}, att: (st && st.att) || {}, fxo: (st && st.fxo) || {} });
+  }
+  function hash(s) {
     let h = 5381;
     for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return `${s.length}-${h.toString(36)}`;
   }
+
+  // Dấu số liệu (ô có giá trị, hạng mục bỏ) để biết biên bản đã sửa từ lần lưu / mở gần nhất chưa.
+  // "<số liệu>|<cấu hình, đánh giá, phụ lục>"; dấu của bản app trước chỉ có phần số liệu
+  function sig(st) {
+    const d = dataOf(st), s = JSON.stringify([Object.entries(d.v).sort((a, b) => (a[0] < b[0] ? -1 : 1)), d.skip]);
+    return hash(s) + '|' + hash(JSON.stringify(restOf(st)));
+  }
   // Thay biên bản đang mở có làm mất số không: có dấu (state.sig) thì so dấu; biên bản cũ chưa có dấu: chỉ hỏi khi chưa lưu CSDL và có số
   function dirty(st) {
     if (!st) return false;
-    if (st.sig) return st.sig !== sig(st);
+    if (st.sig) {
+      const [v0, rest0] = String(st.sig).split('|'), [v1, rest1] = sig(st).split('|');
+      if (v0 !== v1) return true;
+      // biên bản chưa lưu CSDL: chỉ đổi cấu hình thì chưa có gì để mất, không hỏi
+      return !!(rest0 && st.db && st.db.sessionId) && rest0 !== rest1;
+    }
     if (st.db && st.db.sessionId) return false;
     return Object.keys(dataOf(st).v).some(k => !/^meta\.(date|time|reason)$/.test(k));
   }
@@ -65,6 +97,7 @@
     if (fs.status !== 'draft') return 'Biên bản đã chốt: không giao nhập hiện trường.';
     const d = diffKeys(local, remote);
     if (d.length) return `Biên bản trên máy có ${d.length} ô khác bản trên CSDL: bấm Lưu lên CSDL (bản nháp) trước khi giao.`;
+    if (dirty(local)) return 'Cấu hình thiết bị, đánh giá hoặc phụ lục trên máy đã sửa sau lần lưu gần nhất: bấm Lưu lên CSDL (bản nháp) trước khi giao.';
     return '';
   }
 
@@ -81,5 +114,5 @@
     return '';
   }
 
-  window.FieldTrip = { phaseText, dataOf, diffKeys, sig, dirty, saveState, stageText, dbOf, assignBlock, saveBlock };
+  window.FieldTrip = { CFG_PICK, phaseText, dataOf, diffKeys, sig, dirty, saveState, stageText, dbOf, assignBlock, saveBlock };
 })();

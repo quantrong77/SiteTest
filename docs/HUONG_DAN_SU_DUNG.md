@@ -206,7 +206,7 @@ Ba làn của lưu đồ là ba nơi làm việc: app ở văn phòng, CSDL, app
 
 ### Chuẩn bị (một lần)
 
-- Chủ dự án chạy các migration `20261222000100_field_sync.sql` và `20261223000100_field_files.sql` trong SQL Editor của Supabase.
+- Chủ dự án chạy các migration `20261222000100_field_sync.sql`, `20261223000100_field_files.sql` và `20261230000100_field_cfg.sql` trong SQL Editor của Supabase.
 - Quản trị cấp vai trò **Hiện trường** cho người đi đo ở trang **Người dùng**. Vai trò này chỉ xem được biên bản được giao cùng lịch sử (xuất xưởng, các lần trước) của chính thiết bị đó, chỉ nhập được biên bản được giao, không lưu hay chốt được cả biên bản. Người Nhập liệu, Quản trị cũng được giao nhập hiện trường, không cần thêm vai trò (xem [trình tự quyền](#vai-tro-va-trinh-tu-quyen)).
 
 ### Ở văn phòng (bước 1–2)
@@ -233,6 +233,7 @@ Trong lúc hiện trường đang nhập, máy văn phòng không lưu đè đư
 
      ![Trang Nhập hiện trường trên điện thoại với thanh Phiếu hiện trường ở đầu: Đã gửi hết, phiên bản, giờ lấy số, các nút Gửi và lấy số ngay, Chụp ảnh, Gửi file máy đo / ảnh, Xong hiện trường, Phiếu khác](img/32-ht-nhap.webp)
 
+   - Máy thực tế khác biên bản (cuộn đặt OLTC, phép đo cuộn cao áp, số cuộn nhị thứ…): đổi ngay ở mục 0 hoặc đầu hạng mục. Cấu hình mới gửi về CSDL như một ô số liệu, máy người khác và văn phòng tự đổi biểu mẫu theo.
    - **Chụp ảnh**, **Gửi file máy đo / ảnh**: ảnh lớn được thu nhỏ trước khi gửi.
    - Mất sóng: số và ảnh giữ trên máy (kể cả khi tắt máy), có sóng lại thì tự gửi. Bấm **Gửi và lấy số ngay** để gửi ngay.
    - Khoảng 20 giây một lần, máy lấy số người khác nhập về.

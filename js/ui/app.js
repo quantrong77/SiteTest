@@ -1934,6 +1934,9 @@
       if (cfg.ps.A) state.v['meta.serial'] = cfg.ps.A;
     }
     if (st.sig) state.sig = st.sig;
+    // số liệu xuất xưởng nhập / sửa tay trong biên bản và dòng trạng thái lưu của nó
+    if (st.fxo) state.fxo = st.fxo;
+    if (st.fxoSaved) state.fxoSaved = st.fxoSaved;
     if (st.imported) state.imported = st.imported; // BBTN cũ nhập từ .docx: lưu CSDL với nguồn 'manual'
     EditHistory.reset();
     state.sum.tick = state.sum.tick || {}; state.sum.ev = state.sum.ev || {};

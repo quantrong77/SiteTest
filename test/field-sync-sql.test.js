@@ -104,6 +104,24 @@ test('xóa số và bỏ / bật hạng mục (cfg.skip)', async () => {
   assert.ok(!('oltc' in s.app_state.cfg.skip));
 });
 
+test('cấu hình thiết bị (cfg:…): ghi vào app_state.cfg, so theo nội dung JSON, có xung đột; khóa / JSON lạ bị từ chối', async () => {
+  assert.equal((await rpc(FIELD1, 'field_pull', sid, 0)).cfg, true);
+  let r = await push(FIELD1, [{ cid: 'k1', k: 'cfg:breaks', old: '2', val: '4' }, { cid: 'k2', k: 'cfg:hdr', old: '{}', val: '{"b":"x","a":1}' }]);
+  assert.deepEqual(r.applied, ['k1', 'k2'], 'khóa chưa có trên CSDL (app dùng mặc định) không tính là xung đột');
+  let s = await state();
+  assert.equal(s.app_state.cfg.breaks, 4);
+  assert.deepEqual(s.app_state.cfg.hdr, { a: 1, b: 'x' });
+  r = await push(FIELD2, [{ cid: 'k3', k: 'cfg:breaks', old: '2', val: '1' }, { cid: 'k4', k: 'cfg:hdr', old: '{"a":1,"b":"x"}', val: '{"a":2}' }]);
+  assert.deepEqual(r.conflicts.map(c => [c.k, c.cur, c.val]), [['cfg:breaks', '4', '1']]);
+  assert.deepEqual(r.applied, ['k4']);
+  r = await push(FIELD1, [{ cid: 'k5', k: 'cfg:x', val: 'không phải json' }, { cid: 'k6', k: 'cfg:skip', val: '{}' }, { cid: 'k7', k: 'cfg:pickSub', val: '"a"' }, { cid: 'k8', k: 'v:cfg.ok', old: '', val: '1' }]);
+  assert.deepEqual(r.errors.map(e => e.cid), ['k5', 'k6', 'k7']);
+  assert.deepEqual(r.applied, ['k8'], 'ô khác trong lượt vẫn ghi');
+  await push(FIELD1, [{ cid: 'k9', k: 'cfg:hdr', old: '{"a":2}', val: '' }, { cid: 'k10', k: 'cfg:breaks', old: '4', val: '2' }]);
+  s = await state();
+  assert.deepEqual(s.app_state.cfg, { breaks: 2, skip: {} });
+});
+
 test('ô không hợp lệ bị từ chối riêng, các ô khác vẫn ghi', async () => {
   const r = await push(FIELD1, [{ cid: 'h1', k: 'meta:x', val: '1' }, { cid: 'h2', k: "v:x'; drop table", val: '1' }, { cid: 'h3', k: 'v:ir.C.r60', old: '', val: '1180' }]);
   assert.equal(r.errors.length, 2);

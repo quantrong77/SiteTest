@@ -25,7 +25,7 @@
   let seq = 0;
   const mkCid = () => `${store.dev}-${Date.now().toString(36)}-${(++seq).toString(36)}`;
 
-  const U = { jobs: null, jobsErr: '', loadingJobs: false, busy: false, net: '', pulledAt: 0, got: 0, gotBy: '', showConf: false, pendingRender: false };
+  const U = { jobs: null, jobsErr: '', loadingJobs: false, busy: false, net: '', pulledAt: 0, got: 0, gotBy: '', showConf: false, pendingRender: false, pendingSchema: false };
 
   const canField = () => !!(window.DB && DB.user && ['field', 'editor', 'admin'].includes(DB.role));
   const activeId = () => { const db = App.state && App.state.db; return (db && db.field && db.sessionId) || ''; };
@@ -38,8 +38,8 @@
   function capture() {
     const S = active();
     if (!S || replacing) return;
-    const d = FieldSync.diff(S.base, FieldSync.snapshot(App.state));
-    if (!d.edits.length && !d.bad.length) return;
+    const held = Object.keys(S.hold || {}).length, d = FieldSync.capture(S, FieldSync.snapshot(App.state));
+    if (!d.edits.length && !d.bad.length) { if (held !== Object.keys(S.hold).length) save(); return; }
     FieldSync.enqueue(S, d.edits, mkCid);
     d.bad.forEach(k => {
       const v = FieldSync.snapshot(App.state)[k];
@@ -85,7 +85,7 @@
       const page = App.currentSection();
       replacing = true;
       try { App.openState(r.state, Object.assign({}, App.state.db, { fieldRev: S.rev })); } finally { replacing = false; }
-      S.base = FieldSync.snapshot(App.state);
+      FieldSync.rebase(S, FieldSync.snapshot(App.state));
       save();
       App.go(page);
       App.toast('Đã nạp lại cả biên bản từ CSDL (văn phòng đã mở lại hoặc đổi biên bản).');
@@ -100,11 +100,14 @@
     }
   }
 
+  function rebuild() { const s = U.pendingSchema; U.pendingSchema = false; App.rebuild(s); }
   // Ghi ô người khác nhập vào biên bản đang mở. Đang gõ ở một ô: không vẽ lại trang (giữ bàn phím), chỉ thay giá trị các ô khác.
   function applyToView(list) {
     const st = App.state, ae = document.activeElement;
     const typing = !!(ae && ae.closest && ae.closest('#main') && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
-    const skipChanged = list.some(x => x.k.startsWith('skip:'));
+    const skipChanged = list.some(x => !x.k.startsWith('v:'));
+    // cấu hình thiết bị đổi (cuộn đặt OLTC, số cuộn…): dựng lại biểu mẫu
+    if (list.some(x => x.k.startsWith('cfg:'))) U.pendingSchema = true;
     list.forEach(x => {
       const name = x.k.slice(x.k.indexOf(':') + 1);
       const prev = x.k.startsWith('v:') ? String(st.v[name] ?? '') : '';
@@ -115,7 +118,7 @@
         });
       }
     });
-    if (!typing) { App.rebuild(false); return; }
+    if (!typing) { rebuild(); return; }
     App.recompute();
     if (window.FieldUI) FieldUI.refresh();
     App.persist();
@@ -139,7 +142,7 @@
       U.net = /fetch|network|Failed|timeout/i.test(e.message || '') ? 'Mất sóng: số vẫn lưu trên máy, có sóng lại sẽ tự gửi.' : (e.message || 'Lỗi khi gửi số');
     } finally {
       U.busy = false;
-      if (U.pendingRender && !isTyping()) { U.pendingRender = false; App.rebuild(false); }
+      if (U.pendingRender && !isTyping()) { U.pendingRender = false; rebuild(); }
       updateBar();
     }
   }
@@ -290,11 +293,11 @@
     if (!res || res.ok === false) { App.toast((res && res.message) || 'Không mở được phiếu', true); return; }
     capture(); // số vừa gõ ở phiếu đang mở: vào hàng chờ trước khi thay biên bản
     let S = store.s[id], state;
-    if (S && (S.queue.length || S.conflicts.length)) state = FieldSync.afterPull(S, res).state; // số chưa gửi của lần trước giữ nguyên
-    else { S = store.s[id] = FieldSync.create(id, res.rev, res.app_state); S.phase = res.phase; S.status = res.status; state = res.app_state; }
+    if (S && (S.queue.length || S.conflicts.length || Object.keys(S.hold || {}).length)) state = FieldSync.afterPull(S, res).state; // số chưa gửi của lần trước giữ nguyên
+    else { S = store.s[id] = FieldSync.create(id, res.rev, res.app_state); S.phase = res.phase; S.status = res.status; S.cfg = !!res.cfg; state = res.app_state; }
     App.openState(state, { sessionId: id, equipmentId: job.equipment_id || null, savedAt: res.updated_at || null, fieldRev: S.rev, field: true });
     // mốc so sánh = biên bản app vừa nạp (app có thể chuẩn hóa vài ô khi mở: không coi là ô sửa); số chưa gửi đã nằm trong đó
-    S.base = FieldSync.snapshot(App.state);
+    FieldSync.rebase(S, FieldSync.snapshot(App.state));
     U.pulledAt = Date.now(); U.got = 0;
     save();
     App.go('field');
@@ -314,6 +317,8 @@
     if (active() !== S) return;
     const why = FieldSync.finishBlock(S);
     if (why) { App.toast(why, 'warn'); return; }
+    const held = Object.keys(S.hold || {});
+    if (held.length) App.toast(`Văn phòng cần chọn lại cấu hình: ${held.map(keyLabel).join('; ')}`, 'warn');
     const ok = await AppDialog.confirm('Báo xong hiện trường? Văn phòng sẽ lấy số về để soát và lưu. Sau khi báo xong, muốn nhập thêm phải nhờ văn phòng mở lại.', { ok: 'Báo xong', title: 'Xong hiện trường' });
     if (!ok || active() !== S) return;
     // trong lúc hỏi có thể có số mới (gõ dở, người khác gửi): gửi nốt, còn vướng thì không báo xong
@@ -334,9 +339,23 @@
   function keyLabel(k) {
     const name = k.slice(k.indexOf(':') + 1);
     if (k.startsWith('skip:')) { const s = App.schema.sections.find(x => x.id === name); return `Hạng mục ${s ? `${s.no}. ${s.title}` : name} (thực hiện / không)`; }
+    if (k.startsWith('cfg:')) { const f = cfgField(name); return `Cấu hình: ${f ? f.label : name}`; }
     try { return App.cellLabel(name) || name; } catch (e) { return name; }
   }
-  const showVal = (k, v) => (k.startsWith('skip:') ? (v ? 'không thực hiện' : 'thực hiện') : (v === '' ? '(trống)' : v));
+  function cfgField(name) {
+    let f = null;
+    try { Common.eachField(App.schema, x => { if (x.cfg === name) f = x; }); } catch (e) { f = null; }
+    return f;
+  }
+  // giá trị cấu hình (JSON) → chữ của ô chọn, hoặc nội dung gọn
+  function cfgText(k, v) {
+    let x; try { x = JSON.parse(v); } catch (e) { x = v; }
+    const f = cfgField(k.slice(4)), o = f && Array.isArray(f.options) && f.options.find(y => (Array.isArray(y) ? y[0] : y) === x);
+    if (o) return Array.isArray(o) ? o[1] : String(o);
+    if (x && typeof x === 'object') return (Array.isArray(x) ? x : Object.entries(x).map(([a, b]) => `${a}: ${b && typeof b === 'object' ? '…' : b}`)).join(', ');
+    return x === '' || x === undefined ? '(trống)' : String(x);
+  }
+  const showVal = (k, v) => (k.startsWith('cfg:') && v !== '' ? cfgText(k, v) : k.startsWith('skip:') ? (v ? 'không thực hiện' : 'thực hiện') : (v === '' ? '(trống)' : v));
 
   function barBody() {
     const S = active();
@@ -351,6 +370,8 @@
     const phase = S.phase && S.phase !== 'open' ? ` <span class="badge ${PHASE_BADGE[S.phase] || 'st-none'}">${esc(FieldTrip.phaseText(S.phase))}</span>` : '';
     let h = `<div class="row-actions"><b>Phiếu hiện trường</b>${badge}${phase}<span>phiên bản ${S.rev}${U.pulledAt ? ` · lấy số ${hhmm(U.pulledAt)}` : ''}</span></div>`;
     if (U.net) h += `<div class="callout warn">${esc(U.net)}</div>`;
+    const held = Object.keys(S.hold || {});
+    if (held.length) h += `<div class="callout warn">Cấu hình đổi trên máy này chưa gửi được (CSDL chưa cập nhật): ${esc(held.map(keyLabel).join('; '))}. Báo văn phòng chọn cùng cấu hình.</div>`;
     if (U.got) h += `<p>Vừa nhận ${U.got} ô ${U.gotBy ? `của ${esc(U.gotBy)}` : 'của người khác'}.</p>`;
     const acts = [['sync', U.busy ? 'Đang gửi…' : 'Gửi và lấy số ngay']];
     if (S.conflicts.length) acts.push(['conf', U.showConf ? 'Ẩn xung đột' : `Xem ${S.conflicts.length} ô xung đột`]);

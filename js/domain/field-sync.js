@@ -1,29 +1,52 @@
 // Nhập hiện trường trên app (giai đoạn điện thoại): hàng chờ gửi từng ô, so ảnh dữ liệu, xử lý kết quả gửi / lấy số.
-// Hàm thuần, không biết CSDL / giao diện / localStorage. CSDL: field_push, field_pull (migration 20261222000100_field_sync.sql).
+// Hàm thuần, không biết CSDL / giao diện / localStorage. CSDL: field_push, field_pull (migration 20261222000100_field_sync.sql,
+// cấu hình thiết bị: 20261230000100_field_cfg.sql).
 //
-// Ảnh dữ liệu (snapshot): { 'v:<khóa ô>': 'giá trị', 'skip:<mã hạng mục>': '1' } — ô trống, hạng mục có thực hiện thì không có khóa.
+// Ảnh dữ liệu (snapshot): { 'v:<khóa ô>': 'giá trị', 'skip:<mã hạng mục>': '1', 'cfg:<tên>': 'JSON' } — ô trống, hạng mục
+// có thực hiện thì không có khóa. Cấu hình thiết bị (cuộn đặt OLTC, số cuộn nhị thứ…): hiện trường đổi được, gửi cả giá trị dạng JSON.
 // Phiên đồng bộ của một biên bản (S):
 //   sid, rev        — biên bản, phiên bản hiện trường máy này đã lấy về
 //   base            — ảnh dữ liệu máy này coi là “đã có trên CSDL” (sau khi hàng chờ gửi xong)
 //   queue           — [{ cid, k, old, val, force?, tries }] ô sửa chưa được CSDL xác nhận (theo thứ tự sửa)
 //   conflicts       — [{ k, cur, val, by, at }] ô người khác đã sửa khác: chờ người nhập chọn giữ số nào
 //   errors          — [{ k, message }] ô CSDL không nhận (khóa lạ, quá dài) — chỉ báo, không gửi lại
+//   cfg             — CSDL nhận được cấu hình (field_pull trả cfg: true); CSDL cũ: ô cấu hình đổi nằm ở hold, chưa gửi
+//   cb              — base đã có phần cấu hình (phiên tạo trước khi có tính năng: chưa)
+//   hold            — { 'cfg:<tên>': { old, val } } cấu hình đổi trên máy này mà CSDL chưa nhận được
 //   phase, status   — giai đoạn hiện trường, trạng thái biên bản theo lần lấy số gần nhất
 //   stop            — { code, message } CSDL từ chối cả biên bản (đã chốt, đã báo xong…): giữ hàng chờ, ngừng gửi
 (function () {
   'use strict';
 
-  const KEY_RE = /^(v|skip):[A-Za-z0-9_.:\-]{1,200}$/;
+  const KEY_RE = /^(v|skip|cfg):[A-Za-z0-9_.:\-]{1,200}$/;
   const MAX_VAL = 4000;
   const BATCH = 200;
 
   const norm = x => { const s = x == null ? '' : String(x); return s.trim() === '' ? '' : s; };
+
+  // Khóa cấu hình chỉ dùng trên máy / ở văn phòng (chọn trạm ngăn, template riêng của máy): không gửi. skip có khóa riêng.
+  const CFG_LOCAL = /^(skip|layout|bayId|pick[A-Z]\w*|eqClaim|eqTempSn)$/;
+  // JSON với khóa sắp thứ tự: cùng nội dung thì cùng chữ (CSDL jsonb trả khóa theo thứ tự khác)
+  function canon(x) {
+    if (Array.isArray(x)) return `[${x.map(y => canon(y === undefined ? null : y)).join(',')}]`;
+    if (x && typeof x === 'object') return `{${Object.keys(x).filter(k => x[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(x[k])}`).join(',')}}`;
+    return JSON.stringify(x);
+  }
+  const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+  const isCfg = k => k.startsWith('cfg:');
+  // giá trị CSDL trả về của một khóa → dạng dùng trong ảnh dữ liệu
+  const normOf = (k, x) => { const s = norm(x); if (!isCfg(k) || s === '') return s; const o = parse(s); return o === undefined ? '' : canon(o); };
 
   /** Ảnh dữ liệu của biên bản (app_state) */
   function snapshot(st) {
     const out = {};
     Object.entries((st && st.v) || {}).forEach(([k, x]) => { const s = norm(x); if (s !== '') out['v:' + k] = s; });
     Object.entries(((st && st.cfg) || {}).skip || {}).forEach(([k, on]) => { if (on) out['skip:' + k] = '1'; });
+    const cfg = (st && st.cfg) || {};
+    Object.keys(cfg).forEach(k => {
+      if (CFG_LOCAL.test(k) || cfg[k] === undefined || cfg[k] === null || (k === 'template' && cfg[k] === 'custom')) return;
+      out['cfg:' + k] = canon(cfg[k]);
+    });
     return out;
   }
   const get = (snap, k) => (snap && Object.prototype.hasOwnProperty.call(snap, k) ? snap[k] : '');
@@ -44,7 +67,28 @@
 
   /** Phiên đồng bộ mới khi mở biên bản (app_state lấy từ field_pull đầy đủ) */
   function create(sid, rev, appState) {
-    return { sid, rev: Number(rev) || 0, base: snapshot(appState), queue: [], conflicts: [], errors: [], files: [], sentFiles: 0, phase: null, status: 'draft', stop: null };
+    return { sid, rev: Number(rev) || 0, base: snapshot(appState), cfg: false, cb: true, hold: {}, queue: [], conflicts: [], errors: [], files: [], sentFiles: 0, phase: null, status: 'draft', stop: null };
+  }
+
+  /**
+   * Biên bản trên máy đã sửa → { edits, bad } để đưa vào hàng chờ. Cấu hình đổi mà CSDL chưa nhận được (chưa chạy migration):
+   * ghi vào S.hold, base giữ nguyên → CSDL cập nhật xong thì lượt sau tự gửi.
+   */
+  function capture(S, snap) {
+    if (!S.cb) { // phiên cũ chưa có phần cấu hình trong base: lấy cấu hình hiện tại làm mốc
+      Object.keys(snap).filter(isCfg).forEach(k => { S.base[k] = snap[k]; });
+      S.cb = true;
+    }
+    const d = diff(S.base, snap);
+    S.hold = {};
+    if (S.cfg) return d;
+    d.edits.filter(e => isCfg(e.k)).forEach(e => { S.hold[e.k] = { old: e.old, val: e.val }; });
+    return { edits: d.edits.filter(e => !isCfg(e.k)), bad: d.bad };
+  }
+  /** Mốc so sánh mới sau khi app nạp cả biên bản (app có thể chuẩn hóa vài ô); cấu hình chưa gửi được vẫn tính là đã đổi */
+  function rebase(S, snap) {
+    S.base = snap; S.cb = true;
+    Object.keys(S.hold || {}).forEach(k => put(S.base, k, S.hold[k].old));
   }
 
   const isPending = (S, k) => S.queue.some(q => q.k === k) || S.conflicts.some(c => c.k === k);
@@ -92,7 +136,7 @@
     (res.conflicts || []).forEach(c => {
       done.add(c.cid);
       S.conflicts = S.conflicts.filter(x => x.k !== c.k);
-      S.conflicts.push({ k: c.k, cur: norm(c.cur), val: norm(c.val), by: c.by || '', at: c.at || '' });
+      S.conflicts.push({ k: c.k, cur: normOf(c.k, c.cur), val: normOf(c.k, c.val), by: c.by || '', at: c.at || '' });
     });
     (res.errors || []).forEach(e => {
       done.add(e.cid);
@@ -113,6 +157,7 @@
     if (!res) return { full: false, state: null, apply: [] };
     if (res.ok === false) { S.stop = { code: res.code || 'ERROR', message: res.message || 'Không lấy được số' }; return { full: false, state: null, apply: [] }; }
     S.phase = res.phase || null;
+    S.cfg = !!res.cfg;
     S.status = res.status || S.status;
     if (S.stop && S.phase === 'open' && S.status === 'draft') S.stop = null; // văn phòng mở lại: gửi tiếp
     if (res.full) {
@@ -120,6 +165,7 @@
       st.v = st.v || {};
       st.cfg = st.cfg || {};
       const mine = {};
+      Object.keys(S.hold || {}).forEach(k => { mine[k] = S.hold[k].val; });
       S.queue.forEach(q => { mine[q.k] = q.val; });
       S.conflicts.forEach(c => { mine[c.k] = c.val; });
       S.base = snapshot(st);
@@ -131,7 +177,7 @@
     }
     const apply = [];
     (res.changes || []).forEach(ch => {
-      const val = norm(ch.val);
+      const val = normOf(ch.k, ch.val);
       // ô đang xung đột: người khác sửa tiếp → cập nhật “số trên CSDL” để người nhập chọn theo số mới nhất; trùng số của tôi thì hết xung đột
       const c = S.conflicts.find(x => x.k === ch.k);
       if (c) {
@@ -148,7 +194,7 @@
     return { full: false, state: null, apply };
   }
 
-  /** Ghi một ô ('v:…' / 'skip:…') vào app_state */
+  /** Ghi một ô ('v:…' / 'skip:…' / 'cfg:…') vào app_state */
   function setIn(st, k, val) {
     const i = k.indexOf(':'), kind = k.slice(0, i), name = k.slice(i + 1);
     if (kind === 'v') { st.v = st.v || {}; if (val === '') delete st.v[name]; else st.v[name] = val; }
@@ -156,6 +202,10 @@
       st.cfg = st.cfg || {};
       st.cfg.skip = Object.assign({}, st.cfg.skip);
       if (val === '') delete st.cfg.skip[name]; else st.cfg.skip[name] = true;
+    } else if (kind === 'cfg') {
+      st.cfg = st.cfg || {};
+      const o = val === '' ? undefined : parse(val);
+      if (o === undefined) delete st.cfg[name]; else st.cfg[name] = o;
     }
   }
 
@@ -207,5 +257,5 @@
   }
   const fileKind = type => (/^image\//.test(String(type || '')) ? 'PHOTO' : 'OTHER');
 
-  window.FieldSync = { fileName, filePath, fileKind, KEY_RE, BATCH, snapshot, diff, create, enqueue, batch, afterPush, afterPull, setIn, resolve, state, finishBlock };
+  window.FieldSync = { canon, CFG_LOCAL, capture, rebase, fileName, filePath, fileKind, KEY_RE, BATCH, snapshot, diff, create, enqueue, batch, afterPush, afterPull, setIn, resolve, state, finishBlock };
 })();

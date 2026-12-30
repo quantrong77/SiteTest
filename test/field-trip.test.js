@@ -68,3 +68,25 @@ test('tình trạng lưu và giai đoạn của biên bản mở từ CSDL', () 
   assert.equal(F.stageText({ db: F.dbOf(Object.assign({}, row, { status: 'final', field_phase: 'done' })) }), 'đã chốt');
   assert.equal(F.stageText({ db: null }), 'chưa lưu');
 });
+
+test('đổi cấu hình, đánh giá tay, phụ lục, số xuất xưởng nhập tay sau khi lưu: tính là chưa lưu; dấu bản cũ vẫn dùng được', () => {
+  const mk = () => ({ v: { a: '5' }, cfg: { oltcWinding: 'HV', skip: {} }, sum: { tick: {}, ev: {} }, att: {}, db: { sessionId: 's' } });
+  const s = mk(); s.sig = F.sig(s);
+  assert.equal(F.dirty(s), false);
+  s.cfg.pickSub = 'x'; s.cfg.bayId = 'y'; s.sum.note = ''; s.fxo = {};
+  assert.equal(F.dirty(s), false, 'chọn trạm ngăn, phần rỗng không tính');
+  [x => { x.cfg.oltcWinding = 'MV'; }, x => { x.sum.ev.ir = 'Đạt'; }, x => { x.att.oltc = { A: { rows: [1] } }; }, x => { x.fxo = { SN: { insT: '20' } }; }]
+    .forEach(f => { const y = mk(); y.sig = F.sig(y); f(y); assert.equal(F.dirty(y), true, String(f)); assert.equal(F.saveState(y), 'dirty'); });
+  const o = mk(); o.sig = F.sig(o).split('|')[0]; o.cfg.oltcWinding = 'MV';
+  assert.equal(F.dirty(o), false, 'dấu của bản app trước: chỉ so số liệu');
+  const n = mk(); n.db = null; n.sig = F.sig(n); n.cfg.oltcWinding = 'MV';
+  assert.equal(F.dirty(n), false, 'chưa lưu CSDL, chỉ đổi cấu hình: không hỏi');
+  // giao hiện trường khi cấu hình trên máy chưa lưu
+  const g = mk(); g.sig = F.sig(g); g.cfg.oltcWinding = 'MV';
+  assert.match(F.assignBlock(g, { v: { a: '5' }, cfg: {} }, { status: 'draft' }), /Cấu hình/);
+});
+
+test('khóa chọn trạm / ngăn: cùng quy tắc với hàng chờ hiện trường', () => {
+  const c = h.load(['js/domain/field-sync.js', 'js/domain/field-trip.js']);
+  assert.equal(String(c.FieldTrip.CFG_PICK), String(c.FieldSync.CFG_LOCAL));
+});

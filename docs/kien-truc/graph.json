@@ -651,7 +651,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 85,
+   "lines": 118,
    "exports": [
     "FieldTrip"
    ],
@@ -662,7 +662,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 211,
+   "lines": 261,
    "exports": [
     "FieldSync"
    ],
@@ -1918,7 +1918,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 418,
+   "lines": 439,
    "exports": [
     "FieldSyncUI"
    ],
@@ -2457,7 +2457,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2348,
+   "lines": 2351,
    "exports": [
     "App"
    ],
