@@ -257,6 +257,7 @@ function fakeSlashReport() {
     [700, '7. Điện trở một chiều các cuộn dây ở nhiệt độ (Winding DC resistance) t = 35°C, qui đổi về 75°C'], [720, 'a. Cuộn dây cao thế 220kV (H,V Winding)/ (mΩ)'],
     [1200, '8. Tỷ số biến (Voltage ratio) (V/V)']], [
     tbl(100, row(['Số chế tạo (Serial N°)', 300], 'S-1', 'S-2', 'S-3', 'Điện áp đo (kV) (Test voltage)', 'Sơ đồ đo (Diagram)'),
+      row(['Điện áp định mức (kV) (Rated voltage)', 300], '252', '252', '252', '/', '/'),
       row(['Giữa lõi - ty sứ (Core-test tap)', 150, 2], ['tgδ (%)', 150], '0,21', '0,22', '0,23', ['10', 200, 2], ['UST', 200, 2]),
       [{ x0: 250, x1: 400, text: 'C1 (pF)' }, { x0: 400, x1: 600, text: '301,1' }, { x0: 600, x1: 800, text: '302,2' }, { x0: 800, x1: 1000, text: '303,3' }],
       row(['Ty sứ - Vỏ (Test tap-Earth)', 150], ['tgδ (%)', 150], '0,51', '0,52', '0,53', '0,5', 'GAR')),
@@ -285,6 +286,7 @@ test('mẫu nhãn "(…)/": bìa, số biên bản nhiều trang, sứ không gh
     ['Trạm giả', 'SN-GIA', '225/115/24/11 kV', 'YNa0d11', 'Sau lắp đặt', '07/11/2018', '31', '61']);
   assert.equal(r.reportNo, '1234/NPTS3-CA');
   assert.deepEqual([v['b.hv.meas.serial.C'], v['b.hv.meas.tgd1.A'], v['b.hv.meas.c1.B'], v['b.hv.meas.c1.d'], v['b.hv.meas.tgd2.C'], v['b.hv.meas.tgd2.d']], ['S-3', '0.21', '302.2', 'UST', '0.53', 'GAR']);
+  assert.deepEqual([...vals(v, 'b.hv.meas.ur'), v['b.hv.meas.ur.u']], ['252', '252', '252', undefined]);
   // "Uo (V)" = 10,000 mà P > U·I → thật ra là kV; "A-C" là cặp C-A
   assert.deepEqual([v['nl.hv.AB.u'], v['nl.hv.CA.i'], v['nl.hv.CA.p']], ['10', '0.0173', '91.7']);
   assert.deepEqual(vals(v, 'ratio.hm.t1'), ['2.151', '2.152', '2.153']);

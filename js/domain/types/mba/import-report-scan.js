@@ -296,6 +296,7 @@
       if (/kieu loai|type/.test(f)) rk = 'type';
       else if (/so che tao|serial/.test(f)) rk = 'serial';
       else if (/ma hieu|code/.test(f)) rk = 'code';
+      else if (/dien ap dinh muc|rated volt/.test(f)) rk = 'ur'; // chọn nhóm dung sai của sứ; thiếu thì app lấy mặc định theo phía
       else if (/pf\)|\(pf/.test(f) || /\bc[iuz12]\b/.test(f)) rk = /\bc\s*2\b|\bcz\b/.test(f) ? 'c2' : /\bc\s*1\b|\bci\b|\bcu\b/.test(f) ? 'c1' : `c${group}`;
       else if (/tg|%/.test(f)) rk = /2\s*\(|d2\b|δ2/.test(f) ? 'tgd2' : /1\s*\(|d1\b|oi\b|δ1/.test(f) ? 'tgd1' : `tgd${group}`;
       if (!rk || rk === 'code') return;
