@@ -557,7 +557,8 @@
   function gridHTML(g) {
     const ro = !!g.readonly;
     const cpcBtn = TU().gridTools ? TU().gridTools(g, App) : '';
-    let h = `<div class="grid-block">${g.title || cpcBtn ? `<div class="grid-title">${esc(g.title || '')}${cpcBtn}</div>` : ''}<div class="grid-wrap ${ro ? 'readonly' : ''}"><table class="grid" data-grid="${g.id}"><thead><tr><th>${esc(g.corner || '')}</th>`;
+    const gv = GridViewsUI.plan(g), gvTools = GridViewsUI.toolsHTML(gv, g); // kiểu bảng gọn / kết quả dưới ô (null: bảng đầy đủ)
+    let h = `<div class="grid-block"${GridViewsUI.blockAttr(gv, g)}>${g.title || cpcBtn || gvTools ? `<div class="grid-title">${esc(g.title || '')}${cpcBtn}${gvTools}</div>` : ''}<div class="grid-wrap ${ro ? 'readonly' : ''}"><table class="grid" data-grid="${g.id}"><thead><tr><th>${esc(g.corner || '')}</th>`;
     // cột pha: gắn mã pha để tô vạch màu A vàng · B xanh · C đỏ
     g.cols.forEach(c => {
       const ph = c.phase ? String(c.k).charAt(0).toUpperCase() : '';
@@ -566,9 +567,9 @@
       const lbl = g.editHdr && c.defLabel !== undefined && !c.noEdit
         ? `<input class="hdr" data-hk="${esc(hk)}" value="${esc(c.label)}" placeholder="${esc(c.defLabel)}" title="Sửa đề mục cột — để trống để dùng lại “${esc(c.defLabel)}”" aria-label="Đề mục cột ${esc(c.label)}" autocomplete="off">`
         : c.hk ? `<span data-hkm="${esc(c.hk)}">${esc(c.label)}</span>` : esc(c.label);
-      h += `<th${ph ? ` data-ph="${ph}" title="Pha ${ph}"` : ''}>${lbl}</th>`;
+      h += `<th${ph ? ` data-ph="${ph}" title="Pha ${ph}"` : ''}${GridViewsUI.colAttr(gv, c)}>${lbl}</th>`;
     });
-    h += '</tr></thead><tbody>';
+    h += `${GridViewsUI.headCell(gv)}</tr></thead><tbody>`;
     g.rows.forEach((r, ri) => {
       const typeLbl = TU().rowLabel ? TU().rowLabel(g, r, App) : null;
       if (g.editLabels) {
@@ -584,10 +585,10 @@
       // tên ô cho trình đọc màn hình: "bảng: hàng – cột" (không hiện ra giao diện)
       const rowName = String(typeLbl || r.label || r.defLabel || r.k).replace(/<[^>]*>/g, '').trim();
       g.cols.forEach((c, ci) => {
-        const key = `${g.id}.${r.k}.${c.k}`;
+        const key = `${g.id}.${r.k}.${c.k}`, gx = GridViewsUI.colAttr(gv, c);
         const aria = ` aria-label="${esc(`${g.title ? g.title + ': ' : ''}${rowName} – ${String(c.label || c.defLabel || c.k).replace(/<[^>]*>/g, '').trim()}`)}"`;
-        if (g.skip && g.skip(r.k, c.k)) { h += '<td class="na"></td>'; return; }
-        if (ro || c.calc) { h += `<td class="calc"><span class="cv" data-c="${key}"></span>${/\.c20$/.test(g.id) ? `<span class="hint" data-h="${key}"></span>` : ''}</td>`; return; }
+        if (g.skip && g.skip(r.k, c.k)) { h += `<td class="na"${gx}></td>`; return; }
+        if (ro || c.calc) { h += `<td class="calc"${gx}><span class="cv" data-c="${key}"></span>${/\.c20$/.test(g.id) ? `<span class="hint" data-h="${key}"></span>` : ''}</td>`; return; }
         const val = esc(state.v[key] ?? '');
         if (c.options) {
           const cur = state.v[key] ?? '';
@@ -608,11 +609,11 @@
         // cột pha của bảng cho phép chép nhanh (vd tỷ số biến): nút ⇉ chép giá trị ô sang 2 pha còn lại cùng hàng
         const phc = c.phase && TU().phaseCopy && TU().phaseCopy(g)
           ? `<button type="button" class="ph-copy" data-phcopy="${key}" tabindex="-1" title="Chép giá trị sang các pha còn lại cùng hàng để sửa số lẻ (Ctrl+D)" aria-label="Chép sang các pha còn lại">⇉</button>` : '';
-        h += `<td${flAttr}><input data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}" class="${text ? 'text' : ''} ${c.auto || c.fill || r.text || r.auto ? 'auto' : ''}" value="${val}" ${text ? '' : 'inputmode="decimal"'}${aria}${phc ? ' placeholder=" "' : ''} autocomplete="off">${phc}${hint}</td>`;
+        h += `<td${flAttr}${gx}><input data-k="${key}" data-g="${g.id}" data-r="${ri}" data-col="${ci}" class="${text ? 'text' : ''} ${c.auto || c.fill || r.text || r.auto ? 'auto' : ''}" value="${val}" ${text ? '' : 'inputmode="decimal"'}${aria}${phc ? ' placeholder=" "' : ''} autocomplete="off">${phc}${hint}${text ? '' : GridViewsUI.subHTML(gv, g, r, c, key)}</td>`;
       });
-      h += '</tr>';
+      h += `${GridViewsUI.rowCell(gv)}</tr>`;
     });
-    h += '</tbody></table></div>';
+    h += `</tbody></table></div>${GridViewsUI.footHTML(gv)}`;
     if (g.addRow) h += `<div class="row-actions"><button class="btn small" data-act="${g.addRow.act}">${esc(g.addRow.label)}</button></div>`;
     return h + '</div>';
   }
@@ -952,6 +953,7 @@
   // Hạng mục thí nghiệm theo 4 bước; khung Tài liệu tham khảo bên phải
   function renderSection(s) {
     const U = TU(), step = Workflow.stepOf(s.id), S = res.sec[s.id];
+    const hasGrid = step === 'data' && s.id !== 'shortCircuit' && !!((s.grids || []).length || (s.groups || []).some(gr => (gr.grids || []).length));
     let body = '';
     // Hướng dẫn đo: nội dung có hình, Admin chỉnh được (GuideUI); loại thiết bị chưa khai báo thì dùng danh sách bước
     if (step === 'guide' && window.GuideUI && GuideUI.has(s.id)) body = GuideUI.html(s.id);
@@ -970,6 +972,7 @@
       if (s.extraDoc) body += '<div class="fields">' + s.extraDoc.map(x => `<div class="field"><label>${esc(x.label || (x.k === 'ir.k1' ? 'Hệ số quy đổi K1 (ghi vào BBTN)' : 'Hệ số quy đổi K2 (ghi vào BBTN)'))}</label><div class="calcval" data-n="${x.k}"></div></div>`).join('') + '</div>';
       if (U.sectionFooter) body += U.sectionFooter(s.id, App);
       body += `<div class="wf-sum" data-fsum="${s.id}"></div>`;
+      if (hasGrid) body = GridViewsUI.wrap(body, true);
     }
     if (S && S.skipped) {
       return `<section class="panel" data-sec="${s.id}">${headHTML(String(s.no), s.title, s.en, s.id)}`
@@ -979,7 +982,7 @@
       + `title="Ẩn / hiện khung tài liệu tham khảo">Tài liệu tham khảo</button>`;
     const split = `<div class="wf-split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="wfRefs" `
       + `aria-label="Đổi độ rộng khung tài liệu tham khảo (mũi tên trái / phải, nhấp đúp: mặc định)" aria-valuemin="${REFS_MIN}" aria-valuemax="${REFS_MAX}" aria-valuenow="${refsUi.w}"></div>`;
-    const h = headHTML(String(s.no), s.title, s.en, s.id) + `<div class="wf-bar">${Workflow.stepsHTML(s.id, S)}<div class="wf-bar-tools">${refsBtn}${editToolsHTML(s.id)}</div></div>`
+    const h = headHTML(String(s.no), s.title, s.en, s.id) + `<div class="wf-bar">${Workflow.stepsHTML(s.id, S)}<div class="wf-bar-tools">${hasGrid ? ViewPrefs.pickerHTML('grid') : ''}${refsBtn}${editToolsHTML(s.id)}</div></div>`
       + `<div class="${refsLayoutClass()}" data-sv="--refs-w:${refsUi.w}px"><div class="wf-main" data-step="${step}">${body}</div>${split}${Workflow.referencesHTML(T(), s.id, esc, StandardsUI.docs || [], EquipmentTypes.codeOf(state), (id, path) => DB.libraryFileUrl(path),
         { maker: state.v['meta.manuf'], model: state.v['meta.type'], kv: state.v['meta.voltage'] })}</div>`;
     return `<section class="panel" data-sec="${s.id}">${h}</section>`;
@@ -1010,30 +1013,47 @@
     return n ? `<div class="callout warn" data-notip>Có <b>${n} ô</b> đã nhập không nằm trên biểu mẫu với cấu hình đang chọn: không đánh giá, không xuất BBTN. Số vẫn lưu trong biên bản, nếu vừa đổi cấu hình thì chọn lại cấu hình trước để xem.</div>` : '';
   }
   function renderSummary() {
-    let h = headHTML('Σ', 'Tổng hợp & kết luận', stepText('f6'));
+    let h = headHTML('Σ', 'Tổng hợp & kết luận', stepText('f6')) + ViewPrefs.pickerHTML('summary');
+    const view = ViewPrefs.get('summary');
+    if (view !== 'table') {
+      h += criteriaNote() + SummaryUI.render(view, { state, res, schema, typeLabel: T().label, selectHTML: sumSelHTML, tickHTML: sumTickHTML, findingsHTML: findingsHTML('*', 'standard'),
+        tailHTML: `<div class="fields">${schema.tail.map(f => fieldHTML(f)).join('')}</div>`, actionsHTML: sumActsHTML() });
+      return `<section class="panel">${h}${sumTrendHTML()}</section>`;
+    }
     h += Tip.hint('Cột “Ghi vào BBTN” điền vào bảng hạng mục ở trang 1 của biên bản.', 'Để “Tự động” nếu muốn dùng kết quả đánh giá của app. Đánh giá tự động của hạng mục gộp cả tiêu chuẩn và xu hướng (như BBTN); cột Xu hướng tách riêng số dòng xu hướng — chi tiết ở bước 7.');
     h += '<div class="grid-wrap"><table class="ftable summary-table"><thead><tr><th>STT</th><th>Hạng mục</th><th>Đã thí nghiệm</th><th>Đánh giá tự động</th><th>Tiêu chuẩn (đạt / xem xét / không đạt / thiếu)</th><th>Xu hướng (đạt / vượt ngưỡng)</th><th>Ghi vào BBTN</th></tr></thead><tbody>';
     const byKind = FindingKind.split(res.findings);
     schema.sections.forEach(s => {
       const S = res.sec[s.id];
-      const autoTick = !!S.status;
-      const tick = !S.skipped && (state.sum.tick[s.id] ?? autoTick);
-      const ev = state.sum.ev[s.id] || '';
       h += `<tr class="${S.skipped ? 'sec-skipped' : S.status ? 'st-' + S.status : ''}"><td>${s.no}</td><td>${esc(s.title)}</td>
-        <td><input type="checkbox" data-sumtick="${s.id}" ${tick ? 'checked' : ''} ${S.skipped ? `disabled aria-label="Hạng mục ${esc(String(s.no))} không thực hiện"` : `aria-label="Đã thí nghiệm hạng mục ${esc(String(s.no))}"`}></td>
+        <td>${sumTickHTML(s)}</td>
         <td><span class="badge ${S.status ? 'st-' + S.status : 'st-none'}">${S.text || 'Chưa nhập'}</span></td>
         ${(() => { const c = FindingKind.counts(byKind.standard.filter(f => f.sec === s.id)), tl = byKind.trend.filter(f => f.sec === s.id), tb = tl.filter(f => f.trendFail).length;
           return `<td class="num">${c.pass} / ${c.warn} / ${c.fail} / ${c.missing}</td><td class="num">${tl.length ? `${tl.length - tb} / ${tb ? `<b class="t-fail">${tb}</b>` : 0}` : '—'}</td>`; })()}
-        <td><select data-sumev="${s.id}" aria-label="Ghi vào BBTN — hạng mục ${esc(String(s.no))}. ${esc(s.title)}">${[['', 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select>${FinalCheck.needsReason(S.status, ev) ? sumWhyHTML(s) : ''}</td></tr>`;
+        <td>${sumSelHTML(s)}</td></tr>`;
     });
     h += '</tbody></table></div>';
     h += '<h3>Ghi chú & kết luận (điền vào BBTN)</h3><div class="fields">' + schema.tail.map(f => fieldHTML(f)).join('') + '</div>';
-    h += `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">${esc(stepText('f8'))}${Icons.svg('chevron-right')}</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
-    h += `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
-    h += findingsHTML('*', 'standard');
-    const nt = FindingKind.split(res.findings).trend.length;
-    if (nt) h += `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">${esc(stepText('f7'))}${Icons.svg('chevron-right')}</button></div>`;
+    h += sumActsHTML();
+    h += findingsHTML('*', 'standard') + sumTrendHTML();
     return `<section class="panel">${h}</section>`;
+  }
+  // Các phần dùng chung của ba kiểu hiển thị trang Tổng hợp
+  function sumTickHTML(s) {
+    const S = res.sec[s.id], tick = !S.skipped && (state.sum.tick[s.id] ?? !!S.status);
+    return `<input type="checkbox" data-sumtick="${s.id}" ${tick ? 'checked' : ''} ${S.skipped ? `disabled aria-label="Hạng mục ${esc(String(s.no))} không thực hiện"` : `aria-label="Đã thí nghiệm hạng mục ${esc(String(s.no))}"`}>`;
+  }
+  function sumSelHTML(s, showAuto) {
+    const S = res.sec[s.id], ev = state.sum.ev[s.id] || '';
+    return `<select data-sumev="${s.id}" aria-label="Ghi vào BBTN — hạng mục ${esc(String(s.no))}. ${esc(s.title)}">${[['', showAuto && S.text ? `Tự động: ${esc(S.text)}` : 'Tự động'], ['Đạt', 'Đạt'], ['Không đạt', 'Không đạt'], ['Cần xem xét', 'Cần xem xét'], ['—', '(để trống)']].map(([v, t]) => `<option value="${v}" ${v === ev ? 'selected' : ''}>${t}</option>`).join('')}</select>${FinalCheck.needsReason(S.status, ev) ? sumWhyHTML(s) : ''}`;
+  }
+  function sumActsHTML() {
+    let h = `<div class="row-actions"><button class="btn" data-act="autoConclusion">Điền kết luận tự động</button><button class="btn" data-act="xlsx">Xuất so sánh .xlsx</button><button class="btn" data-nav="siteReport" title="Báo cáo hiện trường, Gửi sang QLTN, phụ lục chụp sóng OLTC">${esc(stepText('f8'))}${Icons.svg('chevron-right')}</button><button class="btn primary" data-act="docx">Xuất BBTN .docx</button></div>`;
+    return h + `<div class="callout">Kết luận tự động chỉ tổng hợp kết quả so sánh; quyết định đóng điện thuộc người có thẩm quyền (QĐ 1901 Điều 3, Điều 9 mục 4). Gợi ý hiện tại: <i data-autoconc></i></div>`;
+  }
+  function sumTrendHTML() {
+    const nt = FindingKind.split(res.findings).trend.length;
+    return nt ? `<div class="callout">Còn ${nt} dòng đánh giá xu hướng (so với giá trị khởi đầu / lần trước) — xem ở <button type="button" class="btn small" data-nav="trend">${esc(stepText('f7'))}${Icons.svg('chevron-right')}</button></div>` : '';
   }
   // Bước 8 (C105): Gửi sang QLTN — hộp chọn hạng mục / chép dữ liệu (QltnUI), dấu trang điền phiếu
   function renderQltnPage() {
@@ -1495,6 +1515,7 @@
     $$('[data-findings]', main).forEach(el => { const [sid, kind] = el.dataset.findings.split(':'); el.outerHTML = findingsHTML(sid, kind); });
     const ac = $('[data-autoconc]', main);
     TrendInlineUI.decorate(main, res);
+    GridViewsUI.paint(main, res, nanKeys);
     if (ac) ac.textContent = T().autoConclusion(res, schema, state) || '(chưa có dữ liệu)';
     $$('[data-fsum]', main).forEach(el => { el.innerHTML = findingsSummary(el.dataset.fsum); });
     const head = $('.panel[data-sec] .panel-head .badge', main);
@@ -1740,7 +1761,8 @@
     const before = EditHistory.snapshot(state, false);
     const table = el.closest('table');
     const map = {};
-    $$('[data-g]', table).forEach(x => { map[`${x.dataset.r}:${x.dataset.col}`] = x; });
+    // cột phụ đang ẩn (kiểu bảng gọn) không nhận số dán: khối A | B | C dán đúng ba cột nhìn thấy
+    $$('[data-g]', table).filter(x => getComputedStyle(x.closest('td')).display !== 'none').forEach(x => { map[`${x.dataset.r}:${x.dataset.col}`] = x; });
     const r0 = +el.dataset.r, c0 = +el.dataset.col;
     const lines = text.replace(/\r/g, '').replace(/\n$/, '').split('\n');
     let n = 0;
@@ -1841,7 +1863,9 @@
     if (e.key === 'Enter' && el.dataset && el.dataset.g && el.tagName === 'INPUT') {
       e.preventDefault();
       const table = el.closest('table');
-      const next = $(`[data-r="${+el.dataset.r + (e.shiftKey ? -1 : 1)}"][data-col="${el.dataset.col}"]`, table);
+      const at = i => $(`[data-r="${i}"][data-col="${el.dataset.col}"]`, table), d = e.shiftKey ? -1 : 1;
+      let i = +el.dataset.r + d, next = at(i);
+      while (next && !next.getClientRects().length) { i += d; next = at(i); } // hàng đang ẩn (chỉ hàng cần xử lý)
       if (next) { next.focus(); next.select && next.select(); }
     }
   }

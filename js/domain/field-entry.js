@@ -52,5 +52,33 @@
   }
   const filled = (list, v, judged) => list.filter(x => done(x.key, v, judged)).length;
 
-  window.FieldEntry = { cells, nextEmpty, filled };
+  // Gom ô theo hàng của bảng (nhập cả hàng một lần): [{ id, grid, prefix, label, cells }] theo thứ tự gặp.
+  // Các trường lẻ (nhiệt độ…) cùng nhóm đứng liền nhau gom thành một hàng; prefix = phần đầu khóa chung của hàng.
+  function rows(list) {
+    const out = [], at = new Map();
+    let run = null;
+    list.forEach(c => {
+      if (c.kind === 'field') {
+        if (!run || run.group !== c.group) { run = { id: `f:${c.key}`, grid: '', prefix: '', group: c.group, label: 'Thông số đo', cells: [] }; out.push(run); }
+        run.cells.push(c);
+        return;
+      }
+      run = null;
+      const id = `${c.grid}#${c.row}`;
+      if (!at.has(id)) { const r = { id, grid: c.grid, prefix: c.key.slice(0, c.key.lastIndexOf('.') + 1), group: c.group, label: c.rowLabel, cells: [] }; at.set(id, r); out.push(r); }
+      at.get(id).cells.push(c);
+    });
+    return out;
+  }
+  // Một phím của bàn phím số trên màn hình: giá trị đang có + phím → giá trị mới (fresh: ô vừa mở, số đầu tiên ghi đè số cũ)
+  function press(value, key, fresh) {
+    const v = String(value == null ? '' : value);
+    if (key === 'del') return v.slice(0, -1);
+    if (key === '-' || key === '>') return v.startsWith(key) ? v.slice(1) : key + v.replace(/^[->]/, '');
+    const cur = fresh ? '' : v;
+    if (key === ',') return /[.,]/.test(cur) ? cur : /\d$/.test(cur) ? cur + ',' : cur + '0,';
+    return /^\d$/.test(key) && cur.length < 12 ? cur + key : cur;
+  }
+
+  window.FieldEntry = { cells, nextEmpty, filled, rows, press };
 })();

@@ -223,9 +223,24 @@ def nav_open_mobile(pg):
     return 'viewport'
 
 
+def view_screen(page, screen, view):
+    """Kiểu hiển thị tùy chọn (js/ui/view-prefs.js) với vài số liệu giả để có đủ trạng thái."""
+    def prep(pg):
+        new_record(pg, 'MBA', MBA_FAKE)
+        pg.evaluate("""([s, v]) => { FieldEntry.cells(App.schema, 'dcr').forEach(c => { App.state.v[c.key] = c.kind === 'field' ? '30' : c.row === 3 && c.col > 4 ? '215' : c.row === 5 ? '2l0' : '200'; });
+          App.rebuild(false); ViewPrefs.set(s, v); }""", [screen, view])
+        if page == 'field':
+            pg.evaluate("() => { FieldUI.open('dcr'); FieldUI.go(20); }")
+        else:
+            go(pg, page)
+    return prep
+
+
 SCREENS = (
     [('home', lambda pg: go(pg, 'home')), ('catalog', catalog), ('catalog-selected', catalog_selected)]
     + type_screens('MBA', ['general', 'field', 'compare', 'summary', 'trend', 'siteReport'], MBA_FAKE)
+    + [(f'kieu-{v}', view_screen(p, s, v)) for p, s, v in (('field', 'field', 'pad'), ('field', 'field', 'row'), ('dcr', 'grid', 'compact'),
+                                                           ('dcr', 'grid', 'inline'), ('summary', 'summary', 'list'), ('summary', 'summary', 'page'))]
     + type_screens('TI', ['general'])
     + type_screens('TU', ['general'])
     + type_screens('KH', ['general'])

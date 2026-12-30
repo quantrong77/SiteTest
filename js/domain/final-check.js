@@ -28,7 +28,7 @@
     return out;
   }
 
-  /** → { fail, warn, missing, empty: [hạng mục], partial: [{ sec, n, total }], notNumber: [{ sec, label }], manual: [{ sec, auto, ev, why }], needReason: [hạng mục] } */
+  /** → { fail, warn, missing, empty: [hạng mục], partial: [{ sec, n, total }], notNumber: [{ sec, label, key }], manual: [{ sec, auto, ev, why }], needReason: [hạng mục] } */
   function review(state, res, schema) {
     const v = state.v || {}, sum = state.sum || {}, ev = sum.ev || {}, why = sum.why || {};
     const out = { fail: [], warn: [], missing: [], empty: [], partial: [], notNumber: [], manual: [], needReason: [] };
@@ -41,7 +41,7 @@
       else if (out[R.status]) out[R.status].push(s);
       const list = FieldEntry.cells(schema, s.id);
       const judged = k => judgedKeys.has(k);
-      list.filter(c => Common.notNumber(v[c.key], () => judged(c.key))).forEach(c => out.notNumber.push({ sec: s, label: c.label }));
+      list.filter(c => Common.notNumber(v[c.key], () => judged(c.key))).forEach(c => out.notNumber.push({ sec: s, label: c.label, key: c.key }));
       const n = FieldEntry.filled(list, v, judged);
       if (R.status && n < list.length) out.partial.push({ sec: s, n, total: list.length });
       const e = str(ev[s.id]);

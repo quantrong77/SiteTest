@@ -34,6 +34,7 @@
 @import '../css/auth.css';
 @import './shell.css';
 @import '../css/app/29-noi-mem.css';
+@import '../css/app/30-kieu-hien-thi.css';
 
 @theme inline {
   --color-background: var(--ui-background);

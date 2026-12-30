@@ -196,6 +196,22 @@ Một ô lớn mỗi lần, dùng một tay trên điện thoại.
 3. Dưới ô: đánh giá ngay và tiến độ.
 4. **Bản đồ ô**: chạm để nhảy; **Thứ tự** theo hàng / cột.
 
+## Kiểu hiển thị tùy chọn
+
+Ba màn có ô **Kiểu hiển thị** để đổi cách trình bày. App nhớ lựa chọn theo từng máy; số liệu, đánh giá và BBTN không đổi theo kiểu. Kiểu đứng đầu mỗi hàng là kiểu mặc định.
+
+| Màn | Kiểu | Khi nào nên dùng |
+| --- | --- | --- |
+| Nhập hiện trường | **Từng ô** | Kiểu đang dùng từ trước, có bản đồ ô |
+| | **Từng ô, bàn phím số lớn** | Đeo găng, ngoài nắng: phím số to ngay trên trang, không gọi bàn phím của điện thoại. Vừa mở ô, số đầu tiên bấm vào ghi đè số cũ |
+| | **Cả hàng một lần** | Đo đủ ba pha của một nấc rồi nhập liền; thấy ngay độ lệch giữa các pha. Enter đi hết hàng rồi sang hàng sau |
+| Nhập số liệu (bảng) | **Bảng đầy đủ** | Xem mọi cột tính |
+| | **Bảng gọn, xem chi tiết từng ô** | Màn nhỏ: ẩn cột tính, chọn xem thêm cột quy đổi hoặc độ lệch; chạm một ô để đọc tham chiếu, giới hạn, căn cứ |
+| | **Kết quả ngay dưới ô** | Soát số: giá trị quy đổi và độ lệch nằm dưới ô, cột cuối vẽ độ lệch so với giới hạn (vạch đứng), nút **Chỉ hàng cần xử lý** |
+| Tổng hợp & kết luận | **Bảng tổng hợp** | Xem số dòng đạt / không đạt của từng hạng mục |
+| | **Danh sách, mở sẵn chỗ cần xử lý** | Xử lý lần lượt: mỗi dòng Không đạt có nút **Mở ô này** đưa tới đúng ô |
+| | **Như trang 1 của BBTN** | Soát lần cuối theo đúng bố cục sẽ in |
+
 ## Nhập hiện trường trực tiếp trên app (giao phiếu)
 
 Văn phòng giao một biên bản nháp cho người đi đo. Người đi đo mở biên bản trên điện thoại và nhập thẳng vào biên bản đó, nên không phải nhập lại số vào app như với phiếu Google Sheet. Nhiều người nhập chung một biên bản được: số gửi từng ô nên không ghi đè nhau.

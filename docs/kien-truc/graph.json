@@ -62,6 +62,7 @@
   "js/domain/dfr-winding.js",
   "js/domain/vn-number.js",
   "js/domain/field-entry.js",
+  "js/domain/grid-view.js",
   "js/domain/final-check.js",
   "js/domain/field-sheet.js",
   "js/domain/field-trip.js",
@@ -219,6 +220,9 @@
   "js/ui/types/kk/ui.js",
   "js/ui/types/mba/model3d-ui.js",
   "js/ui/voice-input.js",
+  "js/ui/view-prefs.js",
+  "js/ui/grid-views-ui.js",
+  "js/ui/summary-ui.js",
   "js/ui/field-ui.js",
   "js/ui/field-sheet-ui.js",
   "js/ui/trend-inline-ui.js",
@@ -630,11 +634,22 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 56,
+   "lines": 84,
    "exports": [
     "FieldEntry"
    ],
    "desc": "Nhập hiện trường (màn hình nhỏ): danh sách các ô số cần nhập của một hạng mục, theo thứ tự đi từng ô. Bỏ ô tự tính (calc), ô gợi ý tự tính (auto — vẫn sửa được ở trang đầy đủ), ô chữ / lựa chọn, ô không áp dụng (skip). order: 'row' —…"
+  },
+  {
+   "id": "js/domain/grid-view.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 59,
+   "exports": [
+    "GridView"
+   ],
+   "desc": "Bảng số liệu ở kiểu hiển thị gọn: nhận biết cột tính kèm theo cột đo (quy đổi 75 °C, độ lệch, độ lệch chung của hàng) và đọc lại độ lệch / giới hạn đã ghi trong dòng đánh giá để vẽ thanh. Không tự đặt ngưỡng, không đổi trạng thái đánh giá."
   },
   {
    "id": "js/domain/final-check.js",
@@ -2348,18 +2363,51 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 176,
+   "lines": 177,
    "exports": [
     "VoiceInput"
    ],
    "desc": "Nhập số liệu bằng Web Speech API, dùng lại các sự kiện nhập tay của biểu mẫu. Lệnh: \"dừng\" / \"dừng lại\", \"lùi\" / \"quay lại\", \"bỏ qua\" / \"tiếp\", \"xóa\" / \"xóa ô\"; còn lại đọc thành số (VnNumber). Trang Nhập hiện trường (ô data-fe): chuyển…"
   },
   {
+   "id": "js/ui/view-prefs.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 34,
+   "exports": [
+    "ViewPrefs"
+   ],
+   "desc": "Kiểu hiển thị của từng màn (chủ dự án duyệt 30/12/2026: đưa cả các mẫu A1–C2 vào app để tùy chọn, giữ kiểu cũ). Nhớ theo máy, không phải dữ liệu biên bản. Kiểu nào cũng dùng chung ô [data-k], cách lưu, hoàn tác và đánh giá."
+  },
+  {
+   "id": "js/ui/grid-views-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 151,
+   "exports": [
+    "GridViewsUI"
+   ],
+   "desc": "Hai kiểu hiển thị bảng số liệu ở bước Nhập số liệu (mẫu B1, B2, chủ dự án duyệt 30/12/2026): compact — bảng gọn: ẩn cột tính, chọn xem thêm từng nhóm; chạm một ô thì khung chi tiết ghi đủ các dòng đánh giá của ô đó inline — kết quả (quy…"
+  },
+  {
+   "id": "js/ui/summary-ui.js",
+   "kind": "module",
+   "layer": "ui",
+   "type": null,
+   "lines": 94,
+   "exports": [
+    "SummaryUI"
+   ],
+   "desc": "Hai kiểu hiển thị trang Tổng hợp & kết luận (mẫu C1, C2, chủ dự án duyệt 30/12/2026): list — danh sách hạng mục đúng thứ tự, mở sẵn các dòng Không đạt / Cần xem xét kèm nút tới đúng ô page — trình bày như bảng hạng mục trang 1 của BBTN,…"
+  },
+  {
    "id": "js/ui/field-ui.js",
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 207,
+   "lines": 391,
    "exports": [
     "FieldUI"
    ],
@@ -2469,7 +2517,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2390,
+   "lines": 2414,
    "exports": [
     "App"
    ],
@@ -3630,6 +3678,11 @@
   {
    "from": "js/domain/final-check.js",
    "to": "js/domain/field-entry.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/grid-view.js",
+   "to": "js/domain/common.js",
    "kind": "uses"
   },
   {
@@ -5574,6 +5627,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/ui/grid-views-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/ui/guide-ui.js",
    "kind": "uses"
   },
@@ -5639,6 +5697,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/ui/summary-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/ui/tip.js",
    "kind": "uses"
   },
@@ -5660,6 +5723,11 @@
   {
    "from": "js/ui/app.js",
    "to": "js/ui/users-ui.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
+   "to": "js/ui/view-prefs.js",
    "kind": "uses"
   },
   {
@@ -6309,7 +6377,37 @@
   },
   {
    "from": "js/ui/field-ui.js",
+   "to": "js/ui/view-prefs.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-ui.js",
    "to": "js/ui/voice-input.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/grid-views-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/grid-views-ui.js",
+   "to": "js/domain/grid-view.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/grid-views-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/grid-views-ui.js",
+   "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/grid-views-ui.js",
+   "to": "js/ui/view-prefs.js",
    "kind": "uses"
   },
   {
@@ -6810,6 +6908,31 @@
   {
    "from": "js/ui/states.js",
    "to": "js/ui/icons.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/summary-ui.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/summary-ui.js",
+   "to": "js/domain/final-check.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/summary-ui.js",
+   "to": "js/domain/grid-view.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/summary-ui.js",
+   "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/summary-ui.js",
+   "to": "js/ui/workflow.js",
    "kind": "uses"
   },
   {
@@ -7555,6 +7678,16 @@
   {
    "from": "js/ui/users-ui.js",
    "to": "js/ui/states.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/view-prefs.js",
+   "to": "js/data/local-store.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/view-prefs.js",
+   "to": "js/ui/app.js",
    "kind": "uses"
   },
   {

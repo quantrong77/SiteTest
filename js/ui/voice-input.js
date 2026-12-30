@@ -6,12 +6,12 @@
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) { window.VoiceInput = null; return; }
   let recognition = null, continuous = false, active = false, lastCell = null;
-  const selector = '#main input[data-g]:not([readonly]):not(:disabled):not(.text), #main input[data-k][inputmode="decimal"]:not([readonly]):not(:disabled):not(.text), #main input[data-fe="cell"]';
+  const selector = '#main input[data-g]:not([readonly]):not(:disabled):not(.text), #main input[data-k][inputmode="decimal"]:not([readonly]):not(:disabled):not(.text), #main input[data-fe]';
   const editable = el => el && !el.readOnly && !el.disabled && !el.classList.contains('text');
   // ô kế tiếp cùng cột (bỏ qua hàng không áp dụng / chỉ đọc); hết cột → null
   function move(cell, step) {
     if (!cell) return null;
-    if (cell.dataset.fe === 'cell' && window.FieldUI) { FieldUI.step(step); return cell; }
+    if (cell.dataset.fe && window.FieldUI) { FieldUI.step(step); lastCell = FieldUI.input() || cell; return lastCell; }
     if (!cell.matches('input[data-g]')) return null;
     const table = cell.closest('table');
     let next = null;
@@ -120,7 +120,8 @@
       b.setAttribute('aria-pressed', String(active));
     });
     // bàn phím ảo che màn hình khi đang đọc bằng giọng nói → tắt (inputmode none), bật lại khi dừng
-    document.querySelectorAll('#main input[data-fe="cell"]').forEach(el => { el.inputMode = active ? 'none' : 'decimal'; });
+    // ô có bàn phím số riêng của app (data-fe-nokb) luôn tắt bàn phím ảo
+    document.querySelectorAll('#main input[data-fe]').forEach(el => { el.inputMode = active || el.dataset.feNokb !== undefined ? 'none' : 'decimal'; });
     document.dispatchEvent(new CustomEvent('voice:state', { detail: { active } }));
   }
   function stop() {
