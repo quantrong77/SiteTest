@@ -11,7 +11,7 @@
 | Tệp Dữ liệu (`data`) | 21 tệp · 3.679 dòng |
 | Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.993 dòng |
 | Tệp Vỏ React (`react`) | 14 tệp · 1.318 dòng |
-| Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
+| Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.051 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 367 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
 | Tệp Cấu hình nhúng (`config`) | 2 tệp · 0 dòng |
@@ -389,7 +389,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `tools/gsheet/apps-script/Code.gs` | 772 | — |  | — | Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích "Tạo phiếu" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn… |
+| `tools/gsheet/apps-script/Code.gs` | 773 | — |  | — | Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích "Tạo phiếu" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn… |
 | `tools/gsheet/apps-script/FormNhapLieu.html` | 918 | — |  | — |  |
 | `tools/gsheet/apps-script/NhapLieu.gs` | 357 | — |  | — | Form nhập phiếu hiện trường trên điện thoại (Web App của Apps Script, trang FormNhapLieu.html; Apps Script không cho tệp HTML trùng tên tệp .gs). Ứng dụng Google Sheets trên điện thoại không chạy menu / sidebar của Apps Script, nên form… |
 | `tools/gsheet/apps-script/Spec.gs` | 3 | — |  | — | Tự sinh bởi tools/gsheet/build-spec.cjs từ biểu mẫu của app — không sửa tay. Chạy lại khi biểu mẫu app đổi: node tools/gsheet/build-spec.cjs |

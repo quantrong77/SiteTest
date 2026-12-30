@@ -2596,7 +2596,7 @@
    "kind": "module",
    "layer": "gsheet",
    "type": null,
-   "lines": 772,
+   "lines": 773,
    "exports": [],
    "desc": "Phiếu nhập liệu hiện trường trên Google Sheet (Apps Script gắn với bảng tính). Sheet HOME: chọn Trạm → Thiết bị → Mẫu phiếu → Chu kỳ → tích \"Tạo phiếu\" → sao mẫu MAU_<mã> thành tab phiếu mới. Sheet DM_THIETBI: danh mục thiết bị (văn…"
   },

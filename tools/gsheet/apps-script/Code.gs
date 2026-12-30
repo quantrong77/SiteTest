@@ -619,7 +619,7 @@ function updateProgress(ss, sh) {
     var ids = home.getRange(H.listHead + 1, 1, last - H.listHead, 1).getDisplayValues();
     for (var i = 0; i < ids.length; i++) {
       if (ids[i][0] === id) {
-        home.getRange(H.listHead + 1 + i, 8, 1, 3).setValues([[p.text, st, new Date()]]);
+        home.getRange(H.listHead + 1 + i, 8, 1, 3).setValues([[p.text, cellSafe(st), new Date()]]);
         home.getRange(H.listHead + 1 + i, 10).setNumberFormat('dd/MM HH:mm');
         break;
       }
@@ -645,10 +645,11 @@ function taoPhieu() {
 
 // Chữ ghi vào ô Sheet: chữ mở đầu bằng = hoặc @, hoặc +/- rồi tới ký tự không phải số, được Sheets hiểu là công thức
 // (=IMPORTXML(…) gửi dữ liệu ra ngoài khi người khác mở phiếu). Thêm ' phía trước để Sheets giữ nguyên là chữ; Sheets
-// không hiện và không trả dấu ' này khi đọc lại, nên so xung đột vẫn đúng. Số âm/dương (-5, +1,2) giữ nguyên là số.
+// không hiện và không trả dấu ' này khi đọc lại, nên so xung đột vẫn đúng. Số âm/dương (-5, +1,2, -5 %) giữ nguyên là số;
+// chữ chỉ bắt đầu bằng số rồi tính tiếp (+1+A1) vẫn là công thức. Mọi chữ do người dùng nhập đều ghi qua hàm này.
 function cellSafe(v) {
   if (typeof v !== 'string') return v;
-  return /^[=@]/.test(v) || /^[+\-][^\d.,]/.test(v) ? "'" + v : v;
+  return /^[=@]/.test(v) || (/^[+\-]/.test(v) && !/^[+\-]\s*[\d.,]+(e[+\-]?\d+)?\s*%?$/i.test(v)) ? "'" + v : v;
 }
 
 // Tạo phiếu từ tab mẫu (HOME trên máy tính và form điện thoại cùng dùng). Lỗi nhập → Error có lời nhắn cho người dùng.
@@ -692,7 +693,7 @@ function createPhieu(ss, o) {
   // Mã phiếu là chữ gắn link tới tab (không dùng công thức HYPERLINK: ghi bằng setValues, bảng tính ngôn ngữ Việt Nam
   // đọc dấu phẩy ngăn đối số thành lỗi cú pháp)
   var at = Math.max(home.getLastRow(), H.listHead) + 1;
-  home.getRange(at, 2, 1, 6).setValues([[tram, tb, mau, cycleLabel(code), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'), nguoi]]);
+  home.getRange(at, 2, 1, 6).setValues([[tram, tb, mau, cycleLabel(code), Utilities.formatDate(ngay, tz, 'dd/MM/yyyy'), nguoi].map(cellSafe)]);
   home.getRange(at, 1).setRichTextValue(SpreadsheetApp.newRichTextValue().setText(name).setLinkUrl('#gid=' + sh.getSheetId()).build());
   updateProgress(ss, sh);
   return sh;

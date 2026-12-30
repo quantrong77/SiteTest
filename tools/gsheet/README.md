@@ -13,9 +13,9 @@ Mỗi ô nhập trên phiếu mang đúng khóa số liệu của app (ở cột
 3. Xóa nội dung có sẵn trong `Code.gs`, dán toàn bộ [apps-script/Code.gs](apps-script/Code.gs) vào.
 4. Bấm **+ → Tập lệnh**, đặt tên `Spec`, dán toàn bộ [apps-script/Spec.gs](apps-script/Spec.gs) vào. Bấm **Lưu**.
 5. Chọn hàm `caiDat` rồi bấm **Chạy**. Lần đầu Google hỏi cấp quyền: chọn tài khoản của mình → Nâng cao → Cho phép.
-   Script chỉ đọc và sửa chính file này.
+   Quyền Google hỏi là mọi Google Sheet của tài khoản; mã script chỉ mở chính file này. Vì vậy chỉ cho người tin cậy quyền Người chỉnh sửa: họ sửa được cả mã script.
 6. Quay lại bảng tính và tải lại trang. Thanh menu có thêm mục **Phiếu hiện trường**.
-7. Chia sẻ file cho từng người trong nhóm với quyền **Người chỉnh sửa**. Không bật "Bất kỳ ai có đường liên kết".
+7. Chia sẻ file cho từng người trong nhóm với quyền **Người chỉnh sửa**. **Quyền truy cập chung** phải là **Hạn chế**. Không bật "Bất kỳ ai có đường liên kết": khi đó người ngoài có link file sửa được số liệu và cả mã script, và ai có link form cũng đọc, ghi được phiếu.
 
 Sau khi cài đặt, bảng tính có các tab sau.
 
