@@ -67,6 +67,7 @@
     el.classList.toggle('toast-keep', t === 0 && type !== 'loading');
     el._paused = false;
     arm(el, t);
+    if (el.matches(':hover') || el.contains(document.activeElement)) pause(el); // làm mới khi đang rê chuột / có tiêu điểm: vẫn dừng đếm
   }
   function create(region, id) {
     const el = document.createElement('div');
@@ -97,6 +98,7 @@
       if (!el && !id) {
         const same = region && live(region).find(c => c._key === keyOf(type, opts));
         if (same) { el = same; id = same.id; }
+        else { const w = queue.find(x => keyOf(x.type, x.opts) === keyOf(type, opts)); if (w) { w.opts = opts; return w.id; } } // đang chờ: không xếp thêm bản trùng
       }
       id = id || 't' + (++seq);
       if (!region) return id;
@@ -104,7 +106,8 @@
         const q = queue.find(x => x.id === id);
         if (q) { q.type = type; q.opts = opts; return id; }
         // đang hiện đủ: xếp hàng (thông báo đang tải hiện ngay — người dùng cần thấy việc đã bắt đầu)
-        const busy = live(region).filter(c => !c.classList.contains('toast-keep')).length >= MAX_VISIBLE;
+        // lỗi chỉ chờ sau các lỗi khác, không chờ sau thông báo thường (bấm Lưu bị lỗi phải thấy ngay)
+        const busy = live(region).filter(c => !c.classList.contains('toast-keep') && (type !== 'error' || c.dataset.type === 'error')).length >= MAX_VISIBLE;
         if (busy && type !== 'loading') { queue.push({ id, type, opts }); return id; }
         el = create(region, id);
       }

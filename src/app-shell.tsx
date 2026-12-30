@@ -93,6 +93,8 @@ function SidebarNavigation({ collapsed }: { collapsed: boolean }) {
   const currentItem = navigation.items.find(item => item.current);
   const currentKey = currentItem ? `${currentItem.groupId}:${currentItem.id}` : '';
   useLayoutEffect(() => {
+    // mở trang nằm trong vùng Tra cứu đang thu gọn: mở vùng để thấy mục đang xem
+    if (currentItem && currentItem.zone === 'ref' && openGroups['zone:ref'] === false) setGroup('zone:ref', true);
     if (currentItem && currentItem.collapsible && openGroups[currentItem.groupId] === false) setGroup(currentItem.groupId, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentKey]);

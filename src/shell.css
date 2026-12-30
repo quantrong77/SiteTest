@@ -909,6 +909,9 @@ button.bg-primary { font-weight: 600; }
 .sess-f.sess-sn { flex-shrink: 0; font-weight: 700; color: var(--evn-navy); }
 .sess-f.sess-sn.is-empty { font-weight: 500; color: var(--muted); }
 .record .chip-sn { padding-left: 7px; }
+/* vạch màu pha đã ngăn các S/N: bỏ dấu chấm giữa, chừa khoảng để vạch không dính số của pha trước */
+.record .chip-sn + .chip-sn { margin-left: 10px; }
+.record .chip-sn + .chip-sn::before { content: none; }
 .sess-db { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; font-size: var(--fs-xs); font-weight: 600; }
 .sess-db::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .sess-db.saved { color: var(--pass); }
@@ -935,10 +938,15 @@ button.sess-item:hover { background: var(--evn-navy-50); }
 /* chỗ hẹp: bớt chữ trước — "Phiên khác" còn icon, rồi đến loại thí nghiệm, ngày (vẫn ở title / trang Thông tin chung) */
 @media (max-width: 1699px) { .sess-menu-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 1599px) { .actions:not(.actions-export) .btn-label { display: none; } }
+/* tổ 3 máy 1 pha (S/N từng máy A, B, C): 3 số chế tạo và tình trạng lưu phải thấy đủ → chưa đủ rộng thì bớt ngày, loại thí nghiệm */
+@media (max-width: 1799px) { .record:has(.chip-sn) :is(.sess-date, .sess-reason) { display: none; } }
 /* không đủ một hàng: hàng 1 ☰ · biên bản · tài khoản · bảng màu · trợ giúp; hàng 2 thao tác (trái) và Xuất BBTN (phải) */
 @container shell (max-width: 1099px) {
   .header-bar > .menu-toggle { order: 0; }
   .record { order: 1; flex: 1 1 0; }
+  /* tổ 3 máy: dòng dài hơn chỗ có → cuộn ngang để xem đủ S/N và tình trạng lưu */
+  .record .sess-edit { overflow-x: auto; scrollbar-width: none; }
+  .record .sess-edit::-webkit-scrollbar { display: none; }
   .header-bar > .account { order: 2; }
   .header-bar > .menu-root, .header-bar > [data-act='help'] { order: 3; }
   .header-break { display: block; order: 4; flex-basis: 100%; height: 0; }
@@ -975,6 +983,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .sess-date, .sess-reason, .record .sess-edit .record-edit-icon { display: none; }
   .sess-db { margin-left: 6px; font-size: 0; gap: 0; }
   .sess-menu > summary { height: 36px; padding: 0 8px; }
+  /* nút Phiên khác nằm giữa hàng: danh sách canh theo cả thanh đầu trang, không theo nút (tràn mép trái) */
+  .header-bar { position: relative; }
+  .sess-menu { position: static; }
+  .sess-list { top: 100%; left: 12px; right: 12px; width: auto; }
 
   /* nội dung: lề hẹp, khối dính trên cùng đặt dưới thanh đầu trang */
   .page-wrap { padding: 12px 10px calc(48px + env(safe-area-inset-bottom)); }
@@ -1061,6 +1073,11 @@ html.is-touch select, html.is-touch textarea { font-size: var(--fs-md); }
   html.has-bnav .workspace-sidebar { bottom: var(--bnav-h, 0px); }
 }
 @media print { .bnav { display: none !important; } }
+
+/* Trang có thanh Trước / Tiếp dính đáy: nút Về đầu trang và thông báo đặt trên thanh, không che nút Tiếp.
+   Cuộn tới cuối trang thì thanh nhích lên theo lề dưới của trang → chừa cả phần lề đó */
+body:has(.flow-pager:not(.is-static)) :is(.btt, .toasts) { bottom: 138px; }
+@media (max-width: 700px) { body:has(.flow-pager:not(.is-static)) :is(.btt, .toasts) { bottom: calc(var(--bnav-h, 0px) + 106px); } }
 
 /* Chọn bảng màu (src/app-shell.tsx ThemeMenu): mẫu màu hai nửa, dấu chọn bên phải */
 .theme-swatch { width: 22px; height: 22px; flex: none; border-radius: var(--r-pill); border: 1px solid var(--line-strong);

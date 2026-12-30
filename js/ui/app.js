@@ -72,6 +72,15 @@
     recompute(); renderNav(); renderMain(); persist();
     toast(`Đã hoàn tác: ${st.label}`);
   }
+  // Nút "Hoàn tác" trong thông báo: chỉ hoàn tác đúng bước vừa ghi. Đã sửa thêm hoặc đã mở biên bản khác thì không đụng tới
+  // (thông báo còn hiện nhiều giây; lấy "bước gần nhất" lúc bấm sẽ hoàn tác nhầm bước khác)
+  function undoLastStep(sec) {
+    const step = EditHistory.last(sec);
+    return () => {
+      if (step && EditHistory.last(sec) === step) undoSection(sec);
+      else toast('Số liệu đã thay đổi sau thao tác này. Dùng nút “Hoàn tác” ở đầu hạng mục để lùi từng bước.', 'info');
+    };
+  }
   async function clearSection(sec) {
     const s = schema.sections.find(x => x.id === sec);
     if (!s || !EditHistory.hasData(sec, state, secOf(), T().attSections)) return;
@@ -79,7 +88,7 @@
     let n = 0;
     track(`Xóa số liệu hạng mục ${s.no}`, () => { n = EditHistory.clearSection(sec, state, secOf(), T().attSections); }).then(() => {
       recompute(); renderNav(); renderMain(); persist();
-      toast(`Đã xóa ${n} ô số liệu của hạng mục ${s.no}.`, '', { undo: () => undoSection(sec) });
+      toast(`Đã xóa ${n} ô số liệu của hạng mục ${s.no}.`, '', { undo: undoLastStep(sec) });
     });
   }
   function editToolsHTML(sec) {
@@ -621,6 +630,7 @@
   // Ô nhập số có nội dung không đọc được thành số (vd "12 MΩ", "1.234,5"): báo ngay tại ô thay vì bỏ qua im lặng.
   // Ký hiệu "không đo" quen dùng (-, —, x, /) không tính là lỗi.
   const NOT_MEASURED = /^(-|—|–|x|\/)$/i;
+  const OVER_RANGE = /^\s*>\s*\d[\d\s]*([.,]\d+)?\s*$/;
   function notNumber(el) {
     if (el.tagName !== 'INPUT' || el.getAttribute('inputmode') !== 'decimal') return false;
     const v = String(el.value || '').trim();
@@ -1395,7 +1405,8 @@
     const nanKeys = new Set();
     $$('[data-k]', main).forEach(el => {
       el.classList.remove('st-pass', 'st-warn', 'st-fail', 'st-missing', 'st-info', 'inp-nan');
-      if (notNumber(el)) {
+      // ">N" (điện trở cách điện vượt thang đo) là giá trị hợp lệ khi loại thiết bị đánh giá được ô này (có dòng đánh giá)
+      if (notNumber(el) && !(OVER_RANGE.test(el.value) && byKey[el.dataset.k])) {
         nanKeys.add(el.dataset.k);
         el.classList.add('inp-nan'); el.setAttribute('aria-invalid', 'true');
         el.title = `“${el.value.trim()}” không phải số: ô này không được tính và đánh giá. Ghi số với dấu phẩy thập phân, không kèm đơn vị.`;
@@ -1530,11 +1541,11 @@
       schema = T().buildSchema(state.cfg); recompute(); updateComputed(); persist();
     } else if (el.dataset.skipsec && e.type === 'change') {
       // tích / bỏ tích "Thực hiện" của một hạng mục: số liệu giữ nguyên trong biên bản, chỉ ẩn / hiện và đánh giá lại
-      const id = el.dataset.skipsec, was = el.checked;
+      const id = el.dataset.skipsec, was = el.checked, rec = state;
       setSkip(id, was);
       const s = schema.sections.find(x => x.id === id);
       toast(`${s ? `${s.no}. ${s.title}` : id}: ${was ? 'thực hiện.' : 'không thực hiện. Vùng nhập ẩn, không đánh giá, không ghi BBTN / CSDL; số đã nhập vẫn giữ.'}`, 'info',
-        { undo: () => setSkip(id, !was) });
+        { undo: () => { if (state === rec) setSkip(id, !was); else toast('Đã mở biên bản khác — không hoàn tác được thao tác trên biên bản trước.', 'info'); } });
     } else if (el.dataset.cfg && e.type === 'change') {
       const before = schema.layout;
       const previousTopology = el.dataset.cfg === 'topology' ? state.cfg.topology : null;
@@ -1667,11 +1678,12 @@
       while (cc < 60) { const t = map[`${r0 + i}:${cc}`]; if (t) { if (step === j) { target = t; break; } step++; } cc++; }
       if (target) { target.value = cell.trim(); state.v[target.dataset.k] = target.value; n++; }
     }));
-    EditHistory.record(`Dán ${n} ô`, before, state, secOf());
+    const changed = EditHistory.record(`Dán ${n} ô`, before, state, secOf());
     editStart = null;
     updateEditTools();
     const pasteSec = secOf()(el.dataset.k);
-    toast(`Đã dán ${n} ô.`, '', pasteSec ? { undo: () => undoSection(pasteSec) } : undefined);
+    // dán trùng số đang có: không ghi bước nào → không có gì để hoàn tác
+    toast(`Đã dán ${n} ô.`, '', changed.includes(pasteSec) ? { undo: undoLastStep(pasteSec) } : undefined);
     scheduleEval();
   }
 

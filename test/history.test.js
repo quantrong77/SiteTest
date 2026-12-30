@@ -57,3 +57,26 @@ test('hoàn tác theo hạng mục: mỗi thao tác một bước cho từng h�
   H.reset();
   assert.equal(H.count('ratio'), 0);
 });
+
+test('nút Hoàn tác trong thông báo: nhận ra đúng bước vừa ghi (EditHistory.last), thao tác không đổi số thì không có bước', () => {
+  const ctx = load(CORE);
+  const { Common, EditHistory: H } = ctx;
+  const { state, schema } = F.emptyState(ctx.Schema);
+  const secOf = Common.sectionOfKey(schema);
+  let b = H.snapshot(state, false);
+  state.v['dcr.hv.t1.A'] = '6000';
+  same(H.record('Sửa ô', b, state, secOf), ['dcr']);
+  const step = H.last('dcr');
+  // dán trùng số đang có: không thêm bước, bước cuối giữ nguyên
+  b = H.snapshot(state, false);
+  state.v['dcr.hv.t1.A'] = '6000';
+  same(H.record('Dán 1 ô', b, state, secOf), []);
+  assert.equal(H.last('dcr'), step);
+  // sửa thêm: bước cuối là bước khác → thông báo cũ không được hoàn tác
+  b = H.snapshot(state, false);
+  state.v['dcr.hv.t1.A'] = '7000';
+  H.record('Sửa ô', b, state, secOf);
+  assert.notEqual(H.last('dcr'), step);
+  H.reset();
+  assert.equal(H.last('dcr'), null);
+});
