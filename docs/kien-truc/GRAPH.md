@@ -7,7 +7,7 @@
 
 | Thành phần | Số lượng |
 |---|---:|
-| Tệp Nghiệp vụ (`domain`) | 112 tệp · 23.405 dòng |
+| Tệp Nghiệp vụ (`domain`) | 112 tệp · 23.406 dòng |
 | Tệp Dữ liệu (`data`) | 20 tệp · 3.655 dòng |
 | Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.913 dòng |
 | Tệp Vỏ React (`react`) | 14 tệp · 1.294 dòng |
@@ -217,7 +217,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/domain/types/mba/nameplate.js` | 230 | `MbaNameplate` |  | 1 | MBA: tách thông tin thiết bị từ chữ OCR của ảnh nameplate → các ô mục 0 (và kiểu OLTC, I0 nameplate). Mỗi trường trả { value, conf (0–100), status: 'ok' \| 'check' \| 'missing', raw, why, weak }; weak = giá trị nhiều khả năng sai (thiếu… |
 | `js/domain/types/mba/import-report.js` | 138 | `MbaImportReport` | Common, EquipmentTypes, QD, Report, MbaReport, Schema | 1 | MBA: đọc ngược BBTN cũ (.docx đã điền số liệu theo các mẫu app hỗ trợ) thành biên bản của app để soát và lưu CSDL làm chuỗi xu hướng. Dùng đúng ánh xạ ô (bảng, hàng, cột) của schema dùng để xuất BBTN; ô tự tính bỏ qua (app tính lại).… |
 | `js/domain/types/mba/import-report-pdf.js` | 992 | `MbaPdfImportReport` | Common, EquipmentTypes, Schema | 1 | Đọc BBTN MBA PTC3/NPTS BM.01 (PDF có lớp chữ hoặc đã OCR) thành dữ liệu biểu mẫu. Chỉ nhập trị số đo gốc; các trị số quy đổi trong PDF được bỏ qua để app tự tính lại. |
-| `js/domain/types/mba/import-report-scan.js` | 820 | `MbaScanReport` | Common, EquipmentTypes, QD, Schema | 1 | Đọc BBTN MBA cũ dạng scan (mẫu NPTS3-CA, Trung tâm Dịch vụ kỹ thuật 3, 2019–2021) sau OCR theo ô bảng: mỗi trang có lines [{ text, y0 }] (chữ ngoài bảng) và tables [{ y0, rows: [[{ x0, x1, text, rowspan }]] }] (PdfText.extractWithOcr).… |
+| `js/domain/types/mba/import-report-scan.js` | 821 | `MbaScanReport` | Common, EquipmentTypes, QD, Schema | 1 | Đọc BBTN MBA cũ dạng scan (mẫu NPTS3-CA, Trung tâm Dịch vụ kỹ thuật 3, 2019–2021) sau OCR theo ô bảng: mỗi trang có lines [{ text, y0 }] (chữ ngoài bảng) và tables [{ y0, rows: [[{ x0, x1, text, rowspan }]] }] (PdfText.extractWithOcr).… |
 | `js/domain/types/mba/guide.js` | 492 | `MbaGuide` |  | — | Hướng dẫn đo mặc định từng hạng mục MBA (bước 2 "Hướng dẫn đo"), Markdown. Tổng hợp từ: [QĐ] QĐ 1901/QĐ-EVNNPT (29/09/2025), Chương V — Quy trình thí nghiệm, kiểm định MBA (Điều 26–44) [QT] QT-KĐMBA — Quy trình kiểm định máy biến áp,… |
 | `js/domain/types/mba/index.js` | 148 | — | EquipmentTypes, QD, Evaluate, MbaPdfImportReport, MbaScanReport, MbaImportReport, MbaReport, Schema | — | Đăng ký loại thiết bị Máy biến áp (MBA): biểu mẫu theo template BBTN MBA 500 kV, đánh giá QĐ 1901, file Test report xuất xưởng, dòng CSDL và cách ghi BBTN. |
 | `js/domain/types/ti/schema.js` | 125 | `TiSchema` | CtCore | 8 | Biến dòng điện (TI) kín dầu ≥110 kV — biểu mẫu nhập liệu theo template BBTN TI của đơn vị (một BBTN cho bộ 3 máy 1 pha A, B, C; mỗi pha một số chế tạo). Hạng mục theo QĐ 1901 Điều 10 Bảng 9 mục II. Bảng tỷ số, R một chiều, từ hóa và R… |
