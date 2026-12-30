@@ -3,16 +3,13 @@
 // Hàm thuần: không gọi Supabase (việc ghi do js/data/db.js làm).
 (function () {
   'use strict';
-  const { RANK, toNum, ok, str, findGrid, kindOf, isoDate } = Common;
+  const { toNum, ok, str, findGrid } = Common;
   const PH = ['A', 'B', 'C'];
 
   function fieldRows(state, res, schema, opts = {}) {
     state = Report.performed(state, schema, {});
     const v = state.v, cfg = state.cfg;
-    const statusOf = {};
-    res.findings.forEach(f => (f.keys || []).forEach(k => {
-      if (!statusOf[k] || RANK[f.status] > RANK[statusOf[k]]) statusOf[k] = f.status;
-    }));
+    const statusOf = TypeCommon.statusByKey(res.findings);
     const serialOf = ph => str(v[ph === 'A' ? 'meta.serial' : `meta.serial${ph}`]);
     if (!serialOf('A')) throw new Error('Chưa nhập số chế tạo pha A (thông tin chung)');
     const refs = new Map(), rows = [];
@@ -96,19 +93,8 @@
       put(refOf(ph), 'TI_HV', 'RESULT', { phase: ph, value: v[`hv.meas.${ph}.res`], key: `hv.meas.${ph}.res` });
     });
 
-    const amb = toNum(v['meta.ambT']);
-    const session = {
-      kind: kindOf(v['meta.reason']), test_date: isoDate(v['meta.date']), report_no: (state.imported && state.imported.reportNo) || null, reason: str(v['meta.reason']) || null,
-      ambient_temp_c: ok(amb) ? amb : null, humidity_pct: ok(toNum(v['meta.hum'])) ? toNum(v['meta.hum']) : null,
-      source: state.imported ? 'manual' : 'field_app', ...(state.imported ? { source_file: state.imported.file || null } : {}), template_code: 'TI',
-      conclusion: str(v['meta.conclusion']) || TiEvaluate.autoConclusion(res, schema, state) || null, remark: str(v['meta.remark']) || null,
-      summary: Object.fromEntries(Object.entries(res.sec).map(([k, s]) => [k, { status: s.status, text: s.text, counts: s.counts }])),
-    };
-    const findings = res.findings.map(f => ({
-      section: f.sec, item: f.item, location: f.loc || null, measured: f.meas || null, converted: f.conv || null, reference: f.ref || null,
-      deviation: f.dev || null, limit_text: f.limit || null, status: f.status, basis: f.basis || null, note: f.note || null,
-    }));
-    return { mainRef, refs: [...refs.values()], rows, session, findings };
+    const session = TypeCommon.sessionOf(state, res, 'TI', TiEvaluate.autoConclusion(res, schema));
+    return { mainRef, refs: [...refs.values()], rows, session, findings: TypeCommon.findingRows(res) };
   }
 
   window.TiRows = { fieldRows };

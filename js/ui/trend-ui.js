@@ -560,9 +560,10 @@
   const eqOf = () => (T.equipment || []).find(e => e.id === T.eqId) || {};
   const stamp = () => new Date().toISOString().slice(0, 10);
   const safe = s => String(s || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'thiet-bi';
-  function exportXlsx() {
+  async function exportXlsx() {
     const ctx = T.ctx;
-    if (!ctx || !window.XLSX) { App.toast('Chưa xuất được .xlsx (thiếu thư viện bảng tính).', true); return; }
+    if (!ctx) return;
+    await Libs.need('XLSX');
     const eq = eqOf(), LV = E().LEVELS;
     const round = (x, d = 4) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? '' : Number(Number(x).toFixed(d)));
     const head = [['Đánh giá xu hướng số liệu thí nghiệm (tham khảo, không thay đánh giá tổng hợp theo Điều 3 QĐ 1901)'],

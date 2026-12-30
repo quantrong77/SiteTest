@@ -210,23 +210,9 @@
     return out;
   }
 
-  function groups(list, schema) {
-    const secs = (schema && schema.sections) || [];
-    return ['head'].concat(Object.keys(SEC_NO)).map(id => {
-      const k = list.filter(x => x.group === id).length;
-      const s = secs.find(x => x.id === id);
-      return { id, label: id === 'head' ? 'Đầu phiếu (nhiệt độ, độ ẩm, ghi chú, kết luận)' : s ? `${s.no}. ${s.title}` : id, n: k };
-    }).filter(g => g.n);
-  }
+  const groups = (list, schema) => TypeCommon.qltnGroups(list, schema, Object.keys(SEC_NO));
 
-  function payload(state, res, schema, pick) {
-    const only = pick ? new Set(pick) : null;
-    const list = values(state, res, schema).filter(x => !only || only.has(x.name));
-    const v = state.v || {};
-    return { mark: MbaQltn.MARK, ver: 1, form: FORM, serial: [v['meta.serial'], v['meta.serialB'], v['meta.serialC']].map(str).filter(Boolean).join(', '),
-      site: [str(v['meta.project']), str(v['meta.site'])].filter(Boolean).join(' – '), date: str(v['meta.date']), created: new Date().toISOString(),
-      values: Object.fromEntries(list.map(x => [x.name, x.value])) };
-  }
+  const payload = (state, res, schema, pick) => TypeCommon.qltnPayload(state, values(state, res, schema), { form: FORM, pick });
   const supports = schema => !!schema && schema.layout === 'MC';
 
   window.McQltn = {

@@ -271,6 +271,12 @@
     if (!loggedIn()) return `<section class="panel">${LHEAD}${States.empty('Đăng nhập để in tem cho thiết bị trong danh mục.', { label: 'Đăng nhập', nav: 'db' })}</section>`;
     if (S.allErr) return `<section class="panel">${LHEAD}${States.error('Không tải được danh mục thiết bị', S.allErr)}</section>`;
     if (!S.all) return `<section class="panel">${LHEAD}${States.loading('Đang tải danh mục…')}</section>`;
+    // báo lỗi một lần rồi bỏ: lần vẽ sau tải lại thư viện
+    if (S.qrErr) { const err = S.qrErr; S.qrErr = null; return `<section class="panel">${LHEAD}${States.error('Không tạo được mã QR', err)}</section>`; }
+    if (!window.qrcode) {
+      Libs.need('qrcode').catch(e => { S.qrErr = e; }).then(() => App.renderMain());
+      return `<section class="panel">${LHEAD}${States.loading('Đang tải bộ tạo mã QR…')}</section>`;
+    }
     const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
     const subs = subsOf(S.all), bays = P.sub ? baysOf(S.all, P.sub) : [];
     let h = '<p>Tem 3 × 3 cm, tờ A4 6 cột × 9 hàng (54 tem), in máy in laser trên giấy decal. Quét tem bằng camera điện thoại mở hồ sơ thiết bị (cần đăng nhập). '

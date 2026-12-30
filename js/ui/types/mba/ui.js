@@ -640,7 +640,8 @@
       A.rebuild(false);
       A.toast(`Đã bổ sung ${p.fills.length} giá trị của pha ${[...new Set(p.fills.map(f => f.phase))].join(', ')} để so sánh giữa các pha`);
     },
-    resetHitachi(b, A) {
+    async resetHitachi(b, A) {
+      if (A.EMB.bushingTR) await Libs.need('XLSX');
       A.lsSet(LS_HITS, null); A.lsSet(LS_HIT, null);
       loadHitachiDefault(A); A.recompute(); A.renderMain();
       A.toast('Đã bỏ các file test report sứ nạp thêm — dùng file nhúng sẵn');
@@ -683,6 +684,7 @@
       return list;
     } catch (e) { return []; }
   };
+  const hasXlsx = A => !!A.EMB.bushingTR || hitFiles(A).length > 0;
   function loadHitachiDefault(A) {
     HitachiBushing.clear();
     if (A.EMB.bushingTR) {
@@ -695,6 +697,7 @@
 
   // Nhập bảng điện trở cách điện Excel (mẫu chung 3 pha): báo số chế tạo lệch mục 0, ô đã có số liệu sẽ bị ghi đè
   async function importIrXlsx(f, A) {
+    await Libs.need('XLSX');
     const parsed = MbaIrXlsx.parse(IrXlsxFile.read(await f.arrayBuffer()));
     const res = MbaIrXlsx.writes(parsed, A.schema);
     const keys = Object.keys(res.writes);
@@ -754,6 +757,7 @@
     $('#fileCpc').addEventListener('change', e => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) CpcImport.open(fl, cpcTarget); });
     $('#fileHitachi').addEventListener('change', e => A.readFile(e.target, async f => {
       const buf = await f.arrayBuffer();
+      await Libs.need('XLSX');
       const info = HitachiBushing.fromArrayBuffer(buf, f.name, { append: true });
       const list = hitFiles(A).filter(x => x.name !== f.name).concat([{ name: f.name, b64: A.abToB64(buf) }]);
       if (!A.lsSet(LS_HITS, JSON.stringify(list))) A.toast('File lớn — chỉ dùng trong phiên này', true);
@@ -764,5 +768,5 @@
   }
 
   window.TypeUI = window.TypeUI || {};
-  window.TypeUI.MBA = { intro, headTools, sectionTools, sectionFooter, reportAssets, field, rerenderOn, gridTools, phaseCopy, rowLabel, rowLabelEdit, generalFiles, generalConfig, generalTopology, unitSerialFields, reportScopeFields, factoryUnits, actions, init };
+  window.TypeUI.MBA = { intro, headTools, sectionTools, sectionFooter, reportAssets, field, rerenderOn, gridTools, phaseCopy, rowLabel, rowLabelEdit, generalFiles, generalConfig, generalTopology, unitSerialFields, reportScopeFields, factoryUnits, actions, init, hasXlsx };
 })();

@@ -174,12 +174,6 @@
   }
 
   // ---------------------------- (2) Sen + Mann–Kendall -------------------------
-  /** Độ dốc Theil–Sen = trung vị độ dốc mọi cặp điểm (i < j, x_i ≠ x_j). Null nếu không có cặp nào. */
-  function theilSenSlope(points) {
-    const slopes = pairwiseSlopes(points);
-    return slopes.length === 0 ? null : median(slopes);
-  }
-
   function pairwiseSlopes(points) {
     const slopes = [];
     for (let i = 0; i < points.length; i++) {
@@ -255,18 +249,6 @@
     let start = points.findIndex((p) => p.x >= fromX);
     if (start < 0) start = n - 1;
     return Math.max(0, Math.min(start, n - minN));
-  }
-
-  // ---------------------------- (4) Tốc độ 2 lần đo gần nhất --------------------
-  /** Tốc độ (đơn vị y / đơn vị x) giữa 2 lần đo gần nhất có thời điểm khác nhau — cách tính tốc độ tăng
-   *  của Bảng 65 QĐ1901. Null nếu không có 2 thời điểm khác nhau. points ĐÃ sắp tăng dần theo x. */
-  function latestPairSlope(points) {
-    const last = points[points.length - 1];
-    for (let i = points.length - 2; i >= 0; i--) {
-      const dx = last.x - points[i].x;
-      if (dx !== 0) return (last.y - points[i].y) / dx;
-    }
-    return null;
   }
 
   // ---------------------------- Dự báo một chuỗi số liệu -------------------------
@@ -418,7 +400,7 @@
 
   window.TrendForecast = {
     forecast, warning, limitsFor, LIMIT_RULES, METHOD_LABELS, ALPHA, RECENT_YEARS, RECENT_MIN_N, DAYS_PER_YEAR,
-    linearRegression, olsPredictionInterval, mannKendallTest, senSlopeEstimate, theilSenSlope, recentWindowStart,
+    linearRegression, olsPredictionInterval, mannKendallTest, senSlopeEstimate, recentWindowStart,
     normalCdf, normalQuantile, studentTCdf, studentTQuantile,
   };
 })();

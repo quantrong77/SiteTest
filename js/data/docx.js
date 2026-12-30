@@ -33,6 +33,7 @@
   class DocxTemplate {
     static async load(data) {
       const t = new DocxTemplate();
+      await Libs.need('JSZip');
       t.zip = await JSZip.loadAsync(data, typeof data === 'string' ? { base64: true } : undefined);
       const xml = await t.zip.file('word/document.xml').async('string');
       t.doc = new DOMParser().parseFromString(xml, 'application/xml');

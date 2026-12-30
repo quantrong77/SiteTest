@@ -190,7 +190,7 @@
       const doc = (await DB.listDocs(s.id)).find(d => d.kind === 'FACTORY_REPORT');
       if (!doc) continue;
       const blob = await DB.downloadDoc(doc.storage_path);
-      A.addFactoryFile(doc.file_name, await blob.arrayBuffer(), true);
+      await A.addFactoryFile(doc.file_name, await blob.arrayBuffer(), true);
       return doc.file_name;
     }
     return null;

@@ -1086,7 +1086,8 @@
   }
 
   // Thêm một file xuất xưởng (.xlsx) vào danh sách trên máy và dùng ngay (nút "Thêm file .xlsx", "Dùng cho biên bản" ở trang XX)
-  function addFactoryFile(name, buf, quiet) {
+  async function addFactoryFile(name, buf, quiet) {
+    await Libs.need('XLSX');
     const raw = factoryReader().fromArrayBuffer(buf, name);
     const prev = factoryFiles().find(x => x.name === name), temps = prev && prev.temps;
     const entry = { name, raw, api: withFileTemps(raw, temps), emb: false };
@@ -1403,7 +1404,7 @@
         const doc = (await DB.listDocs(ses.id)).find(d => d.kind === 'FACTORY_REPORT' && /\.xlsx?$/i.test(d.file_name || ''));
         if (doc) {
           try {
-            const entry = addFactoryFile(doc.file_name, await (await DB.downloadDoc(doc.storage_path)).arrayBuffer(), true);
+            const entry = await addFactoryFile(doc.file_name, await (await DB.downloadDoc(doc.storage_path)).arrayBuffer(), true);
             files++;
             if (entry.api.has(sn)) continue;
           } catch (e) { console.warn('Tải test report gốc:', e.message); }
@@ -1865,7 +1866,7 @@
       else if (act === 'delFx') removeFactory(b.dataset.name);
       else if (act === 'docx') await exportDocx();
       else if (act === 'siteReport') await ReactBridge.exportSiteReport();
-      else if (act === 'xlsx') exportXlsx();
+      else if (act === 'xlsx') await exportXlsx();
       else if (act === 'oltcDocx') await exportOltcAppendix();
       else if (act === 'qltn') { recompute(); QltnUI.open(App); }
       else if (act === 'flagsDone') { if (state.att) delete state.att.ocr; renderMain(); persist(); toast('Đã bỏ tô nền các ô đọc từ ảnh'); }
@@ -2059,6 +2060,7 @@
       }
       if (docs.length === 1) download(docs[0].blob, docs[0].name);
       else {
+        await Libs.need('JSZip');
         const zip = new JSZip();
         docs.forEach(doc => zip.file(doc.name, doc.blob));
         const zipName = `BBTN_${R.filePrefix}_Tach_pha_${safeName(state.v['meta.date'])}.zip`;
@@ -2138,7 +2140,8 @@
   }
 
 
-  function exportXlsx() {
+  async function exportXlsx() {
+    await Libs.need('XLSX');
     recompute();
     const v = state.v;
     const secTitle = id => { const s = schema.sections.find(x => x.id === id); return s ? `${s.no}. ${s.title}` : id; };
@@ -2168,6 +2171,10 @@
     if (/[?&]preview=1(&|$)/.test(location.search)) EquipmentTypes.enablePreview(true);
     Records.setRepo(DB);
     States.onRetry('page', () => { renderNav(); renderMain(); }); // nút Thử lại trên khung báo lỗi trang
+    // file Excel nạp thêm (test report xuất xưởng, sứ) dùng ngay từ lần đánh giá đầu: chờ thư viện; máy không có file thì bỏ qua
+    if (EMB.factory || factoryFiles().length || Object.values(window.TypeUI || {}).some(u => u.hasXlsx && u.hasXlsx(App))) {
+      await Libs.need('XLSX').catch(e => console.warn(e.message));
+    }
     loadFactoryDefault();
     await tagCustomLayout();
     Object.values(window.TypeUI || {}).forEach(u => { if (u.init) u.init(App); });
@@ -2255,7 +2262,7 @@
     $('#fileXlsx').addEventListener('change', e => {
       const purpose = xlsxPurpose; xlsxPurpose = null;
       return readFile(e.target, async f => {
-        const entry = addFactoryFile(f.name, await f.arrayBuffer());
+        const entry = await addFactoryFile(f.name, await f.arrayBuffer());
         document.dispatchEvent(new CustomEvent('factory:added', { detail: { name: f.name, entry, purpose } }));
       });
     });

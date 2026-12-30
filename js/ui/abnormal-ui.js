@@ -114,8 +114,9 @@
   }
 
   // ---------------------------------------------------------------- xuất Excel
-  function exportXlsx() {
+  async function exportXlsx() {
     if (!data) return;
+    await Libs.need('XLSX');
     const r = result();
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');

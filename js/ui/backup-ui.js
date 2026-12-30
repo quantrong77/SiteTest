@@ -214,7 +214,7 @@
     return h + `<div class="row-actions"><button type="button" class="btn small" data-bl="zip" ${z && z.running ? 'disabled' : ''}>Tải bản sao .zip</button></div></details>`;
   }
   async function zip() {
-    if (!window.JSZip) throw new Error('Thiếu thư viện nén .zip');
+    await Libs.need('JSZip');
     const zf = new JSZip(), list = B().TABLES, man = { app: 'site-test-report', kind: 'supabase-raw-backup', version: 1, source: 'app-zip', started: new Date().toISOString(), tables: [] };
     const stamp = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
     S.zip = { running: true, i: 0, n: list.length, label: '', rows: 0 };
@@ -294,7 +294,7 @@
       const src = {};
       for (const f of list) {
         if (/\.zip$/i.test(f.name)) {
-          if (!window.JSZip) throw new Error('Thiếu thư viện đọc .zip');
+          await Libs.need('JSZip');
           const z = await JSZip.loadAsync(f);
           Object.values(z.files).forEach(e => { if (!e.dir) src[e.name] = () => e.async('string'); });
         } else if (/\.json$/i.test(f.name)) src[f.name] = () => f.text();
@@ -413,5 +413,5 @@
   }
   document.addEventListener('auth:changed', () => { reset(); setTimeout(nag, 1500); });
 
-  window.BackupUI = { render, afterRender, reset, nag, _state: S, _form: F, _restore: R };
+  window.BackupUI = { render, afterRender, reset, nag, _state: S };
 })();

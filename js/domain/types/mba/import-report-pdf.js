@@ -61,7 +61,6 @@
       return { y: line.y, items, text: items.map(x => x.str).join(' ').replace(/\s+/g, ' ').trim() };
     });
   }
-  function pageLines(page) { return positionedLines(page).map(line => line.text); }
   function normDate(value) {
     const m = String(value || '').match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/);
     return m ? m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + m[3] : '';
@@ -988,5 +987,5 @@
     return { state, layout, count, warnings, reportNo, pages: pages.length };
   }
 
-  window.MbaPdfImportReport = { read, normDate, between, pageLines, terminalRow };
+  window.MbaPdfImportReport = { read, normDate, between, terminalRow };
 })();

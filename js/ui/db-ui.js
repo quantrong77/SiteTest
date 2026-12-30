@@ -4,7 +4,6 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = s => App.esc(s);
   const fmt = (x, d) => (x === null || x === undefined || x === '' ? '' : Common.fmt(Number(x), d));
-  const ST = { pass: 'Đạt', warn: 'Cần xem xét', fail: 'Không đạt', missing: 'Thiếu dữ liệu', info: 'Tham khảo' };
   const ITEM = {
     IR: 'Điện trở cách điện', WTGD: 'tgδ & điện dung cuộn dây', DCR: 'Điện trở một chiều', RATIO: 'Tỷ số biến', BUSHING: 'Sứ đầu vào',
     BUSHING_AC: 'Thử AC sứ', NOLOAD: 'Không tải', MOISTURE: 'Độ ẩm cách điện cứng', OLTC: 'OLTC', BCT_IR: 'TI chân sứ – cách điện',

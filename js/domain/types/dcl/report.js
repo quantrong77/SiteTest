@@ -95,7 +95,6 @@
     const cell = k => { const x = txt(k); if (x) cells++; return out(x); };
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
-    const phaseHead = PH.map(ph => `Pha ${ph}\n(Phase ${ph})`);
     // đề mục cột theo lưới: nhãn người dùng sửa trên bảng nhập (Report.lbl), chưa sửa → mặc định song ngữ của mẫu
     const headOf = (g, ph) => Report.lbl(g.cols.find(c => c.k === ph), `Pha ${ph}\n(Phase ${ph})`);
     const phHead = g => PH.map(ph => headOf(g, ph));
@@ -184,17 +183,7 @@
       }
     }
 
-    const fallback = tpl.bodyPara(INSTRUMENTS);
-    Object.keys(HEADINGS).reverse().forEach(id => {
-      const list = blocks[id];
-      if (!list || !list.length) return;
-      const el = tpl.bodyPara(HEADINGS[id]);
-      if (el) { tpl.insertBlocksAfter(el, list); return; }
-      const s = schema.sections.find(x => x.id === id);
-      const title = p(`${s ? s.title : id}:`, { bold: true, keepNext: true });
-      if (fallback) tpl.insertBlocksBefore(fallback, [title].concat(list)); else tpl.appendBlocks([title].concat(list));
-      miss.push(`đề mục "${s ? s.title : id}" (đã chèn trước phần thiết bị thí nghiệm)`);
-    });
+    TypeCommon.placeBlocks(tpl, { heads: HEADINGS, blocks, before: INSTRUMENTS, p, titleOf: TypeCommon.titleIn(schema), miss });
     return { cells, miss };
   }
 

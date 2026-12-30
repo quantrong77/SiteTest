@@ -46,7 +46,6 @@
     return { rows, added, updated, unchanged, duplicates };
   }
   function parseCatalog(rows) {
-    const headers = ['STT', 'Nhóm thiết bị', 'Ưu tiên', 'Số hiệu', 'Phiên bản', 'Tên tiêu chuẩn', 'Nội dung chính', 'Dùng cho', 'Trạng thái', 'TCVN tương đương', 'Ghi chú'];
     const aliases = [ ['stt'], ['nhom thiet bi'], ['uu tien'], ['so hieu'], ['phien ban'], ['ten tieu chuan', 'ten tieu chuan tieng anh'], ['noi dung chinh'], ['dung cho', 'dung cho hang muc app'], ['trang thai'], ['tcvn tuong duong'], ['ghi chu'] ];
     const headAt = (rows || []).findIndex(r => { const n = (r || []).map(norm); return n.includes('stt') && n.some(x => x.includes('so hieu')) && n.some(x => x.includes('trang thai')); });
     if (headAt < 0) return [];

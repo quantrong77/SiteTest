@@ -71,6 +71,7 @@
     let bushings = 0;
     for (const file of files.filter(f => /\.(csv|xlsx)$/i.test(f.name) && !/^~\$/.test(f.name))) {
       try {
+        if (/\.xlsx$/i.test(file.name)) await Libs.need('XLSX');
         const ms = /\.xlsx$/i.test(file.name) ? DiranaXlsx.parse(await file.arrayBuffer(), file.name) : Dirana.parse(await file.text(), file.name);
         // phép đo sứ xuyên (profile "Spare bushing" / "Bushing") thuộc phụ lục DFR sứ — bỏ qua ở đây
         ms.forEach(m => { if (/bushing/i.test(m.profile || '')) bushings++; else parsed.push(m); });

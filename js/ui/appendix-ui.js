@@ -358,6 +358,7 @@
   async function loadScXls(f, A) {
     const st = A.state;
     let p;
+    await Libs.need('XLSX');
     try { p = MbaScXlsx.parse(IrXlsxFile.read(await f.arrayBuffer())); } catch (e) { A.toast(`${f.name}: không đọc được file Excel (${e.message})`, true); return; }
     if (!p.tables.length) { A.toast(`${f.name}: không thấy sheet ngắn mạch có cột Pha, Nguồn (Lần đo / Xuất xưởng), UN measured, Imeasured, Uk(%).`, true); return; }
     st.att = st.att || {};
@@ -535,6 +536,7 @@
         if (/\.xlsx$/i.test(file.name)) {
           // Excel Primary Test Manager: mỗi sứ một sheet ("SU 500", "SU TT", "SU 35.1"…), pha theo tên job / tên file ("Bushing_Pha B");
           // phép đo cách điện cuộn dây (profile H-T / H-L / L-T) thuộc mục độ ẩm cách điện rắn — bỏ qua ở đây
+          await Libs.need('XLSX');
           DiranaXlsx.parse(await file.arrayBuffer(), file.name).forEach(m => {
             if (m.ins) { skipped++; return; }
             parsedNew.push(Object.assign(m, Dirana.identify(m.name, { job: m.job, file: file.name })));
