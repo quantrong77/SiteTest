@@ -73,6 +73,7 @@
   "js/domain/blocks/ct-core.js",
   "js/domain/blocks/report-blocks.js",
   "js/domain/blocks/import-common.js",
+  "js/domain/blocks/mineru-pages.js",
   "js/domain/types/mba/factory.js",
   "js/domain/types/mba/schema.js",
   "js/domain/types/mba/model3d-map.js",
@@ -90,6 +91,7 @@
   "js/domain/types/mba/nameplate.js",
   "js/domain/types/mba/import-report.js",
   "js/domain/types/mba/import-report-pdf.js",
+  "js/domain/types/mba/import-report-scan.js",
   "js/domain/types/mba/guide.js",
   "js/domain/types/mba/index.js",
   "js/domain/types/ti/schema.js",
@@ -147,6 +149,7 @@
   "js/data/bct-docx.js",
   "js/data/file-store.js",
   "js/data/ocr.js",
+  "js/data/ocr-grid.js",
   "js/data/pdf-text.js",
   "js/data/field-sheet-xlsx.js",
   "js/data/db.js",
@@ -469,7 +472,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 162,
+   "lines": 163,
    "exports": [
     "EquipmentTypes"
    ],
@@ -751,6 +754,17 @@
    "desc": "Hàm dùng chung cho bộ đọc BBTN cũ (.docx / PDF → khối của ReportBlocks): trang 1 thông tin chung, ngày, số chế tạo 3 pha, đánh giá ở bảng hạng mục, và gán hàng số liệu cho khóa hàng của biểu mẫu khi PDF tách nhãn hàng thành nhiều dòng.…"
   },
   {
+   "id": "js/domain/blocks/mineru-pages.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": null,
+   "lines": 153,
+   "exports": [
+    "MineruPages"
+   ],
+   "desc": "Kết quả OCR của MinerU (tệp <tên>.mineru.json do tools/ocr-mineru.ps1 tạo) → trang như PdfText.extractWithOcr trả về: mỗi trang là mảng { str, x, y, w } kèm lines [{ text, x0, y0, x1, y1 }], tables [{ x0, y0, x1, y1, rows: [[{ x0, x1,…"
+  },
+  {
    "id": "js/domain/types/mba/factory.js",
    "kind": "module",
    "layer": "domain",
@@ -939,6 +953,17 @@
    "desc": "Đọc BBTN MBA PTC3/NPTS BM.01 (PDF có lớp chữ hoặc đã OCR) thành dữ liệu biểu mẫu. Chỉ nhập trị số đo gốc; các trị số quy đổi trong PDF được bỏ qua để app tự tính lại."
   },
   {
+   "id": "js/domain/types/mba/import-report-scan.js",
+   "kind": "module",
+   "layer": "domain",
+   "type": "MBA",
+   "lines": 690,
+   "exports": [
+    "MbaScanReport"
+   ],
+   "desc": "Đọc BBTN MBA cũ dạng scan (mẫu NPTS3-CA, Trung tâm Dịch vụ kỹ thuật 3, 2019–2021) sau OCR theo ô bảng: mỗi trang có lines [{ text, y0 }] (chữ ngoài bảng) và tables [{ y0, rows: [[{ x0, x1, text, rowspan }]] }] (PdfText.extractWithOcr).…"
+  },
+  {
    "id": "js/domain/types/mba/guide.js",
    "kind": "module",
    "layer": "domain",
@@ -954,7 +979,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 139,
+   "lines": 148,
    "exports": [],
    "desc": "Đăng ký loại thiết bị Máy biến áp (MBA): biểu mẫu theo template BBTN MBA 500 kV, đánh giá QĐ 1901, file Test report xuất xưởng, dòng CSDL và cách ghi BBTN."
   },
@@ -1555,11 +1580,22 @@
    "desc": "Nhận dạng chữ trên ảnh (OCR) ngay trong trình duyệt bằng Tesseract.js — ảnh không gửi đi đâu. Thư viện (public/lib, cùng app) và dữ liệu ngôn ngữ (tiếng Anh, ~10 MB, từ cdn.jsdelivr.net) chỉ tải khi dùng lần đầu, sau đó lưu đệm. Ảnh…"
   },
   {
+   "id": "js/data/ocr-grid.js",
+   "kind": "module",
+   "layer": "data",
+   "type": null,
+   "lines": 171,
+   "exports": [
+    "OcrGrid"
+   ],
+   "desc": "Tách bảng kẻ ô trên ảnh trang scan (BBTN cũ): tìm đường kẻ ngang / dọc, dựng lưới ô (kể cả ô gộp hàng / cột) để OCR từng ô riêng — Tesseract đọc số trong ô chính xác hơn nhiều so với đọc cả trang có lưới kẻ. Hàm thuần trên mảng điểm ảnh…"
+  },
+  {
    "id": "js/data/pdf-text.js",
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 237,
+   "lines": 387,
    "exports": [
     "PdfText"
    ],
@@ -2011,7 +2047,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 581,
+   "lines": 595,
    "exports": [
     "ImportReportUI"
    ],
@@ -2576,6 +2612,7 @@
     "guide",
     "importReport",
     "model3d",
+    "ocrSidecar",
     "qltn"
    ],
    "variants": []
@@ -3398,6 +3435,16 @@
   {
    "from": "js/data/maker-criteria-repo.js",
    "to": "js/domain/maker-criteria.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/pdf-text.js",
+   "to": "js/data/ocr-grid.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/pdf-text.js",
+   "to": "js/domain/blocks/mineru-pages.js",
    "kind": "uses"
   },
   {
@@ -4226,6 +4273,26 @@
    "kind": "belongs"
   },
   {
+   "from": "js/domain/types/mba/import-report-scan.js",
+   "to": "js/domain/common.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-scan.js",
+   "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-scan.js",
+   "to": "js/domain/types/mba/schema.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/import-report-scan.js",
+   "to": "type:MBA",
+   "kind": "belongs"
+  },
+  {
    "from": "js/domain/types/mba/import-report.js",
    "to": "js/domain/common.js",
    "kind": "uses"
@@ -4283,6 +4350,11 @@
   {
    "from": "js/domain/types/mba/index.js",
    "to": "js/domain/types/mba/import-report-pdf.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/types/mba/index.js",
+   "to": "js/domain/types/mba/import-report-scan.js",
    "kind": "uses"
   },
   {
@@ -6018,6 +6090,11 @@
   {
    "from": "js/ui/import-report-ui.js",
    "to": "js/data/pdf-text.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/blocks/mineru-pages.js",
    "kind": "uses"
   },
   {

@@ -314,6 +314,8 @@ thuộc tính này. Nhập BBTN .docx cũ: đề mục trước bảng nấc ghi
 Trang **Nhập BBTN cũ** (nhóm Cơ sở dữ liệu): chọn một/nhiều file hoặc cả thư mục `.docx` và `.pdf`.
 DOCX được đọc theo bảng như trước. PDF có lớp chữ theo mẫu PTC3/BM.01 110–220 kV được nhận dạng thông tin bìa; PDF scan được render bằng PDF.js
 và OCR bằng [Tesseract.js](https://github.com/naptha/tesseract.js) (`vie+eng`) ngay trên máy người dùng. Engine và dữ liệu ngôn ngữ tải theo yêu cầu ở lần đầu, sau đó được cache trong trình duyệt.
+BBTN MBA dạng scan có thể OCR trước trên máy tính bằng [MinerU](https://github.com/opendatalab/MinerU) 4.5.7 (OpenDataLab, MinerU Open Source License):
+`tools/ocr-mineru.ps1` tạo tệp `.mineru.json` cạnh PDF, app đọc tệp này thay cho Tesseract. App không kèm mã hay mô hình của MinerU.
 Mở PDF cạnh biểu mẫu trong cùng trang để đối chiếu, nhập/hiệu chỉnh số liệu. Bảng soát cho biết mẫu, số chế tạo, ngày, số biên bản, số ô số liệu
 và cảnh báo. Bấm **Đã soát** sau khi đã nhập ít nhất một giá trị đo rồi **Lưu CSDL**; ứng dụng lưu số đo để xem xu hướng và tải file gốc
 lên Storage. Từ danh sách biên bản đã lưu, **Mở cùng PDF** mở lại PDF gốc cạnh biểu mẫu. OCR chỉ đọc chữ in; kiểm tra kết quả vì có thể nhận sai,

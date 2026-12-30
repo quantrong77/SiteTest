@@ -250,3 +250,16 @@ test('nhiệt độ với số 0 viết trên, đề mục "Winding DC resistanc
   assert.deepEqual(['UAB/UAmBm', 'UCO/UCmO', 'UBO/Uba', 'UAmBm/Uab', 'UBmO/Uba', 'Sai số (%)'].map(g),
     ['ratio.hmA', 'ratio.hmC', 'ratio.hlB', 'ratio.mlA', 'ratio.mlB', null]);
 });
+
+test('biến dòng chân sứ: bảng nối trang dùng tiêu đề trang trước; đầu "S1-S2" chỉ nhắc', () => {
+  const p1 = page([[20, 'BIÊN BẢN THÍ NGHIỆM MÁY BIẾN ÁP LỰC'], [500, '9. Kiểm tra biến dòng chân sứ (Bushing type current transformer testing)'], [550, 'b. Đo điện trở cách điện (Insulation resistance)'],
+    [900, 'e. Tỷ số biến (Ratio)'], [950, 'Phía 115kV']], [
+    tbl(100, row('Điện áp định mức (kV): 225/115/23')),
+    tbl(600, row('Cuộn dây', 'Pha A', 'Pha B', 'Pha C'), row('Phía 115kV', '', '', ''), row('Thứ cấp 1', '>2000', '>2000', '>2000')),
+    tbl(1000, row(['', 200], ['Pha Am', 400], ['Pha Bm', 400]), row('', 'Tỷ số đo', 'Sai số (%)', 'Tỷ số đo', 'Sai số (%)'), row('1S1-1S2', '800/1,000', '0,02', '800/1,001', '0,03')),
+  ]);
+  const p2 = page([], [tbl(60, row('1S1-1S3', '1200/1,000', '0,04', '1200/1,000', '0,05'), row('S1-S2', '2000/3,000', '0,17', '', ''))]);
+  const r = MbaScanReport.read([p1, p2], 'gia.pdf'), v = r.state.v;
+  assert.deepEqual([v['bct.mv.ir.w1.C'], v['bct.mv.ratio.w1s2.B'], v['bct.mv.ratio.w1s3.A'], v['bct.mv.ratio.w1s3.Be']], ['>2000', '799.201', '1200', '0.05']);
+  assert.ok(r.warnings.some(w => /S1-S2.*2000\/3,000.*chưa nhập/.test(w)));
+});

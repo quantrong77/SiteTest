@@ -439,6 +439,7 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
 
 1. **Chọn file BBTN…** / **Chọn cả thư mục…** (.docx, .pdf có chữ, .pdf scan — OCR trên máy).
    - BBTN MBA scan có bảng kẻ ô (mẫu NPTS3-CA 2018–2021): app tách lưới rồi đọc từng ô, khoảng 1 phút mỗi bản 5 trang. Luôn soát lại theo PDF.
+   - Đọc đúng hơn: OCR trước bằng MinerU, rồi chọn PDF **cùng** tệp `.mineru.json` (xem [BBTN scan của MBA](#bbtn-scan-của-mba-ocr-bằng-mineru)).
 2. Kiểm tra S/N, ngày, **lý do**, cột **Trạm / ngăn** (app gợi ý).
    - S/N so **không phân biệt khoảng trắng** ("1234 567" ≡ "1234567"): các BBTN của một máy vào cùng thiết bị, dùng cách viết đã có trong CSDL.
    - Chọn ngăn cho một file: các file cùng máy trong lô theo cùng ngăn; file đã lưu nháp được gắn ngăn vào CSDL ngay.
@@ -454,6 +455,48 @@ Bảng các lần đo của máy trong CSDL: ngày, loại, hạng mục, số g
 6. **Sửa số chế tạo / thông số kỹ thuật của BBTN đã lưu**: trang CSDL → **Biên bản đã lưu** → nút **⋯** của dòng → **Mở cùng PDF** (hoặc **Mở**) → mục **0** bước ① (số chế tạo) / ② (thông số: hãng, kiểu, năm SX, điện áp, dòng…) / ③ (lý do, ngày) → **Lưu** (thanh soát) hoặc trang CSDL → **Lưu & chốt**. Ghi đè đúng lần thí nghiệm đó; thông số mới cập nhật vào thiết bị trong danh mục.
    - Đổi số chế tạo: lần thí nghiệm chuyển sang thiết bị số mới (đã có thì gắn vào, chưa có thì tạo). Thiết bị số cũ vẫn còn trong danh mục — tạo nhầm do đọc sai thì xóa ở **Trạm – Ngăn – Thiết bị**.
    - Chỉ sửa thông tin thiết bị (không sửa biên bản): **Trạm – Ngăn – Thiết bị** → chọn thiết bị, hoặc **XX** → chuột phải → **Sửa thông tin thiết bị**.
+
+### BBTN scan của MBA: OCR bằng MinerU
+
+Làm trên máy tính Windows, một lần cho mỗi BBTN scan. PDF không gửi ra ngoài. Chỉ dùng cho máy biến áp.
+
+**Cài một lần** (Python 3.11–3.14, trống khoảng 2,3 GB ở ổ D). Chạy trong PowerShell:
+
+```powershell
+python -m venv D:\MinerU\venv
+D:\MinerU\venv\Scripts\python -m pip install "mineru==4.5.7"
+[Environment]::SetEnvironmentVariable('MINERU_HOME', 'D:\MinerU\home', 'User')
+```
+
+Mở cửa sổ PowerShell mới, tải mô hình:
+
+```powershell
+D:\MinerU\venv\Scripts\mineru-kit models download --tier standard
+```
+
+**Mỗi lần dùng:**
+
+1. Trong thư mục mã nguồn của app, chạy script với một PDF hoặc cả thư mục:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\tools\ocr-mineru.ps1 "D:\BBTN"
+   ```
+
+   Cạnh mỗi PDF có thêm tệp `<tên>.mineru.json`. PDF đã OCR rồi thì script bỏ qua.
+2. Ở trang **Nhập BBTN cũ**, chọn PDF **và** tệp `.mineru.json` cùng tên, hoặc chọn cả thư mục.
+3. **Soát cạnh PDF** từng trường như bình thường. Kết quả OCR luôn ở trạng thái **Cần soát**.
+
+Khi soát, để ý các dòng nhắc ở cột Trạng thái:
+
+| Dòng nhắc | Việc cần làm |
+|---|---|
+| "lệch bất thường" | Một pha khác hai pha còn lại quá 0,5 % (tỷ số) hoặc 2 % (R một chiều). App giữ nguyên số trên biên bản; đối chiếu PDF. |
+| "chưa nhập" | App không biết số thuộc hàng nào, số được liệt kê để nhập tay. |
+| "Không dùng … mã băm không khớp" | Tệp `.mineru.json` thuộc PDF khác, hoặc PDF đã đổi. Chạy lại script. |
+
+- Không đổi tên riêng PDF hay tệp `.mineru.json`: hai tệp phải cùng tên, cùng thư mục.
+- Tệp `.mineru.json` chứa số liệu thật, không đưa lên Git.
+- PDF có lớp chữ tốt vẫn đọc trực tiếp, không cần MinerU.
 
 ## `0` Mô hình 3D MBA
 

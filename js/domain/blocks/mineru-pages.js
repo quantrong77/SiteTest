@@ -96,8 +96,9 @@
             return;
           }
           const kb = (box(k.bbox) || b).slice();
-          // tiêu đề bảng (mang đề mục, nhiệt độ đo) luôn đứng trước bảng, chú thích luôn đứng sau
-          if (k.type === 'table_caption' && kb[1] >= bb[1]) kb[1] = bb[1] - 0.001;
+          // tiêu đề bảng (mang đề mục, nhiệt độ đo) đứng trước bảng, chú thích đứng sau; "tiêu đề" nằm hẳn dưới bảng
+          // là đề mục của phần kế tiếp (MinerU gán nhầm) → giữ nguyên chỗ
+          if (k.type === 'table_caption' && kb[1] >= bb[1] && kb[1] < bb[3] - 0.005) kb[1] = bb[1] - 0.001;
           if (k.type === 'table_footnote' && kb[1] <= bb[1]) kb[1] = bb[3];
           addLine(spanText(k.content), kb);
         });

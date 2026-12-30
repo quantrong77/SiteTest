@@ -118,3 +118,10 @@ test('chỉ loại có chức năng ocrSidecar nhận tệp kèm', () => {
   assert.equal(ctx.EquipmentTypes.feature('MBA', 'ocrSidecar'), true);
   ['TI', 'TU', 'MC'].forEach(t => assert.equal(ctx.EquipmentTypes.feature(t, 'ocrSidecar'), false, t));
 });
+
+test('đề mục kế tiếp bị gán làm tiêu đề bảng phía trên: vẫn đứng sau bảng', () => {
+  const t = table('<table>' + row('Nấc', 'a-c') + '</table>', 0.3, 0.4);
+  t.content.push({ type: 'table_caption', bbox: [0.1, 0.42, 0.5, 0.44], content: [{ type: 'text', content: '9. Mục kế tiếp' }] });
+  const p = M.toPages(middle([t]))[0];
+  assert.ok(p.lines[0].y0 > p.tables[0].y0);
+});

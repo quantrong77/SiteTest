@@ -471,10 +471,19 @@
   // N (trung tính) nằm ở biểu mẫu phía trung áp
   const ctSide = (side, ph) => (ph === 'N' ? 'mv' : side);
 
-  function readBctIr(table, v, side0, volts, cores) {
-    let side = side0;
-    const head = table.rows[0].map(c => ({ x0: c.x0, x1: c.x1, key: ctPhase(cellText(c), side) }));
-    table.rows.slice(1).forEach(row => {
+  // Bảng nối sang trang sau không có hàng tiêu đề: dùng tiêu đề (và phía) của bảng trước — prev, trả về cho bảng kế tiếp.
+  const phaseHead = (row, side) => { const h = row.map(c => ({ x0: c.x0, x1: c.x1, key: ctPhase(cellText(c), side) })); return h.some(x => x.key) ? h : null; };
+  // hàng "S1-S2" (cuộn không đánh số) không biết thuộc cuộn nào → liệt kê để nhập tay
+  function unknownCt(row, name, ctx) {
+    const vals = row.slice(1).map(cellText).filter(x => /\d/.test(x));
+    if (vals.length && /s\d?\s*-\s*\d?s/i.test(cellText(row[0]))) ctx.notes.push(`${name} biến dòng chân sứ: đầu "${cellText(row[0])}" (${vals.join(' | ')}) không rõ cuộn thứ cấp — chưa nhập.`);
+  }
+  function readBctIr(table, v, side0, volts, cores, prev) {
+    const own = phaseHead(table.rows[0], side0);
+    if (!own && !prev) return null;
+    let side = own ? side0 : side0 || prev.side;
+    const head = own || prev.head;
+    (own ? table.rows.slice(1) : table.rows).forEach(row => {
       const lab = cellText(row[0]), f = fold(lab);
       const kv = (f.match(/phia\s*(\d{2,3})\s*k?v/) || [])[1];
       if (kv) { side = sideOfKv(Number(kv), volts); return; }
@@ -490,19 +499,21 @@
         if (put(v, `bct.${sd}.ir.w${w}.${ph}`, (m[1] ? '>' : '') + num(m[2]), true)) cores[sd] = Math.max(cores[sd] || 0, +w);
       });
     });
+    return { head, side };
   }
   // tỷ số: hàng tiêu đề 1 "Pha A | Pha B …", hàng 2 "Tỷ số đo | Sai số (%)" từng pha; ô "600/1,000" → 600 / 1,000 = 600
-  function readBctRatio(table, v, side, cores) {
-    if (table.rows.length < 3) return;
-    const phases = table.rows[0].map(c => ({ x0: c.x0, x1: c.x1, key: ctPhase(cellText(c), side) })).filter(h => h.key);
-    const sub = table.rows[1].map(c => {
+  function readBctRatio(table, v, side, cores, prev, ctx) {
+    const own = table.rows.length > 2 && phaseHead(table.rows[0], side);
+    if (!own && !prev) return null;
+    const phases = (own || []).filter(h => h.key);
+    const sub = !own ? prev.head : table.rows[1].map(c => {
       const ph = phases.find(h => overlap(h, c) > 0.5 * (c.x1 - c.x0));
       const f = fold(cellText(c));
       return { x0: c.x0, x1: c.x1, ph: ph && ph.key, kind: /sai so|error/.test(f) ? 'e' : /ty so|meas/.test(f) ? 'm' : '' };
     }).filter(h => h.ph && h.kind);
-    table.rows.slice(2).forEach(row => {
+    (own ? table.rows.slice(2) : table.rows).forEach(row => {
       const term = ctTerminal(cellText(row[0]));
-      if (!term) return;
+      if (!term) { unknownCt(row, 'Tỷ số', ctx); return; }
       row.slice(1).forEach(c => {
         const h = sub.find(x => (c.x0 + c.x1) / 2 > x.x0 && (c.x0 + c.x1) / 2 < x.x1);
         if (!h) return;
@@ -516,14 +527,16 @@
         } else { const e = Number(num(t)); if (Number.isFinite(e) && Math.abs(e) <= 10) put(v, `${key}e`, t); }
       });
     });
+    return { head: sub };
   }
-  function readBctDcr(table, v, side, cores) {
-    const head = table.rows[0].map(c => ({ x0: c.x0, x1: c.x1, key: ctPhase(cellText(c), side) }));
-    const body = table.rows.slice(1);
+  function readBctDcr(table, v, side, cores, prev, ctx) {
+    const own = phaseHead(table.rows[0], side);
+    if (!own && !prev) return null;
+    const head = own || prev.head, body = own ? table.rows.slice(1) : table.rows;
     fixColumns(head, body);
     body.forEach(row => {
       const term = ctTerminal(cellText(row[0]));
-      if (!term) return;
+      if (!term) { unknownCt(row, 'R một chiều', ctx); return; }
       row.slice(1).forEach(c => {
         const ph = (head[colOf(head, c)] || {}).key;
         if (!ph) return;
@@ -532,6 +545,7 @@
         if (n && +n > 0 && +n < 200 && put(v, `bct.${sd}.dcr.w${term.w}s${term.s}.${ph}`, n)) cores[sd] = Math.max(cores[sd] || 0, term.w);
       });
     });
+    return { head };
   }
 
   function readOltcCells(texts, v) {
@@ -581,7 +595,7 @@
     if (cover) readCover(cover.table, v, out);
     if (v['meta.reason']) v['meta.reason'] = reasonOf(v['meta.reason']);
     const volts = (String(v['meta.voltage'] || '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => Number(x.replace(',', '.'))).filter(n => n > 0);
-    let sec = '', side = '', temp = '', bushHead = null, bushSide = '', bctSub = '', dcrHead = null;
+    let sec = '', side = '', temp = '', bushHead = null, bushSide = '', bctSub = '', bctPrev = null, dcrHead = null;
     // R một chiều, tỷ số biến gom lại, ghi sau khi biết OLTC ở cuộn nào; máy tự ngẫu: ký hiệu tổ đấu dây "YNa0…"
     const bank = {}, cores = {};
     let ratioPrev = null;
@@ -593,9 +607,9 @@
         const h = heading(b.line, volts);
         const fl = fold(b.line);
         // trong mục biến dòng chân sứ: "b. Đo điện trở cách điện", "e. Tỷ số biến", "f. Điện trở một chiều" là mục con
-        if (sec === 'bct' && ['ir', 'ratio', 'dcr'].includes(h.sec)) { bctSub = h.sec; side = ''; h.sec = ''; }
-        if (h.sec) { sec = h.sec; side = ''; bushHead = null; bctSub = ''; dcrHead = null; ratioPrev = null; }
-        if (h.side) { if (h.side !== side) dcrHead = null; side = h.side; }
+        if (sec === 'bct' && ['ir', 'ratio', 'dcr'].includes(h.sec)) { bctSub = h.sec; side = ''; bctPrev = null; h.sec = ''; }
+        if (h.sec) { sec = h.sec; side = ''; bushHead = null; bctSub = ''; dcrHead = bctPrev = null; ratioPrev = null; }
+        if (h.side) { if (h.side !== side) dcrHead = bctPrev = null; side = h.side; }
         if (sec === 'bct') {
           const after = (b.line.match(/[:：]\s*(.+)$/) || [])[1] || '';
           if (/kiem tra ben ngoai|general inspection/.test(fl) && after) put(v, 'bct.visual', after, true);
@@ -640,9 +654,9 @@
       } else if (sec === 'wtgd') readWindingTgd(t, v, ctx);
       else if (sec === 'dcr') dcrHead = readDcr(t, bank, side, dcrHead);
       else if (sec === 'bct') {
-        if (bctSub === 'ir') readBctIr(t, v, side, volts, cores);
-        else if (bctSub === 'ratio') readBctRatio(t, v, side, cores);
-        else if (bctSub === 'dcr') readBctDcr(t, v, side, cores);
+        if (bctSub === 'ir') bctPrev = readBctIr(t, v, side, volts, cores, bctPrev);
+        else if (bctSub === 'ratio') bctPrev = readBctRatio(t, v, side, cores, bctPrev, ctx);
+        else if (bctSub === 'dcr') bctPrev = readBctDcr(t, v, side, cores, bctPrev, ctx);
       }
       else if (sec === 'ratio') ratioPrev = readRatio(t, bank, ratioPrev, ctx);
       else if (sec === 'oltc') t.rows.forEach(r => r.forEach(c => oltcText.push(cellText(c))));
