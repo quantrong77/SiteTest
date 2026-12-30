@@ -62,22 +62,28 @@
     if (!force && S.loadedFor === key) return;
     if (!loggedIn()) { S.loadedFor = key; const had = !!S.eq; useCache(); if (!had && S.eq) redraw(); return; }
     S.loading = true; S.err = null; redraw();
+    const id = S.id, moved = () => S.id !== id; // quét / chọn thiết bị khác trong lúc chờ: bỏ kết quả này, tải lại theo thiết bị mới
     try {
-      const eq = await DB.equipmentById(S.id);
+      const eq = await DB.equipmentById(id);
+      if (moved()) return;
       S.eq = eq; S.cachedAt = '';
       if (eq) {
-        const [sessions, docs] = await Promise.all([DB.equipmentSessions(S.id), DB.equipmentDocs(S.id).catch(() => [])]);
+        const [sessions, docs] = await Promise.all([DB.equipmentSessions(id), DB.equipmentDocs(id).catch(() => [])]);
+        if (moved()) return;
         S.sessions = (sessions || []).map(s => Object.assign(s, { test_date: String(s.test_date).slice(0, 10) }));
         S.docs = docs || [];
         const st = L().statusOf(S.sessions, null);
-        S.findings = st.session ? await DB.sessionFindings(st.session.id) : [];
-        cachePut(S.id, { eq, sessions: S.sessions, findings: S.findings });
+        const findings = st.session ? await DB.sessionFindings(st.session.id) : [];
+        if (moved()) return;
+        S.findings = findings;
+        cachePut(id, { eq, sessions: S.sessions, findings: S.findings });
       }
-      S.loadedFor = S.id;
+      S.loadedFor = id;
     } catch (err) {
+      if (moved()) return;
       S.err = err;
       useCache();
-    } finally { S.loading = false; }
+    } finally { S.loading = false; if (moved()) load(true); }
     redraw();
   }
   function useCache() {
@@ -232,12 +238,7 @@
     const e = S.eq;
     const t = EquipmentTypes.list().find(x => x.classCode === e.class_code && x.ready);
     if (!t) { App.toast(`Chưa có biểu mẫu biên bản cho loại ${e.class_code}`, 'warn'); return; }
-    const st = App.state, saved = !!(st.db && st.db.sessionId), dirty = Object.keys(st.v || {}).some(k => !/^meta\.(date|time|reason)$/.test(k) && String(st.v[k] || '').trim());
-    if (dirty) {
-      const msg = `Lập biên bản ${t.label} mới cho ${L().labelLines(e).name || e.serial_no}? Biên bản đang mở sẽ được thay.`
-        + (saved ? '' : '\n\nBiên bản đang mở CHƯA lưu CSDL — số liệu chưa lưu sẽ mất.');
-      if (!(await AppDialog.confirm(msg, { ok: 'Lập biên bản mới', danger: !saved }))) return;
-    }
+    if (!(await App.confirmReplace(`Lập biên bản ${t.label} mới`, 'Lập biên bản mới'))) return;
     await App.newRecordFor(t.code, { pickSub: e.substation_id || '', pickBay: e.bay_id || '', pickEq: e.parent_id || e.id });
   }
 

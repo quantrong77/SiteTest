@@ -124,6 +124,8 @@
       S.queue.forEach(q => { mine[q.k] = q.val; });
       S.conflicts.forEach(c => { mine[c.k] = c.val; });
       S.base = snapshot(st);
+      S.conflicts.forEach(c => { c.cur = get(S.base, c.k); });
+      S.conflicts = S.conflicts.filter(c => c.cur !== c.val);
       Object.keys(mine).forEach(k => { setIn(st, k, mine[k]); put(S.base, k, mine[k]); });
       S.rev = Number(res.rev) || 0;
       return { full: true, state: st, apply: [] };
@@ -131,6 +133,13 @@
     const apply = [];
     (res.changes || []).forEach(ch => {
       const val = norm(ch.val);
+      // ô đang xung đột: người khác sửa tiếp → cập nhật “số trên CSDL” để người nhập chọn theo số mới nhất; trùng số của tôi thì hết xung đột
+      const c = S.conflicts.find(x => x.k === ch.k);
+      if (c) {
+        if (val === c.val) S.conflicts = S.conflicts.filter(x => x !== c);
+        else Object.assign(c, { cur: val, by: ch.by || '', at: ch.at || '' });
+        return;
+      }
       if (isPending(S, ch.k)) return;
       if (get(S.base, ch.k) === val) return;
       put(S.base, ch.k, val);

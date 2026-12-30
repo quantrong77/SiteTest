@@ -25,6 +25,21 @@
     return out.sort();
   }
 
+  // Dấu số liệu (ô có giá trị, hạng mục bỏ) để biết biên bản đã sửa từ lần lưu / mở gần nhất chưa
+  function sig(st) {
+    const d = dataOf(st), s = JSON.stringify([Object.entries(d.v).sort((a, b) => (a[0] < b[0] ? -1 : 1)), d.skip]);
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return `${s.length}-${h.toString(36)}`;
+  }
+  // Thay biên bản đang mở có làm mất số không: có dấu (state.sig) thì so dấu; biên bản cũ chưa có dấu: chỉ hỏi khi chưa lưu CSDL và có số
+  function dirty(st) {
+    if (!st) return false;
+    if (st.sig) return st.sig !== sig(st);
+    if (st.db && st.db.sessionId) return false;
+    return Object.keys(dataOf(st).v).some(k => !/^meta\.(date|time|reason)$/.test(k));
+  }
+
   // Giao / mở lại cho hiện trường: chỉ khi biên bản trên máy đã lưu đủ lên CSDL (người hiện trường nhận đúng bản văn phòng thấy)
   // → '' (được) hoặc lý do không được
   function assignBlock(local, remote, fs) {
@@ -49,5 +64,5 @@
     return '';
   }
 
-  window.FieldTrip = { phaseText, dataOf, diffKeys, assignBlock, saveBlock };
+  window.FieldTrip = { phaseText, dataOf, diffKeys, sig, dirty, assignBlock, saveBlock };
 })();

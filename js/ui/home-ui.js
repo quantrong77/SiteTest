@@ -14,7 +14,7 @@
   function load(A) {
     if (!signedIn() || H.sessions || H.loading) return;
     H.loading = true; H.error = '';
-    DB.listSessions()
+    DB.listSessions(500)
       .then(rows => { H.sessions = rows.filter(s => s.kind !== 'FAT'); })
       .catch(e => { H.error = e; H.sessions = []; })
       .finally(() => { H.loading = false; if (A.currentSection() === 'home') A.render(); });

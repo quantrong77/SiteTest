@@ -322,6 +322,8 @@
   // o.asNew + o.existing: "Lần khác / thay thế…" — bắt buộc chọn lần khác trong ngày (lý do) hoặc thay thế bản đã có
   async function save(it, A, status, o = {}) {
     const { state, schema, res } = evalOf(it, A);
+    if (!o.asNew && window.FieldTripUI) await FieldTripUI.beforeSave(state); // không lưu đè số hiện trường
+    const sig = FieldTrip.sig(state), fieldRev = state.db && state.db.fieldRev, oldId = state.db && state.db.sessionId;
     status = status || 'final';
     it.saveNotice = '';
     const serial = String(state.v['meta.serial'] || '').trim();
@@ -337,6 +339,8 @@
       return null;
     }
     state.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
+    if (oldId === r.id && fieldRev != null) state.db.fieldRev = fieldRev;
+    state.sig = sig;
     it.state = JSON.parse(JSON.stringify(state));
     it.count = r.n;
     it.saved = { id: r.id, status: r.status };
@@ -357,7 +361,7 @@
   // Gắn dòng file với bản đã lưu trong CSDL: biểu mẫu = bản đã lưu (state.db trỏ bản đó); kết quả đọc file giữ ở it.fresh để so sánh
   function linkSaved(it, row, fresh) {
     const st = JSON.parse(JSON.stringify(row.app_state));
-    st.db = { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at || null, status: row.status };
+    st.db = { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at || null, status: row.status, fieldRev: Number(row.field_rev) || 0 };
     st.imported = Object.assign({}, st.imported, { importId: it.id, format: it.format, file: it.file, reportNo: reportNoOf(it, st) || row.report_no || '' });
     if (!it.saved) it.fresh = fresh || it.state;
     else if (fresh) it.fresh = fresh;
@@ -433,7 +437,9 @@
       state.imported.reviewed = true;
       A.persist(); busy = true; A.render();
       try {
+        if (window.FieldTripUI) await FieldTripUI.beforeSave(state);
         if (window.DbUI && DbUI.lockSaveButtons) DbUI.lockSaveButtons(true);
+        const sig = FieldTrip.sig(state), fieldRev = state.db.fieldRev, oldId = state.db.sessionId;
         let r;
         try {
           r = await SaveConflictUI.save(opts => Records.saveField(state, A.res, A.schema, 'final', opts),
@@ -441,6 +447,8 @@
         } finally { if (window.DbUI && DbUI.lockSaveButtons) DbUI.lockSaveButtons(false); }
         if (!r) { state.imported.reviewed = false; A.persist(); A.toast('Chưa cập nhật CSDL (đã hủy).'); return; }
         state.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
+        if (oldId === r.id && fieldRev != null) state.db.fieldRev = fieldRev;
+        state.sig = sig;
         A.persist();
         A.toast('Đã soát và cập nhật biên bản trong CSDL');
       } catch (e) {

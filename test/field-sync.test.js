@@ -134,3 +134,14 @@ test('ảnh / file hiện trường: đường dẫn field/<mã biên bản>/…
   S.files.push({ id: 'f1' });
   assert.match(F.finishBlock(S), /1 ảnh \/ file/);
 });
+
+test('ô đang xung đột mà người khác sửa tiếp: hiện số mới nhất trên CSDL; trùng số của tôi thì hết xung đột', () => {
+  const S = F.create('s', 1, { v: { a: '1' } });
+  S.conflicts = [{ k: 'v:a', cur: '2', val: '3', by: 'X', at: '' }];
+  F.afterPull(S, { ok: true, rev: 2, phase: 'open', changes: [{ k: 'v:a', val: '4', by: 'Y' }] });
+  assert.deepEqual([S.conflicts[0].cur, S.conflicts[0].val, S.conflicts[0].by], ['4', '3', 'Y']);
+  F.afterPull(S, { ok: true, full: true, rev: 3, phase: 'open', app_state: { v: { a: '5' } } });
+  assert.equal(S.conflicts[0].cur, '5');
+  F.afterPull(S, { ok: true, rev: 4, phase: 'open', changes: [{ k: 'v:a', val: '3' }] });
+  assert.equal(S.conflicts.length, 0);
+});
