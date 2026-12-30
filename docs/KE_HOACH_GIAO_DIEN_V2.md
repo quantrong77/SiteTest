@@ -39,6 +39,9 @@ Việc chính: nhập số nhanh, thấy ngay Đạt / Không đạt, xuất BBT
 Màu Đạt / Cảnh báo / Không đạt / Thiếu giữ nguyên ở cả hai bảng (đã đạt AA). Người dùng chọn bảng màu ở đầu trang
 (lưu theo máy). Bảng màu là bộ biến trên `:root[data-theme]` — mã không viết màu cứng.
 
+Bảng thứ ba **Nổi mềm** (30/12/2026, `css/app/29-noi-mem.css`): nền xám dịu #E7EBEF, thẻ #F3F6F8 nổi nhẹ, ô nhập và mục
+đang chọn lõm, bảng số liệu giữ phẳng; màu thương hiệu và màu trạng thái như Điện lực; in ra nền trắng.
+
 ## 3. Giai đoạn
 
 Mỗi GĐ: chụp lại màn (`tools/visual_baseline.py`, 1440 / 1024 / 390), xem từng ảnh; axe 0 lỗi; `npm test`; CSP; xong mới commit.

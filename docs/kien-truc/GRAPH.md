@@ -10,7 +10,7 @@
 | Tệp Nghiệp vụ (`domain`) | 113 tệp · 23.171 dòng |
 | Tệp Dữ liệu (`data`) | 21 tệp · 3.679 dòng |
 | Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.993 dòng |
-| Tệp Vỏ React (`react`) | 14 tệp · 1.318 dòng |
+| Tệp Vỏ React (`react`) | 14 tệp · 1.320 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.050 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 367 dòng |
 | Tệp Thư viện (`vendor`) | 4 tệp · 2.335 dòng |
@@ -383,7 +383,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `src/style-vars.ts` | 32 | — |  | 1 | CSP không cho style="…" trong HTML (style-src không có 'unsafe-inline'). Chuỗi HTML của js/ui ghi biến CSS động (độ rộng cột, mức thụt, phần trăm thanh tiến độ, góc xoay ảnh) ở data-sv="--tên:giá trị;--tên-2:…"; hàm này chép sang… |
 | `src/sw-register.ts` | 58 | — |  | 1 | Đăng ký service worker (dist/sw.js, sinh từ src/sw.js) và báo "Có bản mới" khi triển khai bản mới. Không tự tải lại trang: người dùng có thể đang nhập dở — chỉ tải lại khi họ bấm nút (số liệu đã lưu vào LocalStore lúc rời trang). Chạy… |
 | `src/sw.js` | 122 | — |  | — |  |
-| `src/theme.ts` | 30 | — |  | 2 | Bảng màu giao diện (docs/KE_HOACH_GIAO_DIEN_V2.md): "evn" (xanh điện lực + cam, mặc định) · "su" (Sứ — slate + coban). Lưu theo máy (không phải dữ liệu biên bản). Đặt data-theme trên <html> trước khi vẽ để không nháy màu. |
+| `src/theme.ts` | 32 | — |  | 2 | Bảng màu giao diện (docs/KE_HOACH_GIAO_DIEN_V2.md): "evn" (xanh điện lực + cam, mặc định) · "su" (Sứ — slate + coban) · "mem" (Nổi mềm — thẻ nổi, ô nhập lõm: css/app/29-noi-mem.css). Lưu theo máy (không phải dữ liệu biên bản). Đặt… |
 
 ### Phiếu Google Sheet (`gsheet`)
 

@@ -1,0 +1,57 @@
+/* Bảng màu "Nổi mềm" (src/theme.ts, id "mem"): khung lớn nổi nhẹ, ô nhập và mục đang chọn lõm, bảng số liệu giữ phẳng.
+   Chỉ có tác dụng khi <html data-theme="mem">; "Điện lực" và "Sứ" không đổi. Nạp cuối cùng (src/index.css).
+   Màu Đạt / Cảnh báo / Không đạt / Thiếu và màu pha giữ nguyên. :where() giữ độ ưu tiên thấp để màu trạng thái
+   của ô nhập, nút nguy hiểm… vẫn thắng. Nút và ô nhập luôn có viền rõ (≥ 3:1), không chỉ dựa vào bóng. */
+:root[data-theme="mem"] {
+  --bg: #e7ebef; --panel: #f3f6f8; --surface-2: #e7ebef; --calc: #e4eaef;
+  --line: #d0d8e0; --line-soft: #dde3e9; --muted: #4a5a6b; --faint: #4f6072;
+  --brand-50: #e9eff5; --brand-100: #d9e6f3;
+  --zebra: #f2f5f8; --row-hover: #e3edf7;
+  --side-bg: #e7ebef;
+  --r-md: 9px; --r-lg: 14px;
+  --shadow-1: 0 14px 36px rgb(16 36 61 / .22);
+  /* chỉ dùng trong tệp này */
+  --inset: #fbfcfd;                     /* nền ô nhập, bảng số liệu */
+  --ctl-line: #74828f;                  /* viền nút, ô nhập */
+  --hi: rgb(255 255 255 / .8);
+  --raise: -2px -2px 6px var(--hi), 3px 4px 10px rgb(16 36 61 / .13);
+  --raise-sm: -1px -1px 3px var(--hi), 1px 2px 5px rgb(16 36 61 / .16);
+  --press: inset 1px 2px 4px rgb(16 36 61 / .16), inset -1px -1px 2px var(--hi);
+}
+
+@media screen {
+  /* Khung trang */
+  [data-theme="mem"] .workspace-sidebar { border-right-color: var(--line); box-shadow: 3px 0 10px rgb(16 36 61 / .08); }
+  [data-theme="mem"] .workspace-sidebar .nav-item:hover:not(.active) { background: var(--panel); box-shadow: var(--raise-sm); }
+  [data-theme="mem"] .workspace-sidebar .nav-item.active { border-color: transparent; box-shadow: inset 4px 0 0 var(--spark), var(--press); }
+  [data-theme="mem"] .shell-header { background: rgb(231 235 239 / 94%); border-bottom-color: var(--line); }
+  [data-theme="mem"] .bnav { background: rgb(231 235 239 / 96%); }
+
+  /* Thẻ nổi: chỉ khung ngoài cùng, khung bên trong giữ phẳng */
+  [data-theme="mem"] main.legacy-main .panel:not(.panel .panel, .pdf-review-form .panel) { border-color: transparent; box-shadow: var(--raise); }
+
+  /* Nút: nổi, bấm thì lõm */
+  :where([data-theme="mem"]) .btn { border-color: var(--ctl-line); box-shadow: var(--raise-sm); }
+  :where([data-theme="mem"]) .btn.primary { border-color: var(--accent); }
+  [data-theme="mem"] .btn:active:not(:disabled) { box-shadow: var(--press); }
+  [data-theme="mem"] .btn:disabled { box-shadow: none; }
+
+  /* Ô nhập: lõm */
+  :where([data-theme="mem"]) .field :is(input, select, textarea):where(:not([type="checkbox"], [type="radio"], [type="file"])) {
+    border-color: var(--ctl-line); background-color: var(--inset); box-shadow: var(--press);
+  }
+
+  /* Tab, bộ lọc: mục đang chọn lõm. Bước của hạng mục: rãnh lõm, bước đang mở nổi */
+  :where([data-theme="mem"]) :is(.tabs, .filters) button { border-color: var(--ctl-line); box-shadow: var(--raise-sm); }
+  :where([data-theme="mem"]) :is(.tabs, .filters) button.on { box-shadow: inset 1px 2px 4px rgb(0 0 0 / .3); }
+  [data-theme="mem"] .wf-steps { box-shadow: var(--press); }
+  [data-theme="mem"] .wf-step.on { box-shadow: var(--raise-sm); }
+
+  /* Bảng số liệu: nền sáng, không bóng */
+  [data-theme="mem"] :is(table.grid, table.ftable) { background: var(--inset); }
+}
+
+/* In: nền trắng như bảng màu mặc định */
+@media print {
+  :root[data-theme="mem"] { --bg: #ffffff; --panel: #ffffff; --surface-2: #f6f8fb; --calc: #f0f4f8; --brand-100: #e3eefa; --inset: #ffffff; }
+}

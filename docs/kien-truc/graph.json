@@ -2587,9 +2587,9 @@
    "kind": "module",
    "layer": "react",
    "type": null,
-   "lines": 30,
+   "lines": 32,
    "exports": [],
-   "desc": "Bảng màu giao diện (docs/KE_HOACH_GIAO_DIEN_V2.md): \"evn\" (xanh điện lực + cam, mặc định) · \"su\" (Sứ — slate + coban). Lưu theo máy (không phải dữ liệu biên bản). Đặt data-theme trên <html> trước khi vẽ để không nháy màu."
+   "desc": "Bảng màu giao diện (docs/KE_HOACH_GIAO_DIEN_V2.md): \"evn\" (xanh điện lực + cam, mặc định) · \"su\" (Sứ — slate + coban) · \"mem\" (Nổi mềm — thẻ nổi, ô nhập lõm: css/app/29-noi-mem.css). Lưu theo máy (không phải dữ liệu biên bản). Đặt…"
   },
   {
    "id": "tools/gsheet/apps-script/Code.gs",
