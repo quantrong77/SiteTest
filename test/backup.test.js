@@ -72,6 +72,9 @@ test('Edge Function, hàm thuần: đường dẫn trang, ghép trang không ph�
   const names = ['2026-12-21_0200', '2026-11-25_0200', '2026-11-20_0200', '2026-11-01_0200', '2026-11-02_0200', '2026-10-05_0200', '2026-10-06_1015',
     '2025-12-01_0200', '2025-11-30_0200', 'khac'];
   assert.deepStrictEqual(J(f.pruneList(names, now)).sort(), ['2025-11-30_0200', '2026-10-06_1015', '2026-11-02_0200', '2026-11-20_0200'].sort());
+  // bản đầu tháng bị lỗi dở dang không được giữ thay bản chạy xong
+  const kept = names.filter(n => !J(f.pruneList(names, now, ['2026-11-01_0200'])).includes(n));
+  assert.ok(!kept.includes('2026-11-01_0200') && kept.includes('2026-11-02_0200'), 'giữ bản tốt đầu tiên của tháng 11');
 });
 
 test('lịch sao lưu: đọc giờ Việt Nam từ lịch pg_cron (UTC), bật / tắt, lịch đặt tay', () => {

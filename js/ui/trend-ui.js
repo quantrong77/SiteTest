@@ -457,11 +457,13 @@
     const ids = [T.eqId].concat(T.withChildren ? T.equipment.filter(e => e.parent_id === T.eqId).map(e => e.id) : []);
     const key = ids.join(',');
     if (T.loadedFor !== key) {
-      T.data = null; T.dataErr = null; refresh();
+      T.data = null; T.dataErr = null; T.loadedFor = ''; refresh();
       try {
-        T.data = (await DB.trend(ids)).map(r => Object.assign(r, { test_date: String(r.test_date).slice(0, 10) }));
-        T.loadedFor = key;
-      } catch (e) { T.data = null; T.dataErr = e; }
+        T.loadingFor = key;
+        const rows = (await DB.trend(ids)).map(r => Object.assign(r, { test_date: String(r.test_date).slice(0, 10) }));
+        if (T.loadingFor !== key) return; // đã chọn thiết bị khác trong lúc chờ: không vẽ số máy này dưới tên máy kia
+        T.data = rows; T.loadedFor = key;
+      } catch (e) { if (T.loadingFor !== key) return; T.data = null; T.loadedFor = ''; T.dataErr = e; }
     }
     refresh();
   }

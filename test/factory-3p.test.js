@@ -200,3 +200,21 @@ test('Test Report 1 pha (cột "Máy N") không đổi: phaseKey trả lại s�
   const s = Fx.data.order[0];
   assert.equal(Fx.phaseKey ? Fx.phaseKey(s, 'A') : s, s);
 });
+
+test('C1 sứ: Test Report có sứ nhưng không có C1 đo lẫn C1 nhãn → Thiếu dữ liệu, không ghi Đạt; có một trong hai thì vẫn so', () => {
+  const cfg = Object.assign(T.defaultCfg(), { template: '110', layout: '110', topology: 'threePhase' });
+  const schema = T.buildSchema(cfg);
+  const run = patch => {
+    const G = Factory.withTemps(F, { [SN]: { ins: '28' } }); // bản sao, không sửa F
+    Object.assign(G.bushingBySerial('BS-B'), patch);
+    const v = { 'meta.serial': SN, 'b.hv.kmode': 'Nhập K', 'b.hv.meas.serial.B': 'BS-B', 'b.hv.meas.c1.B': '380' };
+    return T.evaluate({ type: 'MBA', v, cfg, sum: { tick: {}, ev: {} }, att: {} }, G, schema).findings.find(f => f.item === 'Điện dung C1 sứ');
+  };
+  const none = run({ c1: null, c1np: null });
+  assert.equal(none.status, 'missing');
+  assert.deepEqual([none.ref, none.dev], ['', '']);
+  assert.match(none.note, /không có C1 đo và C1 nhãn/);
+  assert.equal(run({ c1: null, c1np: 380 }).status, 'pass');
+  assert.equal(run({ c1: 380, c1np: null }).status, 'pass');
+  assert.equal(run({ c1: null, c1np: 300 }).status, 'fail');
+});

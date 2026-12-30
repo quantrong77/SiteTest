@@ -21,6 +21,10 @@
     ? Math.round((value - base) / Math.abs(base) * 100000) / 1000 : null);
   const serial = x => String(x || '').trim().toUpperCase();
 
+  // Mốc khởi đầu của dãy đã xếp cũ → mới (cùng quy tắc với v_trend_delta)
+  const pickBase = (old, item) => old.filter(r => resetCovers(r, item)).pop()
+    || old.find(r => r.kind === 'FAT') || old.find(r => r.kind === 'SAT') || old[0];
+
   // history: dòng v_trend_delta; target: { item, param, config, phase, tap, serial_no, value_cmp, cmp_basis }
   // opts: { sessionId (phiên đang mở — loại ra), testDate (ISO; chỉ lấy lần đo trước ngày này) }
   function series(history, target, opts = {}) {
@@ -37,8 +41,7 @@
     if (!old.length) return null;
     // mốc khởi đầu (QĐ 1901 Điều 2, Điều 3 mục d): lần sau sửa chữa gần nhất được lấy làm khởi đầu mới → xuất xưởng (test report)
     // → lần sau lắp đặt (sớm nhất) → lần đo sớm nhất
-    const resets = old.filter(r => resetCovers(r, target.item));
-    const base = resets[resets.length - 1] || old.find(r => r.kind === 'FAT') || old.find(r => r.kind === 'SAT') || old[0];
+    const base = pickBase(old, target.item);
     const previous = old[old.length - 1];
     const points = old.map(r => num(r.value_cmp));
     // so với từng lần đo trước (cũ → mới): % thay đổi của giá trị đang nhập
@@ -120,6 +123,31 @@
     return out;
   }
 
+  // Sứ có số chế tạo là thiết bị riêng (SU): số chế tạo đã xác định sứ nên pha không thuộc khóa so khớp. Test Report MBA 3 pha
+  // chung vỏ lưu C1 sứ kèm pha, biên bản hiện trường thì không → bỏ pha khi đọc lịch sử rồi tính lại mốc khởi đầu theo đúng
+  // quy tắc của v_trend_delta (view nhóm theo pha nên mốc của hai bên tách rời). Dữ liệu trong CSDL giữ nguyên.
+  const baseKey = r => [r.equipment_id || serial(r.serial_no), r.item, r.param, r.config ?? '', r.tap ?? '', r.cmp_basis || 'raw'].join('|');
+  function joinBushingPhase(rows) {
+    const off = r => r.item === 'BUSHING' && r.class_code === 'SU' && !!r.phase;
+    if (!Array.isArray(rows) || !rows.some(off)) return rows;
+    const keys = new Set(rows.filter(off).map(baseKey));
+    const mine = r => r.item === 'BUSHING' && r.class_code === 'SU' && keys.has(baseKey(r));
+    const groups = new Map();
+    const out = rows.map(r => {
+      if (!mine(r)) return r;
+      const x = Object.assign({}, r, { phase: '' }), k = baseKey(r);
+      if (Number.isFinite(num(x.value_cmp))) (groups.get(k) || groups.set(k, []).get(k)).push(x);
+      return x;
+    });
+    groups.forEach(g => {
+      const old = g.slice().sort((a, b) => String(a.test_date || '').localeCompare(String(b.test_date || '')));
+      const b = pickBase(old, 'BUSHING');
+      const value = b.value_cmp, date = b.test_date, kind = b.kind;
+      g.forEach(r => Object.assign(r, { base_value: value, base_date: date, base_kind: kind, change_pct: pct(num(r.value_cmp), num(value)) }));
+    });
+    return out;
+  }
+
   // Tên loại lần thí nghiệm trong dòng so sánh
   const KIND_TEXT = { FAT: 'xuất xưởng', SAT: 'sau lắp đặt', PERIODIC: 'định kỳ', AFTER_REPAIR: 'sau sửa chữa', ABNORMAL: 'bất thường', SPARE: 'dự phòng' };
   const kindText = r => KIND_TEXT[r && r.kind] || 'lần đo';
@@ -127,5 +155,5 @@
   const KIND_SHORT = { FAT: 'XX', SAT: 'LĐ', PERIODIC: 'ĐK', AFTER_REPAIR: 'SC', ABNORMAL: 'BT', SPARE: 'DP' };
   const shortOf = r => `${KIND_SHORT[r && r.kind] || 'Lần'} ${String((r && r.test_date) || '').slice(0, 4)}`.trim();
 
-  window.TrendInline = { series, warn, refOnly, pct, baseInfo, expand, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
+  window.TrendInline = { series, warn, refOnly, pct, baseInfo, expand, joinBushingPhase, kindText, shortOf, canonCfg, keyOf, KEY, RESET_ITEMS, resetCovers };
 })();

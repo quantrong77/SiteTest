@@ -234,6 +234,7 @@
       } else if (act === 'dbSave' || act === 'dbSaveFinal' || act === 'dbSaveAsNew') {
         const st = App.state, asNew = act === 'dbSaveAsNew';
         App.recompute();
+        const sig = FieldTrip.sig(st); // số tại lúc lưu; ô gõ thêm trong lúc chờ CSDL vẫn tính là chưa lưu
         const serial = String(st.v['meta.serial'] || '').trim(), date = Common.isoDate(st.v['meta.date']);
         // Lưu thành biên bản mới: đã có bản cùng ngày → bắt buộc chọn lần khác trong ngày (có lý do) hoặc thay thế bản cũ
         const existing = asNew && serial && date ? (await DB.findSessions(serial, date))[0] || null : null;
@@ -248,6 +249,7 @@
         } finally { lockSaveButtons(false); }
         if (!r) { App.toast('Chưa lưu biên bản (đã hủy).'); busy = false; return; }
         st.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
+        st.sig = sig;
         if (prevDb && prevDb.sessionId === r.id && prevDb.fieldRev != null) st.db.fieldRev = prevDb.fieldRev;
         if (window.FieldTripUI) FieldTripUI.reset();
         // file đính kèm (báo cáo SFRA) lên Storage để mở biên bản trên máy khác vẫn có phụ lục
@@ -268,19 +270,22 @@
       } else if (act === 'dbRefresh') {
         sessions = null;
       } else if (act === 'dbReviewPdf') {
+        if (!(await App.confirmReplace('Mở cùng PDF', 'Mở biên bản'))) return;
         const row = await DB.loadSession(btn.dataset.id);
         if (!row.app_state) throw new Error('Biên bản này không có dữ liệu biểu mẫu để mở lại');
         const files = await DB.listDocs(row.id);
         const source = files.find(d => d.kind === 'BBTN_PDF');
         if (!source) throw new Error('Phiên này chưa lưu PDF BBTN gốc. Mở “Tài liệu” để kiểm tra tệp đã đính kèm.');
         const blob = await DB.downloadDoc(source.storage_path);
-        App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at }, {
+        App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, fieldRev: Number(row.field_rev) || 0 }, {
           blob, fileName: source.file_name, returnTo: 'db',
         });
         try { await AppendixUI.ensureFiles(App.state); } catch (err) { App.toast('Không tải được file phụ lục SFRA từ CSDL: ' + err.message, true); }
         App.toast('Đã mở biểu mẫu cạnh PDF gốc');
         busy = false; return;
       } else if (act === 'dbOpen' || act === 'dbExport') {
+        // sessOpen đã hỏi trước khi gọi sang đây
+        if (btn.dataset.act !== 'sessOpen' && !(await App.confirmReplace(act === 'dbExport' ? 'Xuất BBTN' : 'Mở biên bản', 'Mở biên bản'))) return;
         const row = await DB.loadSession(btn.dataset.id);
         if (!row.app_state) throw new Error('Biên bản này không có dữ liệu biểu mẫu (nhập từ Test report)');
         App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, fieldRev: Number(row.field_rev) || 0 });

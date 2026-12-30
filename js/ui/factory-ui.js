@@ -617,11 +617,12 @@
   // ---------------------------------------------------------------- hành động
   const ctxParts = ctx => { const i = ctx.indexOf(':'); const [a, b] = ctx.slice(i + 1).split('|'); return { kind: ctx.slice(0, i), a, b: b || '' }; };
   async function openDetail(sessionId, eq, mode) {
-    ui.detail = { sessionId, eq: eq || '', item: '', mode: mode || 'view', loading: true, rows: [], edits: {}, meta: {} };
+    const d = ui.detail = { sessionId, eq: eq || '', item: '', mode: mode || 'view', loading: true, rows: [], edits: {}, meta: {} };
     refresh('list'); refresh('detail');
     const session = (data.sessions || []).find(s => s.id === sessionId) || (await DB.loadSession(sessionId));
     const rows = await DB.factoryMeasurements(sessionId);
-    Object.assign(ui.detail, { loading: false, session, rows, meta: { test_date: session.test_date || '', report_no: session.report_no || '' } });
+    if (ui.detail !== d) return; // đã đóng / mở lần khác trong lúc chờ: không đổ số lần này vào khung kia
+    Object.assign(d, { loading: false, session, rows, meta: { test_date: session.test_date || '', report_no: session.report_no || '' } });
     refresh('detail');
     const box = $('#fxDetailBox'); if (box) box.scrollIntoView({ block: 'nearest' });
   }
@@ -719,7 +720,7 @@
       });
       const keep = { eq: d.eq, item: d.item };
       data.sessions = null; await load(true);
-      await openDetail(d.sessionId, keep.eq, 'view'); ui.detail.item = keep.item; refresh('detail');
+      await openDetail(d.sessionId, keep.eq, 'view'); if (ui.detail) ui.detail.item = keep.item; refresh('detail');
       return;
     }
     if (act === 'fxUse' || act === 'fxDownload') {

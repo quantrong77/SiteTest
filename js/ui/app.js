@@ -153,6 +153,7 @@
   // ---------------------------------------------------------------- state
   // keepCfg: giữ cấu hình của biên bản đang mở (cùng loại thiết bị)
   async function newRecord(keepCfg, type) {
+    if (state && window.FieldSyncUI) FieldSyncUI.capture();
     clearPdfReview();
     const code = type || EquipmentTypes.codeOf(state);
     const cfg = keepCfg ? JSON.parse(JSON.stringify(state.cfg)) : EquipmentTypes.get(code).defaultCfg();
@@ -177,6 +178,7 @@
     rememberTemplateHead();
     // biên bản mới: chưa gắn ngăn / thiết bị của danh mục
     ['bayId', 'pickSub', 'pickBay', 'pickEq', 'pickPhase', 'pickOrphan', 'eqClaim', 'eqTempSn'].forEach(k => { delete state.cfg[k]; });
+    state.sig = FieldTrip.sig(state);
   }
 
   // Lấy giá trị sẵn có trong template (thông tin chung, Uo = 10 kV…) làm mặc định
@@ -193,10 +195,20 @@
     Object.entries(d).forEach(([k, x]) => { if (!String(state.v[k] ?? '').trim()) state.v[k] = x; });
   }
 
-  let saveT = null;
+  let saveT = null, stateSaveFailed = false;
+  // Thay biên bản đang mở: hỏi khi có số chưa lưu CSDL (phiếu hiện trường: số đã nằm trong hàng chờ, không mất). → true: được thay
+  async function confirmReplace(title, ok) {
+    if (!state || (state.db && state.db.field) || !FieldTrip.dirty(state)) return true;
+    const sn = String(state.v['meta.serial'] || '').trim();
+    return AppDialog.confirm(`Biên bản đang mở${sn ? ` (${sn})` : ''} có số liệu CHƯA lưu CSDL, thay biên bản thì số đó mất. Bấm Hủy rồi Lưu (CSDL hoặc file .json) trước nếu cần giữ.`, { ok: ok || 'Thay biên bản', title, danger: true });
+  }
   function persist() {
     clearTimeout(saveT);
-    saveT = setTimeout(() => { lsSet(LS_STATE, JSON.stringify(state)); }, 350);
+    saveT = setTimeout(() => {
+      const ok = lsSet(LS_STATE, JSON.stringify(state));
+      if (!ok && !stateSaveFailed) Notify.show({ type: 'error', title: 'Máy không lưu tạm được biên bản', msg: 'Bộ nhớ trình duyệt đầy hoặc bị chặn. Lưu lên CSDL hoặc lưu file .json trước khi đóng trang.', timeout: 0 });
+      stateSaveFailed = !ok;
+    }, 350);
     if (window.FieldSyncUI) FieldSyncUI.changed(); // phiếu hiện trường: ô sửa vào hàng chờ gửi CSDL
   }
 
@@ -1379,9 +1391,11 @@
     cache = LocalStore.getJSON(LS_FXDB, {});
     const missing = sns.filter(sn => !covered(sn));
     const sessions = [];
+    const same = () => recordSerials().join('|') === key; // còn đúng biên bản lúc hỏi CSDL
     let files = 0;
     if (window.DB && DB.user) {
-      const fat = await DB.listFactorySessions();
+      let fat;
+      try { fat = await DB.listFactorySessions(); } catch (e) { autoFxFor = ''; throw e; } // mất mạng: lần vẽ sau hỏi lại
       for (const sn of missing) {
         const ses = fat.filter(s => String(s.serial_no || '').trim() === sn && (s.n_values || 0) > 0)
           .sort((a, b) => String(b.test_date || '').localeCompare(String(a.test_date || '')))[0];
@@ -1403,6 +1417,7 @@
     } else {
       missing.forEach(sn => { if (cache[sn] && !covered(sn)) sessions.push(cache[sn]); });
     }
+    if (!same()) return;
     const todo = sessions.filter(S => !covered(S.serial));
     if (todo.length) {
       const label = `CSDL ${todo.map(S => S.serial).join(', ')}`;
@@ -1822,7 +1837,7 @@
       return;
     }
     if (b.dataset.wfstep) { Workflow.setStep(b.dataset.sec, b.dataset.wfstep); renderMain(); return; }
-    if (b.dataset.newtype) { chooseTypeDone(b.dataset.newtype); return; }
+    if (b.dataset.newtype) { if (await confirmReplace('Lập biên bản mới', 'Lập biên bản mới')) await chooseTypeDone(b.dataset.newtype); return; }
     if (b.dataset.undo) { undoSection(b.dataset.undo); return; }
     if (b.dataset.clearsec) { clearSection(b.dataset.clearsec); return; }
     const act = b.dataset.act;
@@ -1860,8 +1875,8 @@
       } else if (act && act.startsWith('fx')) await FactoryUI.action(act, b, App);
       else if (act === 'sessOpen') {
         // mở phiên lịch sử thay cho biên bản đang lập
-        const saved = !!(state.db && state.db.sessionId);
-        const warn = saved ? '' : '\n\nPhiên hiện tại CHƯA lưu CSDL — số liệu chưa lưu sẽ mất. Bấm Hủy rồi Lưu (CSDL hoặc file .json) trước nếu cần giữ.';
+        const saved = !!(state.db && (state.db.field || state.db.sessionId)) && (state.db.field || !FieldTrip.dirty(state));
+        const warn = saved ? '' : '\n\nPhiên hiện tại có số CHƯA lưu CSDL — số liệu chưa lưu sẽ mất. Bấm Hủy rồi Lưu (CSDL hoặc file .json) trước nếu cần giữ.';
         if (!(await AppDialog.confirm(`Mở phiên ${b.dataset.label || ''} thay cho phiên hiện tại?${warn}`, { ok: 'Mở phiên', danger: !saved }))) return;
         await DbUI.action('dbOpen', b);
       }
@@ -1922,6 +1937,7 @@
       cfg.ps.A = cfg.ps.A || state.v['meta.serial'] || '';
       if (cfg.ps.A) state.v['meta.serial'] = cfg.ps.A;
     }
+    if (st.sig) state.sig = st.sig;
     if (st.imported) state.imported = st.imported; // BBTN cũ nhập từ .docx: lưu CSDL với nguồn 'manual'
     EditHistory.reset();
     state.sum.tick = state.sum.tick || {}; state.sum.ev = state.sum.ev || {};
@@ -2227,9 +2243,14 @@
     });
     $('#fileJson').addEventListener('change', e => readFile(e.target, async f => {
       const obj = JSON.parse(await f.text());
+      if (!(await confirmReplace('Mở file ' + f.name, 'Mở file'))) return;
+      if (window.FieldSyncUI) FieldSyncUI.capture();
       loadState(obj);
+      clearPdfReview();
+      // bản sao phiếu hiện trường: mở như biên bản thường, không gửi số cũ trong file đè lên số hiện trường
+      if (state.db && state.db.field) { state.db = Object.assign({}, state.db); delete state.db.field; }
       if (obj.files) await AppendixUI.restoreFiles(obj.files);
-      recompute(); current = 'general'; renderMain(); persist(); toast('Đã mở ' + f.name);
+      recompute(); current = 'general'; renderMain(); persist(); loadInlineTrend(); toast('Đã mở ' + f.name);
     }));
     $('#fileXlsx').addEventListener('change', e => {
       const purpose = xlsxPurpose; xlsxPurpose = null;
@@ -2277,7 +2298,7 @@
     get factories() { return FXS; }, addFactoryFile, addFactoryApi, factoryFileB64, factoryBlob, pickXlsx, removeFactory, localFactoryHTML,
     applyTemplate, applyHeadFills, cellLabel, setupGo, templateName, get hasTemplate() { return !!templateData(); }, pickFactory: quiet => pickFactory(quiet),
     useFactory(name) { const e = FXS.find(x => x.name === name); if (e) { setFactory(e); recompute(); renderNav(); renderMain(); persist(); } return e; },
-    exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
+    exportDocx, exportOltcAppendix, exportXlsx, buildBbtn, factoryAvail, toast, esc, download, safeName, persist, confirmReplace, recompute, renderMain, fieldHTML, cfgField, readFile, lsGet, lsSet, abToB64, track,
     loadTrend: () => loadInlineTrend(), stepText,
     // biên bản mới cho một thiết bị của danh mục (Hồ sơ thiết bị): chọn loại, điền sẵn trạm / ngăn / thiết bị ở bước Khởi tạo
     async newRecordFor(code, picks) { await chooseTypeDone(code); Object.assign(state.cfg, picks || {}); renderMain(); persist(); },
@@ -2293,8 +2314,10 @@
       if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
     },
     openState(st, db, pdfReview) {
+      if (window.FieldSyncUI) FieldSyncUI.capture();
       clearPdfReview();
       loadState(st); state.db = db;
+      if (db && db.sessionId) state.sig = FieldTrip.sig(state); else delete state.sig;
       if (pdfReview && pdfReview.blob) activePdfReview = {
         url: URL.createObjectURL(pdfReview.blob),
         fileName: pdfReview.fileName || pdfReview.blob.name || 'BBTN.pdf',
