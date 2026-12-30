@@ -88,12 +88,13 @@ function stampOf(d) {
   const v = new Date(d.getTime() + CFG.TZ_OFFSET_H * 3600000), p = n => String(n).padStart(2, '0');
   return `${v.getUTCFullYear()}-${p(v.getUTCMonth() + 1)}-${p(v.getUTCDate())}_${p(v.getUTCHours())}${p(v.getUTCMinutes())}`;
 }
-/** Thư mục cần bỏ vào Thùng rác: ngoài 30 ngày gần nhất; trong 12 tháng giữ bản đầu tiên mỗi tháng */
-function pruneList(names, at) {
+/** Thư mục cần bỏ vào Thùng rác: ngoài 30 ngày gần nhất; trong 12 tháng giữ bản đầu tiên mỗi tháng.
+ * bad: thư mục của lần sao lưu Lỗi (dở dang) — không được chiếm chỗ bản giữ của tháng */
+function pruneList(names, at, bad = []) {
   const parsed = names.map(n => { const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})/.exec(n); return m ? { n, d: Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - CFG.TZ_OFFSET_H, +m[5]), ym: m[1] + m[2], y: +m[1], mo: +m[2] } : null; })
     .filter(Boolean).sort((a, b) => a.d - b.d);
   const first = {};
-  parsed.forEach(p => { if (!first[p.ym]) first[p.ym] = p.n; });
+  parsed.forEach(p => { if (!first[p.ym] && !bad.includes(p.n)) first[p.ym] = p.n; });
   const local = new Date(at.getTime() + CFG.TZ_OFFSET_H * 3600000);
   const minYm = (local.getUTCFullYear() * 12 + local.getUTCMonth()) - CFG.KEEP_MONTHS;
   return parsed.filter(p => {
@@ -207,7 +208,8 @@ async function rootFolder() {
 async function pruneOld(root) {
   const q = encodeURIComponent(`'${root}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
   const list = (await g(`${DRIVE}/files?q=${q}&fields=files(id,name)&pageSize=1000`)).files || [];
-  const drop = new Set(pruneList(list.map(f => f.name), new Date()));
+  const bad = ((await dbJson('backup_runs?status=eq.error&select=folder_name')) || []).map(r => r.folder_name);
+  const drop = new Set(pruneList(list.map(f => f.name), new Date(), bad));
   for (const f of list) if (drop.has(f.name)) await g(`${DRIVE}/files/${f.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
   return drop.size;
 }
