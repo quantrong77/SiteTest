@@ -653,11 +653,13 @@ R60 xuất xưởng: Test Report không ghi nhiệt độ đo → coi như ở 2
           const c20 = cCorr(c1);
           const lim = ok(toNum(cfg.bC1Dev)) ? toNum(cfg.bC1Dev) : L.BUSHING_C1_DEV;
           const dF = devPct(c20, fC20), dN = devPct(c20, fb ? fb.c1np : NaN);
-          const st = !fb ? 'missing' : Math.max(Math.abs(ok(dF) ? dF : 0), Math.abs(ok(dN) ? dN : 0)) <= lim ? 'pass' : 'fail';
+          // Test Report có sứ này nhưng không có cả C1 đo lẫn C1 nhãn → không có gì để so, không được ghi Đạt
+          const noRef = !!fb && !ok(dF) && !ok(dN);
+          const st = !fb || noRef ? 'missing' : Math.max(Math.abs(ok(dF) ? dF : 0), Math.abs(ok(dN) ? dN : 0)) <= lim ? 'pass' : 'fail';
           add({ sec: 'bushing', item: 'Điện dung C1 sứ', loc, meas: `${fmt(c1, 1)} pF`, conv: rip && ok(tBc) ? `${fmt(c20, 1)} pF @20 °C` : '',
-            ref: fb ? `XX ${fmt(fb.c1, 1)} pF${rip && ok(fb.t) ? ` @${fmt(fb.t, 1)} °C → ${fmt(fC20, 1)} pF @20 °C` : ''}; nhãn ${fmt(fb.c1np, 0)} pF` : '', dev: fb ? `${sgn(dF)} % / ${sgn(dN)} %` : '',
+            ref: fb && !noRef ? `XX ${fmt(fb.c1, 1)} pF${rip && ok(fb.t) ? ` @${fmt(fb.t, 1)} °C → ${fmt(fC20, 1)} pF @20 °C` : ''}; nhãn ${fmt(fb.c1np, 0)} pF` : '', dev: fb && !noRef ? `${sgn(dF)} % / ${sgn(dN)} %` : '',
             limit: `±${fmt(lim, 1)} % so với XX & nhãn${ok(toNum(cfg.bC1Dev)) ? ' (tiêu chí NSX)' : ' (Điều 38.3.c)'}`, status: st, basis: R.bushing,
-            note: fb ? how + (rip ? '. C quy đổi 20 °C: C·(1−∆T·0,0004)' : '') : 'Không tìm thấy sứ trong số liệu XX (kiểm tra S/N)', keys: keysC });
+            note: noRef ? `${how}. Số liệu XX của sứ này không có C1 đo và C1 nhãn → chưa so được` : fb ? how + (rip ? '. C quy đổi 20 °C: C·(1−∆T·0,0004)' : '') : 'Không tìm thấy sứ trong số liệu XX (kiểm tra S/N)', keys: keysC });
         }
         if (ok(tgd2) || ok(c2)) {
           add({ sec: 'bushing', item: 'tgδ/C2 sứ (Ty sứ – Vỏ)', loc, meas: `${ok(tgd2) ? fmt(tgd2, 3) + ' %' : '—'}; ${ok(c2) ? fmt(c2, 1) + ' pF' : '—'}`,

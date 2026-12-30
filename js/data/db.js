@@ -504,8 +504,10 @@
     if (op !== 'insert' && Array.isArray(data) && !data.length) throw new Error(op === 'delete' && CATALOG_TABLES.includes(table) ? 'Không có quyền xóa (danh mục: chỉ vai trò Quản trị được xóa)' : 'Không có quyền thực hiện (cần quyền editor/admin)');
     return data;
   }
+  // C1 sứ xuất xưởng của MBA 3 pha lưu kèm pha, số đo hiện trường thì không → ghép chung một dãy khi đọc
+  const joined = rows => (window.TrendInline ? TrendInline.joinBushingPhase(rows) : rows);
   async function trend(equipmentIds) {
-    return pageAll(() => need().from('v_trend_delta').select('*').in('equipment_id', equipmentIds).order('test_date').order('id'));
+    return joined(await pageAll(() => need().from('v_trend_delta').select('*').in('equipment_id', equipmentIds).order('test_date').order('id')));
   }
   // Thông số định mức đã lưu của một thiết bị (vd MBA: cuộn đặt OLTC) theo loại + số chế tạo; chưa có thì null
   async function equipmentRated(classCode, serial) {
@@ -516,7 +518,7 @@
   async function trendForSerials(serials) {
     const ids = [...new Set((serials || []).map(x => String(x || '').trim()).filter(Boolean))];
     if (!ids.length) return [];
-    return pageAll(() => need().from('v_trend_delta').select('*').in('serial_no', ids).order('test_date').order('id'));
+    return joined(await pageAll(() => need().from('v_trend_delta').select('*').in('serial_no', ids).order('test_date').order('id')));
   }
 
   // Đọc hết theo trang (Supabase trả tối đa 1000 dòng mỗi lần); mk() dựng lại truy vấn có sắp xếp ổn định

@@ -71,3 +71,32 @@ test('Fx fixture: có Test Report đầy đủ + nhiệt độ nhập tay vẫn 
   assert.equal(typeof o.unit, 'function');
   assert.equal(o.insT('SN-A'), 22);
 });
+
+test('tgδ xuất xưởng đo ở nhiệt độ khác cách điện: lưu CSDL đúng nhiệt độ, quy 20 °C đúng, dựng lại giữ cả hai nhiệt độ', () => {
+  const cfgK = 'HV+MV+N-LV+TANK';
+  const raw = Factory.fromRows([{ serial: 'SN-A', phase: 'A', testDate: '2026-01-10', rows: [
+    { item: 'IR', param: 'R60', config: cfgK, value: 6000, temp_c: 20 },
+    { item: 'WTGD', param: 'TGD', config: cfgK, value: 0.4, temp_c: 20 },
+    { item: 'WTGD', param: 'C', config: cfgK, value: 12000, temp_c: 20 },
+  ] }], 'TR giả');
+  assert.deepEqual([raw.insT('SN-A'), raw.tgdT('SN-A'), raw.data.conditions['SN-A'].tgd], [20, 20, undefined]);
+  const F = Factory.withTemps(raw, { 'SN-A': { tgd: '35' } });
+  const pack = MbaRows.factorySessions(F)[0];
+  const row = (i, p) => J(pack.rows.find(x => x.item === i && x.param === p));
+  assert.equal(row('WTGD', 'TGD').temp_c, 35);
+  assert.equal(row('WTGD', 'C').temp_c, 35);
+  assert.ok(Math.abs(row('WTGD', 'TGD').value_norm - QD.convTgd(0.4, 35, 20).val) < 1e-9);
+  assert.ok(row('WTGD', 'TGD').value_norm < 0.4);
+  assert.equal(row('IR', 'R60').temp_c, 20);
+  // thứ tự dòng không ảnh hưởng
+  [pack.rows, pack.rows.slice().reverse()].forEach(rows => {
+    const R = Factory.fromRows([{ serial: 'SN-A', phase: 'A', rows: J(rows) }], 'CSDL');
+    assert.deepEqual([R.insT('SN-A'), R.tgdT('SN-A')], [20, 35]);
+  });
+  // R cách điện không ghi nhiệt độ: không mượn nhiệt độ của tgδ; chỉ có tgδ thì dùng chung như trước
+  const noT = J(pack.rows).map(r => (r.item === 'IR' ? Object.assign(r, { temp_c: null }) : r));
+  const N = Factory.fromRows([{ serial: 'SN-A', rows: noT }], 'CSDL');
+  assert.deepEqual([N.insT('SN-A'), N.tgdT('SN-A')], [null, 35]);
+  const O = Factory.fromRows([{ serial: 'SN-A', rows: noT.filter(r => r.item !== 'IR') }], 'CSDL');
+  assert.deepEqual([O.insT('SN-A'), O.tgdT('SN-A')], [35, 35]);
+});

@@ -370,7 +370,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 131,
+   "lines": 159,
    "exports": [
     "TrendInline"
    ],
@@ -645,7 +645,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 53,
+   "lines": 68,
    "exports": [
     "FieldTrip"
    ],
@@ -656,7 +656,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 203,
+   "lines": 212,
    "exports": [
     "FieldSync"
    ],
@@ -755,7 +755,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 1108,
+   "lines": 1113,
    "exports": [
     "Factory"
    ],
@@ -799,7 +799,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 1078,
+   "lines": 1080,
    "exports": [
     "Evaluate"
    ],
@@ -810,7 +810,7 @@
    "kind": "module",
    "layer": "domain",
    "type": "MBA",
-   "lines": 401,
+   "lines": 402,
    "exports": [
     "MbaRows"
    ],
@@ -1559,7 +1559,7 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 237,
+   "lines": 238,
    "exports": [
     "PdfText"
    ],
@@ -1581,7 +1581,7 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 613,
+   "lines": 622,
    "exports": [
     "DB"
    ],
@@ -1846,7 +1846,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 399,
+   "lines": 418,
    "exports": [
     "FieldSyncUI"
    ],
@@ -1857,7 +1857,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 345,
+   "lines": 350,
    "exports": [
     "DbUI"
    ],
@@ -1868,7 +1868,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 649,
+   "lines": 651,
    "exports": [
     "TrendUI"
    ],
@@ -1879,7 +1879,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 835,
+   "lines": 836,
    "exports": [
     "FactoryUI"
    ],
@@ -1912,7 +1912,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 397,
+   "lines": 398,
    "exports": [
     "EquipProfileUI"
    ],
@@ -2011,7 +2011,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 581,
+   "lines": 589,
    "exports": [
     "ImportReportUI"
    ],
@@ -2385,7 +2385,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2295,
+   "lines": 2318,
    "exports": [
     "App"
    ],
@@ -2560,7 +2560,7 @@
    "kind": "module",
    "layer": "edge",
    "type": null,
-   "lines": 365,
+   "lines": 367,
    "exports": [],
    "desc": "Edge Function `backup` (X43): sao lưu dữ liệu thô mọi bảng CSDL sang Google Drive của chủ dự án (Gmail thường, OAuth: khóa làm mới). Gọi bởi: lịch pg_cron mỗi ngày 2:00 + kiểm tra 5 phút / lần (đầu `x-backup-secret`), hoặc admin bấm…"
   },
@@ -3173,6 +3173,11 @@
   {
    "from": "js/data/db.js",
    "to": "js/domain/session-save.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/data/db.js",
+   "to": "js/domain/trend-inline.js",
    "kind": "uses"
   },
   {
@@ -5097,6 +5102,11 @@
   },
   {
    "from": "js/ui/app.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/app.js",
    "to": "js/domain/finding-kind.js",
    "kind": "uses"
   },
@@ -5612,6 +5622,11 @@
   },
   {
    "from": "js/ui/db-ui.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/db-ui.js",
    "to": "js/domain/records.js",
    "kind": "uses"
   },
@@ -5698,11 +5713,6 @@
   {
    "from": "js/ui/equipment-profile-ui.js",
    "to": "js/ui/app.js",
-   "kind": "uses"
-  },
-  {
-   "from": "js/ui/equipment-profile-ui.js",
-   "to": "js/ui/dialog.js",
    "kind": "uses"
   },
   {
@@ -5828,6 +5838,11 @@
   {
    "from": "js/ui/field-sync-ui.js",
    "to": "js/ui/app.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/field-sync-ui.js",
+   "to": "js/ui/auth-ui.js",
    "kind": "uses"
   },
   {
@@ -6032,6 +6047,11 @@
   },
   {
    "from": "js/ui/import-report-ui.js",
+   "to": "js/domain/field-trip.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
    "to": "js/domain/records.js",
    "kind": "uses"
   },
@@ -6053,6 +6073,11 @@
   {
    "from": "js/ui/import-report-ui.js",
    "to": "js/ui/dialog.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/import-report-ui.js",
+   "to": "js/ui/field-trip-ui.js",
    "kind": "uses"
   },
   {

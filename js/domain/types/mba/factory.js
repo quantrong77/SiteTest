@@ -945,6 +945,7 @@
         if (!e) { e = lv; list.push(e); }
         e[k] = n(r.value);
       });
+      let tW; // nhiệt độ đo tgδ, C cuộn dây
       main.forEach(r => {
         const v = n(r.value), t = n(r.temp_c);
         if (r.item === 'MOISTURE' && r.param === 'WC') { if (fin(v)) c.moisture = v; if (fin(t)) c.dfr = t; }
@@ -982,7 +983,7 @@
           if (fin(t)) c.ins = t;
         } else if (r.item === 'WTGD' && WTP[r.param]) {
           setIns(r.config, WTP[r.param], s, v);
-          if (fin(t) && c.ins === undefined) c.ins = t;
+          if (fin(t)) tW = t;
         } else if ((r.item === 'BCT_RATIO' || r.item === 'BCT_DCR') && r.config) {
           const [side, ...rest] = String(r.config).split('/');
           const termLabel = rest.join('/'), terminal = norm(termLabel), ph = r.phase || phase;
@@ -994,6 +995,10 @@
           if (r.item === 'BCT_DCR' && fin(n(r.value_norm))) b.r75 = n(r.value_norm);
         }
       });
+      // tgδ đo ở nhiệt độ khác cách điện (hoặc cách điện không ghi nhiệt độ) → giữ riêng; không có R cách điện → dùng chung như trước
+      if (tW !== undefined && tW !== c.ins) {
+        if (c.ins === undefined && !main.some(r => r.item === 'IR' && IRP[r.param])) c.ins = tW; else c.tgd = tW;
+      }
       // sứ: thiết bị con (SU) trong cùng lần nhập
       const bs = new Map();
       (S.rows || []).filter(r => r.item === 'BUSHING' && r.serial_no && r.serial_no !== s).forEach(r => {

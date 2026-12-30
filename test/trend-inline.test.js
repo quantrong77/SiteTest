@@ -98,3 +98,29 @@ test('thứ tự mốc khởi đầu: đặt lại sau sửa chữa → xuất x
   assert.equal(w.baseInfo(s.base, 'DCR').code, 'SAT');
   assert.equal(w.baseInfo(w.series([per], Object.assign({}, KEY, { value_cmp: 1, cmp_basis: 'norm' })).base, 'DCR').code, 'FIRST');
 });
+
+test('C1 sứ xuất xưởng của MBA 3 pha (lưu kèm pha) ghép với số đo hiện trường: mốc và % tính lại, sứ khác và MBA giữ nguyên', () => {
+  const w = load(['js/domain/trend-inline.js']).TrendInline;
+  const B = o => Object.assign({ equipment_id: 'e1', serial_no: 'BS-B', class_code: 'SU', session_id: 's', kind: 'PERIODIC', item: 'BUSHING', param: 'C1', config: '1.1', phase: '', tap: '', cmp_basis: 'norm' }, o);
+  const rows = [
+    B({ session_id: 'f', kind: 'FAT', test_date: '2020-01-01', phase: 'B', value_cmp: 400, base_value: 400, base_date: '2020-01-01', base_kind: 'FAT', change_pct: 0 }),
+    B({ session_id: 'a', test_date: '2022-01-01', value_cmp: 420, base_value: 420, base_date: '2022-01-01', base_kind: 'PERIODIC', change_pct: 0 }),
+    // sứ không có số chế tạo: số liệu nằm ở MBA, pha mới phân biệt được sứ → không bỏ pha
+    B({ equipment_id: 'm', serial_no: 'MBA-1', class_code: 'MBA', phase: 'B', test_date: '2022-01-01', value_cmp: 390 }),
+  ];
+  const before = JSON.stringify(rows);
+  const out = w.joinBushingPhase(rows);
+  assert.equal(JSON.stringify(rows), before, 'không sửa dòng gốc');
+  assert.deepEqual(Array.from(out, r => r.phase), ['', '', 'B']);
+  assert.deepEqual([out[1].base_value, out[1].base_date, out[1].base_kind, out[1].change_pct], [400, '2020-01-01', 'FAT', 5]);
+  assert.equal(out[2], rows[2]);
+  const s = w.series(out, { item: 'BUSHING', param: 'C1', config: '1.1', phase: '', tap: '', serial_no: 'BS-B', value_cmp: 424, cmp_basis: 'norm' });
+  assert.equal(s.base.kind, 'FAT');
+  assert.equal(s.fromBase, 6);
+  // không có dòng nào kèm pha → trả nguyên mảng
+  const plain = rows.slice(1);
+  assert.equal(w.joinBushingPhase(plain), plain);
+  // sau thay thế (đặt lại mọi số liệu) thì lấy lần đó làm mốc, như view
+  const r2 = w.joinBushingPhase(rows.slice(0, 2).concat(B({ session_id: 'r', kind: 'AFTER_REPAIR', baseline_reset: 'ALL', test_date: '2023-01-01', value_cmp: 410 })));
+  assert.deepEqual(Array.from(r2, r => r.base_value), [410, 410, 410]);
+});

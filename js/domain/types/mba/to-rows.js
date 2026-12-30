@@ -347,7 +347,8 @@
             norm: r.n + com.n, normT: D.dcr.refT, note: '= SER + COM' }));
         }
       });
-      // Cách điện & tgδ cuộn dây
+      // Cách điện & tgδ cuộn dây (tgδ, C: bảng có nhiệt độ đo riêng thì theo đó, như Factory.tgdT)
+      const tTgd = c.tgd ?? c.ins;
       Object.entries(D.ins).forEach(([cfgK, params]) => {
         Object.entries(params).forEach(([p, vals]) => {
           const x = toNum(vals[s]);
@@ -355,8 +356,8 @@
           // quy về 20 °C như số liệu hiện trường để so cùng nhiệt độ
           else if (p === 'r60') put(mainRef, 'IR', 'R60', { config: cfgK, value: x, unit: 'MΩ', temp: c.ins, norm: ok(x) && ok(c.ins) ? QD.convIR(x, c.ins, 20).val : NaN, normT: 20,
             note: cfgK === 'CORE' ? 'Core - Clamp + Tank' : 'Clamp - Core + Tank' });
-          else if (p === 'c') put(mainRef, 'WTGD', 'C', { config: cfgK, value: x, unit: 'pF', temp: c.ins });
-          else if (p === 'tgd') put(mainRef, 'WTGD', 'TGD', { config: cfgK, value: x, unit: '%', temp: c.ins, norm: ok(x) && ok(c.ins) ? QD.convTgd(x, c.ins, 20).val : NaN, normT: 20 });
+          else if (p === 'c') put(mainRef, 'WTGD', 'C', { config: cfgK, value: x, unit: 'pF', temp: tTgd });
+          else if (p === 'tgd') put(mainRef, 'WTGD', 'TGD', { config: cfgK, value: x, unit: '%', temp: tTgd, norm: ok(x) && ok(tTgd) ? QD.convTgd(x, tTgd, 20).val : NaN, normT: 20 });
         });
       });
       // Sứ — mỗi sứ là một thiết bị con theo số chế tạo
