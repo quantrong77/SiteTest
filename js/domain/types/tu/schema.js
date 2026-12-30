@@ -90,7 +90,6 @@
   // Tỷ số định mức từng cuộn từ nameplate "220000:√3/110:√3/110:3"
   const nominals = text => { const v = plate(text); return v.slice(1).map(x => v[0] / x); };
   // Điện áp sơ cấp định mức (V, điện áp pha) — để quy đổi số đo ở điện áp thấp về định mức
-  const primaryV = text => plate(text)[0] || NaN;
   // Cấp chính xác theo cuộn từ nameplate "0,2-0,5-3P" (tách "-", "/", ";")
   const classes = text => String(text || '').split(/[-/;]+/).map(x => x.trim()).filter(Boolean);
 
@@ -215,7 +214,7 @@
   }
 
   window.TuSchema = {
-    build, VARIANTS, variantOf, nominals, primaryV, plate, LV_DIV, lvDivisor, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
+    build, VARIANTS, variantOf, nominals, plate, LV_DIV, lvDivisor, classes, clampWindings, phasesOf, diagramOf, termOf, defaultTerm,
     META, CLOSING, REASONS, PH3, CAPS, STACKS, capsOf, MAX_DIAGRAM, DIAGRAMS, DIELECTRICS, MAX_WINDINGS, MIN_WINDINGS, ORD,
   };
 })();

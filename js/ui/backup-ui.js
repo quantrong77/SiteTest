@@ -413,5 +413,5 @@
   }
   document.addEventListener('auth:changed', () => { reset(); setTimeout(nag, 1500); });
 
-  window.BackupUI = { render, afterRender, reset, nag, _state: S, _form: F, _restore: R };
+  window.BackupUI = { render, afterRender, reset, nag, _state: S };
 })();

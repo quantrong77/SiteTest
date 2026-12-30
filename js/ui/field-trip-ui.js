@@ -12,11 +12,6 @@
   const canUse = () => !!(window.DB && DB.user && DB.canEdit());
   const sessionId = () => { const st = App.state; return (st.db && st.db.sessionId) || ''; };
 
-  function panelHTML() {
-    if (!canUse()) return '';
-    return `<h3>Giao nhập hiện trường</h3><div class="callout" id="ftPanel" data-notip>${bodyHTML()}</div>`;
-  }
-
   // Trang "Lưu nháp & giao hiện trường" (bước 3 của biên bản đang mở): ① lưu nháp lên CSDL → ② chọn người, giao
   function pageHTML() {
     const st = App.state, saved = !!sessionId();
@@ -174,5 +169,5 @@
     if (el.checked) S.pick.add(el.dataset.ftUser); else S.pick.delete(el.dataset.ftUser);
   });
 
-  window.FieldTripUI = { panelHTML, pageHTML, beforeSave, reset: reload };
+  window.FieldTripUI = { pageHTML, beforeSave, reset: reload };
 })();

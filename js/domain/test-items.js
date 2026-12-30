@@ -8,10 +8,6 @@
   // Độ lệch có dấu so với giới hạn ±lim → 'pass' | 'fail'; không tính được → null
   const judgeDev = (d, lim) => (ok(d) ? (Math.abs(d) <= lim ? 'pass' : 'fail') : null);
 
-  // Điện trở cách điện về 20 °C (Bảng 4, K1); tgδ về 20 °C (Bảng 7, K2) — trả { val, k, expr, dt }
-  const irAt20 = (r, t) => QD.convIR(r, t, 20);
-  const tgdAt20 = (v, t) => QD.convTgd(v, t, 20);
-
   // R một chiều: quy giá trị đo về nhiệt độ tham chiếu (235 + t, cuộn đồng) rồi so với NSX.
   // Thiếu nhiệt độ đo → 'missing'; không có số liệu NSX → 'info' (lưu làm giá trị khởi đầu).
   function dcr({ m, t, ref, refT = 75, lim }) {
@@ -39,5 +35,5 @@
     return { dev, status: judgeDev(dev, lim) || 'info' };
   }
 
-  window.TestItems = { devPct, judgeDev, irAt20, tgdAt20, dcr, ratio, spread, capacitance };
+  window.TestItems = { devPct, judgeDev, dcr, ratio, spread, capacitance };
 })();

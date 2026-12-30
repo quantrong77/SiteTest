@@ -95,7 +95,6 @@
     const cell = k => { const x = txt(k); if (x) cells++; return out(x); };
     const p = (text, o) => Object.assign({ type: 'p', text, size: SIZE }, o);
     const table = (head, rows, widths, o) => Object.assign({ type: 'table', head, rows, widths, size: SIZE - 1 }, o);
-    const phaseHead = PH.map(ph => `Pha ${ph}\n(Phase ${ph})`);
     // đề mục cột theo lưới: nhãn người dùng sửa trên bảng nhập (Report.lbl), chưa sửa → mặc định song ngữ của mẫu
     const headOf = (g, ph) => Report.lbl(g.cols.find(c => c.k === ph), `Pha ${ph}\n(Phase ${ph})`);
     const phHead = g => PH.map(ph => headOf(g, ph));

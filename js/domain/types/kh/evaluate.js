@@ -38,7 +38,7 @@
     opts = opts || {};
     state = Report.performed(state, schema, {});
     const v = state.v, cfg = state.cfg, L = Criteria.limits(), R = REF;
-    const PH = schema.phases || KhSchema.phasesOf(cfg), COLS = schema.cols || KhSchema.colsOf(cfg), unit = schema.unit || '';
+    const COLS = schema.cols || KhSchema.colsOf(cfg), unit = schema.unit || '';
     const calc = {}, findings = [], notes = {}, xx = {};
     const val = k => toNum(v[k]);
     const txt = k => (v[k] === undefined || v[k] === null ? '' : String(v[k]).trim());

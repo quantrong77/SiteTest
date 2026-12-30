@@ -47,7 +47,6 @@
     return { sid, rev: Number(rev) || 0, base: snapshot(appState), queue: [], conflicts: [], errors: [], files: [], sentFiles: 0, phase: null, status: 'draft', stop: null };
   }
 
-  const pendingKeys = S => new Set([...S.queue.map(q => q.k), ...S.conflicts.map(c => c.k)]);
   const isPending = (S, k) => S.queue.some(q => q.k === k) || S.conflicts.some(c => c.k === k);
 
   /**
@@ -199,5 +198,5 @@
   }
   const fileKind = type => (/^image\//.test(String(type || '')) ? 'PHOTO' : 'OTHER');
 
-  window.FieldSync = { fileName, filePath, fileKind, KEY_RE, BATCH, snapshot, diff, create, enqueue, batch, afterPush, afterPull, setIn, resolve, state, finishBlock, pendingKeys };
+  window.FieldSync = { fileName, filePath, fileKind, KEY_RE, BATCH, snapshot, diff, create, enqueue, batch, afterPush, afterPull, setIn, resolve, state, finishBlock };
 })();

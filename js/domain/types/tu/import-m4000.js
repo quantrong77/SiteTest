@@ -6,7 +6,6 @@
 // Tên tầng trên máy ghi vào cột "Đối tượng đo" (sơ đồ 3–5). tgδ = %PF đo (không lấy %PF hiệu chỉnh của máy).
 (function () {
   'use strict';
-  const PH = ['A', 'B', 'C'];
   const ok = Number.isFinite;
   const fmt = (x, d) => String(+x.toFixed(d));
   const isTotal = s => /t[oổ]ng|total|^\s*ct\s*$/i.test(s);
