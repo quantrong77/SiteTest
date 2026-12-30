@@ -395,7 +395,7 @@
   // Gắn dòng file với bản đã lưu trong CSDL: biểu mẫu = bản đã lưu (state.db trỏ bản đó); kết quả đọc file giữ ở it.fresh để so sánh
   function linkSaved(it, row, fresh) {
     const st = JSON.parse(JSON.stringify(row.app_state));
-    st.db = { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at || null, status: row.status, fieldRev: Number(row.field_rev) || 0 };
+    st.db = FieldTrip.dbOf(row);
     st.imported = Object.assign({}, st.imported, { importId: it.id, format: it.format, file: it.file, reportNo: reportNoOf(it, st) || row.report_no || '' });
     if (!it.saved) it.fresh = fresh || it.state;
     else if (fresh) it.fresh = fresh;

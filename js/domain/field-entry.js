@@ -42,13 +42,15 @@
     return out;
   }
 
-  // Ô trống kế tiếp (vòng lại từ đầu); -1 nếu đã nhập hết
-  function nextEmpty(list, v, from) {
-    const empty = i => { const x = v[list[i].key]; return x === undefined || x === null || String(x).trim() === ''; };
+  // Ô đã có số dùng được: có nội dung và đọc được thành số (judged: khóa ô → ô có dòng đánh giá, cho dạng ">N")
+  const done = (key, v, judged) => String(v[key] ?? '').trim() !== '' && !Common.notNumber(v[key], () => !!judged && judged(key));
+  // Ô kế tiếp còn trống hoặc chưa phải số (vòng lại từ đầu); -1 nếu đã nhập hết
+  function nextEmpty(list, v, from, judged) {
+    const empty = i => !done(list[i].key, v, judged);
     for (let k = 1; k <= list.length; k++) { const i = (from + k) % list.length; if (empty(i)) return i; }
     return -1;
   }
-  const filled = (list, v) => list.filter(x => String(v[x.key] ?? '').trim() !== '').length;
+  const filled = (list, v, judged) => list.filter(x => done(x.key, v, judged)).length;
 
   window.FieldEntry = { cells, nextEmpty, filled };
 })();

@@ -618,5 +618,7 @@
     get client() { return client; }, get user() { return user; }, get role() { return role; }, get profile() { return profile; },
     get busy() { return inflight; },
     canEdit: () => role === 'editor' || role === 'admin',
+    // Nút xóa biên bản: admin; editor chỉ bản nháp (CSDL còn kiểm tra bản nháp do chính mình tạo)
+    canDeleteSession: s => role === 'admin' || (role === 'editor' && !!s && s.status === 'draft'),
   };
 })();

@@ -38,12 +38,12 @@
     if (DB.user) {
       const saved = st.db && st.db.sessionId;
       h += `<h3>Biên bản đang mở</h3><div class="callout">${esc(st.v['meta.serial'] || 'Chưa có số chế tạo')} · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}
-        — ${saved ? `đã lưu CSDL (id <code>${esc(st.db.sessionId.slice(0, 8))}</code>${st.db.savedAt ? ', ' + esc(new Date(st.db.savedAt).toLocaleString('vi-VN')) : ''})` : 'chưa lưu CSDL'}
+        — ${saved ? `đã lưu CSDL (id <code>${esc(st.db.sessionId.slice(0, 8))}</code>${st.db.savedAt ? ', ' + esc(new Date(st.db.savedAt).toLocaleString('vi-VN')) : ''})${FieldTrip.saveState(st) === 'dirty' ? ' — <b>có sửa chưa lưu</b>' : ''}` : 'chưa lưu CSDL'}
         <div class="hint-text gap-top">Gắn thiết bị vào ngăn lộ (áp dụng khi thiết bị chưa thuộc ngăn nào):</div><div id="bayPicker">${Catalog.bayPickerHTML()}</div>
         <div class="row-actions">
           <button class="btn primary" data-act="dbSave" ${DB.canEdit() ? '' : 'disabled'}>Lưu lên CSDL (bản nháp)</button>
           <button class="btn" data-act="dbSaveFinal" ${DB.canEdit() ? '' : 'disabled'}>Lưu & chốt (final)</button>
-          ${saved ? '<button class="btn" data-act="dbSaveAsNew">Lưu thành biên bản mới</button>' : ''}
+          ${saved ? `<button class="btn" data-act="dbSaveAsNew" ${DB.canEdit() ? '' : 'disabled'}>Lưu thành biên bản mới</button>` : ''}
         </div></div>`;
       // giao biên bản đang mở cho người nhập ở hiện trường: trang riêng ở bước Khởi tạo (js/ui/field-trip-ui.js)
       if (window.FieldTripUI && DB.canEdit()) h += '<div class="callout">Giao biên bản đang mở cho người nhập ở hiện trường: <button type="button" class="btn small" data-nav="fieldTrip">Lưu nháp & giao hiện trường' + Icons.svg('chevron-right') + '</button></div>';
@@ -163,7 +163,7 @@
           <details class="row-more"><summary class="btn small" aria-label="Thao tác khác: ${esc(s.serial_no)} ${esc(viDate(s.test_date))}" title="Thao tác khác">${Icons.svg('ellipsis')}</summary><div class="row-more-pop" role="group">
           ${s.has_form ? `<button class="btn small" data-act="dbReviewPdf" data-id="${s.id}">Mở cùng PDF</button><button class="btn small" data-act="dbExport" data-id="${s.id}">Xuất BBTN .docx</button>` : ''}
           <button class="btn small" data-act="dbDocs" data-id="${s.id}">Tài liệu</button>
-          <button class="btn small danger" data-act="dbDelete" data-id="${s.id}">Xóa</button></div></details></div>
+          ${DB.canDeleteSession(s) ? `<button class="btn small danger" data-act="dbDelete" data-id="${s.id}">Xóa</button>` : ''}</div></details></div>
           ${docs[s.id] ? docsHTML(docs[s.id]) : ''}</td></tr>`;
     });
     return h + '</tbody></table></div>';
@@ -249,7 +249,7 @@
         if (!r) { App.toast('Chưa lưu biên bản (đã hủy).'); busy = false; return; }
         st.db = { sessionId: r.id, equipmentId: r.equipmentId, savedAt: new Date().toISOString(), status: r.status };
         st.sig = sig;
-        if (prevDb && prevDb.sessionId === r.id && prevDb.fieldRev != null) st.db.fieldRev = prevDb.fieldRev;
+        if (prevDb && prevDb.sessionId === r.id && prevDb.fieldRev != null) { st.db.fieldRev = prevDb.fieldRev; st.db.fieldPhase = prevDb.fieldPhase || ''; }
         if (window.FieldTripUI) FieldTripUI.reset();
         // file đính kèm (báo cáo SFRA) lên Storage để mở biên bản trên máy khác vẫn có phụ lục
         try { await AppendixUI.afterDbSave(st); } catch (err) { App.toast('Đã lưu biên bản nhưng chưa lưu được file phụ lục SFRA: ' + err.message, true); }
@@ -276,7 +276,7 @@
         const source = files.find(d => d.kind === 'BBTN_PDF');
         if (!source) throw new Error('Phiên này chưa lưu PDF BBTN gốc. Mở “Tài liệu” để kiểm tra tệp đã đính kèm.');
         const blob = await DB.downloadDoc(source.storage_path);
-        App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, fieldRev: Number(row.field_rev) || 0 }, {
+        App.openState(row.app_state, FieldTrip.dbOf(row), {
           blob, fileName: source.file_name, returnTo: 'db',
         });
         try { await AppendixUI.ensureFiles(App.state); } catch (err) { App.toast('Không tải được file phụ lục SFRA từ CSDL: ' + err.message, true); }
@@ -287,7 +287,7 @@
         if (btn.dataset.act !== 'sessOpen' && !(await App.confirmReplace(act === 'dbExport' ? 'Xuất BBTN' : 'Mở biên bản', 'Mở biên bản'))) return;
         const row = await DB.loadSession(btn.dataset.id);
         if (!row.app_state) throw new Error('Biên bản này không có dữ liệu biểu mẫu (nhập từ Test report)');
-        App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, fieldRev: Number(row.field_rev) || 0 });
+        App.openState(row.app_state, FieldTrip.dbOf(row));
         try { await AppendixUI.ensureFiles(App.state); } catch (err) { App.toast('Không tải được file phụ lục SFRA từ CSDL: ' + err.message, true); }
         if (act === 'dbExport') await App.exportDocx(); else App.toast('Đã mở biên bản ' + row.test_date);
         busy = false; return;

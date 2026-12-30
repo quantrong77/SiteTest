@@ -24,12 +24,12 @@
     const st = A.state, T = A.type;
     if (!st) return '';
     const serial = st.v['meta.serial'] || (st.cfg.ps && st.cfg.ps.A) || '';
-    const saved = !!(st.db && st.db.sessionId);
+    const save = FieldTrip.saveState(st);
     const f = (lbl, val) => `<span class="home-f"><small>${lbl}</small><b>${esc(val)}</b></span>`;
     return '<h3>Biên bản đang mở</h3>'
       + `<div class="home-current"><span class="home-type">${esc(T.label)}</span>`
       + f('S/N', serial || 'chưa có') + f('Trạm', st.v['meta.project'] || '—') + f('Ngày', st.v['meta.date'] ? `${st.v['meta.date']}${st.v['meta.time'] ? ' ' + st.v['meta.time'] : ''}` : 'chưa có') + f('Lý do', st.v['meta.reason'] || 'chưa chọn')
-      + `<span class="badge ${saved ? 'st-pass' : 'st-info'}">${saved ? 'Đã lưu CSDL' : 'Chưa lưu CSDL'}</span>`
+      + `<span class="badge ${{ saved: 'st-pass', dirty: 'st-warn', none: 'st-info' }[save]}">${{ saved: 'Đã lưu CSDL', dirty: 'Có sửa chưa lưu', none: 'Chưa lưu CSDL' }[save]}</span>`
       + '<span class="spacer"></span><button type="button" class="btn primary" data-nav="general">Tiếp tục' + Icons.svg('chevron-right') + '</button></div>';
   }
 

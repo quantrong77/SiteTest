@@ -321,7 +321,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 113,
+   "lines": 121,
    "exports": [
     "Common"
    ],
@@ -629,7 +629,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 54,
+   "lines": 56,
    "exports": [
     "FieldEntry"
    ],
@@ -651,7 +651,7 @@
    "kind": "module",
    "layer": "domain",
    "type": null,
-   "lines": 68,
+   "lines": 85,
    "exports": [
     "FieldTrip"
    ],
@@ -1653,7 +1653,7 @@
    "kind": "module",
    "layer": "data",
    "type": null,
-   "lines": 622,
+   "lines": 624,
    "exports": [
     "DB"
    ],
@@ -2347,7 +2347,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 203,
+   "lines": 207,
    "exports": [
     "FieldUI"
    ],
@@ -2457,7 +2457,7 @@
    "kind": "module",
    "layer": "ui",
    "type": null,
-   "lines": 2353,
+   "lines": 2348,
    "exports": [
     "App"
    ],
@@ -3593,6 +3593,11 @@
   {
    "from": "js/domain/dga-bridge.js",
    "to": "js/domain/appendix.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/domain/field-entry.js",
+   "to": "js/domain/common.js",
    "kind": "uses"
   },
   {
@@ -6313,6 +6318,11 @@
   {
    "from": "js/ui/home-ui.js",
    "to": "js/domain/equipment-types.js",
+   "kind": "uses"
+  },
+  {
+   "from": "js/ui/home-ui.js",
+   "to": "js/domain/field-trip.js",
    "kind": "uses"
   },
   {

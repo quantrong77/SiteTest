@@ -47,3 +47,15 @@ test('sứ: bỏ ô không áp dụng (skip) và hàng chữ; ô trống kế ti
   assert.equal(FE.cells(schema, 'khong-co').length, 0); // hạng mục lạ → []
   assert.ok(state);
 });
+
+test('ô có chữ không phải số: không tính là đã nhập, đi tới khi tìm ô kế tiếp; "-" và ">N" có đánh giá vẫn hợp lệ', () => {
+  const { ctx, FE, schema } = setup();
+  const c = FE.cells(schema, 'ir').slice(0, 5), k = c.map(x => x.key);
+  const v = { [k[0]]: '30', [k[1]]: 'abc', [k[2]]: '-', [k[3]]: '>5000', [k[4]]: '12 MΩ' };
+  assert.equal(FE.filled(c, v, key => key === k[3]), 3);
+  assert.equal(FE.filled(c, v), 2, '">N" không có dòng đánh giá thì chưa tính');
+  assert.equal(FE.nextEmpty(c, v, 0, () => true), 1);
+  assert.equal(ctx.Common.notNumber(''), false);
+  assert.equal(ctx.Common.notNumber('1 234,5'), false);
+  assert.equal(ctx.Common.notNumber('1.234,5'), true);
+});

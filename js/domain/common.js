@@ -14,6 +14,14 @@
     return t === '' ? NaN : Number(t);
   };
   const ok = Number.isFinite;
+  // Ô số có nội dung không đọc được thành số (vd "12 MΩ", "1.234,5"). Ký hiệu "không đo" quen dùng (-, —, x, /) không tính là lỗi;
+  // ">N" (điện trở cách điện vượt thang đo) hợp lệ khi ô có dòng đánh giá (judged).
+  const NOT_MEASURED = /^(-|—|–|x|\/)$/i, OVER_RANGE = /^>\s*\d[\d\s]*([.,]\d+)?$/;
+  // judged: true / false hoặc hàm (chỉ gọi khi cần)
+  function notNumber(x, judged) {
+    const t = String(x === null || x === undefined ? '' : x).trim();
+    return !!t && !NOT_MEASURED.test(t) && !ok(toNum(t)) && !(OVER_RANGE.test(t) && (typeof judged === 'function' ? judged() : judged));
+  }
   function fmt(x, d) {
     if (!ok(x)) return '';
     if (d === undefined) d = Math.abs(x) >= 1000 ? 0 : Math.abs(x) >= 100 ? 1 : Math.abs(x) >= 10 ? 2 : Math.abs(x) >= 1 ? 3 : 4;
@@ -109,5 +117,5 @@
   // không điền vào biên bản, lưu biên bản có số thật thì ghi đè vào thiết bị này (DB.ensureEquipment)
   const isTempSerial = s => /^TAM-/i.test(String(s == null ? '' : s).trim());
 
-  window.Common = { serialKey, sameSerial, isTempSerial, cleanSerial, RANK, worst, ST_TEXT, toNum, ok, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
+  window.Common = { serialKey, sameSerial, isTempSerial, cleanSerial, RANK, worst, ST_TEXT, toNum, ok, notNumber, fmt, sgn, devPct, ratioErr, str, eachGrid, eachField, findGrid, sectionOfKey, KIND_LABEL, kindOf, optionOf, isoDate, sitePhase };
 })();

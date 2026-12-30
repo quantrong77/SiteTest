@@ -240,8 +240,7 @@
   function recordZoneHint() {
     const v = state.v, sn = String(v['meta.serial'] || (state.cfg.ps && state.cfg.ps.A) || '').trim();
     const dev = sn || String(v['meta.site'] || '').trim();
-    const st = !(state.db && state.db.sessionId) ? 'chưa lưu' : state.db.fieldRev != null ? 'hiện trường' : state.db.status === 'final' ? 'đã chốt' : 'nháp';
-    return [T().code, dev, String(v['meta.date'] || '').slice(0, 5), st].filter(Boolean).join(' · ');
+    return [T().code, dev, String(v['meta.date'] || '').slice(0, 5), FieldTrip.stageText(state)].filter(Boolean).join(' · ');
   }
   // Tài khoản vai trò Hiện trường (field): chỉ trang chủ (phiếu được giao), khởi tạo (nhập số chế tạo) và các hạng mục nhập số
   const fieldOnly = () => !!(window.DB && DB.user && DB.role === 'field');
@@ -390,7 +389,8 @@
     const sn = schema && schema.layout === Schema.LAYOUT_3P
       ? ['A', 'B', 'C'].map(p => f(`S/N pha ${p}`, esc(ps[p] || (p === 'A' ? serial : '') || '—'), ' sess-sn chip-sn', ` data-ph="${p}"`)).join('')
       : f(`Số chế tạo${u ? (u.threePhase ? ' · 3 pha' : ` · pha ${esc(u.phase)}`) : ''}`, serial ? esc(serial) : 'chưa có S/N', serial ? ' sess-sn' : ' sess-sn is-empty');
-    const saved = !!(state.db && state.db.sessionId);
+    const [dbCls, dbText, dbTip] = { saved: ['saved', 'Đã lưu', 'Phiên đã lưu trong CSDL'], dirty: ['unsaved', 'Có sửa chưa lưu', 'Có chỉnh sửa sau lần lưu CSDL gần nhất'],
+      none: ['unsaved', 'Chưa lưu', 'Chỉ lưu tạm trên máy này'] }[FieldTrip.saveState(state)];
     const wrap = $('#recordChip');
     const wasOpen = !!(wrap.querySelector('details.sess-menu') || {}).open;
     wrap.innerHTML = '<div class="sess-bar">'
@@ -399,7 +399,7 @@
       + `<span class="sess-dev"><span class="sess-dev-l">${esc(T().label)}</span><span class="sess-dev-s" aria-hidden="true">${esc(EquipmentTypes.codeOf(state))}</span></span>${sn}`
       + f(`Ngày thí nghiệm${v['meta.time'] ? ' ' + esc(v['meta.date'] || '') + ' ' + esc(v['meta.time']) : ''}`, esc(v['meta.date'] || 'chưa có ngày'), ' sess-date')
       + f('Loại thí nghiệm', esc(v['meta.reason'] || 'chưa chọn loại'), ' sess-reason')
-      + `<span class="sess-db ${saved ? 'saved' : 'unsaved'}" title="${saved ? 'Phiên đã lưu trong CSDL' : 'Chỉ lưu tạm trên máy này'}">${saved ? 'Đã lưu' : 'Chưa lưu'}</span>`
+      + `<span class="sess-db ${dbCls}" title="${dbTip}">${dbText}</span>`
       + '<span class="record-edit-icon" aria-hidden="true">' + Icons.svg('pencil') + '</span></button>'
       + `<details class="sess-menu"${wasOpen ? ' open' : ''}><summary title="Mở một phiên thí nghiệm khác của thiết bị">${Icons.svg('history')}<span class="sess-menu-t">Phiên khác</span></summary><div class="sess-list" role="menu">${sessionMenuHTML(serial)}</div></details>`
       + '</div>';
@@ -640,14 +640,9 @@
   }
 
   // Ô nhập số có nội dung không đọc được thành số (vd "12 MΩ", "1.234,5"): báo ngay tại ô thay vì bỏ qua im lặng.
-  // Ký hiệu "không đo" quen dùng (-, —, x, /) không tính là lỗi.
-  const NOT_MEASURED = /^(-|—|–|x|\/)$/i;
-  const OVER_RANGE = /^\s*>\s*\d[\d\s]*([.,]\d+)?\s*$/;
-  function notNumber(el) {
-    if (el.tagName !== 'INPUT' || el.getAttribute('inputmode') !== 'decimal') return false;
-    const v = String(el.value || '').trim();
-    return !!v && !NOT_MEASURED.test(v) && !Number.isFinite(Common.toNum(v));
-  }
+  // Quy tắc ở Common.notNumber; trang Nhập hiện trường đặt inputmode 'none' khi đang đọc giọng nói.
+  const notNumber = (el, judged) => el.tagName === 'INPUT' && (el.getAttribute('inputmode') === 'decimal' || el.dataset.fe === 'cell')
+    && Common.notNumber(el.value, judged);
   // Bật / tắt "Thực hiện" của một hạng mục: số liệu giữ nguyên, chỉ ẩn / hiện và đánh giá lại
   function setSkip(id, doIt) {
     state.cfg.skip = Object.assign({}, state.cfg.skip);
@@ -1444,7 +1439,7 @@
     $$('[data-k]', main).forEach(el => {
       el.classList.remove('st-pass', 'st-warn', 'st-fail', 'st-missing', 'st-info', 'inp-nan');
       // ">N" (điện trở cách điện vượt thang đo) là giá trị hợp lệ khi loại thiết bị đánh giá được ô này (có dòng đánh giá)
-      if (notNumber(el) && !(OVER_RANGE.test(el.value) && byKey[el.dataset.k])) {
+      if (notNumber(el, !!byKey[el.dataset.k])) {
         nanKeys.add(el.dataset.k);
         el.classList.add('inp-nan'); el.setAttribute('aria-invalid', 'true');
         el.title = `“${el.value.trim()}” không phải số: ô này không được tính và đánh giá. Ghi số với dấu phẩy thập phân, không kèm đơn vị.`;

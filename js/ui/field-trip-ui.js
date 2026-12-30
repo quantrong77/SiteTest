@@ -36,7 +36,7 @@
     const open = saved && S.id === sessionId() && S.fs && S.fs.phase === 'open';
     return `<div class="callout${saved ? '' : ' warn'}">`
       + (dev ? `Thiết bị: <b>${esc(dev)}</b> · ${esc(st.v['meta.date'] || '')} · ${esc(st.v['meta.reason'] || '')}. ` : 'Chưa chọn thiết bị — chọn ở bước Khởi tạo trước. <button type="button" class="btn small" data-nav="general">Khởi tạo' + Icons.svg('chevron-right') + '</button> ')
-      + (saved ? '<span class="badge st-pass">Đã lưu CSDL</span>' : 'Chưa lưu CSDL.')
+      + (saved ? (FieldTrip.saveState(st) === 'dirty' ? '<span class="badge st-warn">Có sửa chưa lưu</span>' : '<span class="badge st-pass">Đã lưu CSDL</span>') : 'Chưa lưu CSDL.')
       + (open ? '<p>Hiện trường đang nhập: chưa lưu lại cả biên bản được (sẽ đè số hiện trường). Chờ hiện trường báo <b>Xong hiện trường</b> hoặc bấm <b>Kết thúc hiện trường và lấy số về</b> ở mục ② rồi mới lưu.</p>' : '')
       + `<div class="row-actions"><button class="btn${saved ? '' : ' primary'}" data-act="dbSave"${dev && !open ? '' : ' disabled'}>${saved ? 'Lưu lại bản nháp' : 'Lưu lên CSDL (bản nháp)'}</button></div></div>`;
   }
@@ -100,7 +100,7 @@
     if (!row.app_state) throw new Error('Biên bản trên CSDL không có dữ liệu biểu mẫu');
     const d = FieldTrip.diffKeys(App.state, row.app_state);
     if (!quiet && d.length && !(await AppDialog.confirm(`Thay biên bản trên máy bằng bản trên CSDL (${d.length} ô khác, gồm số hiện trường)? Chỉnh sửa chưa lưu trên máy này sẽ mất.`, { ok: 'Lấy số về máy này' }))) return false;
-    App.openState(row.app_state, { sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, fieldRev: Number(row.field_rev) || 0 });
+    App.openState(row.app_state, FieldTrip.dbOf(row));
     App.go('db');
     return true;
   }
@@ -119,7 +119,7 @@
         if (block) throw new Error(block);
         if (k === 'assign') ok(await DB.fieldSetAssignees(id, picked));
         const r = ok(await DB.fieldSetPhase(id, 'open'));
-        App.state.db.fieldRev = Number(r.rev) || 0; App.persist();
+        App.state.db.fieldRev = Number(r.rev) || 0; App.state.db.fieldPhase = 'open'; App.persist();
         App.toast(k === 'assign' ? `Đã giao cho ${picked.length} người; hiện trường nhập được từ bây giờ.` : 'Đã mở lại cho hiện trường.');
       } else if (k === 'people') {
         const r = ok(await DB.fieldSetAssignees(id, picked));

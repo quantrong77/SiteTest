@@ -40,6 +40,23 @@
     return Object.keys(dataOf(st).v).some(k => !/^meta\.(date|time|reason)$/.test(k));
   }
 
+  // Tình trạng lưu của biên bản đang mở: 'none' chưa lưu CSDL, 'dirty' đã lưu nhưng có sửa chưa lưu, 'saved' khớp bản đã lưu.
+  // Phiếu hiện trường (db.field): từng ô đi theo hàng chờ, thanh hiện trường báo riêng
+  function saveState(st) {
+    if (!st || !st.db || !st.db.sessionId) return 'none';
+    return !st.db.field && dirty(st) ? 'dirty' : 'saved';
+  }
+  // Dòng test_sessions vừa đọc → state.db của biên bản mở từ CSDL
+  const dbOf = row => ({ sessionId: row.id, equipmentId: row.equipment_id, savedAt: row.updated_at, status: row.status || '',
+    fieldPhase: row.field_phase || '', fieldRev: Number(row.field_rev) || 0 });
+  // Giai đoạn của biên bản (tóm tắt trên thanh bên)
+  function stageText(st) {
+    const db = st && st.db;
+    if (!db || !db.sessionId) return 'chưa lưu';
+    if (db.status === 'final') return 'đã chốt';
+    return db.field || db.fieldPhase ? 'hiện trường' : 'nháp';
+  }
+
   // Giao / mở lại cho hiện trường: chỉ khi biên bản trên máy đã lưu đủ lên CSDL (người hiện trường nhận đúng bản văn phòng thấy)
   // → '' (được) hoặc lý do không được
   function assignBlock(local, remote, fs) {
@@ -64,5 +81,5 @@
     return '';
   }
 
-  window.FieldTrip = { phaseText, dataOf, diffKeys, sig, dirty, assignBlock, saveBlock };
+  window.FieldTrip = { phaseText, dataOf, diffKeys, sig, dirty, saveState, stageText, dbOf, assignBlock, saveBlock };
 })();

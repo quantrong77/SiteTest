@@ -7,9 +7,9 @@
 
 | Thành phần | Số lượng |
 |---|---:|
-| Tệp Nghiệp vụ (`domain`) | 113 tệp · 23.171 dòng |
-| Tệp Dữ liệu (`data`) | 21 tệp · 3.679 dòng |
-| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.993 dòng |
+| Tệp Nghiệp vụ (`domain`) | 113 tệp · 23.198 dòng |
+| Tệp Dữ liệu (`data`) | 21 tệp · 3.681 dòng |
+| Tệp Giao diện cổ điển (`ui`) | 62 tệp · 15.992 dòng |
 | Tệp Vỏ React (`react`) | 14 tệp · 1.318 dòng |
 | Tệp Phiếu Google Sheet (`gsheet`) | 4 tệp · 2.051 dòng |
 | Tệp Edge Function (`edge`) | 1 tệp · 367 dòng |
@@ -18,7 +18,7 @@
 | Global `window.X` khai báo | 202 |
 | Loại thiết bị | 8 |
 | Bảng / view / hàm SQL | 21 / 9 / 32 |
-| Cạnh `uses` / `db` | 757 / 52 |
+| Cạnh `uses` / `db` | 759 / 52 |
 
 ## Sơ đồ phụ thuộc theo gói
 
@@ -70,7 +70,7 @@ flowchart TD
   ui_pages -->|3| data_instruments
   ui_pages -->|36| data_io
   ui_pages -->|2| domain_blocks
-  ui_pages -->|71| domain_core
+  ui_pages -->|72| domain_core
   ui_pages -->|4| domain_types__
   ui_pages -->|1| react_shell
   ui_pages -->|24| ui_app
@@ -159,7 +159,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 
 | Tệp | Dòng | Khai báo | Gọi → | ← Được gọi bởi | Mô tả |
 |---|---:|---|---|---|---|
-| `js/domain/common.js` | 113 | `Common` |  | 49 | Hàm thuần dùng chung cho mọi loại thiết bị: số, định dạng, xếp hạng kết quả, duyệt biểu mẫu, loại lần thí nghiệm và ngày. Không truy cập DOM, mạng hay file. |
+| `js/domain/common.js` | 121 | `Common` |  | 50 | Hàm thuần dùng chung cho mọi loại thiết bị: số, định dạng, xếp hạng kết quả, duyệt biểu mẫu, loại lần thí nghiệm và ngày. Không truy cập DOM, mạng hay file. |
 | `js/domain/qd1901.js` | 421 | `QD` |  | 27 | Tiêu chí & phép quy đổi theo QĐ 1901/QĐ-EVNNPT (29/09/2025). Mọi ngưỡng ở đây đều trích từ văn bản gốc; chỗ nào QĐ dẫn về nhà sản xuất thì ngưỡng NSX được đọc từ file xuất xưởng / cấu hình, không tự tạo. |
 | `js/domain/criteria.js` | 45 | `Criteria` | QD | 17 | Bộ tiêu chí đánh giá: ngưỡng gốc theo QĐ 1901 (QD.LIMITS) và ngưỡng đơn vị đã chỉnh (Admin cấu hình, nạp từ CSDL qua js/data/criteria-repo.js). Lớp nghiệp vụ đánh giá theo Criteria.limits(); khi có ngưỡng khác QĐ 1901, kết quả và kết… |
 | `js/domain/maker-criteria.js` | 87 | `MakerCriteria` |  | 5 | Tiêu chuẩn theo hãng (C107 GĐ 1.4): giới hạn của nhà sản xuất theo hãng / kiểu / cấp điện áp, vd R cách điện cuộn thứ cấp TI, TU. Bảng CSDL maker_criteria (Admin sửa ở trang Bộ tiêu chí, nạp qua js/data/maker-criteria-repo.js); chưa nạp… |
@@ -187,9 +187,9 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/domain/dfr.js` | 67 | `Dfr` |  | 5 | Chọn phép đo DFR đại diện và tạo bảng, nội dung phụ lục từ dữ liệu đã chọn. |
 | `js/domain/dfr-winding.js` | 168 | `DfrW` | Dfr, QD | 4 | DFR cách điện cuộn dây (mục độ ẩm cách điện rắn): phép đo CHL / CLT / CHT đọc từ CSV DIRANA, chọn lần đo đại diện, dựng phụ lục BBTN. MBA 3 cuộn dây: CHL, CLT; MBA tự ngẫu (tổ 3 máy 1 pha rời hoặc 3 pha chung vỏ): CHT. Có phép đo nào… |
 | `js/domain/vn-number.js` | 52 | `VnNumber` |  | 1 |  |
-| `js/domain/field-entry.js` | 54 | `FieldEntry` |  | 1 | Nhập hiện trường (màn hình nhỏ): danh sách các ô số cần nhập của một hạng mục, theo thứ tự đi từng ô. Bỏ ô tự tính (calc), ô gợi ý tự tính (auto — vẫn sửa được ở trang đầy đủ), ô chữ / lựa chọn, ô không áp dụng (skip). order: 'row' —… |
+| `js/domain/field-entry.js` | 56 | `FieldEntry` | Common | 1 | Nhập hiện trường (màn hình nhỏ): danh sách các ô số cần nhập của một hạng mục, theo thứ tự đi từng ô. Bỏ ô tự tính (calc), ô gợi ý tự tính (auto — vẫn sửa được ở trang đầy đủ), ô chữ / lựa chọn, ô không áp dụng (skip). order: 'row' —… |
 | `js/domain/field-sheet.js` | 298 | `FieldSheet` | EquipmentTypes | 2 | Phiếu nhập liệu hiện trường trên Google Sheet (tools/gsheet): đọc tab phiếu (mảng hàng × cột từ file .xlsx tải về), lập bảng đối chiếu với biên bản đang mở (ô mới / trùng / khác số) và dựng danh mục thiết bị để dán vào DM_THIETBI. Cột A… |
-| `js/domain/field-trip.js` | 68 | `FieldTrip` |  | 5 | Nhập hiện trường trên app (giai đoạn văn phòng): quy tắc giao biên bản cho hiện trường và chặn lưu đè số hiện trường. Hàm thuần, không biết CSDL / giao diện. Trạng thái hiện trường của biên bản: { phase: null\|'open'\|'done', rev, status… |
+| `js/domain/field-trip.js` | 85 | `FieldTrip` |  | 6 | Nhập hiện trường trên app (giai đoạn văn phòng): quy tắc giao biên bản cho hiện trường và chặn lưu đè số hiện trường. Hàm thuần, không biết CSDL / giao diện. Trạng thái hiện trường của biên bản: { phase: null\|'open'\|'done', rev, status… |
 | `js/domain/field-sync.js` | 211 | `FieldSync` |  | 1 | Nhập hiện trường trên app (giai đoạn điện thoại): hàng chờ gửi từng ô, so ảnh dữ liệu, xử lý kết quả gửi / lấy số. Hàm thuần, không biết CSDL / giao diện / localStorage. CSDL: field_push, field_pull (migration… |
 | `js/domain/library.js` | 130 | `Library` |  | 3 | Xử lý danh mục tài liệu tham khảo; chỉ chứa hàm thuần, không truy cập trình duyệt hay CSDL. |
 | `js/domain/catalog-tree.js` | 79 | `CatalogTree` |  | 1 | Cây danh mục Trạm → Ngăn lộ → Thiết bị → thiết bị phụ thuộc (sứ, OLTC, BCT…) cho trang Danh mục thiết bị, kèm bộ lọc: tìm kiếm không phân biệt dấu / hoa thường (nhiều từ: mọi từ phải có trong đường dẫn trạm › ngăn › thiết bị), loại… |
@@ -286,7 +286,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/data/ocr-grid.js` | 171 | `OcrGrid` |  | 1 | Tách bảng kẻ ô trên ảnh trang scan (BBTN cũ): tìm đường kẻ ngang / dọc, dựng lưới ô (kể cả ô gộp hàng / cột) để OCR từng ô riêng — Tesseract đọc số trong ô chính xác hơn nhiều so với đọc cả trang có lưới kẻ. Hàm thuần trên mảng điểm ảnh… |
 | `js/data/pdf-text.js` | 389 | `PdfText` | OcrGrid, MineruPages | 5 | Đọc PDF trong trình duyệt bằng PDF.js — file không gửi đi đâu. PDF scan được render rồi OCR bằng Tesseract.js tải theo yêu cầu; PDF và ảnh từng trang không được gửi lên dịch vụ OCR. |
 | `js/data/field-sheet-xlsx.js` | 34 | `FieldSheetXlsx` | FieldSheet | 1 | Đọc file .xlsx tải từ Google Sheet "Phiếu hiện trường" (tools/gsheet): lấy các tab phiếu (ô A1 bắt đầu "#T\|", bỏ tab mẫu MAU_…, phiếu đã xóa XOA_…) rồi đọc từng tab bằng FieldSheet.readSheet. File chỉ đọc trên máy, không gửi đi đâu. Ghi… |
-| `js/data/db.js` | 622 | `DB` | SUPABASE_CONFIG, LocalStore, Common, Library, SessionSave, TrendInline | 29 | Kho dữ liệu Supabase: kết nối, đăng nhập, ghi/đọc lần thí nghiệm, thiết bị, tài liệu, danh mục. Không biết loại thiết bị: các dòng số liệu do mô-đun loại thiết bị dựng sẵn (js/domain/types/*/to-rows.js). |
+| `js/data/db.js` | 624 | `DB` | SUPABASE_CONFIG, LocalStore, Common, Library, SessionSave, TrendInline | 29 | Kho dữ liệu Supabase: kết nối, đăng nhập, ghi/đọc lần thí nghiệm, thiết bị, tài liệu, danh mục. Không biết loại thiết bị: các dòng số liệu do mô-đun loại thiết bị dựng sẵn (js/domain/types/*/to-rows.js). |
 | `js/data/bushing-k-repo.js` | 22 | `BushingKRepo` | DB, LocalStore, BushingK | 1 | Nạp bảng hệ số K sứ cho lớp nghiệp vụ: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline. |
 | `js/data/criteria-repo.js` | 38 | `CriteriaRepo` | DB, LocalStore, Criteria, QD | 1 | Nạp bộ tiêu chí đơn vị cho lớp nghiệp vụ: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline; lưu / khôi phục ngưỡng (chỉ admin, RLS kiểm tra phía CSDL). |
 | `js/data/maker-criteria-repo.js` | 36 | `MakerCriteriaRepo` | DB, LocalStore, MakerCriteria | 1 | Nạp "Tiêu chuẩn theo hãng" (bảng maker_criteria) cho lớp nghiệp vụ MakerCriteria: từ CSDL khi đã đăng nhập, lưu bản sao trên máy để dùng khi offline; CSDL chưa chạy migration → giữ bảng mặc định trong mã nguồn. Lưu / xóa dòng: chỉ admin… |
@@ -354,7 +354,7 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/types/kk/ui.js` | 28 | `TypeUI` | KkSchema | — | Kháng điện khô (KK): phần giao diện riêng của loại thiết bị. Bước ④ "Mẫu & cấu hình" của Khởi tạo: mẫu BBTN, kết cấu (kháng trung tính nhiều tầng / kháng hạn dòng 3 pha), số tầng. Lõi giao diện (js/ui/app.js) gọi qua TypeUI.KK. |
 | `js/ui/types/mba/model3d-ui.js` | 737 | `MbaModel3DUI` | LocalStore, Appendix, MbaModel3DMap, App, Workflow | 1 | Dựng mô hình MBA bằng hình khối và nối bộ phận tới schema đang mở. |
 | `js/ui/voice-input.js` | 176 | `VoiceInput` | LocalStore, VnNumber, App, FieldUI | 2 | Nhập số liệu bằng Web Speech API, dùng lại các sự kiện nhập tay của biểu mẫu. Lệnh: "dừng" / "dừng lại", "lùi" / "quay lại", "bỏ qua" / "tiếp", "xóa" / "xóa ô"; còn lại đọc thành số (VnNumber). Trang Nhập hiện trường (ô data-fe): chuyển… |
-| `js/ui/field-ui.js` | 203 | `FieldUI` | LocalStore, Common, EquipmentTypes, FieldEntry, App, Icons, Tip, VoiceInput | 3 | Trang "Nhập hiện trường" (HT): nhập từng ô trên điện thoại / máy tính bảng — một ô lớn, nút Trước / Tiếp lớn, đọc số bằng giọng nói tự sang ô kế, bản đồ ô để nhảy nhanh, đánh giá ngay dưới ô. Ô nhập vẫn là [data-k] trong #main nên dùng… |
+| `js/ui/field-ui.js` | 207 | `FieldUI` | LocalStore, Common, EquipmentTypes, FieldEntry, App, Icons, Tip, VoiceInput | 3 | Trang "Nhập hiện trường" (HT): nhập từng ô trên điện thoại / máy tính bảng — một ô lớn, nút Trước / Tiếp lớn, đọc số bằng giọng nói tự sang ô kế, bản đồ ô để nhảy nhanh, đánh giá ngay dưới ô. Ô nhập vẫn là [data-k] trong #main nên dùng… |
 | `js/ui/field-sheet-ui.js` | 286 | `FieldSheetUI` | DB, FieldSheetXlsx, Libs, LocalStore, EquipmentTypes, FieldSheet, App | 2 | Nhập từ phiếu hiện trường (Google Sheet, tools/gsheet): người dùng tải file .xlsx của bảng tính, chọn ở bước "Lần thí nghiệm"; app tìm phiếu của đúng thiết bị, hiện bảng đối chiếu rồi điền vào biên bản đang mở. Không ghi đè: ô mới điền,… |
 | `js/ui/trend-inline-ui.js` | 188 | `TrendInlineUI` | DB, LocalStore, Common, Criteria, TrendForecast, TrendInline, App, DbUI, States | 3 | Xu hướng ngay tại ô nhập: tải lịch sử đo của các thiết bị trong biên bản (theo số chế tạo — cả biên bản mới đang lập ở hiện trường, không cần lưu CSDL trước), lưu tạm trong trình duyệt để dùng khi mất mạng; dưới mỗi ô số có lịch sử hiện… |
 | `js/ui/help-ui.js` | 269 | `HelpUI` | App, MobileUI, Workflow | 2 | Trang hướng dẫn trong ứng dụng; bộ chuyển đổi Markdown nhỏ chỉ nhận cú pháp trong tài liệu dự án. |
@@ -362,9 +362,9 @@ Mỗi dòng: tệp, global khai báo, mô-đun nó gọi (→) và mô-đun gọ
 | `js/ui/mobile-ui.js` | 91 | `MobileUI` |  | 1 | Điện thoại (màn ≤ 700 px): thanh đầu trang tự ẩn khi cuộn xuống để nhường chỗ cho ô nhập số, hiện lại khi cuộn lên hoặc về gần đầu trang. Không ẩn khi đang thao tác trong thanh (menu Mở / Lưu / Xuất, danh sách phiên, tài khoản đang mở).… |
 | `js/ui/tips-ui.js` | 142 | `TipsUI` | Icons | — | Gọn mắt: đoạn giải thích dài (hint-text, khung ghi chú thông tin) chỉ hiện câu đầu + nút ⓘ; bấm ⓘ mở bong bóng chứa phần còn lại (bấm ra ngoài / Esc để đóng). Tự áp cho mọi trang vẽ vào #main (theo dõi thay đổi DOM). Không thu gọn: cảnh… |
 | `js/ui/guide-ui.js` | 262 | `GuideUI` | DB, Libs, LocalStore, PdfText, EquipmentTypes, App, AppDialog, HelpUI, Workflow | 1 | Bước 2 "Hướng dẫn đo" của mỗi hạng mục: nội dung Markdown có hình (mặc định theo loại thiết bị — EquipmentTypes.guide), Admin chỉnh cho đơn vị (lưu bảng workflow_guides) và khôi phục mặc định. Hình nằm trong kho file riêng tư của CSDL… |
-| `js/ui/home-ui.js` | 119 | `HomeUI` | DB, Common, EquipmentTypes, App, FieldSyncUI, Icons, States | 1 | Trang chính "Thí nghiệm hiện trường" (C107 GĐ 0.4): chọn loại thiết bị để lập biên bản mới, tiếp tục biên bản đang mở, biên bản gần đây trong CSDL (mọi loại, lọc theo loại). Loại chưa có gói hiện mờ "sắp có" (EquipmentTypes.catalog()).… |
+| `js/ui/home-ui.js` | 119 | `HomeUI` | DB, Common, EquipmentTypes, FieldTrip, App, FieldSyncUI, Icons, States | 1 | Trang chính "Thí nghiệm hiện trường" (C107 GĐ 0.4): chọn loại thiết bị để lập biên bản mới, tiếp tục biên bản đang mở, biên bản gần đây trong CSDL (mọi loại, lọc theo loại). Loại chưa có gói hiện mờ "sắp có" (EquipmentTypes.catalog()).… |
 | `js/ui/react-bridge.js` | 105 | `ReactBridge` | DB, LocalStore, Common, Compare, Criteria, Readiness, SiteReport, App, States, TrendInlineUI, ReactPages | 1 | Cầu nối trang React của luồng C105 (bước 2 LS, bước 5 ĐC, bước 8 BC): app.js vẽ khung <section data-react-page="…">, mô-đun này gom dữ liệu của biên bản đang mở (qua window.App) thành props và gọi window.ReactPages.mount. Tách khỏi… |
-| `js/ui/app.js` | 2353 | `App` | DB, DocxTemplate, Libs, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FieldTrip, FindingKind, QD … (+42) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
+| `js/ui/app.js` | 2348 | `App` | DB, DocxTemplate, Libs, LocalStore, Common, Criteria, EditHistory, EquipmentSpecs, EquipmentTypes, FieldTrip, FindingKind, QD … (+42) | 31 | Lõi giao diện Site Test Report: vẽ biểu mẫu theo schema của loại thiết bị, đánh giá tức thời, lưu/mở, xuất DOCX/XLSX. Phép tính, đánh giá, dòng CSDL và cách ghi BBTN do loại thiết bị khai báo (EquipmentTypes, js/domain/); phần giao diện… |
 
 ### Vỏ React (`react`)
 

@@ -53,3 +53,18 @@ test('biên bản đã sửa từ lần lưu gần nhất: hỏi trước khi th
   assert.equal(F.dirty({ v: { 'ir.a': '5' }, cfg: {} }), true, 'chưa lưu CSDL, có số');
   assert.equal(F.dirty({ v: { 'meta.date': '01/01/2026' }, cfg: {} }), false);
 });
+
+test('tình trạng lưu và giai đoạn của biên bản mở từ CSDL', () => {
+  const row = { id: 's1', equipment_id: 'e1', updated_at: '2026-01-01', status: 'draft', field_rev: 0, field_phase: null };
+  const s = { v: { a: '5' }, cfg: {}, db: F.dbOf(row) };
+  s.sig = F.sig(s);
+  assert.equal(F.saveState({ v: {}, cfg: {} }), 'none');
+  assert.equal(F.saveState(s), 'saved');
+  assert.equal(F.stageText(s), 'nháp', 'biên bản thường không ghi hiện trường');
+  s.v.a = '6';
+  assert.equal(F.saveState(s), 'dirty');
+  assert.equal(F.saveState(Object.assign({}, s, { db: Object.assign({}, s.db, { field: true }) })), 'saved', 'phiếu hiện trường: hàng chờ báo riêng');
+  assert.equal(F.stageText({ db: F.dbOf(Object.assign({}, row, { field_phase: 'open' })) }), 'hiện trường');
+  assert.equal(F.stageText({ db: F.dbOf(Object.assign({}, row, { status: 'final', field_phase: 'done' })) }), 'đã chốt');
+  assert.equal(F.stageText({ db: null }), 'chưa lưu');
+});

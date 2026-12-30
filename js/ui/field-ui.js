@@ -31,10 +31,14 @@
     return best;
   };
 
+  const judged = key => !!findingOf(key);
+  const isBad = key => Common.notNumber(val(key), () => judged(key));
+
   function statusHTML(c) {
     if (!c) return '';
     const f = findingOf(c.key), v = val(c.key);
     if (!v) return '<span class="badge st-none">Chưa nhập</span>';
+    if (isBad(c.key)) return '<span class="badge st-warn">Không phải số</span><div class="fe-limit">Ô này không được tính và đánh giá. Ghi số với dấu phẩy thập phân, không kèm đơn vị.</div>';
     if (!f) return '<span class="badge st-info">Đã nhập</span>';
     return `<span class="badge st-${f.status}">${f.status === 'fail' ? Icons.svg('fail', 'ic-sm') : f.status === 'warn' ? Icons.svg('alert', 'ic-sm') : ''}${ST_TEXT[f.status] || ''}</span>`
       + `${f.conv ? ` <span class="fe-conv">${esc(f.conv)}</span>` : ''}${f.dev ? ` <span class="fe-conv">Lệch ${esc(f.dev)}</span>` : ''}`
@@ -45,8 +49,8 @@
     cells.forEach((c, i) => {
       const grp = c.grid ? `${c.group ? c.group + ' › ' : ''}${c.gridTitle || c.grid}` : 'Thông số đo';
       if (grp !== last) { h += `${last === null ? '' : '</div>'}<div class="fe-map-t">${esc(grp)}</div><div class="fe-map-g">`; last = grp; }
-      const f = val(c.key) ? findingOf(c.key) : null;
-      h += `<button type="button" class="fe-chip${val(c.key) ? ' on' : ''}${f ? ' st-' + f.status : ''}${i === F.idx ? ' cur' : ''}" data-fe-go="${i}" title="${esc(c.label)}${val(c.key) ? ': ' + esc(val(c.key)) : ''}" aria-label="Ô ${i + 1}: ${esc(c.label)}${val(c.key) ? ', ' + esc(val(c.key)) : ', trống'}">${i + 1}</button>`;
+      const f = val(c.key) ? findingOf(c.key) : null, bad = isBad(c.key);
+      h += `<button type="button" class="fe-chip${val(c.key) ? ' on' : ''}${bad ? ' st-warn' : f ? ' st-' + f.status : ''}${i === F.idx ? ' cur' : ''}" data-fe-go="${i}" title="${esc(c.label)}${val(c.key) ? ': ' + esc(val(c.key)) : ''}" aria-label="Ô ${i + 1}: ${esc(c.label)}${val(c.key) ? ', ' + esc(val(c.key)) : ', trống'}">${i + 1}</button>`;
     });
     return h + (last === null ? '' : '</div>');
   }
@@ -59,7 +63,7 @@
     const btns = App.schema.sections.map(s => {
       const x = has.get(s.id);
       if (!x) return `<button type="button" class="fe-sec off" data-nav="${s.id}" title="${esc(`${s.no}. ${s.title}`)} — không có ô số nhập từng ô, nhập ở trang đầy đủ">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">trang đầy đủ${Icons.svg('chevron-right')}</span></button>`;
-      const done = FieldEntry.filled(allCells(s.id), App.state.v);
+      const done = FieldEntry.filled(allCells(s.id), App.state.v, judged);
       return `<button type="button" class="fe-sec${s.id === F.sec ? ' on' : ''}${done >= x.n ? ' full' : ''}${sk(s.id) ? ' skip' : ''}" data-fe-sec="${s.id}" aria-pressed="${s.id === F.sec}" title="${esc(`${s.no}. ${s.title}`)}${sk(s.id) ? ' (không thực hiện)' : ''}">${esc(String(s.no))}. ${esc(s.title)} <span class="fe-sec-n">${done}/${x.n}</span></button>`;
     }).join('');
     return `<div class="fe-secbar" role="group" aria-label="Hạng mục">${btns}</div>`;
@@ -71,7 +75,7 @@
     if (!secs.length) return '<section class="panel"><div class="panel-head"><span class="secno">HT</span><h2>Nhập hiện trường</h2></div><div class="empty">Biên bản này không có ô số liệu để nhập theo từng ô.</div></section>';
     const c = cells[F.idx], sec = App.schema.sections.find(s => s.id === F.sec);
     const skipped = App.res.sec && App.res.sec[F.sec] && App.res.sec[F.sec].skipped;
-    const n = cells.length, done = FieldEntry.filled(cells, App.state.v);
+    const n = cells.length, done = FieldEntry.filled(cells, App.state.v, judged);
     const voice = !!window.VoiceInput, on = voice && VoiceInput.active;
     let h = `<div class="panel-head ph"><span class="secno">HT</span><div class="ph-title"><h2>Nhập hiện trường</h2><span class="en">Field entry</span></div></div>`;
     h += secBarHTML(secs);
@@ -124,7 +128,7 @@
     if (!page) return;
     const { cells } = list(), c = cells[F.idx];
     const st = page.querySelector('[data-fe-status]'); if (st) st.innerHTML = statusHTML(c);
-    const n = cells.length, done = FieldEntry.filled(cells, App.state.v);
+    const n = cells.length, done = FieldEntry.filled(cells, App.state.v, judged);
     const pr = page.querySelector('.fe-progress');
     if (pr) { pr.querySelector('b').textContent = `${done}/${n}`; const m = pr.querySelector('.wf-meter'); m.setAttribute('aria-valuenow', done); m.firstElementChild.style.setProperty('--pct', `${n ? Math.round(done / n * 100) : 0}%`); }
     const map = page.querySelector('.fe-map'); if (map) map.innerHTML = chipsHTML(cells);
@@ -132,8 +136,8 @@
   function step(d) {
     const { cells } = list();
     if (d > 0 && F.idx >= cells.length - 1) {
-      const e = FieldEntry.nextEmpty(cells, App.state.v, F.idx);
-      if (e >= 0) { App.toast(`Hết bảng — còn ô trống (ô ${e + 1}). Bấm “Ô trống kế tiếp”.`); return; }
+      const e = FieldEntry.nextEmpty(cells, App.state.v, F.idx, judged);
+      if (e >= 0) { App.toast(`Hết bảng — còn ô ${isBad(cells[e].key) ? 'chưa phải số' : 'trống'} (ô ${e + 1}). Bấm “Ô trống kế tiếp”.`); return; }
       // hết hạng mục (đã nhập đủ, đang xem tất cả bảng): sang hạng mục kế có ô số
       const { secs } = list(), i = secs.findIndex(x => x.s.id === F.sec), nx = !F.grid && i >= 0 ? secs[i + 1] : null;
       if (!nx) { App.toast(F.grid ? 'Đã nhập hết các ô của bảng này.' : 'Đã nhập hết các ô của hạng mục cuối.'); return; }
@@ -166,7 +170,7 @@
     const act = b.dataset.feAct;
     if (act === 'prev') step(-1);
     else if (act === 'next') step(1);
-    else if (act === 'empty') { const { cells } = list(); const i = FieldEntry.nextEmpty(cells, App.state.v, F.idx); if (i < 0) App.toast('Đã nhập hết các ô.'); else go(i); }
+    else if (act === 'empty') { const { cells } = list(); const i = FieldEntry.nextEmpty(cells, App.state.v, F.idx, judged); if (i < 0) App.toast('Đã nhập hết các ô.'); else go(i); }
     else if (act === 'clear') { const inp = document.querySelector('#main input[data-fe="cell"]'); if (inp) { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); inp.focus(); } }
     else if (act === 'order') {
       const { cells } = list(), c = cells[F.idx], cur = F.order[c.grid] || 'auto';
