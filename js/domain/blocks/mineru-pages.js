@@ -127,6 +127,15 @@
   const isSidecar = name => SUFFIX.test(String(name || ''));
   // khóa ghép "thư mục/tên" của PDF và tệp kèm: cùng thư mục, cùng tên (không phân biệt hoa thường, dạng dấu tiếng Việt)
   const pairKey = path => String(path || '').replace(/\\/g, '/').replace(SUFFIX, '').replace(/\.pdf$/i, '').normalize('NFC').toLowerCase();
+  // tệp đã chọn → { of: Map(PDF → tệp kèm), alone: [tệp kèm không có PDF] }
+  const pathOf = f => f.webkitRelativePath || f.name;
+  function pair(files) {
+    const all = Array.from(files || []), side = new Map(), of = new Map();
+    all.filter(f => isSidecar(f.name)).forEach(f => side.set(pairKey(pathOf(f)), f));
+    all.filter(f => /\.pdf$/i.test(f.name)).forEach(f => { const s = side.get(pairKey(pathOf(f))); if (s) of.set(f, s); });
+    const used = new Set(of.values());
+    return { of, alone: [...side.values()].filter(f => !used.has(f)) };
+  }
   // nội dung tệp → { name, sha256, middle, tier }; sai định dạng thì báo lỗi rõ ràng
   function open(text) {
     let d;
@@ -139,5 +148,5 @@
     return { name: String(d.source.name || ''), sha256: sha, middle: d.middle, tier: String(ext && ext.tier || '') };
   }
 
-  window.MineruPages = { toPages, open, isSidecar, pairKey, plainMath };
+  window.MineruPages = { toPages, open, isSidecar, pairKey, pair, plainMath };
 })();

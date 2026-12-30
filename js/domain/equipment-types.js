@@ -17,7 +17,8 @@
   // Chức năng tùy chọn của trang con; lõi hỏi qua feature(code, tên) thay vì so mã loại thiết bị
   //   model3d: mô hình 3D / ảnh bấm bộ phận · qltn: gửi phiếu QLTN · factory: số liệu xuất xưởng (XX)
   //   importReport: nhập BBTN cũ · appendix: phụ lục đính kèm · guide: hướng dẫn đo theo hạng mục
-  const FEATURES = ['model3d', 'qltn', 'factory', 'importReport', 'appendix', 'guide'];
+  //   ocrSidecar: đọc PDF scan từ kết quả OCR MinerU (.mineru.json) chọn kèm
+  const FEATURES = ['model3d', 'qltn', 'factory', 'importReport', 'appendix', 'guide', 'ocrSidecar'];
 
   // Lần thí nghiệm theo QĐ 1901 (cột của Bảng hạng mục): sau lắp đặt, 1 năm sau lắp đặt, định kỳ 1 / 3 / 6 năm
   const CYCLES = ['SAT', 'Y1', 'P1', 'P3', 'P6'];

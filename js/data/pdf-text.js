@@ -73,6 +73,18 @@
     return pages;
   }
 
+  async function sha256(file) {
+    if (!window.crypto || !window.crypto.subtle) throw new Error('trình duyệt không kiểm tra được mã băm (cần mở app qua https hoặc localhost).');
+    const h = await window.crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Tệp <tên>.mineru.json (tools/ocr-mineru.ps1) đi kèm PDF → { pages, engine }; ném lỗi khi tệp hỏng hoặc của PDF khác
+  async function readSidecar(pdf, file) {
+    const d = window.MineruPages.open(await file.text());
+    if (await sha256(pdf) !== d.sha256) throw new Error('kết quả OCR của một file PDF khác (mã băm không khớp). Chạy lại tools/ocr-mineru.ps1 cho PDF này.');
+    return { pages: window.MineruPages.toPages(d.middle), engine: 'mineru-' + (d.tier || 'standard') };
+  }
+
   // File PDF có lớp chữ → mảng trang, mỗi trang là mảng { str, x, y, w }.
   async function extract(file) {
     const pages = await readTextPages(file);
@@ -198,12 +210,14 @@
 
   // OCR từng trang chưa có lớp chữ (hoặc lớp chữ hỏng); PDF.js dựng ảnh, Tesseract.js nhận dạng ngay trên trình duyệt.
   // opts.force: OCR lại mọi trang, bỏ lớp chữ có sẵn; opts.tables = false: không tách lưới bảng
+  // opts.ready: { pages, engine } đã OCR sẵn ngoài app (readSidecar) — dùng thay Tesseract khi PDF có trang cần OCR
   async function extractWithOcr(file, onProgress, options) {
     const opts = options || {};
     const pages = await readTextPages(file);
     const missing = pages.map((page, index) => (!page.length || opts.force || poorTextLayer(page) ? index : -1)).filter(index => index >= 0);
     const replaced = missing.filter(index => pages[index].length).length;
     if (!missing.length) return { pages, ocrPages: 0, replacedPages: 0, confidence: null };
+    if (opts.ready) return { pages: opts.ready.pages, ocrPages: missing.length, replacedPages: replaced, confidence: null, engine: opts.ready.engine };
 
     if (onProgress) onProgress({ status: 'Đang tải OCR', page: 0, total: missing.length, progress: 0 });
     const lib = await withTimeout(loadOcrLib(), 60000, 'Không tải được thư viện OCR trong 60 giây; kiểm tra kết nối mạng rồi thử lại.');
@@ -369,5 +383,5 @@
     try { return pdf.numPages; } finally { pdf.destroy(); }
   }
 
-  window.PdfText = { extract, extractWithOcr, cropRegions, renderPages, pageCount, poorTextLayer };
+  window.PdfText = { extract, extractWithOcr, readSidecar, cropRegions, renderPages, pageCount, poorTextLayer };
 })();

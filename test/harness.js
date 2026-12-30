@@ -20,7 +20,7 @@ function load(files, opts = {}) {
       setItem: (k, v) => store.set(k, String(v)),
       removeItem: k => store.delete(k),
     },
-    URL,
+    URL, crypto: globalThis.crypto,
     document: { baseURI: 'http://localhost/', addEventListener() {} },
   };
   ctx.window = ctx;

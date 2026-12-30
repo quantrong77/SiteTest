@@ -87,3 +87,34 @@ test('tệp kèm: tên ghép theo thư mục, kiểm tra định dạng và mã 
   assert.throws(() => M.open(JSON.stringify(ok.middle)), /ocr-mineru/);
   assert.throws(() => M.open(JSON.stringify(Object.assign({}, ok, { source: {} }))), /mã băm/);
 });
+
+// ---------- ghép với PDF khi nhập BBTN cũ ----------
+const { createHash } = require('node:crypto');
+const io = load(DOMAIN.concat(['js/data/pdf-text.js']));
+const fakeFile = (name, body, dir) => ({ name, webkitRelativePath: dir ? `${dir}/${name}` : '', text: async () => body, arrayBuffer: async () => new Uint8Array(Buffer.from(body)).buffer });
+const sidecarOf = (name, pdfBody, dir) => fakeFile(name, JSON.stringify({ format: 'sitetest.mineru', version: 1,
+  source: { name: 'x.pdf', sha256: createHash('sha256').update(pdfBody).digest('hex') },
+  middle: Object.assign(middle([text('Dòng giả', 0.1)]), { extensions: { mineru: { tier: 'standard' } } }) }), dir);
+
+test('ghép tệp kèm: đúng thư mục và tên; tệp kèm không có PDF được liệt kê', () => {
+  const pdf = fakeFile('BB 1.pdf', 'a', 'x'), other = fakeFile('BB 1.pdf', 'b', 'y'), side = sidecarOf('BB 1.mineru.json', 'a', 'x'), lone = sidecarOf('BB 2.mineru.json', 'c', 'x');
+  const r = M.pair([pdf, side, other, lone]);
+  assert.equal(r.of.get(pdf), side);
+  assert.equal(r.of.has(other), false);
+  assert.equal(r.alone.length, 1);
+  assert.equal(r.alone[0], lone);
+});
+
+test('đọc tệp kèm: đúng mã băm → trang; sai mã băm hoặc tệp hỏng → báo lý do', async () => {
+  const pdf = fakeFile('a.pdf', 'nội dung PDF');
+  const r = await io.PdfText.readSidecar(pdf, sidecarOf('a.mineru.json', 'nội dung PDF'));
+  assert.equal(r.engine, 'mineru-standard');
+  assert.equal(r.pages[0].lines[0].text, 'Dòng giả');
+  await assert.rejects(io.PdfText.readSidecar(pdf, sidecarOf('a.mineru.json', 'PDF khác')), /mã băm không khớp/);
+  await assert.rejects(io.PdfText.readSidecar(pdf, fakeFile('a.mineru.json', '{')), /hỏng/);
+});
+
+test('chỉ loại có chức năng ocrSidecar nhận tệp kèm', () => {
+  assert.equal(ctx.EquipmentTypes.feature('MBA', 'ocrSidecar'), true);
+  ['TI', 'TU', 'MC'].forEach(t => assert.equal(ctx.EquipmentTypes.feature(t, 'ocrSidecar'), false, t));
+});

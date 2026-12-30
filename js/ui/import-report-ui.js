@@ -182,7 +182,7 @@
     const esc = A.esc;
     let h = '<div class="panel-head ph"><span class="secno">NB</span><div class="ph-title"><h2>Nhập BBTN cũ</h2><span class="en">Import reports</span></div></div>';
     h += A.type.importPdfReport
-      ? `<p class="hint-text" data-notip>Chọn một/nhiều BBTN hoặc cả thư mục (.docx, .pdf); số liệu vào hạng mục tương ứng, lưu nháp để soát sau.${Tip.icon(`PDF scan được OCR tiếng Việt + tiếng Anh ngay trên máy này; lần đầu cần Internet để tải engine và dữ liệu ngôn ngữ. Mở “Soát cạnh PDF” để đối chiếu, bổ sung số liệu rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.`)}</p>`
+      ? `<p class="hint-text" data-notip>Chọn một/nhiều BBTN hoặc cả thư mục (.docx, .pdf); số liệu vào hạng mục tương ứng, lưu nháp để soát sau.${Tip.icon(`PDF scan được OCR tiếng Việt + tiếng Anh ngay trên máy này; lần đầu cần Internet để tải engine và dữ liệu ngôn ngữ.${sidecarOk(A) ? ' Đọc chính xác hơn khi chọn kèm tệp .mineru.json cùng tên (tạo bằng tools/ocr-mineru.ps1).' : ''} Mở “Soát cạnh PDF” để đối chiếu, bổ sung số liệu rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.`)}</p>`
       : `<p class="hint-text" data-notip>Chọn một/nhiều BBTN ${A.esc(A.type.label.toLowerCase())} hoặc cả thư mục (.docx); số liệu vào hạng mục tương ứng, lưu nháp để soát sau.${Tip.icon(`Loại này chưa đọc được PDF. Số cuộn, đầu phân dòng lấy theo bảng trong file. Mở từng biên bản để soát rồi xác nhận. Cần đăng nhập tài khoản có quyền nhập liệu; file thiếu số chế tạo hoặc ngày thí nghiệm sẽ chờ bổ sung trước khi lưu.`)}</p>`;
     h += `<div class="row-actions"><button class="btn primary" data-act="impFiles">Chọn file BBTN…</button><button class="btn" data-act="impFolder">Chọn cả thư mục…</button>
       ${items.length ? '<button class="btn" data-act="impClear">Ẩn danh sách</button>' : ''}
@@ -223,12 +223,18 @@
     return `<section class="panel">${h}</tbody></table></div></section>`;
   }
 
+  // Loại thiết bị nhận kết quả OCR MinerU (.mineru.json) đi kèm PDF
+  const sidecarOk = A => EquipmentTypes.feature(A.type.code, 'ocrSidecar');
   async function readFiles(files, A) {
+    const side = MineruPages.pair(files), useSide = sidecarOk(A);
+    if (!useSide && (side.of.size || side.alone.length)) A.toast(`${A.type.label} chưa dùng tệp .mineru.json — đọc PDF như bình thường`, 'warn');
+    else if (side.alone.length) A.toast(`${side.alone.length} tệp .mineru.json không có PDF cùng tên (${side.alone[0].name}) — chọn kèm cả file PDF`, 'warn');
     // loại thiết bị chưa có bộ đọc PDF (importPdfReport): chỉ nhận .docx
     const pdfOk = !!A.type.importPdfReport;
     const all = Array.from(files || []).filter(f => /\.(docx|pdf)$/i.test(f.name) && !/^~\$/.test(f.name));
     const reports = all.filter(f => pdfOk || !/\.pdf$/i.test(f.name));
     if (all.length > reports.length) A.toast(`Bỏ qua ${all.length - reports.length} file PDF: ${A.type.label} chưa đọc được BBTN PDF, chọn bản .docx`, 'warn');
+    if (!reports.length && side.alone.length) return;
     if (!reports.length) { A.toast(pdfOk ? 'Không có file .docx hoặc .pdf trong lựa chọn' : 'Không có file .docx trong lựa chọn', 'warn'); return; }
     let n = 0, saved = 0;
     // danh mục trạm / ngăn trước khi tự lưu nháp: gợi ý ngăn cho từng file
@@ -241,7 +247,7 @@
       try {
         // nhập trong trang con của loại đang mở: file đọc theo loại đó
         const T = A.type;
-        let parsed;
+        let parsed, engine = '';
         if (format === 'pdf') {
           // vẽ lại cả trang mỗi lần OCR báo tiến độ làm bảng co giãn liên tục (giật màn hình) và làm mất chỗ đang
           // soát ở trang khác: chỉ thay chữ trong ô trạng thái nếu đang hiện, không thì bỏ qua (xong file mới vẽ lại)
@@ -250,31 +256,39 @@
             const el = document.querySelector(`[data-impprog="${it.id}"]`);
             if (el) el.textContent = progressText(it);
           };
-          let extracted = await PdfText.extractWithOcr(f, onProgress), redone = false;
+          let ready = null;
+          if (useSide && side.of.has(f)) {
+            try { ready = await PdfText.readSidecar(f, side.of.get(f)); }
+            catch (e) { it.sideNote = `Không dùng ${side.of.get(f).name}: ${e.message}`; }
+          }
+          let extracted = await PdfText.extractWithOcr(f, onProgress, { ready }), redone = false;
           try {
             parsed = T.importPdfReport(extracted.pages, f.name, { ocr: extracted.ocrPages > 0 });
           } catch (e) {
             // lớp chữ có sẵn (bản scan đã OCR bằng phần mềm khác) đọc không ra mẫu: OCR lại mọi trang rồi đọc lần nữa
-            if (extracted.ocrPages >= extracted.pages.length) throw e;
-            extracted = await PdfText.extractWithOcr(f, onProgress, { force: true });
+            if (extracted.engine || extracted.ocrPages >= extracted.pages.length) throw e;
+            extracted = await PdfText.extractWithOcr(f, onProgress, { force: true, ready });
             parsed = T.importPdfReport(extracted.pages, f.name, { ocr: true });
             redone = true;
           }
-          if (redone) parsed.warnings.unshift('Lớp chữ có sẵn trong PDF đọc không ra mẫu biên bản (bản scan đã OCR bằng phần mềm khác) — app đã OCR lại toàn bộ.');
+          if (redone) parsed.warnings.unshift('Lớp chữ có sẵn trong PDF đọc không ra mẫu biên bản (bản scan đã OCR bằng phần mềm khác) — ' + (extracted.engine ? 'đã dùng kết quả OCR MinerU.' : 'app đã OCR lại toàn bộ.'));
           it.ocrPages = extracted.ocrPages;
           it.ocrConfidence = extracted.confidence;
-          if (it.ocrPages) {
+          if (it.ocrPages) engine = extracted.engine || 'tesseract';
+          if (it.sideNote) parsed.warnings.unshift(it.sideNote);
+          if (extracted.engine) parsed.warnings.push('Đọc từ kết quả OCR MinerU (.mineru.json). Soát lại từng trường theo PDF gốc.');
+          else if (it.ocrPages) {
             const quality = Number.isFinite(it.ocrConfidence) ? ` Độ tin cậy trung bình: ${Math.round(it.ocrConfidence)}%.` : '';
-            parsed.warnings.push(`Đã OCR ${it.ocrPages} trang bằng tiếng Việt + tiếng Anh.${quality} Soát lại từng trường theo PDF gốc.`);
+            parsed.warnings.push(`Đã OCR ${it.ocrPages} trang bằng tiếng Việt + tiếng Anh.${quality} Soát lại từng trường theo PDF gốc.${useSide ? ' Đọc chính xác hơn: OCR trước bằng tools/ocr-mineru.ps1 rồi chọn PDF kèm tệp .mineru.json.' : ''}`);
           }
         } else parsed = T.importReport(await DocxTemplate.load(await f.arrayBuffer()), f.name);
         Object.assign(it, parsed);
         if (T.code !== EquipmentTypes.DEFAULT) it.state.type = T.code; // MBA giữ như cũ (không ghi loại)
         it.reportNo = it.reportNo || (it.state.imported && it.state.imported.reportNo) || '';
-        it.state.imported = Object.assign({}, it.state.imported, { importId: it.id, format, reportNo: it.reportNo });
+        it.state.imported = Object.assign({}, it.state.imported, { importId: it.id, format, reportNo: it.reportNo }, engine ? { ocrEngine: engine } : {});
         it.reviewed = false;
         n++;
-      } catch (e) { it.error = e.message; }
+      } catch (e) { it.error = [e.message, it.sideNote].filter(Boolean).join(' — '); }
       it.processing = false;
       it.progress = null;
       if (!it.error) { canonSerial(it, A); suggestBay(it, A); }
