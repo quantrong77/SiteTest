@@ -7,8 +7,14 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmt = (x, d) => (Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '—');
 
-  const RDC_TARGETS = [['hv', '7.1 Cao áp (theo nấc)'], ['mv', '7.2 Trung áp'], ['lv', '7.3 Hạ áp']];
-  const RATIO_TARGETS = [['hm', '8.1 HV : MV (theo nấc)'], ['hl', '8.2 HV : LV (theo nấc)'], ['ml', '8.3 MV : LV']];
+  // Nơi ghi theo biểu mẫu đang mở: OLTC ở cuộn trung áp thì bảng theo nấc là trung áp và MV : LV
+  const tapped = () => Mba2293.tappedSide(App.schema);
+  const rdcTargets = () => (tapped() === 'mv'
+    ? [['mv', '7.1 Trung áp (theo nấc)'], ['hv', '7.2 Cao áp'], ['lv', '7.3 Hạ áp']]
+    : [['hv', '7.1 Cao áp (theo nấc)'], ['mv', '7.2 Trung áp'], ['lv', '7.3 Hạ áp']]);
+  const ratioTargets = () => (tapped() === 'mv'
+    ? [['hm', '8.1 HV : MV (theo nấc)'], ['ml', '8.2 MV : LV (theo nấc)'], ['hl', '8.3 HV : LV']]
+    : [['hm', '8.1 HV : MV (theo nấc)'], ['hl', '8.2 HV : LV (theo nấc)'], ['ml', '8.3 MV : LV']]);
   let entries = [];
   let opt = { mid: 'a', overwrite: true, convT: true };
 
@@ -47,8 +53,8 @@
       const conn = p ? ((p.oltc[0] || p.rdc[0] || p.ratio[0] || {}).conn) : (x.bin.waves[0] || {}).conn;
       const g = x.phase3 ? { phase: x.phase3, from: 'file3p' } : Wa2293.guessPhase((p || x.bin).file, conn);
       x.phase = g.phase; x.phaseFrom = g.from;
-      x.rdc = p ? Mba2293.rdcGroups(p).map(gr => Object.assign(gr, { use: true })) : [];
-      x.ratios = Mba2293.ratioGroups(p).map(r => Object.assign(r, { target: Mba2293.guessRatioTarget(r.sub, App.FX, st.cfg, taps), use: true }));
+      x.rdc = p ? Mba2293.rdcGroups(p, tapped()).map(gr => Object.assign(gr, { use: true })) : [];
+      x.ratios = Mba2293.ratioGroups(p).map(r => Object.assign(r, { target: Mba2293.guessRatioTarget(r.sub, App.FX, st.cfg, taps, tapped()), use: true }));
       x.nOltc = p && p.oltc.length ? p.oltc.length : (x.bin ? x.bin.waves.length : 0);
     });
     // Nhóm điện trở lệch xa các file khác: mặc định không điền
@@ -80,7 +86,7 @@
     const items = entries.flatMap(x => x.rdc.filter(g => g.use).map(g => ({ g, phase: x.phase })));
     return Mba2293.rdcTempConflicts(items, { hv: v['dcr.hv.t'], mv: v['dcr.mv.t'], lv: v['dcr.lv.t'] });
   };
-  const TARGET_NAME = Object.fromEntries(RDC_TARGETS);
+  const targetName = k => Object.fromEntries(rdcTargets())[k];
 
   const needMid = () => {
     const taps = App.schema.taps;
@@ -101,14 +107,14 @@
         h += `<tr><td><input type="checkbox" data-wa="rdc" data-i="${i}" data-g="${gi}" ${g.use ? 'checked' : ''} aria-label="Điền điện trở cuộn ${esc(g.winding)}"></td>
           <td><b>Điện trở một chiều</b><br><span>cuộn ${esc(g.winding)} · ${esc(g.rows[0].conn)}</span>${g.drm ? `<br><span>từ file DRM: điện trở tĩnh trước chuyển nấc, ${esc(Mba2293.drmSource(g.rows))}</span>` : ''}</td>
           <td class="num">${g.hasTaps ? `${g.rows.length} nấc · ` : ''}${fmt(Math.min(...rs), 2)}${rs.length > 1 ? `–${fmt(Math.max(...rs), 2)}` : ''} mΩ<br><span>${fmt(g.t, 1)} °C · I = ${fmt(g.rows[0].i, 2)} A</span>${g.dev !== undefined ? `<br><span class="badge st-warn">lệch ${fmt(g.dev, 0)} % so với các file khác — kiểm tra cuộn đo</span>` : ''}</td>
-          <td>${sel('rdcTarget', i, RDC_TARGETS, g.target, ` data-g="${gi}"`)}</td></tr>`;
+          <td>${sel('rdcTarget', i, rdcTargets(), g.target, ` data-g="${gi}"`)}</td></tr>`;
       });
       x.ratios.forEach((g, gi) => {
         const rows = g.sub.ratio, rr = rows.map(r => r.ratio);
         h += `<tr><td><input type="checkbox" data-wa="ratio" data-i="${i}" data-g="${gi}" ${g.use ? 'checked' : ''} aria-label="Điền tỷ số biến ${esc(g.pair)}"></td>
           <td><b>Tỷ số biến</b>${x.ratios.length > 1 ? ` ${esc(g.pair)}` : ''}<br><span>${esc(rows[0].conn)}</span></td>
           <td class="num">${rows.length} nấc · ${fmt(Math.min(...rr), 4)}–${fmt(Math.max(...rr), 4)}<br><span>U thử ${fmt(rows[0].u, 0)} V</span></td>
-          <td>${sel('ratioTarget', i, RATIO_TARGETS, g.target, ` data-g="${gi}"`)}</td></tr>`;
+          <td>${sel('ratioTarget', i, ratioTargets(), g.target, ` data-g="${gi}"`)}</td></tr>`;
       });
       if (x.nOltc) {
         const span = esc(Mba2293.spanLabel(p && p.oltc.length ? p.oltc : x.bin.waves));
@@ -120,7 +126,7 @@
     });
     const cf = conflicts();
     if (cf.length) {
-      h += `<div class="callout warn wa-temp"><b>Nhiệt độ đo khác nhau giữa các pha</b> — biểu mẫu chỉ có một ô nhiệt độ cho mỗi cuộn dây:<ul>${cf.map(c => `<li>${esc(TARGET_NAME[c.target])}: ${c.temps.map(x => `pha ${x.phase} ${fmt(x.t, 1)} °C`).join(', ')}</li>`).join('')}</ul>
+      h += `<div class="callout warn wa-temp"><b>Nhiệt độ đo khác nhau giữa các pha</b> — biểu mẫu chỉ có một ô nhiệt độ cho mỗi cuộn dây:<ul>${cf.map(c => `<li>${esc(targetName(c.target))}: ${c.temps.map(x => `pha ${x.phase} ${fmt(x.t, 1)} °C`).join(', ')}</li>`).join('')}</ul>
         <label class="chk"><input type="checkbox" data-wa="convT" ${opt.convT ? 'checked' : ''}> Quy đổi điện trở các pha về cùng nhiệt độ ${cf.map(c => `${fmt(c.ref, 1)} °C`).join(' / ')} trước khi ghi (QĐ 1901: R<sub>2</sub> = R<sub>1</sub>·(235 + t<sub>2</sub>)/(235 + t<sub>1</sub>)), ghi nhiệt độ đó vào ô nhiệt độ của cuộn</label>
         ${opt.convT ? '' : '<p>Không quy đổi: các pha được đánh giá như đo cùng một nhiệt độ — kết quả so sánh lệch pha sẽ sai.</p>'}</div>`;
     }
@@ -139,18 +145,18 @@
     const writes = {}, temps = {};
     const done = { rdc: 0, ratio: 0, oltc: [], conv: [] };
     const toT = {};
-    if (opt.convT) conflicts().forEach(c => { toT[c.target] = c.ref; done.conv.push(`${TARGET_NAME[c.target]} về ${fmt(c.ref, 1)} °C`); });
+    if (opt.convT) conflicts().forEach(c => { toT[c.target] = c.ref; done.conv.push(`${targetName(c.target)} về ${fmt(c.ref, 1)} °C`); });
     entries.forEach(x => {
       const p = x.csv;
       x.rdc.filter(g => g.use).forEach(g => {
-        const w = Mba2293.rdcWrites(g, g.target, x.phase, taps, p.nTaps, opt.mid, toT[g.target]);
+        const w = Mba2293.rdcWrites(g, g.target, x.phase, taps, p.nTaps, opt.mid, toT[g.target], tapped());
         Object.assign(writes, w); done.rdc += Object.keys(w).length;
         const t = toT[g.target] ?? g.t;
         // mẫu chung 3 pha: nhiệt độ đo ghi theo từng máy (pha của file), mẫu theo pha: theo cuộn dây
         const tk = App.schema.layout === Schema.LAYOUT_3P ? `dcr.${x.phase}.t` : `dcr.${g.target}.t`;
         if (Number.isFinite(t) && !temps[tk]) temps[tk] = String(t);
       });
-      x.ratios.filter(g => g.use).forEach(g => { const w = Mba2293.ratioWrites(g.sub, g.target, x.phase, taps, opt.mid); Object.assign(writes, w); done.ratio += Object.keys(w).length; });
+      x.ratios.filter(g => g.use).forEach(g => { const w = Mba2293.ratioWrites(g.sub, g.target, x.phase, taps, opt.mid, tapped()); Object.assign(writes, w); done.ratio += Object.keys(w).length; });
       if (x.useOltc) {
         const waves = x.bin ? x.bin.waves.map(w => OltcWave.compact(w)) : [];
         st.att.oltc = st.att.oltc || {};

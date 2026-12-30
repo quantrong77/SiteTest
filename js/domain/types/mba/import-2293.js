@@ -19,21 +19,27 @@
     return [`t${hit[1] + 1}`];
   }
 
+  // Cuộn nhập theo nấc của biểu mẫu: OLTC ở cuộn cao áp (mặc định) hay trung áp (mẫu 110–220 kV, schema.oltcWinding).
+  // Lưới còn lại của cặp chỉ có một hàng "r" (R: mv ↔ hv; tỷ số: ml ↔ hl).
+  const tappedSide = schema => (schema && schema.oltcWinding === 'MV' ? 'mv' : 'hv');
+
   // Ω (chuỗi số của máy, vd 0.19753) → mΩ giữ đúng số chữ số có nghĩa (197.53)
   const toMilli = (r, dec) => (r * 1000).toFixed(Math.max(0, (dec || 0) - 3));
 
   // Điện trở một chiều theo cuộn dây của máy đo: [{ winding, rows, taps (có nấc), t }]
-  function rdcGroups(p) {
+  // tapped: cuộn nhập theo nấc của biểu mẫu (tappedSide) → nơi ghi mặc định
+  function rdcGroups(p, tapped = 'hv') {
+    const other = tapped === 'mv' ? 'hv' : 'mv';
     const by = {};
     p.rdc.forEach(r => { (by[r.winding] = by[r.winding] || []).push(r); });
     const groups = Object.entries(by).map(([winding, rows]) => ({
       winding, rows, hasTaps: rows.some(r => r.tap !== ''), t: rows.find(r => ok(r.t)) ? rows.find(r => ok(r.t)).t : NaN,
-      target: rows.some(r => r.tap !== '') ? 'hv' : 'mv',
+      target: rows.some(r => r.tap !== '') ? tapped : other,
     }));
     // File DRM (chỉ đo chuyển nấc) không có bảng điện trở tĩnh: lấy điện trở trước chuyển nấc theo chiều tăng nấc
     if (!groups.some(g => g.hasTaps)) {
       const rows = rdcFromOltc(p.oltc || []);
-      if (rows.length) groups.push({ winding: 'HV', rows, hasTaps: true, drm: true, t: rows.find(r => ok(r.t)) ? rows.find(r => ok(r.t)).t : NaN, target: 'hv' });
+      if (rows.length) groups.push({ winding: 'HV', rows, hasTaps: true, drm: true, t: rows.find(r => ok(r.t)) ? rows.find(r => ok(r.t)).t : NaN, target: tapped });
     }
     return groups;
   }
@@ -86,13 +92,13 @@
 
   // Ghi điện trở của một cuộn vào lưới dcr.<target> cột pha `phase`. toT: quy về nhiệt độ này (biểu mẫu chỉ có một ô
   // nhiệt độ cho cả ba pha, các pha đo ở nhiệt độ khác nhau thì phải quy về cùng nhiệt độ trước khi ghi)
-  function rdcWrites(group, target, phase, taps, nDevTaps, mid, toT) {
+  function rdcWrites(group, target, phase, taps, nDevTaps, mid, toT, tapped = 'hv') {
     const out = {};
     const val = r => toMilli(ok(toT) ? atTemp(r.r, r.t, toT) : r.r, r.rDec);
-    if (target === 'hv') {
+    if (target === tapped) {
       // bảng R một chiều không có hàng 9b, 9c (bypass) → nấc giữa của máy đo luôn ghi vào 9a
       const midR = mid === 'all' ? 'all' : 'a';
-      group.rows.forEach(r => tapKeys(r.tap, taps, nDevTaps, midR).forEach(k => { out[`dcr.hv.${k}.${phase}`] = val(r); }));
+      group.rows.forEach(r => tapKeys(r.tap, taps, nDevTaps, midR).forEach(k => { out[`dcr.${target}.${k}.${phase}`] = val(r); }));
     } else {
       const r = group.rows[group.rows.length - 1];
       if (r) out[`dcr.${target}.r.${phase}`] = val(r);
@@ -124,23 +130,25 @@
     };
   }
   // Máy đo ghi chung "HV/LV" cho mọi cặp cuộn → chọn cặp có tỷ số định mức gần nhất (không có xuất xưởng: < 4 là HV:MV)
-  function guessRatioTarget(p, FX, cfg, taps) {
+  // OLTC ở cuộn trung áp: hai bảng theo nấc là HV:MV và MV:LV, phép đo không có nấc là HV:LV
+  function guessRatioTarget(p, FX, cfg, taps, tapped = 'hv') {
     const rows = p.ratio.filter(r => r.tap !== '');
-    if (!rows.length) return 'ml';
+    const byTap = tapped === 'mv' ? 'ml' : 'hl', single = tapped === 'mv' ? 'hl' : 'ml';
+    if (!rows.length) return single;
     const mid = rows[rows.length >> 1];
     const keys = tapKeys(mid.tap, taps, p.nTaps);
     const label = keys.length ? taps[+keys[0].slice(1) - 1] : mid.tap;
     const nom = nominals(FX, cfg, label);
-    const cand = ['hm', 'hl'].filter(k => ok(nom[k]) && nom[k] > 0);
+    const cand = ['hm', byTap].filter(k => ok(nom[k]) && nom[k] > 0);
     if (cand.length) return cand.sort((a, b) => Math.abs(Math.log(mid.ratio / nom[a])) - Math.abs(Math.log(mid.ratio / nom[b])))[0];
-    return mid.ratio < 4 ? 'hm' : 'hl';
+    return mid.ratio < 4 ? 'hm' : byTap;
   }
 
-  function ratioWrites(p, target, phase, taps, mid) {
-    const out = {};
+  function ratioWrites(p, target, phase, taps, mid, tapped = 'hv') {
+    const out = {}, single = tapped === 'mv' ? 'hl' : 'ml';
     p.ratio.forEach(r => {
       const v = r.ratio.toFixed(r.ratioDec || 4);
-      if (target === 'ml') out[`ratio.ml.r.${phase}`] = v;
+      if (target === single) out[`ratio.${single}.r.${phase}`] = v;
       else tapKeys(r.tap, taps, p.nTaps, mid).forEach(k => { out[`ratio.${target}.${k}.${phase}`] = v; });
     });
     return out;
@@ -243,5 +251,5 @@
     return turn > 0 ? `${rows[0].from}→${rows[turn].from}→${rows[rows.length - 1].to}` : `${rows[0].from}→${rows[rows.length - 1].to}`;
   }
 
-  window.Mba2293 = { connPhase, splitPhases, ratioGroups, tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, phaseConn, phaseTr, oltcDirections, oltcSummary };
+  window.Mba2293 = { tappedSide, connPhase, splitPhases, ratioGroups, tapKeys, toMilli, atTemp, rdcGroups, rdcFromOltc, drmSource,rdcOutliers, rdcTempConflicts, spanLabel, rdcWrites, guessRatioTarget, ratioWrites, oltcRecord, phaseConn, phaseTr, oltcDirections, oltcSummary };
 })();

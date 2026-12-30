@@ -246,7 +246,7 @@
       <div class="qltn-groups">${last.groups.map(groupHTML).join('')}</div>
       <div class="row-actions"><button class="btn primary" data-qltn="copy" ${nPick ? '' : 'disabled'}>Chép dữ liệu (${nPick} ô đã chọn)</button><button class="btn" data-qltn="copybm">Chép mã dấu trang</button>${state.att && state.att.oltc && Object.keys(state.att.oltc).length && App.exportOltcAppendix ? '<button class="btn" data-qltn="oltc" title="Tệp .docx riêng để đính kèm ở khung Tài liệu đính kèm trên phiếu QLTN">Xuất phụ lục chụp sóng</button>' : ''}</div>
       <p class="hint-text">Phụ lục chụp sóng OLTC: bấm <b>Xuất phụ lục chụp sóng</b> rồi tự đính kèm tệp trên phiếu QLTN (khung <b>Tài liệu đính kèm</b> → Chọn file → Tải lên).</p>
-      <p class="hint-text">Dấu trang chỉ ghi giá trị vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu hay ký phiếu. “Đã chép” là đã chép vào bộ nhớ tạm, app không biết phiếu QLTN đã ghi hay chưa. ${esc(Q.note || '')}</p></div>`;
+      <p class="hint-text">Dấu trang chỉ ghi giá trị vào các ô đang mở trong trình duyệt của bạn như khi gõ tay; app không kết nối tới QLTN, không lưu hay ký phiếu. “Đã chép” là đã chép vào bộ nhớ tạm, app không biết phiếu QLTN đã ghi hay chưa. ${esc([Q.note, Q.noteFor && Q.noteFor(last.App.schema)].filter(Boolean).join(' '))}</p></div>`;
     dialog().querySelectorAll('[data-mixed="1"]').forEach(el => { el.indeterminate = true; });
   }
 

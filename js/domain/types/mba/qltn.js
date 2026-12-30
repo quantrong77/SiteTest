@@ -12,8 +12,9 @@
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
 
   // Ô của phiếu → khóa số liệu của app. Mỗi phần tử: [tên ô QLTN (không tiền tố), khóa app, nhãn hiển thị]
-  function rules() {
-    const R = [];
+  // schema: mẫu 110–220 kV có OLTC ở cuộn trung áp (schema.oltcWinding = 'MV') đổi chỗ bảng ở mục 7, 8
+  function rules(schema) {
+    const R = [], onMV = !!schema && schema.oltcWinding === 'MV';
     const add = (name, key, label) => R.push({ name: P(name), key, label });
     // Bảng hạng mục trang 1: ô đánh dấu đã thực hiện và đánh giá (mục 3, 8 trên QLTN đổi chỗ hai ô)
     [['1', 'visual'], ['2', 'noload'], ['4', 'vector'], ['5', 'bushing'], ['6', 'wtgd'], ['7', 'dcr'], ['9', 'oltc'], ['10', 'moisture'], ['11', 'bct']]
@@ -77,21 +78,36 @@
     }));
     // 7. Điện trở một chiều (giá trị đã quy đổi nhiệt độ như BBTN)
     const DCR = (names, g, r, no) => names.forEach(([q, c]) => add(q, `${g}.${r}.${c}`, `${no} ${c}`));
-    add('07_1_Nhietdo', '@raw.dcr.hv.t', '7.1 Nhiệt độ');
-    range(19).forEach(t => DCR([['AN', 'A'], ['DeltaRAN', 'dA'], ['BN', 'B'], ['DeltaRBN', 'dB'], ['CN', 'C'], ['DeltaRCN', 'dC'], ['DeltaRabc', 'dP']]
-      .map(([q, c]) => [`07_1_cuoncaothe110kv_${q}_nac${t}`, c]), 'dcr.hv', `t${t}`, `7.1 nấc ${t}`));
-    add('07_2_Nhietdo', '@raw.dcr.mv.t', '7.2 Nhiệt độ');
-    DCR([['AmN', 'A'], ['DeltaRAmN', 'dA'], ['BmN', 'B'], ['DeltaRBmN', 'dB'], ['CmN', 'C'], ['DeltaRCmN', 'dC'], ['DeltaRabc', 'dP']]
-      .map(([q, c]) => [`07_2_cuoncaothe22kv_${q}_nac1`, c]), 'dcr.mv', 'r', '7.2');
+    // Phiếu có một bảng 19 nấc (7.1) và một bảng một hàng (7.2). OLTC ở cuộn trung áp: 7.1 ghi cuộn trung áp theo nấc,
+    // 7.2 ghi cuộn cao áp, đổi các ô tiêu đề của bảng (như BBTN: schema.docSwaps, docLabel)
+    const [byTap, single] = onMV ? ['mv', 'hv'] : ['hv', 'mv'];
+    const D1 = [['AN', 'A'], ['DeltaRAN', 'dA'], ['BN', 'B'], ['DeltaRBN', 'dB'], ['CN', 'C'], ['DeltaRCN', 'dC'], ['DeltaRabc', 'dP']];
+    const D2 = [['AmN', 'A'], ['DeltaRAmN', 'dA'], ['BmN', 'B'], ['DeltaRBmN', 'dB'], ['CmN', 'C'], ['DeltaRCmN', 'dC'], ['DeltaRabc', 'dP']];
+    const heads = (list, pre, g, no) => list.forEach(([q, c]) => add(`${pre}_${q}_txt`, `@head.${g}.${c}`, `${no} tiêu đề cột ${c}`));
+    const SIDE = { hv: ['cao thế', 'HV'], mv: ['trung thế', 'MV'] };
+    if (onMV) {
+      [['07_1', 'HV', byTap], ['07_2', 'MV', single]].forEach(([pre, q, side]) => {
+        add(`${pre}_caothe`, `@text.dcr.${side}.${SIDE[side][0]}`, `${pre.slice(1).replace('_', '.')} tên cuộn dây`);
+        add(`${pre}_${q}`, `@text.dcr.${side}.${SIDE[side][1]}`, `${pre.slice(1).replace('_', '.')} ký hiệu cuộn dây`);
+      });
+      heads(D1, '07_1_cuoncaothe110kv', `dcr.${byTap}`, '7.1');
+      heads(D2, '07_2_cuoncaothe22kv', `dcr.${single}`, '7.2');
+    }
+    add('07_1_Nhietdo', `@raw.dcr.${byTap}.t`, '7.1 Nhiệt độ');
+    range(19).forEach(t => DCR(D1.map(([q, c]) => [`07_1_cuoncaothe110kv_${q}_nac${t}`, c]), `dcr.${byTap}`, `t${t}`, `7.1 nấc ${t}`));
+    add('07_2_Nhietdo', `@raw.dcr.${single}.t`, '7.2 Nhiệt độ');
+    DCR(D2.map(([q, c]) => [`07_2_cuoncaothe22kv_${q}_nac1`, c]), `dcr.${single}`, 'r', '7.2');
     add('07_3_Nhietdo', '@raw.dcr.lv.t', '7.3 Nhiệt độ');
     DCR([['Phaab', 'A'], ['DeltaRab', 'dA'], ['Phabc', 'B'], ['DeltaRbc', 'dB'], ['Phaca', 'C'], ['DeltaRca', 'dC'], ['DeltaRabbcca', 'dP']]
       .map(([q, c]) => [`07_3_cuonday10kv_${q}_giatri`, c]), 'dcr.lv', 'r', '7.3');
     // 8. Tỷ số biến (8.2 trên QLTN dùng cùng tên cột "cuonHV_MV")
     const RT = [['Uab_Uambm', 'A'], ['DeltaKab', 'dA'], ['Ubc_Ubmcm', 'B'], ['DeltaKbc', 'dB'], ['Uca_Ucmam', 'C'], ['DeltaKca', 'dC'], ['DeltaKabc', 'dP']];
-    [['08_1', 'ratio.hm', '8.1'], ['08_2', 'ratio.hl', '8.2']].forEach(([pre, g, no]) => range(19).forEach(t =>
+    [['08_1', 'ratio.hm', '8.1'], ['08_2', onMV ? 'ratio.ml' : 'ratio.hl', '8.2']].forEach(([pre, g, no]) => range(19).forEach(t =>
       RT.forEach(([q, c]) => add(`${pre}_cuonHV_MV_${q}_nac${t}`, `${g}.t${t}.${c}`, `${no} nấc ${t} ${c}`))));
-    [['Uambm_Uab', 'A'], ['DeltaKambm', 'dA'], ['Ubmcm_Ubc', 'B'], ['DeltaKbmcm', 'dB'], ['Ucmam_Uca', 'C'], ['DeltaKcmam', 'dC'], ['DeltaKabc', 'dP']]
-      .forEach(([q, c]) => add(`08_3_cuonMV_LV_${q}_giatri`, `ratio.ml.r.${c}`, `8.3 ${c}`));
+    const R3 = [['Uambm_Uab', 'A'], ['DeltaKambm', 'dA'], ['Ubmcm_Ubc', 'B'], ['DeltaKbmcm', 'dB'], ['Ucmam_Uca', 'C'], ['DeltaKcmam', 'dC'], ['DeltaKabc', 'dP']];
+    const g3 = onMV ? 'ratio.hl' : 'ratio.ml';
+    if (onMV) { heads(RT, '08_2_cuonHV_MV', 'ratio.ml', '8.2'); heads(R3, '08_3_cuonMV_LV', 'ratio.hl', '8.3'); }
+    R3.forEach(([q, c]) => add(`08_3_cuonMV_LV_${q}_giatri`, `${g3}.r.${c}`, `8.3 ${c}`));
     // 9. OLTC
     [['Kieuloai', 'oltc.type'], ['Sochetao', 'oltc.serial'], ['hangsanxuat', 'oltc.manuf'], ['Namsanxuat', 'oltc.year'], ['Ketqua', 'oltc.osc'],
       ['nac1_batdau', 'oltc.d1from'], ['nac1_ketthuc', 'oltc.d1to'], ['nac2_batdau', 'oltc.d2from'], ['nac2_ketthuc', 'oltc.d2to'],
@@ -127,6 +143,15 @@
     if (m) return firstNum(res.notes && res.notes[m[1]]);
     m = key.match(/^@raw\.(.+)$/);
     if (m) return str(v[m[1]]);
+    // Ô tiêu đề (chỉ có khi đổi chỗ bảng): ghi khi lưới của bảng có số liệu. "(%)" đã in sẵn trên phiếu
+    m = key.match(/^@(head|text)\.((?:dcr|ratio)\.\w+)\.(.+)$/);
+    if (m) {
+      const gc = Object.values(cells).filter(x => x.g.id === m[2]);
+      if (!gc.some(x => x.c.phase && str(v[`${m[2]}.${x.r.k}.${x.c.k}`]))) return '';
+      if (m[1] === 'text') return m[3];
+      const c = (gc.find(x => x.c.k === m[3]) || {}).c;
+      return c ? str(c.docLabel || c.label).replace(/\s*\(%\)\s*$/, '') : '';
+    }
     const cell = cells[key];
     if (cell) {
       const { g, c } = cell;
@@ -135,6 +160,8 @@
       if (/^dcr\.(hv|mv|lv)$/.test(g.id) && c.phase) val = res.calc[key.replace(/\.([ABC])$/, '.r75$1')];
       return str(val);
     }
+    // số liệu cũ của lưới không còn trên biểu mẫu (đổi cuộn đặt OLTC, đổi mẫu) không gửi
+    if (/^(dcr|ratio)\.\w+\.\w+\.\w+$/.test(key)) return '';
     if (/\.btype$/.test(key)) return str(v[key]) || 'RIP';
     return str(v[key]);
   }
@@ -163,7 +190,7 @@
     const ctx = { state: st, res, schema, cells };
     const out = [];
     HEADER.forEach(([name, key, label]) => { const value = valueOf(key, ctx); if (value !== '') out.push({ name, key, label, value }); });
-    rules().forEach(x => { const value = valueOf(x.key, ctx); if (value !== '' && value !== undefined) out.push(Object.assign({ value }, x)); });
+    rules(schema).forEach(x => { const value = valueOf(x.key, ctx); if (value !== '' && value !== undefined) out.push(Object.assign({ value }, x)); });
     out.forEach(x => { x.group = groupOf(x.name, x.key); });
     return out;
   }
@@ -220,7 +247,10 @@
   const supports = schema => !!schema && [Schema.LAYOUT_110, '1P', Schema.LAYOUT_3P].includes(schema.layout);
 
   window.MbaQltn = { FORM, MARK, rules, values, payload, supports, phases, HEADER, groupOf, groups, statusOf, defaultPick, markSent,
-    title: 'Kiểm định và thí nghiệm máy biến áp lực', note: 'Mục 11 (biến dòng chân sứ) nhập tay.' };
+    title: 'Kiểm định và thí nghiệm máy biến áp lực', note: 'Mục 11 (biến dòng chân sứ) nhập tay.',
+    // ghi chú theo biểu mẫu đang mở (hộp thoại Gửi sang QLTN)
+    noteFor: schema => (schema && schema.oltcWinding === 'MV'
+      ? 'OLTC ở cuộn trung áp: bảng 7.1 ghi cuộn trung áp theo nấc, 7.2 ghi cuộn cao áp; bảng 8.2 ghi MV:LV theo nấc, 8.3 ghi HV:LV. Tiêu đề cột đã đổi theo; dòng đề mục 8.2, 8.3 in sẵn trên phiếu không sửa được. Kiểm tra lại đề mục 7.1, 7.2 trước khi ghi phiếu.' : '') };
   // phiếu QLTN theo loại thiết bị (giao diện js/ui/qltn-ui.js chọn theo state.type)
   window.QltnForms = Object.assign(window.QltnForms || {}, { MBA: window.MbaQltn });
 })();

@@ -222,3 +222,40 @@ test('QLTN: tổ 3 MBA một pha (mẫu 3P) — mục theo máy lấy máy của
   assert.equal(p.serial, 'SN-C');
   assert.equal(p.phase, 'C');
 });
+
+test('QLTN: OLTC ở cuộn trung áp — bảng nấc 7.1 / 8.2 ghi cuộn trung áp, MV:LV; bảng một hàng ghi cao áp, HV:LV; đổi tiêu đề', () => {
+  const ctx = load(CORE), Q = ctx.MbaQltn;
+  const { state, schema, res } = make(ctx, {
+    // số liệu còn sót từ lúc chọn OLTC cao áp: dcr.hv.t1, ratio.hl.t1 (không còn trên biểu mẫu)
+    'ratio.hl.t1.A': '9,9', 'dcr.mv.t': '31',
+    'dcr.mv.t1.A': '300', 'dcr.mv.t1.B': '301', 'dcr.mv.t1.C': '302', 'dcr.hv.r.A': '700', 'dcr.hv.r.B': '701', 'dcr.hv.r.C': '702',
+    'ratio.ml.t1.A': '6,1', 'ratio.hl.r.A': '12,1',
+  }, { oltcWinding: 'MV' });
+  const list = Q.values(state, res, schema), m = Object.fromEntries(list.map(x => [x.name, x.value]));
+  const P = s => m[`LAB_MBA220_500_${s}`];
+  assert.equal(P('07_1_Nhietdo'), '31');
+  assert.equal(P('07_2_Nhietdo'), '30');
+  assert.equal(P('07_1_cuoncaothe110kv_AN_nac1'), res.calc['dcr.mv.t1.r75A']);
+  assert.equal(P('07_2_cuoncaothe22kv_AmN_nac1'), res.calc['dcr.hv.r.r75A']);
+  assert.equal(P('08_2_cuonHV_MV_Uab_Uambm_nac1'), '6,1');
+  assert.equal(P('08_3_cuonMV_LV_Uambm_Uab_giatri'), '12,1');
+  assert.deepEqual([P('07_1_caothe'), P('07_1_HV'), P('07_2_caothe'), P('07_2_MV')], ['trung thế', 'MV', 'cao thế', 'HV']);
+  assert.deepEqual([P('07_1_cuoncaothe110kv_AN_txt'), P('07_1_cuoncaothe110kv_DeltaRAN_txt'), P('07_2_cuoncaothe22kv_AmN_txt')], ['AmN', 'ΔRAmN', 'AN']);
+  assert.deepEqual([P('08_2_cuonHV_MV_Uab_Uambm_txt'), P('08_3_cuonMV_LV_Uambm_Uab_txt')], ['UAmBm/Uab', 'UAB/Uab']);
+  assert.ok(!list.some(x => /^(dcr\.hv\.t1|ratio\.hl\.t1)\./.test(x.key) || x.value === '9,9'), 'không gửi số liệu cũ đã ẩn');
+  assert.match(Q.noteFor(schema), /trung áp/);
+  // mọi khóa số liệu có trong lưới; tên ô không trùng
+  const keys = new Set(); ctx.Common.eachGrid(schema, g => g.rows.forEach(r => g.cols.forEach(c => keys.add(`${g.id}.${r.k}.${c.k}`))));
+  const rules = Q.rules(schema);
+  assert.equal(new Set(rules.map(r => r.name)).size, rules.length);
+  rules.filter(r => /^(dcr|ratio)\./.test(r.key)).forEach(r => assert.ok(keys.has(r.key), r.key));
+});
+
+test('QLTN: OLTC ở cuộn cao áp — không ghi ô tiêu đề; số liệu ẩn của cuộn trung áp theo nấc không gửi', () => {
+  const ctx = load(CORE), Q = ctx.MbaQltn;
+  const { state, schema, res } = make(ctx, { 'dcr.mv.t1.A': '300', 'dcr.hv.r.A': '700' });
+  const list = Q.values(state, res, schema);
+  assert.ok(!list.some(x => /_txt$|_caothe$|07_1_HV$|07_2_MV$/.test(x.name)));
+  assert.ok(!list.some(x => ['300', '700'].includes(x.value)));
+  assert.equal(Q.noteFor(schema), '');
+});

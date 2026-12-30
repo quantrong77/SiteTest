@@ -136,6 +136,27 @@ test('điện trở Ω → mΩ vào đúng ô pha; tỷ số biến; đoán cặ
   assert.equal(Mba2293.guessRatioTarget(p2, FX, { lvMode: 'unit' }, taps), 'hl');
 });
 
+test('OLTC ở cuộn trung áp: bảng theo nấc là trung áp và MV:LV; mọi ô ghi đều có trên biểu mẫu', () => {
+  const { Wa2293, Mba2293, Schema, Common, EquipmentTypes } = load(CORE);
+  const MBA = EquipmentTypes.get('MBA');
+  const cfg = Object.assign(MBA.defaultCfg(), { template: '110', oltcWinding: 'MV' });
+  const schema = Schema.build(cfg), taps = schema.taps, side = Mba2293.tappedSide(schema);
+  assert.equal(side, 'mv');
+  assert.equal(Mba2293.tappedSide(Schema.build(Object.assign({}, cfg, { oltcWinding: 'HV' }))), 'hv');
+  const p = Wa2293.parseCsv(csvText({ rdc: TAP_ROWS, ratio: [['HV:17/LV/A-N:a-n', '5.9'], ['HV:9/LV/A-N:a-n', '6.3']] }), 'x.csv');
+  const [byTap, one] = Mba2293.rdcGroups(p, side);
+  same([byTap.target, one.target], ['mv', 'hv']);
+  assert.equal(Mba2293.guessRatioTarget(p, null, cfg, taps, side), 'ml');
+  const low = Wa2293.parseCsv(csvText({ ratio: [['HV:9/LV/A-N:a-n', '1.9']] }), 'y.csv');
+  assert.equal(Mba2293.guessRatioTarget(low, null, cfg, taps, side), 'hm');
+  const keys = new Set(); Common.eachGrid(schema, g => g.rows.forEach(r => g.cols.forEach(c => keys.add(`${g.id}.${r.k}.${c.k}`))));
+  const w = Object.assign({}, Mba2293.rdcWrites(byTap, 'mv', 'A', taps, 17, 'a', undefined, side), Mba2293.rdcWrites(one, 'hv', 'A', taps, 17, 'a', undefined, side),
+    Mba2293.rdcWrites(one, 'lv', 'A', taps, 17, 'a', undefined, side),
+    ...['hm', 'ml', 'hl'].map(t => Mba2293.ratioWrites(p, t, 'A', taps, 'a', side)));
+  assert.equal(w['dcr.mv.t17.A'], '197.53'); assert.equal(w['dcr.hv.r.A'], '59.829'); assert.equal(w['ratio.ml.t9.A'], '6.3');
+  Object.keys(w).forEach(k => assert.ok(keys.has(k), k));
+});
+
 // ---------------------------------------------------------------- dạng sóng
 test('nén dạng sóng: giữ đường cong trong sai số lượng tử, phát hiện sụt dòng', () => {
   const { Wa2293, OltcWave } = load(CORE);
