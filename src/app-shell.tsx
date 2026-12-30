@@ -252,7 +252,7 @@ function MenuButton({ label, icon, variant = 'outline', items, title, iconOnly =
   );
 }
 
-// Chọn bảng màu (src/theme.ts): Điện lực (mặc định) · Sứ
+// Chọn bảng màu (src/theme.ts): Điện lực (mặc định) · Sứ · Nổi mềm
 function ThemeMenu() {
   const [theme, setTheme] = useState<ThemeId>(() => readTheme());
   const pick = (id: ThemeId) => { applyTheme(id, true); setTheme(id); };

@@ -33,6 +33,7 @@
 @import '../css/app/28-page-kit.css';
 @import '../css/auth.css';
 @import './shell.css';
+@import '../css/app/29-noi-mem.css';
 
 @theme inline {
   --color-background: var(--ui-background);
