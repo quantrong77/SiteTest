@@ -223,6 +223,7 @@
         await page.render({ canvasContext: ctx, viewport }).promise;
         const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
         if (blob) out.push({ png: new Uint8Array(await blob.arrayBuffer()), w: canvas.width, h: canvas.height });
+        page.cleanup(); canvas.width = 0; canvas.height = 0; // trả bộ nhớ ngay (PDF nhiều trang trên điện thoại)
       }
       return out;
     } finally { pdf.destroy(); }
