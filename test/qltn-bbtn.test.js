@@ -83,8 +83,12 @@ test('dấu trang: mã chạy được, tự chứa; chỉ gọi nút "Xem biên
   // Tên nút ghi / xóa của QLTN không xuất hiện; không click phần tử nào của trang ngoài liên kết tải tệp tự tạo
   ['Sửa', 'Xóa', 'Xoá', 'Ghi phiếu', 'Ký', 'Chuyển hoàn thành', 'localStorage', 'sessionStorage', 'document.cookie'].forEach(w => assert.ok(!src.includes(w), w));
   assert.strictEqual((src.match(/\.click\(\)/g) || []).length, 1); // chỉ a.click() của liên kết tải về
-  assert.ok(src.includes('button[title="\' + VIEWT + \'"]'));
-  assert.strictEqual((src.match(/method: 'POST'/g) || []).length, 1);
+  // Mã gốc: '… button[title="' + VIEWT + '"]'; mã nén (npm run test:min) đổi kiểu nháy và tên biến — nhận cả hai
+  const sel = src.match(/button\[title="['"`]\s*\+\s*([\w$]+)\s*\+\s*['"`]"\]/g) || [];
+  assert.strictEqual(sel.length, 1);
+  const ten = sel[0].match(/\+\s*([\w$]+)/)[1].replace(/\$/g, '\\$&');
+  assert.match(src, new RegExp(`(?<![\\w$])${ten}\\s*=\\s*(['"\`])Xem biên bản thí nghiệm\\1`)); // biến đó đúng là nút Xem
+  assert.strictEqual((src.match(/method:\s*(['"`])POST\1/g) || []).length, 1);
 });
 
 test('dấu trang: đọc lưới giả, phạm vi theo cấu hình, khóa lấy từ nút Xem; nút khác không bao giờ được gọi', async () => {
